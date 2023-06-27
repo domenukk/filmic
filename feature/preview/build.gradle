@@ -81,6 +81,9 @@ dependencies {
 
     implementation(project(":domain:camera"))
     implementation(project(':camera-viewfinder-compose'))
+
+    // Quick Settings
+    implementation(project(":feature:quicksettings"))
 }
 
 // Allow references to generated code
