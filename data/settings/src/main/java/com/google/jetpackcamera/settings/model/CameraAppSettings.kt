@@ -23,6 +23,7 @@ data class CameraAppSettings(
     val isFrontCameraFacing: Boolean = false,
     val isFrontCameraAvailable: Boolean = true,
     val isBackCameraAvailable: Boolean = true,
+    val captureMode: CaptureMode = CaptureMode.MULTI_STREAM,
     val darkMode: DarkModeStatus = DarkModeStatus.SYSTEM,
     val flashMode: FlashModeStatus = FlashModeStatus.OFF,
     val aspectRatio: AspectRatio = AspectRatio.THREE_FOUR
