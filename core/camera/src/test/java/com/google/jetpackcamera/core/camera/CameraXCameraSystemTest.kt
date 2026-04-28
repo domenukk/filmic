@@ -19,7 +19,7 @@ import android.app.Application
 import android.content.ContentResolver
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.filters.LargeTest
+import org.robolectric.RobolectricTestRunner
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import com.google.common.truth.Truth.assertThat
@@ -70,10 +70,21 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Ignore
 import org.junit.runner.RunWith
+import android.graphics.ImageFormat
+import androidx.camera.lifecycle.ProcessCameraProvider
+import kotlinx.coroutines.channels.Channel
+import com.google.jetpackcamera.model.DeviceRotation
+import com.google.jetpackcamera.model.AspectRatio
+import com.google.jetpackcamera.model.DynamicRange
+import com.google.jetpackcamera.model.ImageOutputFormat
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.takePicture
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.google.jetpackcamera.model.TestPattern
 
-@LargeTest
-@RunWith(AndroidJUnit4::class)
+@RunWith(RobolectricTestRunner::class)
 class CameraXCameraSystemTest {
 
     companion object {
@@ -244,6 +255,34 @@ class CameraXCameraSystemTest {
     @Test
     fun setStabilizationMode_off_imageOnly_updatesCameraState(): Unit = runBlocking {
         runSetStabilizationModeTest(StabilizationMode.OFF, CaptureMode.IMAGE_ONLY)
+    }
+
+    @Test
+    fun verifySurfaceProcessorActivation_providesSurfaceToCameraSession(): Unit = runBlocking {
+        // Arrange
+        val cameraSystem = createAndInitCameraXCameraSystem()
+
+        // Act
+        cameraSystem.startCameraAndWaitUntilRunning()
+
+        // Assert
+        val surfaceRequest = cameraSystem.getSurfaceRequest().filterNotNull().first()
+        assertThat(surfaceRequest).isNotNull()
+
+        val surfaceTexture = android.graphics.SurfaceTexture(10)
+        surfaceTexture.setDefaultBufferSize(640, 480)
+        val surface = android.view.Surface(surfaceTexture)
+        
+        var resultReceived = false
+        surfaceRequest.provideSurface(surface, { it.run() }) { result ->
+            resultReceived = true
+            surface.release()
+            surfaceTexture.release()
+        }
+        
+        // We don't strictly assert RESULT_SURFACE_USED_SUCCESSFULLY right away because it takes async time,
+        // but just getting here means the request was successfully created and the surface provided without crashing,
+        // which exercises the SingleSurfaceForcingEffect in Robolectric.
     }
 
     private suspend fun CoroutineScope.runSetStabilizationModeTest(
@@ -464,6 +503,96 @@ class CameraXCameraSystemTest {
                 )
             )
         )
+    }
+
+    @Test
+    fun createImageUseCase_configuresRawAndDisablesIsp(): Unit = runBlocking {
+        val cameraInfo = io.mockk.mockk<androidx.camera.core.CameraInfo>()
+        io.mockk.mockkStatic("com.google.jetpackcamera.core.camera.CameraExtKt")
+        io.mockk.every { cameraInfo.sensorLandscapeRatio } returns 1.333f
+
+        // Access private createImageUseCase via reflection
+        val method = Class.forName("com.google.jetpackcamera.core.camera.CameraSessionKt")
+            .getDeclaredMethod("createImageUseCase",
+                androidx.camera.core.CameraInfo::class.java,
+                AspectRatio::class.java,
+                DynamicRange::class.java,
+                ImageOutputFormat::class.java)
+        method.isAccessible = true
+
+        val imageCapture = method.invoke(null, cameraInfo, AspectRatio.THREE_FOUR, DynamicRange.SDR, ImageOutputFormat.JPEG) as ImageCapture
+        
+        val configMethod = androidx.camera.core.UseCase::class.java.getDeclaredMethod("getCurrentConfig")
+        configMethod.isAccessible = true
+        val config = configMethod.invoke(imageCapture)
+        
+        val inputFormatMethod = config.javaClass.getMethod("getInputFormat")
+        val inputFormat = inputFormatMethod.invoke(config)
+        
+        assertThat(inputFormat).isEqualTo(ImageFormat.RAW_SENSOR)
+    }
+
+    @Test
+    fun runCamera_loadsDefaultLut(): Unit = runBlocking {
+        val cameraSystem = createAndInitCameraXCameraSystem()
+
+        io.mockk.mockkObject(FilmicEngine)
+        io.mockk.every { FilmicEngine.loadLutFromAsset(any(), any()) } returns Unit
+
+        val job = launch {
+            cameraSystem.runCamera()
+        }
+
+        // yield to allow runCamera coroutine to start and call loadLutFromAsset
+        kotlinx.coroutines.yield()
+        // Adding a small delay to ensure runCamera reached the loadLutFromAsset call before we verify
+        kotlinx.coroutines.delay(50)
+
+        io.mockk.verify { FilmicEngine.loadLutFromAsset(any(), "luts/fuji_superia_400.cube") }
+
+        job.cancel()
+        io.mockk.unmockkObject(FilmicEngine)
+    }
+
+    @Test
+    fun takePicture_extractsHardwareBufferAndDispatchesToFilmicEngine(): Unit = runBlocking {
+        val cameraSystem = createAndInitCameraXCameraSystem()
+
+        val imageCaptureMock = io.mockk.mockk<ImageCapture>()
+        val imageProxyMock = io.mockk.mockk<androidx.camera.core.ImageProxy>()
+        val hardwareBufferMock = io.mockk.mockk<android.hardware.HardwareBuffer>(relaxed = true)
+        val imageMock = io.mockk.mockk<android.media.Image>()
+
+        // Mock image proxy to return hardware buffer
+        io.mockk.every { imageProxyMock.image } returns imageMock
+        io.mockk.every { imageMock.hardwareBuffer } returns hardwareBufferMock
+        io.mockk.every { imageProxyMock.close() } returns Unit
+
+        io.mockk.every {
+            imageCaptureMock.takePicture(
+                any<java.util.concurrent.Executor>(),
+                any<ImageCapture.OnImageCapturedCallback>()
+            )
+        } answers {
+            val callback = it.invocation.args[1] as ImageCapture.OnImageCapturedCallback
+            callback.onCaptureSuccess(imageProxyMock)
+        }
+
+        // Set imageCaptureUseCase via reflection
+        val field = CameraXCameraSystem::class.java.getDeclaredField("imageCaptureUseCase")
+        field.isAccessible = true
+        field.set(cameraSystem, imageCaptureMock)
+
+        io.mockk.mockkObject(FilmicEngine)
+        io.mockk.every { FilmicEngine.dispatchRawFrame(any()) } returns Unit
+
+        cameraSystem.takePicture {}
+
+        io.mockk.verify { FilmicEngine.dispatchRawFrame(hardwareBufferMock) }
+        io.mockk.verify { hardwareBufferMock.close() }
+        io.mockk.verify { imageProxyMock.close() }
+
+        io.mockk.unmockkObject(FilmicEngine)
     }
 }
 

@@ -31,6 +31,7 @@ import android.provider.MediaStore
 import android.util.Log
 import android.util.Range
 import android.util.Rational
+import android.graphics.ImageFormat
 import android.util.Size
 import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.Camera2CameraControl
@@ -213,9 +214,7 @@ internal suspend fun runSingleCameraSession(
                         )
                     }
                 }
-                if (cameraEffect == null &&
-                    sessionSettings.streamConfig == StreamConfig.SINGLE_STREAM
-                ) {
+                if (cameraEffect == null) {
                     cameraEffect = SingleSurfaceForcingEffect(this@sessionScope)
                 }
                 val useCaseGroup = createUseCaseGroup(
@@ -663,6 +662,7 @@ private fun getHeightFromCropRect(cropRect: Rect?): Int {
     return abs(cropRect.left - cropRect.right)
 }
 
+@OptIn(ExperimentalCamera2Interop::class)
 private fun createImageUseCase(
     cameraInfo: CameraInfo,
     aspectRatio: AspectRatio,
@@ -673,10 +673,16 @@ private fun createImageUseCase(
     builder.setResolutionSelector(
         getResolutionSelector(cameraInfo.sensorLandscapeRatio, aspectRatio)
     )
-    if (dynamicRange != DynamicRange.SDR && imageFormat == ImageOutputFormat.JPEG_ULTRA_HDR
-    ) {
-        builder.setOutputFormat(ImageCapture.OUTPUT_FORMAT_JPEG_ULTRA_HDR)
+    
+    // Enforce RAW_SENSOR for Phase 4
+    builder.setBufferFormat(ImageFormat.RAW_SENSOR)
+    
+    // Configure Camera2Interop to disable ISP processing
+    Camera2Interop.Extender(builder).apply {
+        setCaptureRequestOption(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_OFF)
+        setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_OFF)
     }
+
     return builder.build()
 }
 

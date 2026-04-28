@@ -39,6 +39,7 @@ import com.google.jetpackcamera.model.SaveMode
 import com.google.jetpackcamera.settings.ConstraintsRepository
 import com.google.jetpackcamera.settings.SettingsRepository
 import com.google.jetpackcamera.settings.model.CameraAppSettings
+import com.google.jetpackcamera.settings.model.FilmPreset
 import com.google.jetpackcamera.settings.model.applyExternalCaptureMode
 import com.google.jetpackcamera.ui.components.capture.LOW_LIGHT_BOOST_FAILURE_TAG
 import com.google.jetpackcamera.ui.components.capture.R
@@ -219,6 +220,12 @@ class PreviewViewModel @Inject constructor(
         snackBarController = snackBarController,
         coroutineContext = viewModelScope.coroutineContext
     )
+
+    fun saveFilmPreset(preset: FilmPreset) {
+        viewModelScope.launch {
+            settingsRepository.saveFilmPreset(preset)
+        }
+    }
 
     init {
         viewModelScope.launch {

@@ -26,6 +26,7 @@ import com.google.jetpackcamera.model.StabilizationMode
 import com.google.jetpackcamera.model.StreamConfig
 import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.settings.model.CameraAppSettings
+import com.google.jetpackcamera.settings.model.FilmPreset
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -62,4 +63,6 @@ interface SettingsRepository {
     suspend fun updateVideoQuality(videoQuality: VideoQuality)
 
     suspend fun updateAudioEnabled(isAudioEnabled: Boolean)
+
+    suspend fun saveFilmPreset(preset: FilmPreset)
 }

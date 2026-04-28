@@ -112,11 +112,12 @@ class CaptureControllerImpl(
             captureImageInternal(
                 saveLocation = saveLocation,
                 doTakePicture = {
-                    cameraSystem.takePicture(contentResolver, saveLocation) {
+                    cameraSystem.takePicture {
                         trackedCaptureUiState.update { old ->
                             old.copy(lastBlinkTimeStamp = System.currentTimeMillis())
                         }
-                    }.savedUri
+                    }
+                    android.net.Uri.EMPTY
                 },
                 onSuccess = { savedUri ->
                     val event = if (progress != null) {

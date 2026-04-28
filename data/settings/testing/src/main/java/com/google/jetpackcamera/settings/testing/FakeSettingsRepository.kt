@@ -27,6 +27,7 @@ import com.google.jetpackcamera.model.StreamConfig
 import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.settings.SettingsRepository
 import com.google.jetpackcamera.settings.model.CameraAppSettings
+import com.google.jetpackcamera.settings.model.FilmPreset
 import com.google.jetpackcamera.settings.model.DEFAULT_CAMERA_APP_SETTINGS
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -97,5 +98,11 @@ object FakeSettingsRepository : SettingsRepository {
     override suspend fun updateAudioEnabled(isAudioEnabled: Boolean) {
         currentCameraSettings =
             currentCameraSettings.copy(audioEnabled = isAudioEnabled)
+    }
+
+    override suspend fun saveFilmPreset(preset: FilmPreset) {
+        currentCameraSettings = currentCameraSettings.copy(
+            filmPresets = currentCameraSettings.filmPresets + preset
+        )
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.ui.test.isNotDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.test.filters.RequiresDevice
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.UiDevice
@@ -98,6 +99,7 @@ internal class ImageCaptureDeviceTest {
         verifyImageCaptureSuccess()
     }
 
+    @RequiresDevice
     @Test
     fun image_capture_volumeUp() = runMainActivityMediaStoreAutoDeleteScenarioTest(
         mediaUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
@@ -116,6 +118,7 @@ internal class ImageCaptureDeviceTest {
         verifyImageCaptureSuccess()
     }
 
+    @RequiresDevice
     @Test
     fun image_capture_volumeDown() = runMainActivityMediaStoreAutoDeleteScenarioTest(
         mediaUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI,

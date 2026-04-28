@@ -31,6 +31,16 @@ import "com/google/jetpackcamera/model/proto/low_light_boost_priority.proto";
 option java_package = "com.google.jetpackcamera.settings";
 option java_multiple_files = true;
 
+message FilmPreset {
+  string name = 1;
+  float temperature = 2;
+  float tint = 3;
+  float shadow_lift = 4;
+  float highlight_rolloff = 5;
+  float clarity = 6;
+  float grain = 7;
+}
+
 message JcaSettings {
   // Camera settings
   LensFacing default_lens_facing = 1;
@@ -48,4 +58,6 @@ message JcaSettings {
 
   // Non-camera app settings
   DarkMode dark_mode_status = 9;
+
+  repeated FilmPreset film_presets = 15;
 }

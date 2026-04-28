@@ -20,6 +20,7 @@ import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.os.Build
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.util.Log
 import android.util.Range
@@ -392,8 +393,30 @@ constructor(
     override suspend fun runCamera() = coroutineScope {
         Log.d(TAG, "runCamera")
 
+        FilmicEngine.loadLutFromAsset(application, "luts/fuji_superia_400.cube")
+
         launch {
             handleLowLightBoostErrors()
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            launch {
+                val powerManager = application.getSystemService(Context.POWER_SERVICE) as PowerManager
+                val scope = this
+                val listener = PowerManager.OnThermalStatusChangedListener { status ->
+                    val throttled = status >= PowerManager.THERMAL_STATUS_SEVERE
+                    Log.d(TAG, "Thermal status changed: $status, throttled=$throttled")
+                    scope.launch(defaultDispatcher) {
+                        FilmicEngine.setThermalThrottling(throttled)
+                    }
+                }
+                powerManager.addThermalStatusListener(listener)
+                try {
+                    kotlinx.coroutines.awaitCancellation()
+                } finally {
+                    powerManager.removeThermalStatusListener(listener)
+                }
+            }
         }
 
         val transientSettings = MutableStateFlow<TransientSessionSettings?>(null)
@@ -548,6 +571,23 @@ constructor(
         try {
             val imageProxy = imageCaptureUseCase!!.takePicture(onCaptureStarted)
             Log.d(TAG, "onCaptureSuccess")
+            
+            val width = imageProxy.width
+            val height = imageProxy.height
+            val byteBuffer = imageProxy.planes[0].buffer
+            val bytes = ByteArray(byteBuffer.capacity())
+            byteBuffer.get(bytes)
+            
+            val frame = com.google.jetpackcamera.core.camera.service.RawFrame(bytes, width, height)
+            com.google.jetpackcamera.core.camera.service.RawProcessingService.memoryQueue.offer(frame)
+            
+            val intent = android.content.Intent(application, com.google.jetpackcamera.core.camera.service.RawProcessingService::class.java)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                application.startForegroundService(intent)
+            } else {
+                application.startService(intent)
+            }
+            
             imageProxy.close()
         } catch (exception: Exception) {
             Log.d(TAG, "takePicture onError: $exception")

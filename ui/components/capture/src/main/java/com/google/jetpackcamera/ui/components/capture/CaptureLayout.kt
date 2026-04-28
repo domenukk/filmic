@@ -70,6 +70,7 @@ fun PreviewLayout(
     zoomLevelDisplay: @Composable (Modifier) -> Unit,
     elapsedTimeDisplay: @Composable (Modifier) -> Unit,
     quickSettingsButton: @Composable (Modifier) -> Unit,
+    filmSimulationButton: @Composable (Modifier) -> Unit,
     indicatorRow: @Composable (Modifier) -> Unit,
     captureModeToggle: @Composable (Modifier) -> Unit,
     quickSettingsOverlay: @Composable (Modifier) -> Unit,
@@ -102,6 +103,7 @@ fun PreviewLayout(
                         imageWell = imageWell,
                         flipCameraButton = flipCameraButton,
                         quickSettingsToggleButton = quickSettingsButton,
+                        filmSimulationButton = filmSimulationButton,
                         captureModeToggleSwitch = captureModeToggle,
                         bottomSheetQuickSettings = quickSettingsOverlay,
                         zoomControls = zoomLevelDisplay,
@@ -125,6 +127,7 @@ private fun VerticalMaterialControls(
     imageWell: @Composable (Modifier) -> Unit,
     flipCameraButton: @Composable (Modifier) -> Unit,
     quickSettingsToggleButton: @Composable (Modifier) -> Unit,
+    filmSimulationButton: @Composable (Modifier) -> Unit,
     bottomSheetQuickSettings: @Composable (Modifier) -> Unit,
     captureModeToggleSwitch: @Composable (Modifier) -> Unit,
     elapsedTimeDisplay: @Composable (Modifier) -> Unit
@@ -207,7 +210,9 @@ private fun VerticalMaterialControls(
                     Box(
                         modifier = Modifier.weight(1f),
                         contentAlignment = Alignment.CenterEnd
-                    ) {}
+                    ) {
+                        filmSimulationButton(Modifier)
+                    }
                 }
             }
         }
@@ -270,6 +275,13 @@ private fun CaptureLayoutPreview() {
                 modifier = modifier
                     .size(48.dp)
                     .background(Color.Yellow)
+            )
+        },
+        filmSimulationButton = { modifier ->
+            Box(
+                modifier = modifier
+                    .size(48.dp)
+                    .background(Color.White)
             )
         },
         indicatorRow = { modifier ->

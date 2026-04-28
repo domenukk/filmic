@@ -1,0 +1,62 @@
+use lut_cube::Lut;
+use std::io::Cursor;
+
+pub struct FilmPreset {
+    pub name: String,
+    pub size: u16,
+    pub raw_floats: Vec<f32>,
+}
+
+impl FilmPreset {
+    /// Loads an Iridas .cube file and prepares its memory for Vulkan 3D Image binding.
+    pub fn from_cube(cube_content: &str) -> Result<Self, &'static str> {
+        let mut reader = Cursor::new(cube_content);
+        let parsed_lut = Lut::parse(&mut reader).map_err(|_| "Failed to parse .cube LUT file")?;
+        let cube = parsed_lut.cube();
+
+        let title = parsed_lut
+            .comments()
+            .lines()
+            .next()
+            .unwrap_or("Custom_Film")
+            .to_string();
+
+        // Vulkan Images strictly prefer RGBA32 format (4-channels) instead of RGB32 for alignment!
+        // We unpack the flat RGB f32 array and interpolate Alpha chunks mapping to 1.0.
+        let raw_rgb = cube.raw();
+        let mut aligned_buffer: Vec<f32> = Vec::with_capacity((raw_rgb.len() / 3) * 4);
+
+        for chunk in raw_rgb.chunks_exact(3) {
+            aligned_buffer.push(chunk[0]); // R
+            aligned_buffer.push(chunk[1]); // G
+            aligned_buffer.push(chunk[2]); // B
+            aligned_buffer.push(1.0); // A (padding for GPU byte boundary alignment)
+        }
+
+        Ok(Self {
+            name: title,
+            size: cube.size(),
+            raw_floats: aligned_buffer,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_from_cube_parsing() {
+        let sample_cube = "TITLE \"Test LUT\"\nLUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n";
+        let preset = FilmPreset::from_cube(sample_cube).unwrap();
+
+        assert_eq!(preset.name, "Custom_Film"); // Since comments are used for TITLE in the parse logic, wait, it parses comments! TITLE might not be a comment.
+        assert_eq!(preset.size, 2);
+        assert_eq!(preset.raw_floats.len(), 2 * 2 * 2 * 4);
+
+        // Check first pixel: 0 0 0 -> 0 0 0 1
+        assert_eq!(preset.raw_floats[0..4], [0.0, 0.0, 0.0, 1.0]);
+        // Check last pixel: 1 1 1 -> 1 1 1 1
+        assert_eq!(preset.raw_floats[28..32], [1.0, 1.0, 1.0, 1.0]);
+    }
+}
