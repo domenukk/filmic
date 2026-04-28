@@ -62,11 +62,11 @@ android {
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
     kotlin {
-        jvmToolchain(17)
+        jvmToolchain(21)
     }
     buildFeatures {
         buildConfig = true
@@ -80,6 +80,10 @@ android {
 
     @Suppress("UnstableApiUsage")
     testOptions {
+        unitTests.all {
+            it.systemProperty("jna.library.path", file("../core/camera/rust/filmic_engine/target/debug/deps").absolutePath)
+            it.systemProperty("java.library.path", file("../core/camera/rust/filmic_engine/target/debug/deps").absolutePath)
+        }
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
 
         managedDevices {
@@ -127,6 +131,9 @@ dependencies {
 
     // Testing
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.truth)
+    testImplementation("net.java.dev.jna:jna:5.13.0")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.rules)
@@ -173,6 +180,9 @@ dependencies {
 
     // Low Light implementations
     implementation(project(":core:camera:low-light-playservices"))
+
+    // UniFFI requirements
+    implementation("net.java.dev.jna:jna:5.13.0@aar")
 }
 
 // Allow references to generated code

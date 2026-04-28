@@ -1,0 +1,47 @@
+package com.google.jetpackcamera.core.camera
+
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.JUnit4
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import java.io.File
+
+@RunWith(JUnit4::class)
+class FilmicEngineUniFFILoadTest {
+    @Test
+    fun `filmic engine uniffi layer loads without UnsatisfiedLinkError`() {
+        try {
+            val libPath = System.getProperty("java.library.path")
+            println("java.library.path = $libPath")
+            
+            // Check if the file actually exists in the provided library path
+            var found = false
+            if (libPath != null) {
+                for (path in libPath.split(File.pathSeparator)) {
+                    if (File(path, "libfilmic_engine.so").exists() || File(path, "libfilmic_engine.dylib").exists() || File(path, "filmic_engine.dll").exists()) {
+                        found = true
+                        break
+                    }
+                }
+            }
+            if (!found) {
+                println("WARNING: libfilmic_engine.so not found in java.library.path!")
+            }
+
+            // Trigger class initialization, which will call System.loadLibrary("filmic_engine")
+            val clazz = Class.forName("com.google.jetpackcamera.core.camera.FilmicEngine")
+            assertNotNull(clazz)
+        } catch (e: UnsatisfiedLinkError) {
+            throw AssertionError("UniFFI native library 'filmic_engine' failed to load. Ensure it is built and available on the library path.", e)
+        } catch (e: ExceptionInInitializerError) {
+            if (e.cause is UnsatisfiedLinkError) {
+                throw AssertionError("UniFFI native library 'filmic_engine' failed to load. Ensure it is built and available on the library path.", e.cause)
+            }
+            throw e
+        }
+    }
+}
+
+
+

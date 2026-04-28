@@ -40,6 +40,7 @@ import com.google.jetpackcamera.model.proto.FlashMode as FlashModeProto
 import com.google.jetpackcamera.model.proto.StabilizationMode as StabilizationModeProto
 import com.google.jetpackcamera.model.proto.StreamConfig as StreamConfigProto
 import com.google.jetpackcamera.settings.model.CameraAppSettings
+import com.google.jetpackcamera.settings.model.FilmPreset
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -84,7 +85,18 @@ class LocalSettingsRepository @Inject constructor(
                 maxVideoDurationMillis = it.maxVideoDurationMillis,
                 videoQuality = VideoQuality.fromProto(it.videoQuality),
                 audioEnabled = it.audioEnabledStatus,
-                captureMode = defaultCaptureModeOverride
+                captureMode = defaultCaptureModeOverride,
+                filmPresets = it.filmPresetsList.map { protoPreset ->
+                    FilmPreset(
+                        name = protoPreset.name,
+                        temperature = protoPreset.temperature,
+                        tint = protoPreset.tint,
+                        shadowLift = protoPreset.shadowLift,
+                        highlightRolloff = protoPreset.highlightRolloff,
+                        clarity = protoPreset.clarity,
+                        grain = protoPreset.grain
+                    )
+                }
             )
         }
 
@@ -217,6 +229,23 @@ class LocalSettingsRepository @Inject constructor(
         jcaSettings.updateData { currentSettings ->
             currentSettings.toBuilder()
                 .setAudioEnabledStatus(isAudioEnabled)
+                .build()
+        }
+    }
+
+    override suspend fun saveFilmPreset(preset: FilmPreset) {
+        jcaSettings.updateData { currentSettings ->
+            val protoPreset = com.google.jetpackcamera.settings.FilmPreset.newBuilder()
+                .setName(preset.name)
+                .setTemperature(preset.temperature)
+                .setTint(preset.tint)
+                .setShadowLift(preset.shadowLift)
+                .setHighlightRolloff(preset.highlightRolloff)
+                .setClarity(preset.clarity)
+                .setGrain(preset.grain)
+                .build()
+            currentSettings.toBuilder()
+                .addFilmPresets(protoPreset)
                 .build()
         }
     }

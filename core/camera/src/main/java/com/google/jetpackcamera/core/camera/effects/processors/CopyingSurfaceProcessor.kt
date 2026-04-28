@@ -44,6 +44,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private const val TIMESTAMP_UNINITIALIZED = -1L
 
@@ -184,6 +186,8 @@ class CopyingSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor
                         // closed, so we'll return and wait for the next output surface.
                         val outputSurface =
                             refCountedSurface.acquire() ?: return@withSurfaceOutput
+
+                        // Dropped: Do not bind the Vulkan Context to the identical Surface that OpenGL is actively using to draw the preview, it creates horrible driver thrashing and stalls.
 
                         val surfaceTransform = FloatArray(16)
                         val outputRenderTarget = glRenderer.attach(

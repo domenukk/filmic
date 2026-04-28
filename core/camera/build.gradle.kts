@@ -73,6 +73,10 @@ android {
 
     @Suppress("UnstableApiUsage")
     testOptions {
+        unitTests.all {
+            it.systemProperty("jna.library.path", file("rust/filmic_engine/target/debug/deps").absolutePath)
+            it.systemProperty("java.library.path", file("rust/filmic_engine/target/debug/deps").absolutePath)
+        }
         unitTests.isIncludeAndroidResources = true
         managedDevices {
             localDevices {
@@ -90,11 +94,11 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
     kotlin {
-        jvmToolchain(17)
+        jvmToolchain(21)
     }
 
     kotlinOptions {
@@ -103,6 +107,7 @@ android {
 }
 
 dependencies {
+    testImplementation("io.mockk:mockk:1.13.10")
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.truth)
@@ -112,9 +117,13 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.rules)
+    testImplementation(libs.androidx.rules)
+    testImplementation("io.mockk:mockk:1.13.8")
+    testImplementation("io.mockk:mockk-agent:1.13.8")
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.truth)
     androidTestImplementation(project(":core:common:testing"))
+    testImplementation(project(":core:common:testing"))
     testImplementation(project(":core:camera:testing"))
 
     // Futures
@@ -147,9 +156,52 @@ dependencies {
     implementation(project(":core:camera:low-light"))
     implementation(project(":core:camera:postprocess"))
 
+    // UniFFI requirements
+    implementation("net.java.dev.jna:jna:5.13.0@aar")
 }
 
 // Allow references to generated code
 kapt {
     correctErrorTypes = true
+}
+
+// ---------------------------------------------------------
+// Rust Bridge: Cargo NDK & UniFFI Kotlin Code Generation
+// ---------------------------------------------------------
+val cargoBuild = tasks.register<Exec>("cargoBuild") {
+    // Navigate into the Rust workspace
+    workingDir = file("rust/filmic_engine")
+    // Use cargo-ndk to build the native libraries dynamically into the standard jniLibs directory
+    environment("ANDROID_NDK_HOME", "/usr/local/google/home/dmnk/android-sdk/ndk/27.0.12077973")
+    commandLine(
+        "cargo", "ndk",
+        "-t", "arm64-v8a", 
+        "-t", "x86_64", 
+        "-o", file("src/main/jniLibs").absolutePath, 
+        "build", "--release", "--features", "testing"
+    )
+}
+
+val generateUniffiBindings = tasks.register<Exec>("generateUniffiBindings") {
+    workingDir = file("rust/filmic_engine")
+    commandLine(
+        "cargo", "run", "--bin", "uniffi-bindgen", "generate", "src/filmic_engine.udl",
+        "--language", "kotlin", "--out-dir", file("build/generated/source/uniffi").absolutePath
+    )
+}
+
+tasks.whenTaskAdded {
+    if (name == "preBuild") {
+        dependsOn(cargoBuild)
+        dependsOn(generateUniffiBindings)
+    }
+}
+
+android {
+    sourceSets {
+        getByName("main") {
+            java.srcDirs("build/generated/source/uniffi")
+            jniLibs.srcDirs("src/main/jniLibs")
+        }
+    }
 }

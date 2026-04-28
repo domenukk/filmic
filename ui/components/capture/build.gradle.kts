@@ -34,6 +34,10 @@ android {
     }
 
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     flavorDimensions += "flavor"
     productFlavors {
         create("stable") {
@@ -43,11 +47,11 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
     kotlin {
-        jvmToolchain(17)
+        jvmToolchain(21)
     }
     buildFeatures {
         buildConfig = true
@@ -85,6 +89,8 @@ dependencies {
     // Compose - Testing
     androidTestImplementation(libs.compose.junit)
     debugImplementation(libs.compose.test.manifest)
+    debugImplementation(libs.androidx.activity.compose)
+    testImplementation(libs.androidx.activity.compose)
     // noinspection TestManifestGradleConfiguration: required for release build unit tests
     testImplementation(libs.compose.test.manifest)
     testImplementation(libs.compose.junit)

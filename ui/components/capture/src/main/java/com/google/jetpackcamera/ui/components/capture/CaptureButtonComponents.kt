@@ -96,7 +96,7 @@ private const val MINIMUM_LOCK_THRESHOLD = .65F
 
 private const val LOCK_SWITCH_ALPHA = .37f
 
-private enum class CaptureSource {
+internal enum class CaptureSource {
     CAPTURE_BUTTON,
     VOLUME_UP,
     VOLUME_DOWN
@@ -106,7 +106,7 @@ private enum class CaptureSource {
  * Handler for using certain key events buttons as capture buttons.
  */
 @Composable
-private fun CaptureKeyHandler(
+internal fun CaptureKeyHandler(
     onPress: (CaptureSource) -> Unit,
     onRelease: (CaptureSource) -> Unit
 ) {

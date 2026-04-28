@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +51,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -79,9 +88,13 @@ import com.google.jetpackcamera.ui.components.capture.ElapsedTimeText
 import com.google.jetpackcamera.ui.components.capture.FLIP_CAMERA_BUTTON
 import com.google.jetpackcamera.ui.components.capture.FlipCameraButton
 import com.google.jetpackcamera.ui.components.capture.ImageWell
+import com.google.jetpackcamera.ui.components.capture.ManualDial
 import com.google.jetpackcamera.ui.components.capture.PauseResumeToggleButton
 import com.google.jetpackcamera.ui.components.capture.PreviewDisplay
 import com.google.jetpackcamera.ui.components.capture.PreviewLayout
+import com.google.jetpackcamera.ui.components.capture.AnalogDialConfigurationBottomSheet
+import androidx.compose.material3.Button
+import com.google.jetpackcamera.settings.model.FilmPreset
 import com.google.jetpackcamera.ui.components.capture.R
 import com.google.jetpackcamera.ui.components.capture.ScreenFlashScreen
 import com.google.jetpackcamera.ui.components.capture.StabilizationIcon
@@ -116,6 +129,20 @@ import com.google.jetpackcamera.ui.uistate.capture.compound.CaptureUiState
 import com.google.jetpackcamera.ui.uistate.capture.compound.QuickSettingsUiState
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
+import com.google.jetpackcamera.core.camera.FilmicEngine
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.graphics.ImageDecoder
+import android.graphics.BitmapFactory
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
+import androidx.compose.material3.AlertDialog
+import java.nio.ByteBuffer
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 
 private const val TAG = "PreviewScreen"
 
@@ -163,6 +190,8 @@ fun PreviewScreen(
             }
         }
     }
+
+    val context = LocalContext.current
 
     if (Trace.isEnabled()) {
         LaunchedEffect(onFirstFrameCaptureCompleted) {
@@ -278,6 +307,7 @@ fun PreviewScreen(
                 surfaceRequest = surfaceRequest,
                 onNavigateToSettings = onNavigateToSettings,
                 onClearUiScreenBrightness = viewModel.screenFlash::setClearUiScreenBrightness,
+                onSaveFilmPreset = viewModel::saveFilmPreset,
                 onAbsoluteZoom = { zoomRatio: Float, lensToZoom: LensToZoom ->
                     scope.launch {
                         zoomStateManager.absoluteZoom(
@@ -335,10 +365,9 @@ fun PreviewScreen(
         }
     }
 }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ContentScreen(
+internal fun ContentScreen(
     captureUiState: CaptureUiState.Ready,
     screenFlashUiState: ScreenFlashUiState,
     surfaceRequest: SurfaceRequest?,
@@ -351,6 +380,7 @@ private fun ContentScreen(
     onAnimateZoom: (Float, LensToZoom) -> Unit = { _, _ -> },
     onRequestWindowColorMode: (Int) -> Unit = {},
     onNavigatePostCapture: () -> Unit = {},
+    onSaveFilmPreset: (FilmPreset) -> Unit = {},
     debugUiState: DebugUiState = DebugUiState.Disabled,
     snackBarUiState: SnackBarUiState = SnackBarUiState.Disabled,
     debugController: DebugController? = null,
@@ -360,6 +390,75 @@ private fun ContentScreen(
     imageWellController: ImageWellController? = null,
     cameraController: CameraController? = null
 ) {
+    var exposureBias by remember { mutableStateOf(0) }
+    var iso by remember { mutableStateOf(0) } // Index in list
+    var focus by remember { mutableStateOf(0) }
+    val isoValues = listOf("100", "200", "400", "800", "1600", "3200")
+    
+    // FilmRecipe Control States
+    var temperature by remember { mutableStateOf(5500f) }
+    var tint by remember { mutableStateOf(0f) }
+    var shadowLift by remember { mutableStateOf(0f) }
+    var highlightRolloff by remember { mutableStateOf(0f) }
+    var clarity by remember { mutableStateOf(0f) }
+    var grain by remember { mutableStateOf(0f) }
+    var vignetteAmount by remember { mutableStateOf(0f) }
+    var hdrIntensity by remember { mutableStateOf(0f) }
+    var curvesMidpoint by remember { mutableStateOf(0.5f) }
+    var lightLeakIntensity by remember { mutableStateOf(0f) }
+    var halationAmount by remember { mutableStateOf(0f) }
+    var showAnalogConfig by remember { mutableStateOf(false) }
+    
+    var processedBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+        onResult = { uri ->
+            uri?.let {
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        val inputStream = context.contentResolver.openInputStream(it)
+                        val byteArray = inputStream?.readBytes() ?: ByteArray(0)
+                        inputStream?.close()
+                        
+                        val resultBytes = FilmicEngine.processExternalRawBytesNative(byteArray)
+                        
+                        if (resultBytes != null && resultBytes.isNotEmpty()) {
+                            val resultBitmap = BitmapFactory.decodeByteArray(resultBytes, 0, resultBytes.size)
+                            processedBitmap = resultBitmap
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to process external RAW", e)
+                    }
+                }
+            }
+        }
+    )
+
+    // Pipe directly down to Vulkan Global context asynchronously
+    LaunchedEffect(temperature, tint, shadowLift, highlightRolloff, clarity, grain, vignetteAmount, hdrIntensity, curvesMidpoint, lightLeakIntensity, halationAmount) {
+        try {
+            FilmicEngine.updateRecipeNative(
+                temperature = temperature,
+                tint = tint,
+                shadowLift = shadowLift,
+                highlightRolloff = highlightRolloff,
+                clarity = clarity,
+                denoiseChroma = 1.0f, // Use safe default for pure chroma denoise 
+                vignetteAmount = vignetteAmount,
+                hdrIntensity = hdrIntensity,
+                curvesMidpoint = curvesMidpoint,
+                lightLeakIntensity = lightLeakIntensity,
+                halationAmount = halationAmount,
+                grainAmount = grain
+            )
+        } catch (e: UnsatisfiedLinkError) {
+            Log.w(TAG, "Native updateRecipe failed: not linked")
+        }
+    }
+
     val onFlipCamera = {
         if (captureUiState.flipLensUiState is FlipLensUiState.Available) {
             quickSettingsController?.setLensFacing(
@@ -380,8 +479,16 @@ private fun ContentScreen(
         }
     }
 
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+
     LayoutWrapper(
-        modifier = modifier,
+        modifier = modifier
+            .testTag("ContentScreen")
+            .focusRequester(focusRequester)
+            .focusable(),
         hdrIndicator = { HdrIndicator(modifier = it, hdrUiState = captureUiState.hdrUiState) },
         flashModeIndicator = {
             FlashModeIndicator(
@@ -462,14 +569,12 @@ private fun ContentScreen(
             )
         },
         zoomLevelDisplay = {
-            Column(modifier = Modifier, horizontalAlignment = Alignment.CenterHorizontally) {
                 ZoomButtonRow(
                     zoomControlUiState = captureUiState.zoomControlUiState,
                     onChangeZoom = { targetZoom ->
                         onAnimateZoom(targetZoom, LensToZoom.PRIMARY)
                     }
                 )
-            }
         },
         elapsedTimeDisplay = {
             AnimatedVisibility(
@@ -498,6 +603,24 @@ private fun ContentScreen(
                             )?.quickSettingsIsOpen == true,
                         quickSettingsController = quickSettingsController
 
+                    )
+                }
+            }
+        },
+        filmSimulationButton = {
+            AnimatedVisibility(
+                visible = (captureUiState.videoRecordingState !is VideoRecordingState.Active),
+                enter = fadeIn(),
+                exit = fadeOut(animationSpec = tween(delayMillis = 1_500))
+            ) {
+                androidx.compose.material3.IconButton(
+                    onClick = { showAnalogConfig = !showAnalogConfig },
+                    modifier = Modifier.testTag("CONFIGURE_ANALOG_PRESETS_BUTTON")
+                ) {
+                    androidx.compose.material3.Icon(
+                        imageVector = androidx.compose.material.icons.Icons.Filled.Nightlight,
+                        contentDescription = "Film Simulations",
+                        tint = Color.White
                     )
                 }
             }
@@ -600,6 +723,59 @@ private fun ContentScreen(
             }
         }
     )
+
+    if (showAnalogConfig) {
+        AnalogDialConfigurationBottomSheet(
+            onDismiss = { showAnalogConfig = false },
+            temperature = temperature, onTemperatureChange = { temperature = it },
+            tint = tint, onTintChange = { tint = it },
+            shadowLift = shadowLift, onShadowLiftChange = { shadowLift = it },
+            highlightRolloff = highlightRolloff, onHighlightRolloffChange = { highlightRolloff = it },
+            clarity = clarity, onClarityChange = { clarity = it },
+            grain = grain, onGrainChange = { grain = it },
+            vignetteAmount = vignetteAmount, onVignetteAmountChange = { vignetteAmount = it },
+            hdrIntensity = hdrIntensity, onHdrIntensityChange = { hdrIntensity = it },
+            curvesMidpoint = curvesMidpoint, onCurvesMidpointChange = { curvesMidpoint = it },
+            lightLeakIntensity = lightLeakIntensity, onLightLeakIntensityChange = { lightLeakIntensity = it },
+            halationAmount = halationAmount, onHalationAmountChange = { halationAmount = it },
+            onSavePreset = { name: String ->
+                onSaveFilmPreset(
+                    FilmPreset(
+                        name = name,
+                        temperature = temperature,
+                        tint = tint,
+                        shadowLift = shadowLift,
+                        highlightRolloff = highlightRolloff,
+                        clarity = clarity,
+                        grain = grain
+                    )
+                )
+            },
+            onLaunchRawPicker = {
+                 launcher.launch(arrayOf("image/*", "application/octet-stream", "application/dng"))
+                 showAnalogConfig = false
+            }
+        )
+    }
+    
+    if (processedBitmap != null) {
+        AlertDialog(
+            onDismissRequest = { processedBitmap = null },
+            confirmButton = {
+                Button(onClick = { processedBitmap = null }) {
+                    Text("Close")
+                }
+            },
+            title = { Text("Processed Image") },
+            text = {
+                Image(
+                    bitmap = processedBitmap!!.asImageBitmap(),
+                    contentDescription = "Processed Image",
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        )
+    }
 }
 
 @Composable
@@ -625,6 +801,7 @@ private fun LayoutWrapper(
     zoomLevelDisplay: @Composable (modifier: Modifier) -> Unit,
     elapsedTimeDisplay: @Composable (modifier: Modifier) -> Unit,
     quickSettingsButton: @Composable (modifier: Modifier) -> Unit,
+    filmSimulationButton: @Composable (modifier: Modifier) -> Unit,
     flashModeIndicator: @Composable (modifier: Modifier) -> Unit,
     hdrIndicator: @Composable (modifier: Modifier) -> Unit,
     videoQualityIndicator: @Composable (modifier: Modifier) -> Unit,
@@ -651,6 +828,7 @@ private fun LayoutWrapper(
         zoomLevelDisplay = zoomLevelDisplay,
         elapsedTimeDisplay = elapsedTimeDisplay,
         quickSettingsButton = quickSettingsButton,
+        filmSimulationButton = filmSimulationButton,
         captureModeToggle = captureModeToggle,
         quickSettingsOverlay = quickSettingsOverlay,
         indicatorRow = { modifier ->
