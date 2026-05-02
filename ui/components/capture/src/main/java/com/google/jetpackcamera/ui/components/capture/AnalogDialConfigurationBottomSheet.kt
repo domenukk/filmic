@@ -62,7 +62,7 @@ fun AnalogDialConfigurationBottomSheet(
                 value = presetName,
                 onValueChange = { presetName = it },
                 label = { Text("Preset Name") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().testTag("PRESET_NAME_FIELD")
             )
             Spacer(modifier = Modifier.height(8.dp))
 
