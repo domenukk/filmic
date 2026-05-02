@@ -19,6 +19,8 @@ impl FilmPreset {
             .lines()
             .next()
             .unwrap_or("Custom_Film")
+            .trim_start_matches('#')
+            .trim()
             .to_string();
 
         // Vulkan Images strictly prefer RGBA32 format (4-channels) instead of RGB32 for alignment!
@@ -50,7 +52,7 @@ mod tests {
         let sample_cube = "TITLE \"Test LUT\"\nLUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n";
         let preset = FilmPreset::from_cube(sample_cube).unwrap();
 
-        assert_eq!(preset.name, "Custom_Film"); // Since comments are used for TITLE in the parse logic, wait, it parses comments! TITLE might not be a comment.
+        assert_eq!(preset.name, "Custom_Film");
         assert_eq!(preset.size, 2);
         assert_eq!(preset.raw_floats.len(), 2 * 2 * 2 * 4);
 
@@ -58,5 +60,23 @@ mod tests {
         assert_eq!(preset.raw_floats[0..4], [0.0, 0.0, 0.0, 1.0]);
         // Check last pixel: 1 1 1 -> 1 1 1 1
         assert_eq!(preset.raw_floats[28..32], [1.0, 1.0, 1.0, 1.0]);
+    }
+
+    #[test]
+    fn test_from_cube_bytes() {
+        let sample_cube = "# My Custom LUT\nLUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n";
+        let bytes = sample_cube.as_bytes().to_vec();
+        let content = std::str::from_utf8(&bytes).unwrap();
+        let preset = FilmPreset::from_cube(content).unwrap();
+
+        assert_eq!(preset.name, "My Custom LUT");
+        assert_eq!(preset.size, 2);
+    }
+
+    #[test]
+    fn test_from_cube_invalid() {
+        let invalid_cube = "INVALID CUBE FILE";
+        let result = FilmPreset::from_cube(invalid_cube);
+        assert!(result.is_err());
     }
 }

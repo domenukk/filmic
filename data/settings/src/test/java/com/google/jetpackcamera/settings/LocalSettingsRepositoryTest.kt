@@ -31,6 +31,7 @@ import com.google.jetpackcamera.model.LensFacing
 import com.google.jetpackcamera.settings.DataStoreModule.provideDataStore
 import com.google.jetpackcamera.settings.model.CameraAppSettings
 import com.google.jetpackcamera.settings.model.DEFAULT_CAMERA_APP_SETTINGS
+import com.google.jetpackcamera.settings.model.FilmPreset
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +55,7 @@ import org.junit.runner.RunWith
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
-class LocalSettingsRepositoryInstrumentedTest {
+class LocalSettingsRepositoryTest {
     private val testContext: Context = ApplicationProvider.getApplicationContext()
     private lateinit var testDataStore: DataStore<JcaSettings>
     private lateinit var datastoreScope: CoroutineScope
@@ -165,5 +166,25 @@ class LocalSettingsRepositoryInstrumentedTest {
 
         assertThat(initialImageFormat).isEqualTo(ImageOutputFormat.JPEG)
         assertThat(newImageFormat).isEqualTo(ImageOutputFormat.JPEG_ULTRA_HDR)
+    }
+
+    @Test
+    fun can_save_film_preset() = runTest {
+        val preset = FilmPreset(
+            name = "Test Preset",
+            temperature = 6000f,
+            tint = 0.5f,
+            shadowLift = 1.0f,
+            highlightRolloff = 0.5f,
+            clarity = 1.5f,
+            grain = 1.0f
+        )
+
+        repository.saveFilmPreset(preset)
+
+        advanceUntilIdle()
+
+        val settings = repository.getCurrentDefaultCameraAppSettings()
+        assertThat(settings.filmPresets).contains(preset)
     }
 }

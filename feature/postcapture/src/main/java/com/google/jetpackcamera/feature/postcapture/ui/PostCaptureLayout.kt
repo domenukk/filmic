@@ -22,7 +22,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -38,6 +40,7 @@ fun PostCaptureLayout(
     exitButton: @Composable (Modifier) -> Unit,
     saveButton: @Composable (Modifier) -> Unit,
     shareButton: @Composable (Modifier) -> Unit,
+    editButton: @Composable (Modifier) -> Unit,
     deleteButton: @Composable (Modifier) -> Unit,
     snackBar: @Composable (Modifier, SnackbarHostState) -> Unit
 ) {
@@ -83,12 +86,14 @@ fun PostCaptureLayout(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Negative actions on the left
+                    // Negative/Edit actions on the left
                     Row(
                         modifier = Modifier.weight(1f),
                         horizontalArrangement = Arrangement.Start
                     ) {
                         deleteButton(Modifier)
+                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(16.dp))
+                        editButton(Modifier)
                     }
 
                     // Positive actions on the right

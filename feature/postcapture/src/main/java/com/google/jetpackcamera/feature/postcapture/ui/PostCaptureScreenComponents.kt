@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -189,6 +190,25 @@ fun DeleteCurrentMediaButton(
             contentDescription = stringResource(
                 R.string.button_delete_media_description
             )
+        )
+    }
+}
+
+@Composable
+fun EditCurrentMediaButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    PostCaptureIconButton(
+        modifier = modifier.testTag("BUTTON_POST_CAPTURE_EDIT"),
+        onClick = onClick,
+        enabled = enabled
+    ) {
+        Icon(
+            modifier = it,
+            imageVector = Icons.Default.Edit,
+            contentDescription = "Edit Filmic Recipe"
         )
     }
 }

@@ -294,11 +294,10 @@ fn apply_spatial_convolutions(
                     let amount = recipe.clarity + recipe.sharpening;
                     if amount > 0.0 {
                         let detail = luma_c - luma_blur;
-                        let luma_new = luma_c + amount * detail;
-                        let ratio = if luma_c > 0.0 { luma_new / luma_c } else { 1.0 };
-                        c_r *= ratio;
-                        c_g *= ratio;
-                        c_b *= ratio;
+                        let delta = amount * detail;
+                        c_r += delta;
+                        c_g += delta;
+                        c_b += delta;
                     }
 
                     // Film Halation (Red blooming around specular highlights caused by rear-base reflection in celluloid)
@@ -313,15 +312,53 @@ fn apply_spatial_convolutions(
 
                     if recipe.denoise_chroma > 0.0 {
                         let luma = 0.299 * c_r + 0.587 * c_g + 0.114 * c_b;
-                        let mix = recipe.denoise_chroma.clamp(0.0, 1.0);
-
-                        let smooth_r = c_r * (1.0 - mix) + blur_r * mix;
-                        let smooth_g = c_g * (1.0 - mix) + blur_g * mix;
-                        let smooth_b = c_b * (1.0 - mix) + blur_b * mix;
-
+                        
+                        let mut total_weight = 0.0;
+                        let mut sum_r = 0.0;
+                        let mut sum_g = 0.0;
+                        let mut sum_b = 0.0;
+                        
+                        let luma_norm = luma / 255.0;
+                        // Increase sigma in shadows to suppress chroma noise better
+                        let sigma_r = (20.0 + 40.0 * (1.0 - luma_norm)) * recipe.denoise_chroma;
+                        let sigma_r2 = sigma_r * sigma_r;
+                        
+                        for dy in -1..=1 {
+                            for dx in -1..=1 {
+                                let nx = x as i32 + dx;
+                                let ny = y as i32 + dy;
+                                let n_idx = (ny as usize * stride) + (nx as usize * 3);
+                                
+                                let n_r = rgb_data[n_idx] as f32;
+                                let n_g = rgb_data[n_idx + 1] as f32;
+                                let n_b = rgb_data[n_idx + 2] as f32;
+                                
+                                let n_luma = 0.299 * n_r + 0.587 * n_g + 0.114 * n_b;
+                                
+                                // Spatial weight (Gaussian with sigma_s = 1.0)
+                                let dist2 = (dx * dx + dy * dy) as f32;
+                                let spatial_weight = (-dist2 / 2.0).exp();
+                                
+                                // Range weight (based on luminance difference)
+                                let diff = luma - n_luma;
+                                let range_weight = (-diff * diff / (2.0 * sigma_r2)).exp();
+                                
+                                let weight = spatial_weight * range_weight;
+                                
+                                sum_r += n_r * weight;
+                                sum_g += n_g * weight;
+                                sum_b += n_b * weight;
+                                total_weight += weight;
+                            }
+                        }
+                        
+                        let smooth_r = sum_r / total_weight;
+                        let smooth_g = sum_g / total_weight;
+                        let smooth_b = sum_b / total_weight;
+                        
                         let smooth_luma = 0.299 * smooth_r + 0.587 * smooth_g + 0.114 * smooth_b;
                         let luma_diff = luma - smooth_luma;
-
+                        
                         c_r = smooth_r + luma_diff;
                         c_g = smooth_g + luma_diff;
                         c_b = smooth_b + luma_diff;
@@ -342,49 +379,58 @@ fn apply_spatial_convolutions(
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_sharpening_preserves_ratios() {
-        let width = 4;
-        let height = 4;
-        let mut data = vec![
-            100, 150, 200, 50, 75, 100, 100, 150, 200, 50, 75, 100, 50, 75, 100, 100, 150, 200, 50,
-            75, 100, 100, 150, 200, 100, 150, 200, 50, 75, 100, 100, 150, 200, 50, 75, 100, 50, 75,
-            100, 100, 150, 200, 50, 75, 100, 100, 150, 200,
-        ]; // 4x4 RGB
 
+    #[test]
+    fn test_bilateral_chroma_denoise_preserves_edges() {
+        let width = 5;
+        let height = 5;
+        let mut data = vec![0u8; (width * height * 3) as usize];
+        
+        for y in 0..height {
+            for x in 0..width {
+                let idx = ((y * width + x) * 3) as usize;
+                if x < 2 {
+                    data[idx] = 100;
+                    data[idx + 1] = 100;
+                    data[idx + 2] = 100;
+                } else {
+                    data[idx] = 200;
+                    data[idx + 1] = 200;
+                    data[idx + 2] = 200;
+                }
+            }
+        }
+        
+        // Add pure chroma noise (luma preserved)
+        // Pixel at (1, 2) is on dark side
+        let noise_idx1 = ((2 * width + 1) * 3) as usize;
+        data[noise_idx1] = 110; // R bump
+        data[noise_idx1 + 2] = 74; // B drop to compensate luma
+        
+        // Pixel at (2, 2) is on bright side
+        let noise_idx2 = ((2 * width + 2) * 3) as usize;
+        data[noise_idx2] = 210; // R bump
+        data[noise_idx2 + 2] = 174; // B drop to compensate luma
+        
         let recipe = FilmRecipe {
-            sharpening: 1.0,
-            denoise_chroma: 0.0,
+            denoise_chroma: 1.0,
             ..Default::default()
         };
-
-        let original_ratios: Vec<(f32, f32)> = data
-            .chunks_exact(3)
-            .map(|c| (c[0] as f32 / c[1] as f32, c[2] as f32 / c[1] as f32))
-            .collect();
-
+        
         apply_spatial_convolutions(&mut data, width, height, &recipe);
-
-        let new_ratios: Vec<(f32, f32)> = data
-            .chunks_exact(3)
-            .map(|c| (c[0] as f32 / c[1] as f32, c[2] as f32 / c[1] as f32))
-            .collect();
-
-        for (orig, new) in original_ratios.iter().zip(new_ratios.iter()) {
-            // Tolerance due to integer rounding
-            assert!(
-                (orig.0 - new.0).abs() < 0.2,
-                "R/G ratio changed: {} -> {}",
-                orig.0,
-                new.0
-            );
-            assert!(
-                (orig.1 - new.1).abs() < 0.2,
-                "B/G ratio changed: {} -> {}",
-                orig.1,
-                new.1
-            );
-        }
+        
+        let out_idx1 = ((2 * width + 1) * 3) as usize;
+        let out_idx2 = ((2 * width + 2) * 3) as usize;
+        
+        // Check that edge is preserved (dark side stays dark, bright stays bright)
+        assert!(data[out_idx1 + 1] < 120, "Dark pixel got too bright: {}", data[out_idx1 + 1]);
+        assert!(data[out_idx2 + 1] > 180, "Bright pixel got too dark: {}", data[out_idx2 + 1]);
+        
+        // Check that chroma noise is reduced
+        // R channel at (1,2) should be closer to 100 than 110
+        assert!(data[out_idx1] < 110, "R noise not reduced: {}", data[out_idx1]);
+        // R channel at (2,2) should be closer to 200 than 210
+        assert!(data[out_idx2] < 210, "R noise not reduced: {}", data[out_idx2]);
     }
 
     #[test]
@@ -410,5 +456,71 @@ mod tests {
         assert!((gains.r - 0.5).abs() < 0.01);
         assert!((gains.g - 2.0).abs() < 0.01);
         assert!((gains.b - 2.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn test_aces_curve_applies_correctly() {
+        let width = 1;
+        let height = 1;
+        let raw_bytes = vec![100, 100, 100, 255]; // 1 pixel RGBA
+        let mut rgb_data = vec![0, 0, 0];
+        let recipe = FilmRecipe {
+            curves_midpoint: 0.5,
+            ..Default::default()
+        };
+        let gamma_lut = build_gamma_lut(recipe.curves_midpoint);
+        let leak_lut = vec![0.0];
+        let awb_gains = crate::color_science::awb::AwbGains { r: 1.0, g: 1.0, b: 1.0 };
+        
+        apply_per_pixel_transforms(
+            &mut rgb_data,
+            &raw_bytes,
+            width,
+            height,
+            &recipe,
+            &gamma_lut,
+            &leak_lut,
+            awb_gains,
+        );
+        
+        assert!(rgb_data[0] > 100);
+        assert!((rgb_data[0] as i32 - 136).abs() < 5);
+    }
+
+    #[test]
+    fn test_sharpening_preserves_chroma() {
+        let width = 3;
+        let height = 3;
+        let mut data = vec![
+            50, 70, 90,  50, 70, 90,  50, 70, 90,
+            50, 70, 90,  100, 120, 140,  50, 70, 90,
+            50, 70, 90,  50, 70, 90,  50, 70, 90,
+        ];
+        
+        let recipe = FilmRecipe {
+            sharpening: 1.0,
+            ..Default::default()
+        };
+        
+        let center_idx = (4 * 3) as usize;
+        let orig_r = data[center_idx] as f32;
+        let orig_g = data[center_idx + 1] as f32;
+        let orig_b = data[center_idx + 2] as f32;
+        let orig_luma = 0.299 * orig_r + 0.587 * orig_g + 0.114 * orig_b;
+        let orig_cr = orig_r - orig_luma;
+        let orig_cb = orig_b - orig_luma;
+        
+        apply_spatial_convolutions(&mut data, width, height, &recipe);
+        
+        let new_r = data[center_idx] as f32;
+        let new_g = data[center_idx + 1] as f32;
+        let new_b = data[center_idx + 2] as f32;
+        let new_luma = 0.299 * new_r + 0.587 * new_g + 0.114 * new_b;
+        let new_cr = new_r - new_luma;
+        let new_cb = new_b - new_luma;
+        
+        assert!((orig_cr - new_cr).abs() < 1.0, "Cr changed: {} -> {}", orig_cr, new_cr);
+        assert!((orig_cb - new_cb).abs() < 1.0, "Cb changed: {} -> {}", orig_cb, new_cb);
+        assert!(new_luma > orig_luma, "Center pixel not sharpened: {} <= {}", new_luma, orig_luma);
     }
 }

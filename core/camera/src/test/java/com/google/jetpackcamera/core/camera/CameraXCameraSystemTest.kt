@@ -555,18 +555,24 @@ class CameraXCameraSystemTest {
     }
 
     @Test
-    fun takePicture_extractsHardwareBufferAndDispatchesToFilmicEngine(): Unit = runBlocking {
+    fun takePicture_extractsHardwareBufferAndDispatchesToRawProcessingService(): Unit = runBlocking {
         val cameraSystem = createAndInitCameraXCameraSystem()
 
         val imageCaptureMock = io.mockk.mockk<ImageCapture>()
         val imageProxyMock = io.mockk.mockk<androidx.camera.core.ImageProxy>()
         val hardwareBufferMock = io.mockk.mockk<android.hardware.HardwareBuffer>(relaxed = true)
         val imageMock = io.mockk.mockk<android.media.Image>()
+        val planeMock = io.mockk.mockk<androidx.camera.core.ImageProxy.PlaneProxy>()
+        val byteBuffer = java.nio.ByteBuffer.allocate(10)
 
-        // Mock image proxy to return hardware buffer
+        // Mock image proxy to return hardware buffer and other properties
         io.mockk.every { imageProxyMock.image } returns imageMock
         io.mockk.every { imageMock.hardwareBuffer } returns hardwareBufferMock
         io.mockk.every { imageProxyMock.close() } returns Unit
+        io.mockk.every { imageProxyMock.width } returns 640
+        io.mockk.every { imageProxyMock.height } returns 480
+        io.mockk.every { imageProxyMock.planes } returns arrayOf(planeMock)
+        io.mockk.every { planeMock.buffer } returns byteBuffer
 
         io.mockk.every {
             imageCaptureMock.takePicture(
@@ -583,16 +589,19 @@ class CameraXCameraSystemTest {
         field.isAccessible = true
         field.set(cameraSystem, imageCaptureMock)
 
-        io.mockk.mockkObject(FilmicEngine)
-        io.mockk.every { FilmicEngine.dispatchRawFrame(any()) } returns Unit
+        // Clear queue before test
+        com.google.jetpackcamera.core.camera.service.RawProcessingService.memoryQueue.clear()
 
         cameraSystem.takePicture {}
 
-        io.mockk.verify { FilmicEngine.dispatchRawFrame(hardwareBufferMock) }
-        io.mockk.verify { hardwareBufferMock.close() }
+        val frame = com.google.jetpackcamera.core.camera.service.RawProcessingService.memoryQueue.poll()
+        assertThat(frame).isNotNull()
+        frame?.let {
+            assertThat(it.width).isEqualTo(640)
+            assertThat(it.height).isEqualTo(480)
+        }
+        
         io.mockk.verify { imageProxyMock.close() }
-
-        io.mockk.unmockkObject(FilmicEngine)
     }
 }
 

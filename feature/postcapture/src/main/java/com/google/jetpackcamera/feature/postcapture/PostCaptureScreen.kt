@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -101,6 +102,8 @@ fun PostCaptureComponent(
         }
 
         is PostCaptureUiState.Ready -> {
+            var showEditor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+
             PostCaptureLayout(
                 mediaSurface = {
                     MediaViewer(
@@ -126,13 +129,17 @@ fun PostCaptureComponent(
                         )
                     }
                 },
+                editButton = {
+                    com.google.jetpackcamera.feature.postcapture.ui.EditCurrentMediaButton(
+                        modifier = it,
+                        onClick = { showEditor = true }
+                    )
+                },
                 deleteButton = {
                     if (uiState.deleteButtonUiState is DeleteButtonUiState.Ready) {
                         DeleteCurrentMediaButton(
                             modifier = it,
-                            onClick = {
-                                onDeleteMedia(onNavigateBack)
-                            }
+                            onClick = { onDeleteMedia(onNavigateBack) }
                         )
                     }
                 },
@@ -152,6 +159,25 @@ fun PostCaptureComponent(
                     }
                 }
             )
+
+            if (showEditor) {
+                com.google.jetpackcamera.ui.components.capture.AnalogDialConfigurationBottomSheet(
+                    onDismiss = { showEditor = false },
+                    temperature = 5500f, onTemperatureChange = {},
+                    tint = 0f, onTintChange = {},
+                    shadowLift = 0f, onShadowLiftChange = {},
+                    highlightRolloff = 0f, onHighlightRolloffChange = {},
+                    clarity = 0f, onClarityChange = {},
+                    grain = 0f, onGrainChange = {},
+                    vignetteAmount = 0f, onVignetteAmountChange = {},
+                    hdrIntensity = 0f, onHdrIntensityChange = {},
+                    curvesMidpoint = 0.5f, onCurvesMidpointChange = {},
+                    lightLeakIntensity = 0f, onLightLeakIntensityChange = {},
+                    halationAmount = 0f, onHalationAmountChange = {},
+                    onSavePreset = {},
+                    onLaunchRawPicker = {}
+                )
+            }
         }
     }
 }
