@@ -49,6 +49,10 @@ object FakeSettingsRepository : SettingsRepository {
         currentCameraSettings = currentCameraSettings.copy(darkMode = darkMode)
     }
 
+    override suspend fun updateDynamicColorStatus(isDynamicColorEnabled: Boolean) {
+        currentCameraSettings = currentCameraSettings.copy(dynamicColor = isDynamicColorEnabled)
+    }
+
     override suspend fun updateFlashModeStatus(flashMode: FlashMode) {
         currentCameraSettings = currentCameraSettings.copy(flashMode = flashMode)
     }

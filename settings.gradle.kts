@@ -62,3 +62,5 @@ include(":ui:uistateadapter:postcapture")
 include(":core:camera:postprocess")
 include(":ui:controller")
 include(":ui:controller:impl")
+include(":core:audio")
+

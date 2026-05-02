@@ -131,6 +131,8 @@ interface CameraSystem {
 
     suspend fun setCaptureMode(captureMode: CaptureMode)
 
+    fun setFilmRecipe(recipe: FilmRecipe)
+
     /**
      * Represents the events required for screen flash.
      */

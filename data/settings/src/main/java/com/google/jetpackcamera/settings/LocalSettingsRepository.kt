@@ -85,6 +85,7 @@ class LocalSettingsRepository @Inject constructor(
                 maxVideoDurationMillis = it.maxVideoDurationMillis,
                 videoQuality = VideoQuality.fromProto(it.videoQuality),
                 audioEnabled = it.audioEnabledStatus,
+                dynamicColor = it.dynamicColorStatus,
                 captureMode = defaultCaptureModeOverride,
                 filmPresets = it.filmPresetsList.map { protoPreset ->
                     FilmPreset(
@@ -120,6 +121,14 @@ class LocalSettingsRepository @Inject constructor(
         jcaSettings.updateData { currentSettings ->
             currentSettings.toBuilder()
                 .setDarkModeStatus(newStatus)
+                .build()
+        }
+    }
+
+    override suspend fun updateDynamicColorStatus(isDynamicColorEnabled: Boolean) {
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setDynamicColorStatus(isDynamicColorEnabled)
                 .build()
         }
     }

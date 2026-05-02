@@ -71,13 +71,34 @@ internal sealed interface PerpetualSessionSettings {
  * setter methods or to [androidx.camera.core.CameraControl].
  * The use cases typically will not need to be re-bound.
  */
+data class FilmRecipe(
+    val smartAwb: Boolean = false,
+    val temperature: Float = 5500f,
+    val tint: Float = 0f,
+    val smartExposure: Boolean = false,
+    val shadowLift: Float = 0f,
+    val highlightRolloff: Float = 0f,
+    val clarity: Float = 0f,
+    val sharpening: Float = 0f,
+    val denoiseChroma: Float = 0f,
+    val denoiseLuma: Float = 0f,
+    val facePriorityWeight: Float = 0f,
+    val vignetteAmount: Float = 0f,
+    val hdrIntensity: Float = 0f,
+    val curvesMidpoint: Float = 0.5f,
+    val lightLeakIntensity: Float = 0f,
+    val halationAmount: Float = 0f,
+    val grainAmount: Float = 0f
+)
+
 internal data class TransientSessionSettings(
     val isAudioEnabled: Boolean,
     val deviceRotation: DeviceRotation,
     val flashMode: FlashMode,
     val primaryLensFacing: LensFacing,
     val zoomRatios: Map<LensFacing, Float>,
-    val testPattern: TestPattern
+    val testPattern: TestPattern,
+    val filmRecipe: FilmRecipe = FilmRecipe()
 )
 
 data class InitialRecordingSettings(

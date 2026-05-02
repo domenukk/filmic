@@ -126,9 +126,7 @@ context(CameraSessionContext)
 @ExperimentalCamera2Interop
 internal suspend fun runSingleCameraSession(
     sessionSettings: PerpetualSessionSettings.SingleCamera,
-    cameraConstraints: CameraConstraints?,
-    // TODO(tm): ImageCapture should go through an event channel like VideoCapture
-    onImageCaptureCreated: (ImageCapture) -> Unit = {}
+    cameraConstraints: CameraConstraints?
 ) = coroutineScope {
     Log.d(TAG, "Starting new single camera session")
     val initialCameraSelector = transientSettings.filterNotNull().first()
@@ -230,7 +228,7 @@ internal suspend fun runSingleCameraSession(
                     captureResults = captureResults
 
                 ).apply {
-                    getImageCapture()?.let(onImageCaptureCreated)
+                    getImageCapture()?.let { imageCaptureEvents.trySend(it) }
                 }
 
                 cameraProvider.runWith(
@@ -358,7 +356,8 @@ internal suspend fun runSingleCameraSession(
                         useCaseGroup,
                         currentTransientSettings,
                         transientSettings,
-                        sessionSettings
+                        sessionSettings,
+                        cameraEffect
                     )
                 }
             }
@@ -373,7 +372,8 @@ internal suspend fun processTransientSettingEvents(
     useCaseGroup: UseCaseGroup,
     initialTransientSettings: TransientSessionSettings,
     transientSettings: StateFlow<TransientSessionSettings?>,
-    sessionSettings: PerpetualSessionSettings.SingleCamera?
+    sessionSettings: PerpetualSessionSettings.SingleCamera?,
+    cameraEffect: CameraEffect? = null
 ) {
     // Immediately Apply camera zoom from current settings when opening a new camera
     camera.cameraControl.setZoomRatio(
@@ -460,6 +460,25 @@ internal suspend fun processTransientSettingEvents(
             sessionSettings,
             camera2OptionsBuilder
         )
+
+        if (prevTransientSettings?.filmRecipe != newTransientSettings.filmRecipe) {
+            val recipe = newTransientSettings.filmRecipe
+            FilmicEngine.updateRecipeNative(
+                temperature = recipe.temperature,
+                tint = recipe.tint,
+                shadowLift = recipe.shadowLift,
+                highlightRolloff = recipe.highlightRolloff,
+                clarity = recipe.clarity,
+                denoiseChroma = recipe.denoiseChroma,
+                vignetteAmount = recipe.vignetteAmount,
+                hdrIntensity = recipe.hdrIntensity,
+                curvesMidpoint = recipe.curvesMidpoint,
+                lightLeakIntensity = recipe.lightLeakIntensity,
+                halationAmount = recipe.halationAmount,
+                grainAmount = recipe.grainAmount
+            )
+            (cameraEffect as? SingleSurfaceForcingEffect)?.setFilmRecipe(recipe)
+        }
 
         prevTransientSettings = newTransientSettings
     }

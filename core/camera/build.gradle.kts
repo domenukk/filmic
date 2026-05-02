@@ -190,11 +190,9 @@ val generateUniffiBindings = tasks.register<Exec>("generateUniffiBindings") {
     )
 }
 
-tasks.whenTaskAdded {
-    if (name == "preBuild") {
-        dependsOn(cargoBuild)
-        dependsOn(generateUniffiBindings)
-    }
+tasks.named("preBuild") {
+    dependsOn(cargoBuild)
+    dependsOn(generateUniffiBindings)
 }
 
 android {

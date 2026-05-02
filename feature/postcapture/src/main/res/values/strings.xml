@@ -37,4 +37,5 @@
 
     <string name="title_share_media_chooser">Share Media</string>
 
+    <string name="snackbar_audio_to_midi_success">Audio converted to MIDI successfully</string>
 </resources>

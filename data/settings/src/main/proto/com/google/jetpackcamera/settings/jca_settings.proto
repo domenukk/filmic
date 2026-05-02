@@ -58,6 +58,7 @@ message JcaSettings {
 
   // Non-camera app settings
   DarkMode dark_mode_status = 9;
+  bool dynamic_color_status = 16;
 
   repeated FilmPreset film_presets = 15;
 }

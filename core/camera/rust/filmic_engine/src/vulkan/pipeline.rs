@@ -31,6 +31,20 @@ pub fn create_compute_shader(device: &Device, wgsl_source: &str) -> vk::ShaderMo
     }
 }
 
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct PushConstants {
+    pub curves_midpoint: f32,
+    pub vignette_amount: f32,
+    pub grain_amount: f32,
+    pub light_leak_intensity: f32,
+    pub hdr_intensity: f32,
+    pub shadow_lift: f32,
+    pub highlight_rolloff: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
 /// A pre-compiled Vulkan Compute Pipeline ready to dispatch work.
 pub struct ComputeDispatcher {
     pub descriptor_pool: vk::DescriptorPool,
@@ -102,8 +116,15 @@ impl ComputeDispatcher {
             device.update_descriptor_sets(&[write_descriptor_set.build()], &[]);
 
             // 5. Pipeline Layout
-            let pipeline_layout_info =
-                vk::PipelineLayoutCreateInfo::builder().set_layouts(&layouts);
+            let push_constant_ranges = [vk::PushConstantRange::builder()
+                .stage_flags(vk::ShaderStageFlags::COMPUTE)
+                .offset(0)
+                .size(std::mem::size_of::<PushConstants>() as u32)
+                .build()];
+
+            let pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
+                .set_layouts(&layouts)
+                .push_constant_ranges(&push_constant_ranges);
             let pipeline_layout = device
                 .create_pipeline_layout(&pipeline_layout_info, None)
                 .map_err(|_| "Failed to create Pipeline Layout")?;
@@ -142,6 +163,7 @@ impl ComputeDispatcher {
         x_groups: u32,
         y_groups: u32,
         z_groups: u32,
+        push_constants: &PushConstants,
     ) -> Result<(), &'static str> {
         unsafe {
             let pool_info = vk::CommandPoolCreateInfo::builder()
@@ -170,6 +192,21 @@ impl ComputeDispatcher {
                 vk::PipelineBindPoint::COMPUTE,
                 self.pipeline,
             );
+            
+            let push_constants_ptr = push_constants as *const PushConstants as *const u8;
+            let push_constants_slice = std::slice::from_raw_parts(
+                push_constants_ptr,
+                std::mem::size_of::<PushConstants>(),
+            );
+            
+            device.cmd_push_constants(
+                command_buffer,
+                self.pipeline_layout,
+                vk::ShaderStageFlags::COMPUTE,
+                0,
+                push_constants_slice,
+            );
+            
             device.cmd_bind_descriptor_sets(
                 command_buffer,
                 vk::PipelineBindPoint::COMPUTE,

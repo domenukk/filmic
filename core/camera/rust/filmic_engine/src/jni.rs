@@ -70,53 +70,7 @@ pub extern "system" fn Java_com_google_jetpackcamera_core_camera_FilmicEngine_di
     if result == 0 {
         // Successfully locked!
 
-        #[cfg(feature = "testing")]
-        {
-            if let Some(cache_dir_mutex) = crate::CACHE_DIR.get() {
-                if let Ok(cache_dir) = cache_dir_mutex.lock() {
-                    if !cache_dir.is_empty() {
-                        let mut desc = unsafe { std::mem::zeroed() };
-                        unsafe { ndk_sys::AHardwareBuffer_describe(ahb_ptr, &mut desc) };
 
-                        let width = desc.width;
-                        let height = desc.height;
-                        let stride = desc.stride;
-
-                        let data_size = (stride * height * 2) as usize;
-                        let data_slice = unsafe {
-                            std::slice::from_raw_parts(virtual_address as *const u8, data_size)
-                        };
-
-                        let mut rgb_buffer = crate::pipeline::RgbBuffer::new(width, height);
-
-                        for y in 0..height {
-                            for x in 0..width {
-                                let offset = (y * stride + x) as usize * 2;
-                                let out_idx = ((y * width) + x) as usize * 3;
-
-                                if offset + 1 < data_size && out_idx + 2 < rgb_buffer.pixels.len() {
-                                    let pixel = u16::from_le_bytes([
-                                        data_slice[offset],
-                                        data_slice[offset + 1],
-                                    ]);
-                                    let val = (pixel >> 2) as u8;
-                                    rgb_buffer.pixels[out_idx] = val;
-                                    rgb_buffer.pixels[out_idx + 1] = val;
-                                    rgb_buffer.pixels[out_idx + 2] = val;
-                                }
-                            }
-                        }
-
-                        if let Ok(jpeg_bytes) = encode_jpeg(&rgb_buffer) {
-                            let count = crate::FRAME_COUNTER
-                                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                            let file_path = format!("{}/frame_dump_{}.jpeg", *cache_dir, count);
-                            let _ = std::fs::write(&file_path, jpeg_bytes);
-                        }
-                    }
-                }
-            }
-        }
 
         unsafe {
             ndk_sys::AHardwareBuffer_unlock(ahb_ptr, std::ptr::null_mut());
@@ -212,7 +166,7 @@ pub extern "system" fn Java_com_google_jetpackcamera_core_camera_FilmicEngine_pr
         // In a full implementation, we use `nef` or `dng` TIFF parsers to extract CFA Bayer bytes here.
         // For processing, we decode to rgb_data and run the pipeline.
 
-        let jpeg_data = crate::pipeline::process_external_raw_bytes(elements, recipe);
+        let jpeg_data = crate::pipeline::process_external_raw_bytes(elements, *recipe);
 
         if let Ok(byte_array) = env.byte_array_from_slice(&jpeg_data) {
             return byte_array.into_raw();

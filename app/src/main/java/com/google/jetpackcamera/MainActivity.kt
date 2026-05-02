@@ -129,10 +129,9 @@ class MainActivity : ComponentActivity() {
                 }
 
                 is Success -> {
-                    // TODO(kimblebee@): add app setting to enable/disable dynamic color
                     JetpackCameraTheme(
                         darkTheme = isInDarkMode(uiState = uiState),
-                        dynamicColor = false
+                        dynamicColor = (uiState as Success).cameraAppSettings.dynamicColor
                     ) {
                         Surface(
                             modifier = Modifier

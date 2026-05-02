@@ -14,6 +14,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.junit.Assert.assertEquals
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 
 @RunWith(AndroidJUnit4::class)
 @Config(instrumentedPackages = ["androidx.loader.content"])
@@ -89,5 +92,50 @@ class AnalogDialConfigurationBottomSheetTest {
         composeTestRule.onNodeWithText("Save Selected Preset").performSemanticsAction(SemanticsActions.OnClick)
         composeTestRule.waitForIdle()
         assertEquals("My Cool Preset", savedPresetName)
+    }
+
+    @Test
+    fun bottomSheet_slidersCallCallbacks() {
+        var temperatureChanged = 5500f
+        var tintChanged = 0f
+
+        composeTestRule.setContent {
+            AnalogDialConfigurationBottomSheet(
+                onDismiss = {},
+                temperature = 5500f, onTemperatureChange = { temperatureChanged = it },
+                tint = 0f, onTintChange = { tintChanged = it },
+                shadowLift = 0f, onShadowLiftChange = {},
+                highlightRolloff = 0f, onHighlightRolloffChange = {},
+                clarity = 0f, onClarityChange = {},
+                grain = 0f, onGrainChange = {},
+                vignetteAmount = 0f, onVignetteAmountChange = {},
+                hdrIntensity = 0f, onHdrIntensityChange = {},
+                curvesMidpoint = 0.5f, onCurvesMidpointChange = {},
+                lightLeakIntensity = 0f, onLightLeakIntensityChange = {},
+                halationAmount = 0f, onHalationAmountChange = {},
+                onSavePreset = {},
+                onLaunchRawPicker = {}
+            )
+        }
+
+        composeTestRule.onNodeWithTag("SLIDER_TEMPERATURE").performTouchInput {
+            swipe(
+                start = center,
+                end = center + Offset(100f, 0f),
+                durationMillis = 200
+            )
+        }
+        composeTestRule.waitForIdle()
+        assertEquals(true, temperatureChanged > 5500f)
+
+        composeTestRule.onNodeWithTag("SLIDER_TINT").performTouchInput {
+            swipe(
+                start = center,
+                end = center + Offset(100f, 0f),
+                durationMillis = 200
+            )
+        }
+        composeTestRule.waitForIdle()
+        assertEquals(true, tintChanged > 0f)
     }
 }

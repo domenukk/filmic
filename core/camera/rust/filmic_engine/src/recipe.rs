@@ -1,5 +1,6 @@
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
+#[derive(Clone, Copy)]
 pub struct FilmRecipe {
     pub smart_awb: bool,
     pub temperature: f32,

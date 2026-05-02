@@ -63,6 +63,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
@@ -443,15 +444,17 @@ private fun CaptureButtonRing(
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         contents?.invoke()
-        // todo(): use a canvas instead of a box.
-        //  the sizing gets funny so the scales need to be completely readjusted
-        Box(
+        Canvas(
             modifier = Modifier
-                .size(
-                    captureButtonSize.dp
-                )
-                .border(borderWidth.dp, color, CircleShape)
-        )
+                .size(captureButtonSize.dp)
+        ) {
+            val strokeWidth = borderWidth.dp.toPx()
+            drawCircle(
+                color = color,
+                radius = (size.minDimension - strokeWidth) / 2f,
+                style = Stroke(width = strokeWidth)
+            )
+        }
     }
 }
 

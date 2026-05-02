@@ -114,6 +114,18 @@ class LocalSettingsRepositoryTest {
     }
 
     @Test
+    fun can_update_dynamic_color() = runTest {
+        val initialDynamicColorStatus = repository.getCurrentDefaultCameraAppSettings().dynamicColor
+        assertThat(initialDynamicColorStatus).isEqualTo(true)
+
+        repository.updateDynamicColorStatus(false)
+        advanceUntilIdle()
+
+        val newDynamicColorStatus = repository.getCurrentDefaultCameraAppSettings().dynamicColor
+        assertThat(newDynamicColorStatus).isEqualTo(false)
+    }
+
+    @Test
     fun can_update_default_to_front_camera() = runTest {
         // default lens facing starts as BACK
         val initialDefaultLensFacing =
