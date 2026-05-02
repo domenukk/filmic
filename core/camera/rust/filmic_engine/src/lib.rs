@@ -3,6 +3,9 @@
 
 use std::sync::Mutex;
 use std::sync::OnceLock;
+use std::sync::atomic::AtomicUsize;
+
+pub static FRAME_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 pub mod color_science;
 pub mod vulkan;
@@ -45,25 +48,12 @@ pub fn load_lut(data: Vec<u8>) {
     }
 }
 
-#[cfg(feature = "testing")]
-static CACHE_DIR: OnceLock<Mutex<String>> = OnceLock::new();
 
-pub fn dump_frame(cache_dir: String) {
-    #[cfg(feature = "testing")]
-    {
-        if let Ok(mut guard) = CACHE_DIR.get_or_init(|| Mutex::new(String::new())).lock() {
-            *guard = cache_dir;
-        }
-    }
-    #[cfg(not(feature = "testing"))]
-    {
-        let _ = cache_dir;
-    }
-}
 
 pub mod jni;
 pub mod pipeline;
 pub mod recipe;
+pub mod filters;
 
 pub use pipeline::{encode_jpeg, process_external_raw_bytes};
 pub use recipe::FilmRecipe;

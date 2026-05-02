@@ -22,6 +22,7 @@ import androidx.camera.core.SurfaceRequest
 import com.google.jetpackcamera.core.camera.CameraState
 import com.google.jetpackcamera.core.camera.CameraSystem
 import com.google.jetpackcamera.core.camera.OnVideoRecordEvent
+import com.google.jetpackcamera.core.camera.FilmRecipe
 import com.google.jetpackcamera.model.AspectRatio
 import com.google.jetpackcamera.model.CameraZoomRatio
 import com.google.jetpackcamera.model.CaptureMode
@@ -259,6 +260,10 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
         currentSettings.update { old ->
             old.copy(maxVideoDurationMillis = durationInMillis)
         }
+    }
+
+    override fun setFilmRecipe(recipe: com.google.jetpackcamera.core.camera.FilmRecipe) {
+        // no-op for fake
     }
 
     override suspend fun setCaptureMode(captureMode: CaptureMode) {

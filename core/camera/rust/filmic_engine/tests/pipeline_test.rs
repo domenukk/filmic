@@ -2,7 +2,7 @@ use ash::vk;
 use filmic_engine::vulkan::{
     engine::VulkanEngine,
     memory::GpuBuffer,
-    pipeline::{create_compute_shader, ComputeDispatcher},
+    pipeline::{create_compute_shader, ComputeDispatcher, PushConstants},
 };
 
 #[test]
@@ -49,9 +49,21 @@ fn test_wgsl_compute_pipeline_execution() {
         ComputeDispatcher::new(&device, shader_module, gpu_buffer.buffer, size_in_bytes)
             .expect("Failed to build compute pipeline context");
 
+    let push_constants = PushConstants {
+        curves_midpoint: 0.5,
+        vignette_amount: 0.0,
+        grain_amount: 0.0,
+        light_leak_intensity: 0.0,
+        hdr_intensity: 0.0,
+        shadow_lift: 0.0,
+        highlight_rolloff: 0.0,
+        width: 4.0,
+        height: 1.0,
+    };
+
     // Dispatch exactly enough workgroups to cover our pixels
     compute_dispatcher
-        .dispatch(&device, queue, queue_family_index, 1, 1, 1)
+        .dispatch(&device, queue, queue_family_index, 1, 1, 1, &push_constants)
         .expect("Failed to dispatch compute workload!");
 
     // 5. Retrieve output
@@ -140,8 +152,20 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         ComputeDispatcher::new(&device, shader_module, gpu_buffer.buffer, size_in_bytes)
             .expect("Failed to build compute pipeline context");
 
+    let push_constants = PushConstants {
+        curves_midpoint: 0.5,
+        vignette_amount: 0.0,
+        grain_amount: 0.05,
+        light_leak_intensity: 0.0,
+        hdr_intensity: 0.0,
+        shadow_lift: 0.0,
+        highlight_rolloff: 0.0,
+        width: 5.0,
+        height: 1.0,
+    };
+
     compute_dispatcher
-        .dispatch(&device, queue, queue_family_index, 1, 1, 1)
+        .dispatch(&device, queue, queue_family_index, 1, 1, 1, &push_constants)
         .expect("Failed to dispatch compute workload!");
 
     let output_pixels: Vec<f32> = gpu_buffer
@@ -238,8 +262,20 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         ComputeDispatcher::new(&device, shader_module, gpu_buffer.buffer, size_in_bytes)
             .expect("Failed to build compute pipeline context");
 
+    let push_constants = PushConstants {
+        curves_midpoint: 0.5,
+        vignette_amount: 0.0,
+        grain_amount: 0.0,
+        light_leak_intensity: 0.0,
+        hdr_intensity: 0.0,
+        shadow_lift: 0.0,
+        highlight_rolloff: 0.0,
+        width: 4.0,
+        height: 4.0,
+    };
+
     compute_dispatcher
-        .dispatch(&device, queue, queue_family_index, 1, 1, 1)
+        .dispatch(&device, queue, queue_family_index, 1, 1, 1, &push_constants)
         .expect("Failed to dispatch compute workload!");
 
     let output_data: Vec<f32> = gpu_buffer.read_data(&device, data.len()).unwrap();

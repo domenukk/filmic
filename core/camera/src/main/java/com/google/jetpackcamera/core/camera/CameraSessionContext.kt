@@ -21,6 +21,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostEffectProvider
 import com.google.jetpackcamera.core.common.FilePathGenerator
 import kotlinx.coroutines.CoroutineDispatcher
+import androidx.camera.core.ImageCapture
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +41,7 @@ internal data class CameraSessionContext(
     val filePathGenerator: FilePathGenerator,
     val focusMeteringEvents: Channel<CameraEvent.FocusMeteringEvent>,
     val videoCaptureControlEvents: Channel<VideoCaptureControlEvent>,
+    val imageCaptureEvents: Channel<ImageCapture>,
     val currentCameraState: MutableStateFlow<CameraState>,
     val surfaceRequests: MutableStateFlow<SurfaceRequest?>,
     val transientSettings: StateFlow<TransientSessionSettings?>,

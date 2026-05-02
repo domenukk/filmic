@@ -70,77 +70,88 @@ fun AnalogDialConfigurationBottomSheet(
             Slider(
                 value = temperature,
                 onValueChange = onTemperatureChange,
-                valueRange = 2000f..10000f
+                valueRange = 2000f..10000f,
+                modifier = Modifier.testTag("SLIDER_TEMPERATURE")
             )
 
             Text(text = "Tint: ${"%.2f".format(tint)}")
             Slider(
                 value = tint,
                 onValueChange = onTintChange,
-                valueRange = -1f..1f
+                valueRange = -1f..1f,
+                modifier = Modifier.testTag("SLIDER_TINT")
             )
 
             Text(text = "Shadows: ${"%.2f".format(shadowLift)}")
             Slider(
                 value = shadowLift,
                 onValueChange = onShadowLiftChange,
-                valueRange = -1f..3f
+                valueRange = -1f..3f,
+                modifier = Modifier.testTag("SLIDER_SHADOWS")
             )
 
             Text(text = "Highlights: ${"%.2f".format(highlightRolloff)}")
             Slider(
                 value = highlightRolloff,
                 onValueChange = onHighlightRolloffChange,
-                valueRange = -1f..2f
+                valueRange = -1f..2f,
+                modifier = Modifier.testTag("SLIDER_HIGHLIGHTS")
             )
 
             Text(text = "Clarity: ${"%.2f".format(clarity)}")
             Slider(
                 value = clarity,
                 onValueChange = onClarityChange,
-                valueRange = -1f..3f
+                valueRange = -1f..3f,
+                modifier = Modifier.testTag("SLIDER_CLARITY")
             )
 
             Text(text = "Grain: ${"%.2f".format(grain)}")
             Slider(
                 value = grain,
                 onValueChange = onGrainChange,
-                valueRange = 0f..2f
+                valueRange = 0f..2f,
+                modifier = Modifier.testTag("SLIDER_GRAIN")
             )
             
             Text(text = "Vignetting: ${"%.2f".format(vignetteAmount)}")
             Slider(
                 value = vignetteAmount,
                 onValueChange = onVignetteAmountChange,
-                valueRange = 0f..2f
+                valueRange = 0f..2f,
+                modifier = Modifier.testTag("SLIDER_VIGNETTE")
             )
             
             Text(text = "HDR Intensity: ${"%.2f".format(hdrIntensity)}")
             Slider(
                 value = hdrIntensity,
                 onValueChange = onHdrIntensityChange,
-                valueRange = 0f..3f
+                valueRange = 0f..3f,
+                modifier = Modifier.testTag("SLIDER_HDR")
             )
             
             Text(text = "Curves Midpoint Pivot: ${"%.2f".format(curvesMidpoint)}")
             Slider(
                 value = curvesMidpoint,
                 onValueChange = onCurvesMidpointChange,
-                valueRange = 0.1f..0.9f
+                valueRange = 0.1f..0.9f,
+                modifier = Modifier.testTag("SLIDER_CURVES")
             )
 
             Text(text = "Nostalgic Light Leaks: ${"%.2f".format(lightLeakIntensity)}")
             Slider(
                 value = lightLeakIntensity,
                 onValueChange = onLightLeakIntensityChange,
-                valueRange = 0f..2f
+                valueRange = 0f..2f,
+                modifier = Modifier.testTag("SLIDER_LIGHT_LEAK")
             )
 
             Text(text = "Halation Bloom: ${"%.2f".format(halationAmount)}")
             Slider(
                 value = halationAmount,
                 onValueChange = onHalationAmountChange,
-                valueRange = 0f..2f
+                valueRange = 0f..2f,
+                modifier = Modifier.testTag("SLIDER_HALATION")
             )
 
             Spacer(modifier = Modifier.height(16.dp))

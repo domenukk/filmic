@@ -129,8 +129,10 @@ constructor(
     private val focusMeteringEvents =
         Channel<CameraEvent.FocusMeteringEvent>(capacity = Channel.CONFLATED)
     private val videoCaptureControlEvents = Channel<VideoCaptureControlEvent>()
+    private val imageCaptureEvents = Channel<ImageCapture>(capacity = Channel.CONFLATED)
 
     private val currentSettings = MutableStateFlow<CameraAppSettings?>(null)
+    private val currentFilmRecipe = MutableStateFlow(FilmRecipe())
 
     // Could be improved by setting initial value only when camera is initialized
     private var currentCameraState = MutableStateFlow(CameraState())
@@ -420,17 +422,21 @@ constructor(
         }
 
         val transientSettings = MutableStateFlow<TransientSessionSettings?>(null)
-        currentSettings
-            .filterNotNull()
-            .map { currentCameraSettings ->
-                transientSettings.value = TransientSessionSettings(
-                    isAudioEnabled = currentCameraSettings.audioEnabled,
-                    deviceRotation = currentCameraSettings.deviceRotation,
-                    flashMode = currentCameraSettings.flashMode,
-                    primaryLensFacing = currentCameraSettings.cameraLensFacing,
-                    zoomRatios = currentCameraSettings.defaultZoomRatios,
-                    testPattern = currentCameraSettings.debugSettings.testPattern
-                )
+        kotlinx.coroutines.flow.combine(
+            currentSettings.filterNotNull(),
+            currentFilmRecipe
+        ) { currentCameraSettings, recipe ->
+            transientSettings.value = TransientSessionSettings(
+                isAudioEnabled = currentCameraSettings.audioEnabled,
+                deviceRotation = currentCameraSettings.deviceRotation,
+                flashMode = currentCameraSettings.flashMode,
+                primaryLensFacing = currentCameraSettings.cameraLensFacing,
+                zoomRatios = currentCameraSettings.defaultZoomRatios,
+                testPattern = currentCameraSettings.debugSettings.testPattern,
+                filmRecipe = recipe
+            )
+            currentCameraSettings
+        }.map { currentCameraSettings ->
 
                 when (currentCameraSettings.concurrentCameraMode) {
                     ConcurrentCameraMode.OFF -> {
@@ -499,6 +505,7 @@ constructor(
                             filePathGenerator = filePathGenerator,
                             focusMeteringEvents = focusMeteringEvents,
                             videoCaptureControlEvents = videoCaptureControlEvents,
+                            imageCaptureEvents = imageCaptureEvents,
                             currentCameraState = currentCameraState,
                             surfaceRequests = _surfaceRequest,
                             transientSettings = transientSettings,
@@ -509,10 +516,7 @@ constructor(
                             when (sessionSettings) {
                                 is PerpetualSessionSettings.SingleCamera -> runSingleCameraSession(
                                     sessionSettings,
-                                    systemConstraints.forCurrentLens(currentSettings.value!!),
-                                    onImageCaptureCreated = { imageCapture ->
-                                        imageCaptureUseCase = imageCapture
-                                    }
+                                    systemConstraints.forCurrentLens(currentSettings.value!!)
                                 )
 
                                 is PerpetualSessionSettings.ConcurrentCamera ->
@@ -970,6 +974,11 @@ constructor(
                 ?.tryApplyDynamicRangeConstraints()
                 ?.tryApplyConcurrentCameraModeConstraints()
         }
+    }
+
+    override fun setFilmRecipe(recipe: FilmRecipe) {
+        currentFilmRecipe.value = recipe
+        FilmicEngine.updateRecipe(recipe)
     }
 
     override fun isScreenFlashEnabled() =

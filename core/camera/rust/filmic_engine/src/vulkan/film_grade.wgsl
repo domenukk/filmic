@@ -2,16 +2,19 @@
 var<storage, read_write> pixels: array<f32>;
 
 // Config offsets injected as compilation uniforms
-const curves_midpoint: f32 = 0.5;
-const vignette_amount: f32 = 0.5;
-const grain_amount: f32 = 0.2;
-const light_leak_intensity: f32 = 0.0;
-const hdr_intensity: f32 = 0.0;
-const shadow_lift: f32 = 0.0;
-const highlight_rolloff: f32 = 0.0;
+struct PushConstants {
+    curves_midpoint: f32,
+    vignette_amount: f32,
+    grain_amount: f32,
+    light_leak_intensity: f32,
+    hdr_intensity: f32,
+    shadow_lift: f32,
+    highlight_rolloff: f32,
+    width: f32,
+    height: f32,
+}
 
-const width: f32 = 800.0;
-const height: f32 = 600.0;
+var<push_constant> pc: PushConstants;
 
 // Deterministic Pseudo-Random Noise Generator for GPU
 fn random(st: vec2<f32>) -> f32 {
@@ -32,50 +35,50 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     var b = pixels[index + 2u];
     
     // Coordinates
-    let x = f32(global_id.x % u32(width));
-    let y = f32(global_id.x / u32(width));
-    let cx = width / 2.0;
-    let cy = height / 2.0;
+    let x = f32(global_id.x % u32(pc.width));
+    let y = f32(global_id.x / u32(pc.width));
+    let cx = pc.width / 2.0;
+    let cy = pc.height / 2.0;
 
     // 1. Shadows / Highlights (Curve Mapping)
     let luminance = 0.299 * r + 0.587 * g + 0.114 * b;
     if (luminance < 0.2) { 
-        let lift = shadow_lift * (0.2 - luminance);
+        let lift = pc.shadow_lift * (0.2 - luminance);
         r = r + lift; g = g + lift; b = b + lift;
     } else if (luminance > 0.8) {
-        let rolloff = highlight_rolloff * (luminance - 0.8);
+        let rolloff = pc.highlight_rolloff * (luminance - 0.8);
         r = r - rolloff; g = g - rolloff; b = b - rolloff;
     }
 
     // 2. Continuous Bezier Tone Curve (LUT evaluation on GPU is just inline math)
-    if (abs(curves_midpoint - 0.5) > 0.01) {
-        let curve = curves_midpoint * 2.0;
+    if (abs(pc.curves_midpoint - 0.5) > 0.01) {
+        let curve = pc.curves_midpoint * 2.0;
         r = pow(r, 1.0 / curve);
         g = pow(g, 1.0 / curve);
         b = pow(b, 1.0 / curve);
     }
 
     // 3. Vignetting Falloff Masking
-    if (vignette_amount > 0.0) {
+    if (pc.vignette_amount > 0.0) {
         let dist = length(vec2<f32>(x - cx, y - cy));
         let max_dist = length(vec2<f32>(cx, cy));
         let falloff = clamp(dist / max_dist, 0.0, 1.0);
-        let mask = 1.0 - (falloff * falloff * vignette_amount);
+        let mask = 1.0 - (falloff * falloff * pc.vignette_amount);
         r = r * mask; g = g * mask; b = b * mask;
     }
     
     // 4. Simulated ISO Film Grain Overlay
-    if (grain_amount > 0.0) {
+    if (pc.grain_amount > 0.0) {
         let noise = random(vec2<f32>(x, y));
-        let grain = noise * 0.15 * grain_amount; // Scaled for normalized space
+        let grain = noise * 0.15 * pc.grain_amount; // Scaled for normalized space
         r = r + grain; g = g + grain; b = b + grain;
     }
     
     // 5. Nostalgic Light Leaks (Anamorphic Edge Emulation)
-    if (light_leak_intensity > 0.0) {
-        let leak_factor = pow(1.0 - (x / width), 2.0);
-        r = r + (0.98 * leak_factor * light_leak_intensity);
-        g = g + (0.31 * leak_factor * light_leak_intensity);
+    if (pc.light_leak_intensity > 0.0) {
+        let leak_factor = pow(1.0 - (x / pc.width), 2.0);
+        r = r + (0.98 * leak_factor * pc.light_leak_intensity);
+        g = g + (0.31 * leak_factor * pc.light_leak_intensity);
     }
     
     // Write back securely out to VRAM

@@ -18,6 +18,7 @@ package com.google.jetpackcamera.core.camera.effects
 import androidx.camera.core.CameraEffect
 import com.google.jetpackcamera.core.camera.effects.processors.CopyingSurfaceProcessor
 import kotlinx.coroutines.CoroutineScope
+import com.google.jetpackcamera.core.camera.FilmRecipe
 
 private const val TARGETS =
     CameraEffect.PREVIEW or CameraEffect.VIDEO_CAPTURE
@@ -30,9 +31,16 @@ private const val TARGETS =
  *
  * Used as a workaround to force the above 3 use cases to use a single camera stream.
  */
-class SingleSurfaceForcingEffect(coroutineScope: CoroutineScope) : CameraEffect(
+class SingleSurfaceForcingEffect(
+    coroutineScope: CoroutineScope,
+    private val processor: CopyingSurfaceProcessor = CopyingSurfaceProcessor(coroutineScope)
+) : CameraEffect(
     TARGETS,
     Runnable::run,
-    CopyingSurfaceProcessor(coroutineScope),
+    processor,
     {}
-)
+) {
+    fun setFilmRecipe(recipe: FilmRecipe) {
+        processor.setFilmRecipe(recipe)
+    }
+}

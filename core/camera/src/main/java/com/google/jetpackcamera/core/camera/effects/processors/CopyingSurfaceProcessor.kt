@@ -32,6 +32,7 @@ import com.google.jetpackcamera.core.camera.effects.ShaderCopy
 import com.google.jetpackcamera.core.camera.effects.SurfaceOutputScope
 import com.google.jetpackcamera.core.camera.effects.SurfaceRequestScope
 import com.google.jetpackcamera.core.common.RefCounted
+import com.google.jetpackcamera.core.camera.FilmRecipe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Runnable
@@ -58,6 +59,15 @@ class CopyingSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor
     private val inputSurfaceFlow = MutableStateFlow<SurfaceRequestScope?>(null)
     private val outputSurfaceFlow = MutableStateFlow<SurfaceOutputScope?>(null)
 
+    @Volatile
+    private var currentRecipe: FilmRecipe = FilmRecipe()
+    private var currentShaderCopy: ShaderCopy? = null
+
+    fun setFilmRecipe(recipe: FilmRecipe) {
+        currentRecipe = recipe
+        currentShaderCopy?.setFilmRecipe(recipe)
+    }
+
     init {
         coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
             inputSurfaceFlow
@@ -66,6 +76,9 @@ class CopyingSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor
                     surfaceRequestScope.withSurfaceRequest { surfaceRequest ->
 
                         val renderCallbacks = ShaderCopy(surfaceRequest.dynamicRange)
+                        renderCallbacks.setFilmRecipe(currentRecipe)
+                        currentShaderCopy = renderCallbacks
+                        
                         renderCallbacks.renderWithSurfaceRequest(surfaceRequest)
                     }
                 }

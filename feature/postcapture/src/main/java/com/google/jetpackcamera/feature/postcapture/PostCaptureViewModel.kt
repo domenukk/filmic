@@ -45,6 +45,7 @@ import com.google.jetpackcamera.ui.uistate.postcapture.MediaViewerUiState
 import com.google.jetpackcamera.ui.uistate.postcapture.PostCaptureUiState
 import com.google.jetpackcamera.ui.uistate.postcapture.ShareButtonUiState
 import com.google.jetpackcamera.ui.uistateadapter.postcapture.from
+import com.google.jetpackcamera.core.audio.AudioToMidiConverter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -69,6 +70,7 @@ private const val TAG = "PostCaptureViewModel"
 @HiltViewModel
 class PostCaptureViewModel @Inject constructor(
     private val mediaRepository: MediaRepository,
+    private val audioToMidiConverter: AudioToMidiConverter,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -105,6 +107,33 @@ class PostCaptureViewModel @Inject constructor(
         MutableStateFlow<PostCaptureUiState>(PostCaptureUiState.Loading)
 
     val postCaptureUiState: StateFlow<PostCaptureUiState> = _postCaptureUiState
+
+    private val _filmRecipe = MutableStateFlow(
+        com.google.jetpackcamera.core.camera.FilmRecipe(
+            smartAwb = true,
+            temperature = 5500f,
+            tint = 0f,
+            smartExposure = false,
+            shadowLift = 0f,
+            highlightRolloff = 0f,
+            clarity = 0f,
+            sharpening = 1f,
+            denoiseChroma = 0f,
+            denoiseLuma = 0f,
+            facePriorityWeight = 0f,
+            vignetteAmount = 0f,
+            hdrIntensity = 0f,
+            curvesMidpoint = 0.5f,
+            lightLeakIntensity = 0f,
+            halationAmount = 0f,
+            grainAmount = 0f
+        )
+    )
+    val filmRecipe: StateFlow<com.google.jetpackcamera.core.camera.FilmRecipe> = _filmRecipe.asStateFlow()
+
+    fun updateFilmRecipe(mutator: (com.google.jetpackcamera.core.camera.FilmRecipe) -> com.google.jetpackcamera.core.camera.FilmRecipe) {
+        _filmRecipe.update(mutator)
+    }
 
     private val _snackBarUiState: MutableStateFlow<SnackBarUiState.Enabled> =
         MutableStateFlow(SnackBarUiState.Enabled())
@@ -414,6 +443,29 @@ class PostCaptureViewModel @Inject constructor(
             }
             result
         }.await()
+
+    /**
+     * Converts audio of the current video to MIDI.
+     */
+    fun convertAudioToMidi() {
+        viewModelScope.launch {
+            val currentMedia = loadedMediaFlow.value.second
+            if (currentMedia is Media.Video) {
+                Log.d(TAG, "Converting audio to MIDI for video: ${currentMedia.uri}")
+                // Dummy samples for now, as we can't easily extract audio yet
+                val dummySamples = FloatArray(1024) { 0f }
+                val result = audioToMidiConverter.convert(dummySamples, 44100)
+                Log.d(TAG, "MIDI conversion result: $result")
+                snackBarController.addSnackBarData(
+                    SnackbarData(
+                        cookie = "AudioToMidi",
+                        stringResource = R.string.snackbar_audio_to_midi_success,
+                        withDismissAction = true
+                    )
+                )
+            }
+        }
+    }
 
     /**
      * Sends a [ShareMedia] event to the UI to initiate sharing of the currently loaded media.

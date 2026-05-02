@@ -47,6 +47,7 @@ sealed interface SettingsUiState {
         val aspectRatioUiState: AspectRatioUiState,
         val streamConfigUiState: StreamConfigUiState,
         val darkModeUiState: DarkModeUiState,
+        val dynamicColorUiState: DynamicColorUiState,
         val flashUiState: FlashUiState,
         val fpsUiState: FpsUiState,
         val lensFlipUiState: FlipLensUiState,
@@ -65,7 +66,6 @@ sealed interface SingleSelectableState {
 }
 
 /** Contains information on why a setting is disabled */
-// TODO(b/360921588): Display information on UI regarding disabled rationale
 sealed interface DisabledRationale {
     val affectedSettingNameResId: Int
     val reasonTextResId: Int
@@ -238,6 +238,11 @@ sealed interface DarkModeUiState {
         DarkModeUiState
 }
 
+sealed interface DynamicColorUiState {
+    data class Enabled(val isDynamicColorEnabled: Boolean, val additionalContext: String = "") :
+        DynamicColorUiState
+}
+
 sealed interface MaxVideoDurationUiState {
     data class Enabled(val currentMaxDurationMillis: Long, val additionalContext: String = "") :
         MaxVideoDurationUiState
@@ -273,6 +278,7 @@ val TYPICAL_SETTINGS_UISTATE = SettingsUiState.Enabled(
     aspectRatioUiState = AspectRatioUiState.Enabled(DEFAULT_CAMERA_APP_SETTINGS.aspectRatio),
     streamConfigUiState = StreamConfigUiState.Enabled(DEFAULT_CAMERA_APP_SETTINGS.streamConfig),
     darkModeUiState = DarkModeUiState.Enabled(DEFAULT_CAMERA_APP_SETTINGS.darkMode),
+    dynamicColorUiState = DynamicColorUiState.Enabled(DEFAULT_CAMERA_APP_SETTINGS.dynamicColor),
     audioUiState = if (DEFAULT_CAMERA_APP_SETTINGS.audioEnabled) {
         AudioUiState.Enabled.On()
     } else {

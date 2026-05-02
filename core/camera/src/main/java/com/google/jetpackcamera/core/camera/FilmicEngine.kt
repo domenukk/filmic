@@ -7,10 +7,13 @@ import android.util.Log
 object FilmicEngine {
 
     init {
-        try {
-            System.loadLibrary("filmic_engine")
-        } catch (e: UnsatisfiedLinkError) {
-            Log.e("FilmicEngine", "Failed to load filmic_engine library", e)
+        System.setProperty("uniffi.component.filmic_engine.libraryOverride", "filmic_engine")
+        if (System.getProperty("skip_native_lib_load") != "true") {
+            try {
+                System.loadLibrary("filmic_engine")
+            } catch (e: UnsatisfiedLinkError) {
+                Log.e("FilmicEngine", "Failed to load filmic_engine library", e)
+            }
         }
     }
 
@@ -50,6 +53,27 @@ object FilmicEngine {
             setThermalThrottlingNative(throttled)
         } catch (e: UnsatisfiedLinkError) {
             Log.w("FilmicEngine", "setThermalThrottlingNative not linked")
+        }
+    }
+
+    fun updateRecipe(recipe: FilmRecipe) {
+        try {
+            updateRecipeNative(
+                temperature = recipe.temperature,
+                tint = recipe.tint,
+                shadowLift = recipe.shadowLift,
+                highlightRolloff = recipe.highlightRolloff,
+                clarity = recipe.clarity,
+                denoiseChroma = recipe.denoiseChroma,
+                vignetteAmount = recipe.vignetteAmount,
+                hdrIntensity = recipe.hdrIntensity,
+                curvesMidpoint = recipe.curvesMidpoint,
+                lightLeakIntensity = recipe.lightLeakIntensity,
+                halationAmount = recipe.halationAmount,
+                grainAmount = recipe.grainAmount
+            )
+        } catch (e: UnsatisfiedLinkError) {
+            Log.w("FilmicEngine", "updateRecipeNative not linked")
         }
     }
 

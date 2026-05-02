@@ -191,7 +191,17 @@ class PreviewViewModel @Inject constructor(
         initializationDeferred = initializationDeferred,
         captureUiState = captureUiState,
         coroutineContext = viewModelScope.coroutineContext,
-        cameraSystem = cameraSystem
+        cameraSystem = cameraSystem,
+        onFatalError = { error ->
+            Log.e(TAG, "Camera failed to run", error)
+            snackBarController.addSnackBarData(
+                SnackbarData(
+                    cookie = "CameraError",
+                    stringResource = R.string.camera_error_message,
+                    withDismissAction = true
+                )
+            )
+        }
     )
 
     val captureController: CaptureController = CaptureControllerImpl(

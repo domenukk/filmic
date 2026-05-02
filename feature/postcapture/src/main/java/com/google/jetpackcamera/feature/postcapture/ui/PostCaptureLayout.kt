@@ -41,6 +41,7 @@ fun PostCaptureLayout(
     saveButton: @Composable (Modifier) -> Unit,
     shareButton: @Composable (Modifier) -> Unit,
     editButton: @Composable (Modifier) -> Unit,
+    audioToMidiButton: @Composable (Modifier) -> Unit,
     deleteButton: @Composable (Modifier) -> Unit,
     snackBar: @Composable (Modifier, SnackbarHostState) -> Unit
 ) {
@@ -94,6 +95,8 @@ fun PostCaptureLayout(
                         deleteButton(Modifier)
                         androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(16.dp))
                         editButton(Modifier)
+                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(16.dp))
+                        audioToMidiButton(Modifier)
                     }
 
                     // Positive actions on the right

@@ -59,7 +59,7 @@ fun PostCaptureScreen(
         for (event in viewModel.uiEvents) {
             when (event) {
                 is PostCaptureEvent.ShareMedia -> {
-                    MediaSharing.shareMedia(context, event.media)
+                    MediaSharing.shareMedia(context, listOf(event.media))
                 }
             }
         }
@@ -67,6 +67,7 @@ fun PostCaptureScreen(
 
     val uiState: PostCaptureUiState by viewModel.postCaptureUiState.collectAsState()
     val snackBarUiState: SnackBarUiState by viewModel.snackBarUiState.collectAsState()
+    val filmRecipe by viewModel.filmRecipe.collectAsState()
 
     PostCaptureComponent(
         uiState = uiState,
@@ -74,9 +75,12 @@ fun PostCaptureScreen(
         onDeleteMedia = viewModel::deleteCurrentMedia,
         onSaveMedia = viewModel::saveCurrentMedia,
         onShareCurrentMedia = viewModel::onShareCurrentMedia,
+        onAudioToMidi = { viewModel.convertAudioToMidi() },
         onLoadVideo = viewModel::loadCurrentVideo,
         snackBarUiState = snackBarUiState,
-        snackBarController = viewModel.snackBarController
+        snackBarController = viewModel.snackBarController,
+        filmRecipe = filmRecipe,
+        onFilmRecipeChange = { newRecipe -> viewModel.updateFilmRecipe { newRecipe } }
     )
 }
 
@@ -87,10 +91,13 @@ fun PostCaptureComponent(
     onNavigateBack: () -> Unit,
     onSaveMedia: () -> Unit,
     onShareCurrentMedia: () -> Unit,
+    onAudioToMidi: () -> Unit = {},
     onDeleteMedia: (onSuccessCallback: () -> Unit) -> Unit,
     onLoadVideo: () -> Unit,
     snackBarUiState: SnackBarUiState = SnackBarUiState.Disabled,
-    snackBarController: SnackBarController? = null
+    snackBarController: SnackBarController? = null,
+    filmRecipe: com.google.jetpackcamera.core.camera.FilmRecipe = com.google.jetpackcamera.core.camera.FilmRecipe(),
+    onFilmRecipeChange: (com.google.jetpackcamera.core.camera.FilmRecipe) -> Unit = {}
 ) {
     when (uiState) {
         PostCaptureUiState.Loading -> {
@@ -116,6 +123,12 @@ fun PostCaptureComponent(
                     ExitPostCaptureButton(
                         modifier = it,
                         onExitPostCapture = onNavigateBack
+                    )
+                },
+                audioToMidiButton = {
+                    com.google.jetpackcamera.feature.postcapture.ui.AudioToMidiButton(
+                        onClick = onAudioToMidi,
+                        modifier = it
                     )
                 },
                 saveButton = {
@@ -163,17 +176,28 @@ fun PostCaptureComponent(
             if (showEditor) {
                 com.google.jetpackcamera.ui.components.capture.AnalogDialConfigurationBottomSheet(
                     onDismiss = { showEditor = false },
-                    temperature = 5500f, onTemperatureChange = {},
-                    tint = 0f, onTintChange = {},
-                    shadowLift = 0f, onShadowLiftChange = {},
-                    highlightRolloff = 0f, onHighlightRolloffChange = {},
-                    clarity = 0f, onClarityChange = {},
-                    grain = 0f, onGrainChange = {},
-                    vignetteAmount = 0f, onVignetteAmountChange = {},
-                    hdrIntensity = 0f, onHdrIntensityChange = {},
-                    curvesMidpoint = 0.5f, onCurvesMidpointChange = {},
-                    lightLeakIntensity = 0f, onLightLeakIntensityChange = {},
-                    halationAmount = 0f, onHalationAmountChange = {},
+                    temperature = filmRecipe.temperature,
+                    onTemperatureChange = { v -> onFilmRecipeChange(filmRecipe.copy(temperature = v)) },
+                    tint = filmRecipe.tint,
+                    onTintChange = { v -> onFilmRecipeChange(filmRecipe.copy(tint = v)) },
+                    shadowLift = filmRecipe.shadowLift,
+                    onShadowLiftChange = { v -> onFilmRecipeChange(filmRecipe.copy(shadowLift = v)) },
+                    highlightRolloff = filmRecipe.highlightRolloff,
+                    onHighlightRolloffChange = { v -> onFilmRecipeChange(filmRecipe.copy(highlightRolloff = v)) },
+                    clarity = filmRecipe.clarity,
+                    onClarityChange = { v -> onFilmRecipeChange(filmRecipe.copy(clarity = v)) },
+                    grain = filmRecipe.grainAmount,
+                    onGrainChange = { v -> onFilmRecipeChange(filmRecipe.copy(grainAmount = v)) },
+                    vignetteAmount = filmRecipe.vignetteAmount,
+                    onVignetteAmountChange = { v -> onFilmRecipeChange(filmRecipe.copy(vignetteAmount = v)) },
+                    hdrIntensity = filmRecipe.hdrIntensity,
+                    onHdrIntensityChange = { v -> onFilmRecipeChange(filmRecipe.copy(hdrIntensity = v)) },
+                    curvesMidpoint = filmRecipe.curvesMidpoint,
+                    onCurvesMidpointChange = { v -> onFilmRecipeChange(filmRecipe.copy(curvesMidpoint = v)) },
+                    lightLeakIntensity = filmRecipe.lightLeakIntensity,
+                    onLightLeakIntensityChange = { v -> onFilmRecipeChange(filmRecipe.copy(lightLeakIntensity = v)) },
+                    halationAmount = filmRecipe.halationAmount,
+                    onHalationAmountChange = { v -> onFilmRecipeChange(filmRecipe.copy(halationAmount = v)) },
                     onSavePreset = {},
                     onLaunchRawPicker = {}
                 )

@@ -178,7 +178,8 @@ fun SettingsList(
     setStabilizationMode: (StabilizationMode) -> Unit = {},
     setVideoQuality: (VideoQuality) -> Unit = {},
     setMaxVideoDuration: (Long) -> Unit = {},
-    setDarkMode: (DarkMode) -> Unit = {}
+    setDarkMode: (DarkMode) -> Unit = {},
+    setDynamicColor: (Boolean) -> Unit = {}
 ) {
     SectionHeader(title = stringResource(id = R.string.section_title_camera_settings))
 

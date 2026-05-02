@@ -69,9 +69,9 @@ pub fn process_external_raw_bytes(file_bytes: Vec<u8>, recipe: FilmRecipe) -> Ve
     } else {
         let offset_factor = recipe.temperature / 5500.0;
         crate::color_science::awb::AwbGains {
-            r: (1.0 / offset_factor).clamp(0.5, 2.0),
-            g: 1.0,
-            b: offset_factor.clamp(0.5, 2.0),
+            r: (1.0f32 / offset_factor).clamp(0.5f32, 2.0f32),
+            g: 1.0f32,
+            b: offset_factor.clamp(0.5f32, 2.0f32),
         }
     };
 
@@ -260,9 +260,37 @@ fn apply_spatial_convolutions(
     height: u32,
     recipe: &FilmRecipe,
 ) {
+    let stride = (width * 3) as usize;
+    let width_usize = width as usize;
+    let height_usize = height as usize;
+
+    // 1. Compute luminance
+    let mut luma_orig = vec![0.0f32; width_usize * height_usize];
+    luma_orig.par_chunks_mut(width_usize)
+        .enumerate()
+        .for_each(|(y, row)| {
+            for x in 0..width_usize {
+                let idx = (y * width_usize + x) * 3;
+                let r = rgb_data[idx] as f32;
+                let g = rgb_data[idx + 1] as f32;
+                let b = rgb_data[idx + 2] as f32;
+                row[x] = 0.299 * r + 0.587 * g + 0.114 * b;
+            }
+        });
+
+    // 5-tap Gaussian kernel (Linear-Phase FIR)
+    let half_kernel = [6.0 / 16.0, 4.0 / 16.0, 1.0 / 16.0];
+
+    // 2. Horizontal blur pass
+    let mut luma_horiz = vec![0.0f32; width_usize * height_usize];
+    crate::filters::apply_linear_phase_fir_horizontal(&luma_orig, &mut luma_horiz, width_usize, height_usize, &half_kernel);
+
+    // 3. Vertical blur pass
+    let mut luma_blur = vec![0.0f32; width_usize * height_usize];
+    crate::filters::apply_linear_phase_fir_vertical(&luma_horiz, &mut luma_blur, width_usize, height_usize, &half_kernel);
+
     // Clone base data to preserve edge boundaries that aren't evaluated spatially
     let mut spatial_data = rgb_data.clone();
-    let stride = (width * 3) as usize;
     let max_height = height.saturating_sub(1) as usize;
     let max_width = width.saturating_sub(1) as usize;
 
@@ -279,37 +307,27 @@ fn apply_spatial_convolutions(
                     let mut c_g = rgb_data[global_idx + 1] as f32;
                     let mut c_b = rgb_data[global_idx + 2] as f32;
 
-                    let left = global_idx - 3;
-                    let right = global_idx + 3;
-
-                    let blur_r = (rgb_data[left] as f32 + rgb_data[right] as f32 + c_r) / 3.0;
-                    let blur_g =
-                        (rgb_data[left + 1] as f32 + rgb_data[right + 1] as f32 + c_g) / 3.0;
-                    let blur_b =
-                        (rgb_data[left + 2] as f32 + rgb_data[right + 2] as f32 + c_b) / 3.0;
-
-                    let luma_c = 0.299 * c_r + 0.587 * c_g + 0.114 * c_b;
-                    let luma_blur = 0.299 * blur_r + 0.587 * blur_g + 0.114 * blur_b;
+                    let luma_c = luma_orig[y * width_usize + x];
+                    let luma_b = luma_blur[y * width_usize + x];
 
                     let amount = recipe.clarity + recipe.sharpening;
                     if amount > 0.0 {
-                        let detail = luma_c - luma_blur;
+                        let detail = luma_c - luma_b;
                         let delta = amount * detail;
                         c_r += delta;
                         c_g += delta;
                         c_b += delta;
                     }
 
-                    // Film Halation (Red blooming around specular highlights caused by rear-base reflection in celluloid)
+                    // Film Halation
                     if recipe.halation_amount > 0.0 {
-                        let luma_blur = 0.299 * blur_r + 0.587 * blur_g + 0.114 * blur_b;
-                        if luma_blur > 150.0 {
-                            // Diffuse the bloom exclusively into the red emulsion layer
-                            let bloom = (luma_blur - 150.0) * recipe.halation_amount * 0.6;
+                        if luma_b > 150.0 {
+                            let bloom = (luma_b - 150.0) * recipe.halation_amount * 0.6;
                             c_r += bloom;
                         }
                     }
 
+                    // Denoise chroma
                     if recipe.denoise_chroma > 0.0 {
                         let luma = 0.299 * c_r + 0.587 * c_g + 0.114 * c_b;
                         
@@ -319,7 +337,6 @@ fn apply_spatial_convolutions(
                         let mut sum_b = 0.0;
                         
                         let luma_norm = luma / 255.0;
-                        // Increase sigma in shadows to suppress chroma noise better
                         let sigma_r = (20.0 + 40.0 * (1.0 - luma_norm)) * recipe.denoise_chroma;
                         let sigma_r2 = sigma_r * sigma_r;
                         
@@ -333,7 +350,7 @@ fn apply_spatial_convolutions(
                                 let n_g = rgb_data[n_idx + 1] as f32;
                                 let n_b = rgb_data[n_idx + 2] as f32;
                                 
-                                let n_luma = 0.299 * n_r + 0.587 * n_g + 0.114 * n_b;
+                                let n_luma = luma_orig[ny as usize * width_usize + nx as usize];
                                 
                                 // Spatial weight (Gaussian with sigma_s = 1.0)
                                 let dist2 = (dx * dx + dy * dy) as f32;
@@ -371,7 +388,6 @@ fn apply_spatial_convolutions(
             }
         });
 
-    // Standard swap overwrites the vector safely after the parallel convolution boundary concludes
     *rgb_data = spatial_data;
 }
 

@@ -32,6 +32,7 @@ import androidx.graphics.opengl.egl.EGLSpec
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
+import com.google.jetpackcamera.core.camera.FilmRecipe
 
 class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
 
@@ -42,6 +43,19 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
     private var samplerLoc = -1
     private var positionLoc = -1
     private var texCoordLoc = -1
+    private var curvesMidpointLoc = -1
+    private var vignetteAmountLoc = -1
+    private var grainAmountLoc = -1
+    private var shadowLiftLoc = -1
+    private var highlightRolloffLoc = -1
+    private var temperatureLoc = -1
+    
+    @Volatile
+    private var currentRecipe: FilmRecipe = FilmRecipe()
+
+    fun setFilmRecipe(recipe: FilmRecipe) {
+        currentRecipe = recipe
+    }
     private val glExtensions: Set<String> by lazy {
         checkGlThread()
         buildSet {
@@ -162,6 +176,16 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
                 0
             )
             checkGlErrorOrThrow("glUniformMatrix4fv")
+            
+            // Set recipe uniforms
+            val recipe = currentRecipe
+            GLES20.glUniform1f(curvesMidpointLoc, recipe.curvesMidpoint)
+            GLES20.glUniform1f(vignetteAmountLoc, recipe.vignetteAmount)
+            GLES20.glUniform1f(grainAmountLoc, recipe.grainAmount)
+            GLES20.glUniform1f(shadowLiftLoc, recipe.shadowLift)
+            GLES20.glUniform1f(highlightRolloffLoc, recipe.highlightRolloff)
+            GLES20.glUniform1f(temperatureLoc, recipe.temperature)
+            checkGlErrorOrThrow("glUniform1f recipe")
 
             // Draw the rect.
             GLES20.glDrawArrays(
@@ -349,6 +373,13 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         checkLocationOrThrow(texMatrixLoc, "uTexMatrix")
         samplerLoc = GLES20.glGetUniformLocation(programHandle, VAR_TEXTURE)
         checkLocationOrThrow(samplerLoc, VAR_TEXTURE)
+        
+        curvesMidpointLoc = GLES20.glGetUniformLocation(programHandle, "uCurvesMidpoint")
+        vignetteAmountLoc = GLES20.glGetUniformLocation(programHandle, "uVignetteAmount")
+        grainAmountLoc = GLES20.glGetUniformLocation(programHandle, "uGrainAmount")
+        shadowLiftLoc = GLES20.glGetUniformLocation(programHandle, "uShadowLift")
+        highlightRolloffLoc = GLES20.glGetUniformLocation(programHandle, "uHighlightRolloff")
+        temperatureLoc = GLES20.glGetUniformLocation(programHandle, "uTemperature")
     }
 
     @WorkerThread
@@ -457,8 +488,66 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         precision mediump float;
         varying vec2 $VAR_TEXTURE_COORD;
         uniform samplerExternalOES $VAR_TEXTURE;
+        
+        uniform float uCurvesMidpoint;
+        uniform float uVignetteAmount;
+        uniform float uGrainAmount;
+        uniform float uShadowLift;
+        uniform float uHighlightRolloff;
+        uniform float uTemperature;
+        
         void main() {
-            gl_FragColor = texture2D($VAR_TEXTURE, $VAR_TEXTURE_COORD);
+            vec4 color = texture2D($VAR_TEXTURE, $VAR_TEXTURE_COORD);
+            
+            // Apply white balance (simplified)
+            float offset_factor = uTemperature / 5500.0;
+            color.r *= clamp(1.0 / offset_factor, 0.5, 2.0);
+            color.b *= clamp(offset_factor, 0.5, 2.0);
+            
+            // Apply curves (ACES)
+            float luma = 0.299 * color.r + 0.587 * color.g + 0.114 * color.b;
+            float x_param = luma;
+            if (uShadowLift > 0.0) {
+                x_param += uShadowLift * pow(1.0 - luma, 3.0);
+            }
+            if (uHighlightRolloff > 0.0) {
+                x_param *= 1.0 - uHighlightRolloff * pow(luma, 3.0);
+            }
+            
+            float aces_a = 2.51;
+            float aces_b = 0.03;
+            float aces_c = 2.43;
+            float aces_d = 0.59;
+            float aces_e = 0.14;
+            float aces = clamp((x_param * (aces_a * x_param + aces_b))
+                / (x_param * (aces_c * x_param + aces_d) + aces_e), 0.0, 1.0);
+                
+            float ratio = aces / max(luma, 0.001);
+            color.rgb *= ratio;
+            
+            // Apply curves (simplified gamma)
+            float curve = uCurvesMidpoint * 2.0;
+            if (abs(curve - 1.0) > 0.01) {
+                color.r = pow(color.r, 1.0 / curve);
+                color.g = pow(color.g, 1.0 / curve);
+                color.b = pow(color.b, 1.0 / curve);
+            }
+            
+            // Apply vignette
+            if (uVignetteAmount > 0.0) {
+                vec2 uv = $VAR_TEXTURE_COORD - 0.5;
+                float dist = length(uv);
+                float mask = 1.0 - (dist * dist * uVignetteAmount);
+                color.rgb *= mask;
+            }
+            
+            // Apply grain (very simple noise)
+            if (uGrainAmount > 0.0) {
+                float noise = fract(sin(dot($VAR_TEXTURE_COORD, vec2(12.9898, 78.233))) * 43758.5453);
+                color.rgb += (noise - 0.5) * uGrainAmount * 0.1; // Scale down grain
+            }
+            
+            gl_FragColor = color;
         }
             """.trimIndent()
 
@@ -471,6 +560,13 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         in vec2 $VAR_TEXTURE_COORD;
         out vec3 outColor;
         
+        uniform float uCurvesMidpoint;
+        uniform float uVignetteAmount;
+        uniform float uGrainAmount;
+        uniform float uShadowLift;
+        uniform float uHighlightRolloff;
+        uniform float uTemperature;
+        
         vec3 yuvToRgb(vec3 yuv) {
           const vec3 yuvOffset = vec3(0.0625, 0.5, 0.5);
           const mat3 yuvToRgbColorTransform = mat3(
@@ -482,7 +578,57 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         }
         
         void main() {
-          outColor = yuvToRgb(texture($VAR_TEXTURE, $VAR_TEXTURE_COORD).xyz);
+          vec3 color = yuvToRgb(texture($VAR_TEXTURE, $VAR_TEXTURE_COORD).xyz);
+          
+          // Apply white balance (simplified)
+          float offset_factor = uTemperature / 5500.0;
+          color.r *= clamp(1.0 / offset_factor, 0.5, 2.0);
+          color.b *= clamp(offset_factor, 0.5, 2.0);
+          
+          // Apply curves (ACES)
+          float luma = 0.299 * color.r + 0.587 * color.g + 0.114 * color.b;
+          float x_param = luma;
+          if (uShadowLift > 0.0) {
+              x_param += uShadowLift * pow(1.0 - luma, 3.0);
+          }
+          if (uHighlightRolloff > 0.0) {
+              x_param *= 1.0 - uHighlightRolloff * pow(luma, 3.0);
+          }
+          
+          float aces_a = 2.51;
+          float aces_b = 0.03;
+          float aces_c = 2.43;
+          float aces_d = 0.59;
+          float aces_e = 0.14;
+          float aces = clamp((x_param * (aces_a * x_param + aces_b))
+              / (x_param * (aces_c * x_param + aces_d) + aces_e), 0.0, 1.0);
+              
+          float ratio = aces / max(luma, 0.001);
+          color.rgb *= ratio;
+          
+          // Apply curves (simplified gamma)
+          float curve = uCurvesMidpoint * 2.0;
+          if (abs(curve - 1.0) > 0.01) {
+              color.r = pow(color.r, 1.0 / curve);
+              color.g = pow(color.g, 1.0 / curve);
+              color.b = pow(color.b, 1.0 / curve);
+          }
+          
+          // Apply vignette
+          if (uVignetteAmount > 0.0) {
+              vec2 uv = $VAR_TEXTURE_COORD - 0.5;
+              float dist = length(uv);
+              float mask = 1.0 - (dist * dist * uVignetteAmount);
+              color.rgb *= mask;
+          }
+          
+          // Apply grain (very simple noise)
+          if (uGrainAmount > 0.0) {
+              float noise = fract(sin(dot($VAR_TEXTURE_COORD, vec2(12.9898, 78.233))) * 43758.5453);
+              color.rgb += (noise - 0.5) * uGrainAmount * 0.1;
+          }
+          
+          outColor = color;
         }
             """.trimIndent()
 

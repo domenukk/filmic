@@ -1,0 +1,9 @@
+dictionary MidiNote {
+    u8 note;
+    u64 timestamp_ms;
+    u8 velocity;
+};
+
+namespace audio_to_midi {
+    sequence<MidiNote> convert_audio_to_midi(sequence<f32> audio_samples, u32 sample_rate);
+};

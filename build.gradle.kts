@@ -51,3 +51,10 @@ tasks.register("printModulePaths") {
         }
     }
 }
+
+subprojects {
+    tasks.withType<Test> {
+        systemProperty("java.io.tmpdir", "/usr/local/google/home/dmnk/tmp/jetski_gradle_tmp")
+        systemProperty("jna.tmpdir", "/usr/local/google/home/dmnk/tmp/jetski_gradle_tmp")
+    }
+}

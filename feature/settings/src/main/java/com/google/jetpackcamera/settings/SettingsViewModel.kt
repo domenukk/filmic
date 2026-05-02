@@ -82,6 +82,7 @@ class SettingsViewModel @Inject constructor(
                 ),
                 flashUiState = getFlashUiState(updatedSettings, constraints),
                 darkModeUiState = DarkModeUiState.Enabled(updatedSettings.darkMode),
+                dynamicColorUiState = DynamicColorUiState.Enabled(updatedSettings.dynamicColor),
                 audioUiState = getAudioUiState(
                     updatedSettings.audioEnabled,
                     grantedPerms.contains(Manifest.permission.RECORD_AUDIO)
@@ -618,6 +619,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             settingsRepository.updateDarkModeStatus(darkMode)
             Log.d(TAG, "set dark mode theme: $darkMode")
+        }
+    }
+
+    fun setDynamicColor(isDynamicColorEnabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateDynamicColorStatus(isDynamicColorEnabled)
+            Log.d(TAG, "set dynamic color: $isDynamicColorEnabled")
         }
     }
 
