@@ -5,7 +5,6 @@ use jni::JNIEnv;
 use ndk::native_window::NativeWindow;
 use std::sync::{Mutex, OnceLock};
 
-use crate::pipeline::encode_jpeg;
 use crate::recipe::get_active_recipe;
 use crate::vulkan;
 
@@ -134,7 +133,7 @@ pub extern "system" fn Java_com_google_jetpackcamera_core_camera_FilmicEngine_up
 pub extern "system" fn Java_com_google_jetpackcamera_core_camera_FilmicEngine_loadLutNative<
     'local,
 >(
-    mut env: JNIEnv<'local>,
+    env: JNIEnv<'local>,
     _class: JClass<'local>,
     j_bytes: JByteArray<'local>,
 ) {
