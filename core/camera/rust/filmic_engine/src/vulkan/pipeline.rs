@@ -45,6 +45,12 @@ pub struct PushConstants {
     pub height: f32,
 }
 
+pub struct DispatchWorkgroups {
+    pub x: u32,
+    pub y: u32,
+    pub z: u32,
+}
+
 /// A pre-compiled Vulkan Compute Pipeline ready to dispatch work.
 pub struct ComputeDispatcher {
     pub descriptor_pool: vk::DescriptorPool,
@@ -160,9 +166,7 @@ impl ComputeDispatcher {
         device: &Device,
         queue: vk::Queue,
         queue_family: u32,
-        x_groups: u32,
-        y_groups: u32,
-        z_groups: u32,
+        workgroups: DispatchWorkgroups,
         push_constants: &PushConstants,
     ) -> Result<(), &'static str> {
         unsafe {
@@ -215,7 +219,7 @@ impl ComputeDispatcher {
                 &[self.descriptor_set],
                 &[],
             );
-            device.cmd_dispatch(command_buffer, x_groups, y_groups, z_groups);
+            device.cmd_dispatch(command_buffer, workgroups.x, workgroups.y, workgroups.z);
             device
                 .end_command_buffer(command_buffer)
                 .map_err(|_| "Failed to end command buffer")?;

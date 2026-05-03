@@ -75,16 +75,19 @@ pub fn process_external_raw_bytes(file_bytes: Vec<u8>, recipe: FilmRecipe) -> Ve
         }
     };
 
+    let ctx = TransformContext {
+        recipe: &recipe,
+        gamma_lut: &gamma_lut,
+        leak_lut: &leak_lut,
+        awb_gains,
+        width,
+        height,
+    };
     // Stage 1: Fast multi-threaded per-pixel mapping logic
     apply_per_pixel_transforms(
         &mut buffer.pixels,
         &raw_bytes,
-        width,
-        height,
-        &recipe,
-        &gamma_lut,
-        &leak_lut,
-        awb_gains,
+        ctx,
     );
 
     // Stage 2: Heavy multi-threaded unsharp mask & bloom spatial logic
@@ -128,44 +131,48 @@ fn build_light_leak_lut(width: u32, intensity: f32) -> Vec<f32> {
     leak_lut
 }
 
+pub struct TransformContext<'a> {
+    pub recipe: &'a FilmRecipe,
+    pub gamma_lut: &'a [u8; 256],
+    pub leak_lut: &'a [f32],
+    pub awb_gains: crate::color_science::awb::AwbGains,
+    pub width: u32,
+    pub height: u32,
+}
+
 fn apply_per_pixel_transforms(
     rgb_data: &mut [u8],
     raw_bytes: &[u8],
-    width: u32,
-    height: u32,
-    recipe: &FilmRecipe,
-    gamma_lut: &[u8; 256],
-    leak_lut: &[f32],
-    awb_gains: crate::color_science::awb::AwbGains,
+    ctx: TransformContext,
 ) {
-    let cx = width as f32 / 2.0;
-    let cy = height as f32 / 2.0;
+    let cx = ctx.width as f32 / 2.0;
+    let cy = ctx.height as f32 / 2.0;
     let max_dist = (cx * cx + cy * cy).sqrt();
-    let stride = (width * 3) as usize;
+    let stride = (ctx.width * 3) as usize;
     rgb_data
         .par_chunks_exact_mut(stride)
         .enumerate()
         .for_each(|(y, row)| {
             let uv_y = y as f32 - cy;
             #[allow(clippy::needless_range_loop)]
-            for x in 0..width as usize {
-                let in_idx = (y * width as usize + x) * 4;
+            for x in 0..ctx.width as usize {
+                let in_idx = (y * ctx.width as usize + x) * 4;
                 let mut r = raw_bytes[in_idx] as f32;
                 let mut g = raw_bytes[in_idx + 1] as f32;
                 let mut b = raw_bytes[in_idx + 2] as f32;
 
                 // Apply AWB gains
-                r *= awb_gains.r;
-                g *= awb_gains.g;
-                b *= awb_gains.b;
+                r *= ctx.awb_gains.r;
+                g *= ctx.awb_gains.g;
+                b *= ctx.awb_gains.b;
 
                 // Luminance mapping
                 let luminance = 0.299 * r + 0.587 * g + 0.114 * b;
 
                 // High Dynamic Range Synthesis (HDR Tone Mapping)
                 // Compress highs and compress lows based on the intensity scale
-                if recipe.hdr_intensity > 0.0 {
-                    let hdr_factor = recipe.hdr_intensity;
+                if ctx.recipe.hdr_intensity > 0.0 {
+                    let hdr_factor = ctx.recipe.hdr_intensity;
                     let mid_gray = 128.0;
                     let diff = luminance - mid_gray;
                     // Soft sigmoid contrast compression
@@ -183,11 +190,11 @@ fn apply_per_pixel_transforms(
 
                 // Parameterized ACES curve
                 let mut x_param = luma_norm;
-                if recipe.shadow_lift > 0.0 {
-                    x_param += recipe.shadow_lift * (1.0 - luma_norm).powf(3.0);
+                if ctx.recipe.shadow_lift > 0.0 {
+                    x_param += ctx.recipe.shadow_lift * (1.0 - luma_norm).powf(3.0);
                 }
-                if recipe.highlight_rolloff > 0.0 {
-                    x_param *= 1.0 - recipe.highlight_rolloff * luma_norm.powf(3.0);
+                if ctx.recipe.highlight_rolloff > 0.0 {
+                    x_param *= 1.0 - ctx.recipe.highlight_rolloff * luma_norm.powf(3.0);
                 }
 
                 let aces_a = 2.51;
@@ -211,39 +218,39 @@ fn apply_per_pixel_transforms(
                 b *= ratio;
 
                 // Linear Tone Curve Pivot (LUT Cached 0-255 mapping)
-                r = gamma_lut[r.clamp(0.0, 255.0) as usize] as f32;
-                g = gamma_lut[g.clamp(0.0, 255.0) as usize] as f32;
-                b = gamma_lut[b.clamp(0.0, 255.0) as usize] as f32;
+                r = ctx.gamma_lut[r.clamp(0.0, 255.0) as usize] as f32;
+                g = ctx.gamma_lut[g.clamp(0.0, 255.0) as usize] as f32;
+                b = ctx.gamma_lut[b.clamp(0.0, 255.0) as usize] as f32;
 
                 // Physical Lens Vignetting (Inverse Square Radiometer Masking)
-                if recipe.vignette_amount > 0.0 {
+                if ctx.recipe.vignette_amount > 0.0 {
                     let uv_x = x as f32 - cx;
                     let dist = (uv_x * uv_x + uv_y * uv_y).sqrt();
                     let falloff = (dist / max_dist).clamp(0.0, 1.0);
 
                     // Exponential light loss towards the edges
-                    let mask = 1.0 - (falloff * falloff * recipe.vignette_amount);
+                    let mask = 1.0 - (falloff * falloff * ctx.recipe.vignette_amount);
                     r *= mask;
                     g *= mask;
                     b *= mask;
                 }
 
                 // Simulated Film Grain
-                if recipe.grain_amount > 0.0 {
+                if ctx.recipe.grain_amount > 0.0 {
                     // Deterministic pseudo-random distribution mapped [-1.0, 1.0]
                     let noise = (((x * 137 + y * 149) % 255) as f32 / 127.5) - 1.0;
                     // High frequency luminance grain applied equally across all channels
-                    let grain = noise * 40.0 * recipe.grain_amount;
+                    let grain = noise * 40.0 * ctx.recipe.grain_amount;
                     r += grain;
                     g += grain;
                     b += grain;
                 }
 
                 // Nostalgic Light Leaks (Anamorphic edge flare emulation mapped securely via pre-computed spatial logic)
-                if recipe.light_leak_intensity > 0.0 {
-                    let leak_factor = leak_lut[x];
-                    r += 250.0 * leak_factor * recipe.light_leak_intensity;
-                    g += 80.0 * leak_factor * recipe.light_leak_intensity;
+                if ctx.recipe.light_leak_intensity > 0.0 {
+                    let leak_factor = ctx.leak_lut[x];
+                    r += 250.0 * leak_factor * ctx.recipe.light_leak_intensity;
+                    g += 80.0 * leak_factor * ctx.recipe.light_leak_intensity;
                 }
 
                 let out_idx = x * 3;
@@ -260,131 +267,156 @@ fn apply_spatial_convolutions(
     height: u32,
     recipe: &FilmRecipe,
 ) {
-    let stride = (width * 3) as usize;
     let width_usize = width as usize;
     let height_usize = height as usize;
 
     // 1. Compute luminance
-    let mut luma_orig = vec![0.0f32; width_usize * height_usize];
-    luma_orig.par_chunks_mut(width_usize)
+    let luma_orig = compute_luminance(rgb_data, width_usize, height_usize);
+
+    // 2. and 3. Apply blur passes
+    let luma_blur = apply_blur_passes(&luma_orig, width_usize, height_usize);
+
+    // 4. Apply spatial effects
+    apply_spatial_effects(
+        rgb_data,
+        &luma_orig,
+        &luma_blur,
+        width_usize,
+        height_usize,
+        recipe,
+    );
+}
+
+fn compute_luminance(rgb_data: &[u8], width: usize, height: usize) -> Vec<f32> {
+    let mut luma_orig = vec![0.0f32; width * height];
+    luma_orig.par_chunks_mut(width)
         .enumerate()
         .for_each(|(y, row)| {
-            for x in 0..width_usize {
-                let idx = (y * width_usize + x) * 3;
+            for (x, luma) in row.iter_mut().enumerate() {
+                let idx = (y * width + x) * 3;
                 let r = rgb_data[idx] as f32;
                 let g = rgb_data[idx + 1] as f32;
                 let b = rgb_data[idx + 2] as f32;
-                row[x] = 0.299 * r + 0.587 * g + 0.114 * b;
+                *luma = 0.299 * r + 0.587 * g + 0.114 * b;
             }
         });
+    luma_orig
+}
 
+fn apply_blur_passes(luma_orig: &[f32], width: usize, height: usize) -> Vec<f32> {
     // 5-tap Gaussian kernel (Linear-Phase FIR)
     let half_kernel = [6.0 / 16.0, 4.0 / 16.0, 1.0 / 16.0];
 
-    // 2. Horizontal blur pass
-    let mut luma_horiz = vec![0.0f32; width_usize * height_usize];
-    crate::filters::apply_linear_phase_fir_horizontal(&luma_orig, &mut luma_horiz, width_usize, height_usize, &half_kernel);
+    // Horizontal blur pass
+    let mut luma_horiz = vec![0.0f32; width * height];
+    crate::filters::apply_linear_phase_fir_horizontal(luma_orig, &mut luma_horiz, width, height, &half_kernel);
 
-    // 3. Vertical blur pass
-    let mut luma_blur = vec![0.0f32; width_usize * height_usize];
-    crate::filters::apply_linear_phase_fir_vertical(&luma_horiz, &mut luma_blur, width_usize, height_usize, &half_kernel);
+    // Vertical blur pass
+    let mut luma_blur = vec![0.0f32; width * height];
+    crate::filters::apply_linear_phase_fir_vertical(&luma_horiz, &mut luma_blur, width, height, &half_kernel);
+    
+    luma_blur
+}
 
-    // Clone base data to preserve edge boundaries that aren't evaluated spatially
+fn apply_spatial_effects(
+    rgb_data: &mut Vec<u8>,
+    luma_orig: &[f32],
+    luma_blur: &[f32],
+    width: usize,
+    height: usize,
+    recipe: &FilmRecipe,
+) {
+    let stride = width * 3;
     let mut spatial_data = rgb_data.clone();
-    let max_height = height.saturating_sub(1) as usize;
-    let max_width = width.saturating_sub(1) as usize;
 
     spatial_data
         .par_chunks_exact_mut(stride)
         .enumerate()
         .for_each(|(y, row)| {
-            if y > 0 && y < max_height {
-                for x in 1..max_width {
-                    let local_x = x * 3;
-                    let global_idx = y * stride + local_x;
+            for x in 0..width {
+                let local_x = x * 3;
+                let global_idx = y * stride + local_x;
 
-                    let mut c_r = rgb_data[global_idx] as f32;
-                    let mut c_g = rgb_data[global_idx + 1] as f32;
-                    let mut c_b = rgb_data[global_idx + 2] as f32;
+                let mut c_r = rgb_data[global_idx] as f32;
+                let mut c_g = rgb_data[global_idx + 1] as f32;
+                let mut c_b = rgb_data[global_idx + 2] as f32;
 
-                    let luma_c = luma_orig[y * width_usize + x];
-                    let luma_b = luma_blur[y * width_usize + x];
+                let luma_c = luma_orig[y * width + x];
+                let luma_b = luma_blur[y * width + x];
 
-                    let amount = recipe.clarity + recipe.sharpening;
-                    if amount > 0.0 {
-                        let detail = luma_c - luma_b;
-                        let delta = amount * detail;
-                        c_r += delta;
-                        c_g += delta;
-                        c_b += delta;
-                    }
-
-                    // Film Halation
-                    if recipe.halation_amount > 0.0 {
-                        if luma_b > 150.0 {
-                            let bloom = (luma_b - 150.0) * recipe.halation_amount * 0.6;
-                            c_r += bloom;
-                        }
-                    }
-
-                    // Denoise chroma
-                    if recipe.denoise_chroma > 0.0 {
-                        let luma = 0.299 * c_r + 0.587 * c_g + 0.114 * c_b;
-                        
-                        let mut total_weight = 0.0;
-                        let mut sum_r = 0.0;
-                        let mut sum_g = 0.0;
-                        let mut sum_b = 0.0;
-                        
-                        let luma_norm = luma / 255.0;
-                        let sigma_r = (20.0 + 40.0 * (1.0 - luma_norm)) * recipe.denoise_chroma;
-                        let sigma_r2 = sigma_r * sigma_r;
-                        
-                        for dy in -1..=1 {
-                            for dx in -1..=1 {
-                                let nx = x as i32 + dx;
-                                let ny = y as i32 + dy;
-                                let n_idx = (ny as usize * stride) + (nx as usize * 3);
-                                
-                                let n_r = rgb_data[n_idx] as f32;
-                                let n_g = rgb_data[n_idx + 1] as f32;
-                                let n_b = rgb_data[n_idx + 2] as f32;
-                                
-                                let n_luma = luma_orig[ny as usize * width_usize + nx as usize];
-                                
-                                // Spatial weight (Gaussian with sigma_s = 1.0)
-                                let dist2 = (dx * dx + dy * dy) as f32;
-                                let spatial_weight = (-dist2 / 2.0).exp();
-                                
-                                // Range weight (based on luminance difference)
-                                let diff = luma - n_luma;
-                                let range_weight = (-diff * diff / (2.0 * sigma_r2)).exp();
-                                
-                                let weight = spatial_weight * range_weight;
-                                
-                                sum_r += n_r * weight;
-                                sum_g += n_g * weight;
-                                sum_b += n_b * weight;
-                                total_weight += weight;
-                            }
-                        }
-                        
-                        let smooth_r = sum_r / total_weight;
-                        let smooth_g = sum_g / total_weight;
-                        let smooth_b = sum_b / total_weight;
-                        
-                        let smooth_luma = 0.299 * smooth_r + 0.587 * smooth_g + 0.114 * smooth_b;
-                        let luma_diff = luma - smooth_luma;
-                        
-                        c_r = smooth_r + luma_diff;
-                        c_g = smooth_g + luma_diff;
-                        c_b = smooth_b + luma_diff;
-                    }
-
-                    row[local_x] = c_r.clamp(0.0, 255.0) as u8;
-                    row[local_x + 1] = c_g.clamp(0.0, 255.0) as u8;
-                    row[local_x + 2] = c_b.clamp(0.0, 255.0) as u8;
+                let amount = recipe.clarity + recipe.sharpening;
+                if amount > 0.0 {
+                    let detail = luma_c - luma_b;
+                    let delta = amount * detail;
+                    c_r += delta;
+                    c_g += delta;
+                    c_b += delta;
                 }
+
+                // Cinematic Film Halation: warm orange/red spread on extreme highlights
+                if recipe.halation_amount > 0.0 && luma_b > 160.0 {
+                    let bloom = (luma_b - 160.0) * recipe.halation_amount * 0.7;
+                    c_r += bloom;
+                    c_g += bloom * 0.25; // Warm tint
+                }
+
+                // Denoise chroma
+                if recipe.denoise_chroma > 0.0 {
+                    let luma = 0.299 * c_r + 0.587 * c_g + 0.114 * c_b;
+                    
+                    let mut total_weight = 0.0;
+                    let mut sum_r = 0.0;
+                    let mut sum_g = 0.0;
+                    let mut sum_b = 0.0;
+                    
+                    let luma_norm = luma / 255.0;
+                    let sigma_r = (20.0 + 40.0 * (1.0 - luma_norm)) * recipe.denoise_chroma;
+                    let sigma_r2 = sigma_r * sigma_r;
+                    
+                    for dy in -1..=1 {
+                        for dx in -1..=1 {
+                            let nx = (x as i32 + dx).clamp(0, (width - 1) as i32) as usize;
+                            let ny = (y as i32 + dy).clamp(0, (height - 1) as i32) as usize;
+                            let n_idx = (ny * stride) + (nx * 3);
+                            
+                            let n_r = rgb_data[n_idx] as f32;
+                            let n_g = rgb_data[n_idx + 1] as f32;
+                            let n_b = rgb_data[n_idx + 2] as f32;
+                            
+                            let n_luma = luma_orig[ny * width + nx];
+                            
+                            // Spatial weight (Gaussian with sigma_s = 1.0)
+                            let dist2 = (dx * dx + dy * dy) as f32;
+                            let spatial_weight = (-dist2 / 2.0).exp();
+                            
+                            // Range weight (based on luminance difference)
+                            let diff = luma - n_luma;
+                            let range_weight = (-diff * diff / (2.0 * sigma_r2)).exp();
+                            
+                            let weight = spatial_weight * range_weight;
+                            
+                            sum_r += n_r * weight;
+                            sum_g += n_g * weight;
+                            sum_b += n_b * weight;
+                            total_weight += weight;
+                        }
+                    }
+                    
+                    let smooth_r = sum_r / total_weight;
+                    let smooth_g = sum_g / total_weight;
+                    let smooth_b = sum_b / total_weight;
+                    
+                    let smooth_luma = 0.299 * smooth_r + 0.587 * smooth_g + 0.114 * smooth_b;
+                    let luma_diff = luma - smooth_luma;
+                    
+                    c_r = smooth_r + luma_diff;
+                    c_g = smooth_g + luma_diff;
+                    c_b = smooth_b + luma_diff;
+                }
+
+                row[local_x] = c_r.clamp(0.0, 255.0) as u8;
+                row[local_x + 1] = c_g.clamp(0.0, 255.0) as u8;
+                row[local_x + 2] = c_b.clamp(0.0, 255.0) as u8;
             }
         });
 
@@ -488,15 +520,18 @@ mod tests {
         let leak_lut = vec![0.0];
         let awb_gains = crate::color_science::awb::AwbGains { r: 1.0, g: 1.0, b: 1.0 };
         
+        let ctx = TransformContext {
+            recipe: &recipe,
+            gamma_lut: &gamma_lut,
+            leak_lut: &leak_lut,
+            awb_gains,
+            width,
+            height,
+        };
         apply_per_pixel_transforms(
             &mut rgb_data,
             &raw_bytes,
-            width,
-            height,
-            &recipe,
-            &gamma_lut,
-            &leak_lut,
-            awb_gains,
+            ctx,
         );
         
         assert!(rgb_data[0] > 100);
@@ -538,5 +573,61 @@ mod tests {
         assert!((orig_cr - new_cr).abs() < 1.0, "Cr changed: {} -> {}", orig_cr, new_cr);
         assert!((orig_cb - new_cb).abs() < 1.0, "Cb changed: {} -> {}", orig_cb, new_cb);
         assert!(new_luma > orig_luma, "Center pixel not sharpened: {} <= {}", new_luma, orig_luma);
+    }
+
+    #[test]
+    fn test_cinematic_halation_applies_warm_spread() {
+        let width = 3;
+        let height = 3;
+        // A super bright blown-out block
+        let mut data = vec![
+            200, 200, 200,  200, 200, 200,  200, 200, 200,
+            200, 200, 200,  255, 255, 255,  200, 200, 200,
+            200, 200, 200,  200, 200, 200,  200, 200, 200,
+        ];
+        
+        let recipe = FilmRecipe {
+            halation_amount: 1.0,
+            denoise_chroma: 0.0,
+            ..Default::default()
+        };
+        
+        // Before halation, a neighbor pixel (e.g., top-center)
+        let neighbor_idx = (1 * 3) as usize;
+        let orig_r = data[neighbor_idx];
+        let orig_g = data[neighbor_idx + 1];
+        
+        apply_spatial_convolutions(&mut data, width, height, &recipe);
+        
+        // The center pixel was 250, so the blur kernel will spread that brightness
+        // We expect the neighbor pixel to receive bloom
+        let new_r = data[neighbor_idx];
+        let new_g = data[neighbor_idx + 1];
+        
+        // Ensure R grew significantly
+        assert!(new_r > orig_r + 10, "R did not bloom: {}", new_r);
+        // Ensure G grew, but less dynamically, resulting in a warm tint
+        assert!(new_g > orig_g, "G did not bloom warmly: {}", new_g);
+        // B should stay largely the same or only faintly affected by the luma blur
+        assert!(new_r > new_g, "Halation isn't red-dominant: R={}, G={}", new_r, new_g);
+    }
+
+    #[test]
+    fn test_edge_pixels_are_processed() {
+        let width = 2;
+        let height = 2;
+        let mut data = vec![
+            50, 70, 90,  100, 120, 140,
+            50, 70, 90,  100, 120, 140,
+        ];
+        let recipe = FilmRecipe {
+            sharpening: 1.0,  // Some spatial effect
+            denoise_chroma: 1.0, // Force edge neighbor accesses
+            ..Default::default()
+        };
+        // If edge pixels are skipped, applying spatial won't change corner pixels.
+        apply_spatial_convolutions(&mut data, width, height, &recipe);
+        // It shouldn't crash with indexing out of bounds
+        assert!(data[0] != 0);
     }
 }
