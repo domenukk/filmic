@@ -106,4 +106,19 @@ mod tests {
             .expect("Failed to compile Grain WGSL to SPIR-V");
         assert!(!grain_spv.is_empty());
     }
+
+    #[test]
+    fn test_process_external_raw_bytes() {
+        use filmic_engine::pipeline::process_external_raw_bytes;
+        use filmic_engine::recipe::FilmRecipe;
+
+        let recipe = FilmRecipe::default();
+        let empty_bytes = vec![0u8; 100]; // Shorter than expected, will be resized
+        let jpeg_bytes = process_external_raw_bytes(empty_bytes, recipe);
+        
+        assert!(!jpeg_bytes.is_empty());
+        // Verify JPEG magic bytes
+        assert_eq!(jpeg_bytes[0], 0xFF);
+        assert_eq!(jpeg_bytes[1], 0xD8);
+    }
 }

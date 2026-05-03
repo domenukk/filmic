@@ -9,7 +9,6 @@ pub fn apply_linear_phase_fir_horizontal(
 ) {
     assert_eq!(dst.len(), width * height);
     assert_eq!(src.len(), width * height);
-    let kernel_radius = half_kernel.len() - 1;
     let stride = width;
 
     dst.par_chunks_exact_mut(stride)
@@ -17,10 +16,10 @@ pub fn apply_linear_phase_fir_horizontal(
         .for_each(|(y, row)| {
             for x in 0..width {
                 let mut sum = src[y * stride + x] * half_kernel[0];
-                for k in 1..=kernel_radius {
+                for (k, &weight) in half_kernel.iter().enumerate().skip(1) {
                     let nx1 = (x as i32 - k as i32).clamp(0, width as i32 - 1) as usize;
                     let nx2 = (x as i32 + k as i32).clamp(0, width as i32 - 1) as usize;
-                    sum += (src[y * stride + nx1] + src[y * stride + nx2]) * half_kernel[k];
+                    sum += (src[y * stride + nx1] + src[y * stride + nx2]) * weight;
                 }
                 row[x] = sum;
             }
@@ -36,7 +35,6 @@ pub fn apply_linear_phase_fir_vertical(
 ) {
     assert_eq!(dst.len(), width * height);
     assert_eq!(src.len(), width * height);
-    let kernel_radius = half_kernel.len() - 1;
     let stride = width;
 
     dst.par_chunks_exact_mut(stride)
@@ -44,10 +42,10 @@ pub fn apply_linear_phase_fir_vertical(
         .for_each(|(y, row)| {
             for x in 0..width {
                 let mut sum = src[y * stride + x] * half_kernel[0];
-                for k in 1..=kernel_radius {
+                for (k, &weight) in half_kernel.iter().enumerate().skip(1) {
                     let ny1 = (y as i32 - k as i32).clamp(0, height as i32 - 1) as usize;
                     let ny2 = (y as i32 + k as i32).clamp(0, height as i32 - 1) as usize;
-                    sum += (src[ny1 * stride + x] + src[ny2 * stride + x]) * half_kernel[k];
+                    sum += (src[ny1 * stride + x] + src[ny2 * stride + x]) * weight;
                 }
                 row[x] = sum;
             }

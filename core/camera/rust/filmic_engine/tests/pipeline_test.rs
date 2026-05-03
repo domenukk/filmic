@@ -63,7 +63,7 @@ fn test_wgsl_compute_pipeline_execution() {
 
     // Dispatch exactly enough workgroups to cover our pixels
     compute_dispatcher
-        .dispatch(&device, queue, queue_family_index, 1, 1, 1, &push_constants)
+        .dispatch(&device, queue, queue_family_index, filmic_engine::vulkan::pipeline::DispatchWorkgroups { x: 1, y: 1, z: 1 }, &push_constants)
         .expect("Failed to dispatch compute workload!");
 
     // 5. Retrieve output
@@ -165,7 +165,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     };
 
     compute_dispatcher
-        .dispatch(&device, queue, queue_family_index, 1, 1, 1, &push_constants)
+        .dispatch(&device, queue, queue_family_index, filmic_engine::vulkan::pipeline::DispatchWorkgroups { x: 1, y: 1, z: 1 }, &push_constants)
         .expect("Failed to dispatch compute workload!");
 
     let output_pixels: Vec<f32> = gpu_buffer
@@ -275,7 +275,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     };
 
     compute_dispatcher
-        .dispatch(&device, queue, queue_family_index, 1, 1, 1, &push_constants)
+        .dispatch(&device, queue, queue_family_index, filmic_engine::vulkan::pipeline::DispatchWorkgroups { x: 1, y: 1, z: 1 }, &push_constants)
         .expect("Failed to dispatch compute workload!");
 
     let output_data: Vec<f32> = gpu_buffer.read_data(&device, data.len()).unwrap();
