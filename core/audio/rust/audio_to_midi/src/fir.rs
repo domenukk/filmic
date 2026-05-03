@@ -8,10 +8,10 @@ pub fn apply_linear_phase_fir(
 
     for i in 0..n {
         let mut sum = src[i] * half_kernel[0];
-        for k in 1..=kernel_radius {
+        for (k, &coeff) in half_kernel.iter().enumerate().skip(1) {
             let idx1 = (i as i32 - k as i32).clamp(0, n as i32 - 1) as usize;
             let idx2 = (i as i32 + k as i32).clamp(0, n as i32 - 1) as usize;
-            sum += (src[idx1] + src[idx2]) * half_kernel[k];
+            sum += (src[idx1] + src[idx2]) * coeff;
         }
         dst[i] = sum;
     }

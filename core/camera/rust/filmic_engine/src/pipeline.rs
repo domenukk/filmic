@@ -593,7 +593,7 @@ mod tests {
         };
         
         // Before halation, a neighbor pixel (e.g., top-center)
-        let neighbor_idx = (1 * 3) as usize;
+        let neighbor_idx = 3 as usize;
         let orig_r = data[neighbor_idx];
         let orig_g = data[neighbor_idx + 1];
         
