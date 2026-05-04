@@ -27,8 +27,8 @@ import com.google.jetpackcamera.model.StreamConfig
 import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.settings.SettingsRepository
 import com.google.jetpackcamera.settings.model.CameraAppSettings
-import com.google.jetpackcamera.settings.model.FilmPreset
 import com.google.jetpackcamera.settings.model.DEFAULT_CAMERA_APP_SETTINGS
+import com.google.jetpackcamera.settings.model.FilmPreset
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -47,6 +47,10 @@ object FakeSettingsRepository : SettingsRepository {
 
     override suspend fun updateDarkModeStatus(darkMode: DarkMode) {
         currentCameraSettings = currentCameraSettings.copy(darkMode = darkMode)
+    }
+
+    override suspend fun updateDynamicColorStatus(isDynamicColorEnabled: Boolean) {
+        currentCameraSettings = currentCameraSettings.copy(dynamicColor = isDynamicColorEnabled)
     }
 
     override suspend fun updateFlashModeStatus(flashMode: FlashMode) {
@@ -104,5 +108,13 @@ object FakeSettingsRepository : SettingsRepository {
         currentCameraSettings = currentCameraSettings.copy(
             filmPresets = currentCameraSettings.filmPresets + preset
         )
+    }
+
+    override suspend fun updateShowHistogram(showHistogram: Boolean) {
+        currentCameraSettings = currentCameraSettings.copy(showHistogram = showHistogram)
+    }
+
+    override suspend fun updateShowLevel(showLevel: Boolean) {
+        currentCameraSettings = currentCameraSettings.copy(showLevel = showLevel)
     }
 }

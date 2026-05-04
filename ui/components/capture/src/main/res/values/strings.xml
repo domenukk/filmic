@@ -118,6 +118,7 @@
     <string name="quick_settings_lowlightboost_enabled_description">Low light boost on</string>
     <string name="quick_settings_lowlightboost_disabled_description">Low light boost off</string>
     <string name="low_light_boost_error_toast_message">An error occurred when running low light boost.</string>
+    <string name="camera_error_message">An error occurred while starting the camera.</string>
 
 
     <!--- Concurrent Camera Text -->
@@ -138,6 +139,12 @@
     <!-- More Settings Text -->
     <string name="quick_settings_more_text">More</string>
     <string name="quick_settings_more_description">Settings icon</string>
+
+    <!-- Histogram and Level -->
+    <string name="quick_settings_histogram_text">Histogram</string>
+    <string name="quick_settings_histogram_description">Toggle Histogram Overlay</string>
+    <string name="quick_settings_level_text">Level</string>
+    <string name="quick_settings_level_description">Toggle Horizon Level Overlay</string>
 
     <!-- ImageWell -->
     <string name="image_well_content_description">View recently saved media</string>

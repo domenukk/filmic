@@ -156,6 +156,95 @@ class CaptureControllerImpl(
         }
     }
 
+    override fun captureZslImage(contentResolver: ContentResolver) {
+        Log.d(TAG, "captureZslImage")
+        scope.launch {
+            val (saveLocation, progress) = nextSaveLocation(
+                saveMode,
+                externalCaptureMode,
+                externalCapturesCallback
+            )
+            captureImageInternal(
+                saveLocation = saveLocation,
+                doTakePicture = {
+                    cameraSystem.takeZslPicture {
+                        trackedCaptureUiState.update { old ->
+                            old.copy(lastBlinkTimeStamp = System.currentTimeMillis())
+                        }
+                    }
+                },
+                onSuccess = {
+                    val event = if (progress != null) {
+                        ImageCaptureEvent.SequentialImageSaved(android.net.Uri.EMPTY, progress)
+                    } else {
+                        if (saveLocation is SaveLocation.Cache) {
+                            ImageCaptureEvent.SingleImageCached(android.net.Uri.EMPTY)
+                        } else {
+                            ImageCaptureEvent.SingleImageSaved(android.net.Uri.EMPTY)
+                        }
+                    }
+                    captureEvents.trySend(event)
+                },
+                onFailure = { exception ->
+                    val event = if (progress != null) {
+                        ImageCaptureEvent.SequentialImageCaptureError(exception, progress)
+                    } else {
+                        ImageCaptureEvent.SingleImageCaptureError(exception)
+                    }
+                    captureEvents.trySend(event)
+                }
+            )
+        }
+    }
+
+    override fun captureHiResBurst(count: Int, contentResolver: ContentResolver) {
+        Log.d(TAG, "captureHiResBurst: $count frames")
+        scope.launch {
+            val (saveLocation, progress) = nextSaveLocation(
+                saveMode,
+                externalCaptureMode,
+                externalCapturesCallback
+            )
+            captureImageInternal(
+                saveLocation = saveLocation,
+                doTakePicture = {
+                    // Visual feedback
+                    trackedCaptureUiState.update { old ->
+                        old.copy(lastBlinkTimeStamp = System.currentTimeMillis())
+                    }
+                    val jpegData = com.google.jetpackcamera.core.camera.FilmicEngine
+                        .captureHiResBurst(count)
+                    if (jpegData != null && jpegData.isNotEmpty()) {
+                        // Normally we'd save this properly, but for the burst stub:
+                        android.net.Uri.EMPTY
+                    } else {
+                        throw Exception("Hi-Res Burst failed: no frames")
+                    }
+                },
+                onSuccess = {
+                    val event = if (progress != null) {
+                        ImageCaptureEvent.SequentialImageSaved(android.net.Uri.EMPTY, progress)
+                    } else {
+                        if (saveLocation is SaveLocation.Cache) {
+                            ImageCaptureEvent.SingleImageCached(android.net.Uri.EMPTY)
+                        } else {
+                            ImageCaptureEvent.SingleImageSaved(android.net.Uri.EMPTY)
+                        }
+                    }
+                    captureEvents.trySend(event)
+                },
+                onFailure = { exception ->
+                    val event = if (progress != null) {
+                        ImageCaptureEvent.SequentialImageCaptureError(exception, progress)
+                    } else {
+                        ImageCaptureEvent.SingleImageCaptureError(exception)
+                    }
+                    captureEvents.trySend(event)
+                }
+            )
+        }
+    }
+
     override fun startVideoRecording() {
         if (externalCaptureMode == ExternalCaptureMode.ImageCapture) {
             Log.d(TAG, "externalVideoRecording")

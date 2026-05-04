@@ -45,4 +45,9 @@ interface CameraController {
      * @param deviceRotation The device rotation to set.
      */
     fun setDisplayRotation(deviceRotation: DeviceRotation)
+
+    /**
+     * Sets the manual focus distance, or null for auto focus.
+     */
+    fun setManualFocus(focusDistance: Float?)
 }

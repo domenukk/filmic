@@ -359,4 +359,10 @@ class NoOpQuickSettingsController : QuickSettingsController {
     override fun setConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode) {}
 
     override fun setCaptureMode(captureMode: CaptureMode) {}
+
+    override fun setShowHistogram(showHistogram: Boolean) {}
+
+    override fun setShowLevel(showLevel: Boolean) {}
+
+    override fun setGridLines(showGridLines: Boolean) {}
 }

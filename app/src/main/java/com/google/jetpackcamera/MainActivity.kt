@@ -129,10 +129,9 @@ class MainActivity : ComponentActivity() {
                 }
 
                 is Success -> {
-                    // TODO(kimblebee@): add app setting to enable/disable dynamic color
                     JetpackCameraTheme(
                         darkTheme = isInDarkMode(uiState = uiState),
-                        dynamicColor = false
+                        dynamicColor = (uiState as Success).cameraAppSettings.dynamicColor
                     ) {
                         Surface(
                             modifier = Modifier
@@ -171,19 +170,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        if (event.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || 
-            event.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP) {
-            val win = window
-            if (win.superDispatchKeyEvent(event)) {
-                return true
-            }
-            // Bypass Activity.onKeyDown/onKeyUp and PhoneWindow handling 
-            // so that ViewRootImpl treats it as unhandled and dispatches 
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN ||
+            keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
+        ) {
+            // Return false to let ViewRootImpl treat it as unhandled and dispatch
             // to UnhandledKeyEventListener (which CaptureKeyHandler uses).
             return false
         }
-        return super.dispatchKeyEvent(event)
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN ||
+            keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
+        ) {
+            return false
+        }
+        return super.onKeyUp(keyCode, event)
     }
 
     private val debugSettings: DebugSettings
@@ -212,6 +216,7 @@ class MainActivity : ComponentActivity() {
                 MediaStore.ACTION_VIDEO_CAPTURE -> ExternalCaptureMode.VideoCapture
                 MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA ->
                     ExternalCaptureMode.MultipleImageCapture
+                Intent.ACTION_EDIT, Intent.ACTION_VIEW -> ExternalCaptureMode.EditMedia
 
                 else -> {
                     Log.w(TAG, "Ignoring external intent with unknown action: $action")
@@ -244,6 +249,9 @@ class MainActivity : ComponentActivity() {
 
             ExternalCaptureMode.MultipleImageCapture ->
                 intent?.multipleExternalCaptureUri ?: emptyList()
+
+            ExternalCaptureMode.EditMedia ->
+                intent?.data?.let(::listOf) ?: emptyList()
 
             ExternalCaptureMode.Standard -> emptyList()
         }
@@ -307,7 +315,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                ExternalCaptureMode.Standard -> { event ->
+                ExternalCaptureMode.Standard,
+                ExternalCaptureMode.EditMedia -> { event ->
                     if (event is ImageCaptureEvent.ImageCaptured &&
                         event !is ImageCaptureEvent.SingleImageCached
                     ) {

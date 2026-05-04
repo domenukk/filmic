@@ -57,6 +57,8 @@ sealed interface QuickSettingsUiState {
         val flipLensUiState: FlipLensUiState,
         val hdrUiState: HdrUiState,
         val streamConfigUiState: StreamConfigUiState,
+        val showHistogram: Boolean = false,
+        val showLevel: Boolean = false,
         val quickSettingsIsOpen: Boolean = false,
         val focusedQuickSetting: FocusedQuickSetting = FocusedQuickSetting.NONE
     ) : QuickSettingsUiState

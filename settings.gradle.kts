@@ -21,7 +21,7 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-@Suppress("UnstableApiUsage")
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -62,3 +62,5 @@ include(":ui:uistateadapter:postcapture")
 include(":core:camera:postprocess")
 include(":ui:controller")
 include(":ui:controller:impl")
+include(":core:audio")
+

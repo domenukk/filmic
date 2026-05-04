@@ -15,6 +15,7 @@
  */
 package com.google.jetpackcamera.feature.postcapture.utils
 
+import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -30,29 +31,59 @@ object MediaSharing {
      * Starts an intent to share media.
      *
      * @param context the context of the calling component.
-     * @param mediaDescriptor the [MediaDescriptor] of the media to be shared.
+     * @param mediaDescriptors the list of [MediaDescriptor.Content] to be shared.
      */
-    fun shareMedia(context: Context, mediaDescriptor: MediaDescriptor.Content) {
-        // todo(kc): support sharing multiple media
-        val uri = mediaDescriptor.uri
-        val mimeType: String = when (mediaDescriptor) {
-            is MediaDescriptor.Content.Image -> "image/jpeg"
-            is MediaDescriptor.Content.Video -> "video/mp4"
-        }
-        val title = context.getString(R.string.title_share_media_chooser)
+    fun shareMedia(context: Context, mediaDescriptors: List<MediaDescriptor.Content>) {
+        if (mediaDescriptors.isEmpty()) return
 
-        // if the uri isn't already managed by a content provider, we will need
-        val contentUri: Uri =
+        val isMultiple = mediaDescriptors.size > 1
+
+        val isAllImages = mediaDescriptors.all { it is MediaDescriptor.Content.Image }
+        val isAllVideos = mediaDescriptors.all { it is MediaDescriptor.Content.Video }
+        val mimeType = when {
+            isAllImages -> "image/jpeg"
+            isAllVideos -> "video/mp4"
+            else -> "*/*"
+        }
+
+        val contentUris = mediaDescriptors.map { mediaDescriptor ->
+            val uri = mediaDescriptor.uri
             if (uri.scheme == ContentResolver.SCHEME_CONTENT) uri else getShareableUri(context, uri)
-
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = mimeType
-            putExtra(Intent.EXTRA_STREAM, contentUri)
         }
-        intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
-        // todo(kc): prevent "edit image" from appearing in the ShareSheet.
-        context.startActivity(Intent.createChooser(intent, title))
+        val intent = Intent(
+            if (isMultiple) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND
+        ).apply {
+            type = mimeType
+            if (isMultiple) {
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(contentUris))
+            } else {
+                putExtra(Intent.EXTRA_STREAM, contentUris.first())
+            }
+            flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+        }
+
+        val title = context.getString(R.string.title_share_media_chooser)
+        val chooserIntent = Intent.createChooser(intent, title).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        if (!isMultiple) {
+            // Prevent "edit image" from appearing in the ShareSheet
+            val editIntent = Intent(Intent.ACTION_EDIT).apply {
+                setDataAndType(contentUris.first(), mimeType)
+                flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+            }
+            val editComponents = context.packageManager.queryIntentActivities(editIntent, 0)
+                .map { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
+                .toTypedArray()
+
+            if (editComponents.isNotEmpty()) {
+                chooserIntent.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, editComponents)
+            }
+        }
+
+        context.startActivity(chooserIntent)
     }
 
     /**

@@ -30,9 +30,16 @@ private const val TARGETS =
  *
  * Used as a workaround to force the above 3 use cases to use a single camera stream.
  */
-class SingleSurfaceForcingEffect(coroutineScope: CoroutineScope) : CameraEffect(
+class SingleSurfaceForcingEffect(
+    coroutineScope: CoroutineScope,
+    private val processor: CopyingSurfaceProcessor = CopyingSurfaceProcessor(coroutineScope)
+) : CameraEffect(
     TARGETS,
     Runnable::run,
-    CopyingSurfaceProcessor(coroutineScope),
+    processor,
     {}
-)
+) {
+    fun setFilmRecipe(recipe: com.google.jetpackcamera.core.camera.FilmRecipe) {
+        processor.setFilmRecipe(recipe)
+    }
+}

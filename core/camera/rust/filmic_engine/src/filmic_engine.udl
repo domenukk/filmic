@@ -6,6 +6,8 @@ dictionary FilmRecipe {
     boolean smart_exposure;
     f32 shadow_lift;
     f32 highlight_rolloff;
+    f32 saturation;
+    f32 contrast;
 
     f32 clarity;
     f32 sharpening;
@@ -20,13 +22,20 @@ dictionary FilmRecipe {
     f32 light_leak_intensity;
     f32 halation_amount;
     f32 grain_amount;
+
+    u32 iso;
+    f32 exposure_compensation;
+
+    string film_stock;
+
+    string name;
+    string author;
 };
 
 namespace filmic_engine {
     void set_film_stock(string name);
     string get_active_film_stock();
     void load_lut(bytes data);
-    void dump_frame(string cache_dir);
     
-    bytes process_external_raw_bytes(bytes file_bytes, FilmRecipe recipe);
+    bytes process_external_raw_bytes(bytes file_bytes, FilmRecipe recipe, u32 width, u32 height);
 };

@@ -34,7 +34,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        @Suppress("UnstableApiUsage")
+        
         externalNativeBuild {
             val versionScript = file("src/main/cpp/jni.lds").absolutePath
             cmake {
@@ -73,7 +73,7 @@ android {
         }
     }
 
-    @Suppress("UnstableApiUsage")
+    
     testOptions {
         unitTests.all {
             it.systemProperty("jna.library.path", file("rust/filmic_engine/target/debug/deps").absolutePath)
@@ -150,6 +150,7 @@ dependencies {
 
     // Graphics libraries
     implementation(libs.androidx.graphics.core)
+    implementation(libs.androidx.exifinterface)
 
     // Project dependencies
     implementation(project(":data:settings"))
@@ -202,11 +203,9 @@ val generateUniffiBindings = tasks.register<Exec>("generateUniffiBindings") {
     )
 }
 
-tasks.whenTaskAdded {
-    if (name == "preBuild") {
-        dependsOn(cargoBuild)
-        dependsOn(generateUniffiBindings)
-    }
+tasks.named("preBuild") {
+    dependsOn(cargoBuild)
+    dependsOn(generateUniffiBindings)
 }
 
 android {

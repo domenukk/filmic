@@ -21,6 +21,7 @@ import androidx.camera.core.ImageCapture
 import androidx.camera.core.SurfaceRequest
 import com.google.jetpackcamera.core.camera.CameraState
 import com.google.jetpackcamera.core.camera.CameraSystem
+import com.google.jetpackcamera.core.camera.FilmRecipe
 import com.google.jetpackcamera.core.camera.OnVideoRecordEvent
 import com.google.jetpackcamera.model.AspectRatio
 import com.google.jetpackcamera.model.CameraZoomRatio
@@ -114,14 +115,15 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
         numPicturesTaken += 1
     }
 
-    @SuppressLint("RestrictedApi")
     override suspend fun takePicture(
         contentResolver: ContentResolver,
         saveLocation: SaveLocation,
         onCaptureStarted: () -> Unit
     ): ImageCapture.OutputFileResults {
         takePicture(onCaptureStarted)
-        return ImageCapture.OutputFileResults(null)
+        @SuppressLint("RestrictedApi")
+        val result = ImageCapture.OutputFileResults(null)
+        return result
     }
 
     fun emitScreenFlashEvent(event: CameraSystem.ScreenFlashEvent) {
@@ -165,6 +167,9 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
 
     private val _surfaceRequest = MutableStateFlow<SurfaceRequest?>(null)
     override fun getSurfaceRequest(): StateFlow<SurfaceRequest?> = _surfaceRequest.asStateFlow()
+
+    private val _histogramData = MutableStateFlow<FloatArray?>(null)
+    override fun getHistogramData(): StateFlow<FloatArray?> = _histogramData.asStateFlow()
 
     override fun getScreenFlashEvents() = screenFlashEvents
     override fun getCurrentSettings(): StateFlow<CameraAppSettings?> = currentSettings.asStateFlow()
@@ -265,5 +270,23 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
         currentSettings.update { old ->
             old.copy(captureMode = captureMode)
         }
+    }
+
+    override fun setFilmRecipe(recipe: FilmRecipe) {
+        // no-op for fake
+    }
+
+    override suspend fun takeZslPicture(onCaptureStarted: () -> Unit) {
+        numPicturesTaken++
+        onCaptureStarted()
+    }
+
+    override fun setShowHistogram(showHistogram: Boolean) {
+    }
+
+    override fun setShowLevel(showLevel: Boolean) {
+    }
+
+    override suspend fun setManualFocus(focusDistance: Float?) {
     }
 }

@@ -3,6 +3,8 @@ VERS_1.0 {
   global:
     Java_*;
     JNI_OnLoad;
+    uniffi_*;
+    ffi_*;
 
   # Hide everything else.
   local:

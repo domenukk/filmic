@@ -51,7 +51,7 @@ android {
         jvmToolchain(21)
     }
 
-    @Suppress("UnstableApiUsage")
+    
     testOptions {
         managedDevices {
             localDevices {
@@ -83,6 +83,9 @@ dependencies {
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.truth)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.truth)

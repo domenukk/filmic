@@ -64,6 +64,11 @@ interface CameraSystem {
     suspend fun takePicture(onCaptureStarted: (() -> Unit) = {})
 
     /**
+     * Takes a picture using the Zero Shutter Lag (ZSL) retroactive buffer.
+     */
+    suspend fun takeZslPicture(onCaptureStarted: (() -> Unit) = {})
+
+    /**
      * Takes a picture with the camera. If ignoreUri is set to true, the picture taken will be saved
      * at the default directory for pictures on device. Otherwise, it will be saved at the uri
      * location if the uri is not null. If it is null, an error will be thrown.
@@ -89,9 +94,18 @@ interface CameraSystem {
 
     fun setTestPattern(newTestPattern: TestPattern)
 
-    fun getCurrentCameraState(): StateFlow<CameraState>
-
+    /**
+     * Gets the [SurfaceRequest] required for the preview
+     */
     fun getSurfaceRequest(): StateFlow<SurfaceRequest?>
+
+    fun setShowHistogram(showHistogram: Boolean)
+
+    fun setShowLevel(showLevel: Boolean)
+
+    fun getHistogramData(): StateFlow<FloatArray?>
+
+    fun getCurrentCameraState(): StateFlow<CameraState>
 
     fun getScreenFlashEvents(): ReceiveChannel<ScreenFlashEvent>
 
@@ -110,6 +124,8 @@ interface CameraSystem {
     suspend fun setLensFacing(lensFacing: LensFacing)
 
     suspend fun tapToFocus(x: Float, y: Float)
+
+    suspend fun setManualFocus(focusDistance: Float?)
 
     suspend fun setStreamConfig(streamConfig: StreamConfig)
 
@@ -130,6 +146,8 @@ interface CameraSystem {
     suspend fun setMaxVideoDuration(durationInMillis: Long)
 
     suspend fun setCaptureMode(captureMode: CaptureMode)
+
+    fun setFilmRecipe(recipe: FilmRecipe)
 
     /**
      * Represents the events required for screen flash.

@@ -49,7 +49,7 @@ android {
         jvmToolchain(21)
     }
 
-    @Suppress("UnstableApiUsage")
+    
     testOptions {
         managedDevices {
             localDevices {

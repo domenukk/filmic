@@ -1,3 +1,18 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.google.jetpackcamera.core.camera.service
 
 import android.app.NotificationChannel
@@ -10,13 +25,12 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.google.jetpackcamera.core.camera.FilmicEngine
+import java.io.File
+import java.io.FileOutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import java.io.File
-import java.io.FileOutputStream
 
 /**
  * Ensures uninterrupted background pipeline execution for Raw photo processing.
@@ -35,14 +49,14 @@ class RawProcessingService : Service() {
             .setContentText("Generating Final Image...")
             .setSmallIcon(android.R.drawable.ic_menu_camera)
             .build()
-            
+
         startForeground(NOTIFICATION_ID, notification)
 
         // Consume items from the permanent RAM queue directly
         serviceScope.launch {
             while (true) {
                 // block until a photo enters the RAM queue
-                val frame = memoryQueue.take() 
+                val frame = memoryQueue.take()
                 processRawMemoryBuffer(frame)
             }
         }
@@ -62,9 +76,16 @@ class RawProcessingService : Service() {
 
     private fun processRawMemoryBuffer(frame: RawFrame) {
         try {
-            Log.d(TAG, "Background processing true sensor bounds: ${frame.width}x${frame.height} native resolution.")
-            val jpegOut = FilmicEngine.processExternalRawBytesNative(frame.data)
-            
+            Log.d(
+                TAG,
+                "Background processing true sensor bounds: ${frame.width}x${frame.height} native resolution."
+            )
+            val jpegOut = FilmicEngine.processExternalRawBytesNative(
+                frame.data,
+                frame.width,
+                frame.height
+            )
+
             if (jpegOut != null && jpegOut.isNotEmpty()) {
                 val filename = "FilmicCapture_${System.currentTimeMillis()}.jpg"
                 val outPath = File(application.cacheDir, filename).absolutePath
@@ -94,8 +115,8 @@ class RawProcessingService : Service() {
         private const val TAG = "RawProcessingService"
         private const val CHANNEL_ID = "filmic_channel_01"
         private const val NOTIFICATION_ID = 4829
-        
-        // Pure RAM high-throughput processing pipeline queue. 
+
+        // Pure RAM high-throughput processing pipeline queue.
         // Eliminates eMMC / UFS hardware IO storage bottlenecks.
         val memoryQueue = java.util.concurrent.LinkedBlockingQueue<RawFrame>()
     }
@@ -105,7 +126,7 @@ class RawProcessingService : Service() {
  * Encapsulates the physical raw pixel plane and its true sensor resolution dynamically.
  */
 data class RawFrame(
-    val data: ByteArray,
+    val data: java.nio.ByteBuffer,
     val width: Int,
     val height: Int
 )

@@ -15,7 +15,8 @@
  */
 package com.google.jetpackcamera.ui.components.capture
 
-import android.content.res.Configuration
+import android.view.HapticFeedbackConstants
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -25,13 +26,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -42,40 +36,27 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 private const val DISABLED_ICON_ALPHA = 0.38f
-private const val TRACK_COLOR_ALPHA = .16f
+private val TechnicalGrey = Color(0xFF888888)
+private val AnalogRed = Color(0xFFD32F2F)
+private val AnalogDarkGrey = Color(0xFF222222)
 
-/**
- * A custom Switch component built with Canvas, supporting drag gestures
- * and custom icons for on/off states, styled for the JCA project.
- *
- * @param checked Whether the switch is currently checked (on).
- * @param onCheckedChange Lambda called when the switch state changes.
- * @param modifier Modifier for this component.
- * @param enabled Whether the switch is interactive.
- * @param trackColor The color of the track when unchecked.
- * @param thumbColor The color of the thumb and the checked track.
- * @param leftIcon The [ImageVector] (e.g., Google Symbol) for the 'off' state.
- * @param rightIcon The [ImageVector] (e.g., Google Symbol) for the 'on' state.
- * @param unselectedIconColor The tint color for the 'off' icon.
- * @param selectedIconColor The tint color for the 'on' icon.
- */
 @Composable
 fun ToggleSwitch(
     checked: Boolean,
@@ -83,22 +64,23 @@ fun ToggleSwitch(
     modifier: Modifier = Modifier,
     onToggleWhenDisabled: () -> Unit = {},
     enabled: Boolean = true,
-    trackColor: Color = Color.White.copy(alpha = TRACK_COLOR_ALPHA),
-    thumbColor: Color = MaterialTheme.colorScheme.primaryFixedDim,
-    disableColor: Color = MaterialTheme.colorScheme.onSurface,
-    leftIcon: ImageVector? = null,
-    rightIcon: ImageVector? = null,
+    trackColor: Color = Color.Black,
+    thumbColor: Color = Color.White,
+    disableColor: Color = Color.Gray,
+    @DrawableRes leftIcon: Int? = null,
+    @DrawableRes rightIcon: Int? = null,
     leftIconDescription: String = "leftIcon",
     rightIconDescription: String = "rightIcon",
-    unselectedIconColor: Color = MaterialTheme.colorScheme.secondaryFixed,
-    selectedIconColor: Color = MaterialTheme.colorScheme.onPrimaryFixed,
-    switchWidth: Dp = 116.dp,
-    switchHeight: Dp = 64.dp,
-    thumbDiameter: Dp = 40.dp,
-    iconSize: Dp = 24.dp
+    unselectedIconColor: Color = TechnicalGrey,
+    selectedIconColor: Color = AnalogRed,
+    switchWidth: Dp = 100.dp,
+    switchHeight: Dp = 52.dp,
+    thumbDiameter: Dp = 44.dp,
+    iconSize: Dp = 20.dp
 ) {
+    val view = LocalView.current
+
     // --- 1. Dimensions ---
-    // Encapsulate all Dp and Px calculations
     val dims = rememberSwitchDimensions(
         switchWidth = switchWidth,
         switchHeight = switchHeight,
@@ -112,36 +94,33 @@ fun ToggleSwitch(
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val targetPosition = if (checked) 1f else 0f
 
-    // Animate the thumb position.
-    // This snaps (0ms) during drag and animates (300ms) on tap or drag release.
     val animatedPosition by animateFloatAsState(
         targetValue = (targetPosition + (dragOffset / dims.dragRange)).coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = if (dragOffset == 0f) 300 else 0),
+        animationSpec = tween(durationMillis = if (dragOffset == 0f) 200 else 0),
         label = "thumbPosition"
     )
     val initialThumbX = dims.startX + dims.dragRange * animatedPosition
 
     // --- 3. Color Animations ---
-    // color changes if togglemode is off (to indicate on/off state)
-    val trackAnimatedColor by animateColorAsState(
-        targetValue = trackColor,
-        animationSpec = tween(durationMillis = 300),
-        label = "trackColor"
-    )
     val thumbAnimatedColor by animateColorAsState(
-        targetValue = if (!enabled) disableColor.copy(alpha = 0.12f) else thumbColor,
-        animationSpec = tween(durationMillis = 300),
+        targetValue = if (!enabled) disableColor.copy(alpha = 0.5f) else thumbColor,
+        animationSpec = tween(durationMillis = 200),
         label = "thumbColor"
     )
 
+    val trackAnimatedColor by animateColorAsState(
+        targetValue = trackColor,
+        animationSpec = tween(durationMillis = 200),
+        label = "trackColor"
+    )
+
     // --- 4. Icon Painters ---
-    val offIconPainter = leftIcon?.let { rememberVectorPainter(image = leftIcon) }
-    val onIconPainter = rightIcon?.let { rememberVectorPainter(image = rightIcon) }
+    val offIconPainter = leftIcon?.let { painterResource(id = it) }
+    val onIconPainter = rightIcon?.let { painterResource(id = it) }
 
     // --- 5. Gesture Handlers ---
     val draggableState = rememberDraggableState { delta ->
         val newOffset = dragOffset + delta
-        // Constrain drag within the allowed range based on the *current* state
         val dragMin = if (checked) -dims.dragRange else 0f
         val dragMax = if (checked) 0f else dims.dragRange
         dragOffset = newOffset.coerceIn(dragMin, dragMax)
@@ -150,10 +129,11 @@ fun ToggleSwitch(
     val gestureModifier = (
         if (enabled) {
             Modifier
-                .pointerInput(checked) { // Re-key gesture input when 'checked' changes
+                .pointerInput(checked) {
                     detectTapGestures(
                         onTap = {
                             onCheckedChange(!checked)
+                            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                             dragOffset = 0f
                         }
                     )
@@ -162,23 +142,18 @@ fun ToggleSwitch(
                     state = draggableState,
                     orientation = Orientation.Horizontal,
                     onDragStopped = {
-                        // Determine new state based on final drag position
                         val finalThumbPos = initialThumbX - dims.startX
                         val newCheckedState = finalThumbPos > (dims.dragRange / 2)
                         if (newCheckedState != checked) {
                             onCheckedChange(newCheckedState)
+                            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                         }
-                        // Reset drag offset after drag stops
                         dragOffset = 0f
                     }
                 )
         } else {
-            Modifier.pointerInput(Unit) { // Re-key gesture input when 'checked' changes
-                detectTapGestures(
-                    onTap = {
-                        onToggleWhenDisabled()
-                    }
-                )
+            Modifier.pointerInput(Unit) {
+                detectTapGestures(onTap = { onToggleWhenDisabled() })
             }
         }
         )
@@ -291,14 +266,57 @@ private fun rememberSwitchDimensions(
 }
 
 /**
- * Draws the switch track (the background).
+ * Draws the switch track (the background) with inner shadow for depth.
  */
 private fun DrawScope.drawSwitchTrack(color: Color, cornerRadius: CornerRadius) {
+    // Base track
     drawRoundRect(
-        color = color,
+        color = AnalogDarkGrey,
         topLeft = Offset.Zero,
         size = size,
         cornerRadius = cornerRadius
+    )
+
+    // Inner shadow simulation
+    drawRoundRect(
+        color = Color.Black.copy(alpha = 0.4f),
+        topLeft = Offset(2f, 2f),
+        size = Size(size.width - 4f, size.height - 4f),
+        cornerRadius = cornerRadius,
+        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f)
+    )
+}
+
+/**
+ * Draws the thumb (the metallic handle).
+ */
+private fun DrawScope.drawSwitchThumb(center: Offset, radius: Float, color: Color) {
+    val gradient = Brush.linearGradient(
+        colors = listOf(Color.White, Color.LightGray, Color.Gray),
+        start = Offset(center.x - radius, center.y - radius),
+        end = Offset(center.x + radius, center.y + radius)
+    )
+
+    // Shadow
+    drawCircle(
+        color = Color.Black.copy(alpha = 0.5f),
+        radius = radius + 2f,
+        center = Offset(center.x, center.y + 2f)
+    )
+
+    // Metallic base
+    drawCircle(
+        brush = gradient,
+        radius = radius,
+        center = center
+    )
+
+    // Highlight ring
+    drawCircle(
+        color = Color.White.copy(alpha = 0.3f),
+        radius = radius,
+        center = center,
+        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f)
     )
 }
 
@@ -369,101 +387,4 @@ private fun DrawScope.drawClippedSwitchIcons(
             }
         }
     }
-}
-
-/**
- * Draws the thumb (the circular handle).
- */
-private fun DrawScope.drawSwitchThumb(center: Offset, radius: Float, color: Color) {
-    drawCircle(
-        color = color,
-        radius = radius,
-        center = center
-    )
-}
-
-@Preview(name = "Disabled On", uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun Capture_ToggleSwitch_On_Disabled() {
-    MaterialTheme(
-        colorScheme = darkColorScheme(),
-        content = {
-            ToggleSwitch(
-                leftIcon = Icons.Outlined.CameraAlt,
-                rightIcon = Icons.Filled.Videocam,
-                checked = true,
-                onCheckedChange = {},
-                enabled = false
-            )
-        }
-    )
-}
-
-@Preview(name = "Disabled off ", uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun Capture_ToggleSwitch_Off_Disabled() {
-    MaterialTheme(
-        colorScheme = darkColorScheme(),
-        content = {
-            ToggleSwitch(
-                leftIcon = Icons.Filled.CameraAlt,
-                rightIcon = Icons.Outlined.Videocam,
-                checked = false,
-                onCheckedChange = {},
-                enabled = false
-            )
-        }
-    )
-}
-
-@Preview(name = "on", uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun Capture_ToggleSwitch_On_Enabled() {
-    MaterialTheme(
-        colorScheme = darkColorScheme(),
-        content = {
-            ToggleSwitch(
-                leftIcon = Icons.Outlined.CameraAlt,
-                rightIcon = Icons.Filled.Videocam,
-                checked = true,
-                onCheckedChange = {},
-                enabled = true
-            )
-        }
-    )
-}
-
-@Preview(name = "off", uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun Capture_ToggleSwitch_Off_Enabled() {
-    MaterialTheme(
-        colorScheme = darkColorScheme(),
-        content = {
-            ToggleSwitch(
-                leftIcon = Icons.Filled.CameraAlt,
-                rightIcon = Icons.Outlined.Videocam,
-                checked = false,
-                onCheckedChange = {},
-                enabled = true
-            )
-        }
-    )
-}
-
-@Preview(name = "switch off", uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun Capture_Switch_Off_Enabled() {
-    MaterialTheme(
-        colorScheme = darkColorScheme(),
-        content =
-        {
-            ToggleSwitch(
-                leftIcon = Icons.Filled.CameraAlt,
-                rightIcon = Icons.Outlined.Videocam,
-                checked = false,
-                onCheckedChange = {},
-                enabled = true
-            )
-        }
-    )
 }
