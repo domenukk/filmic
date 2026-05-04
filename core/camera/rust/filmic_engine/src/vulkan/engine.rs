@@ -22,7 +22,23 @@ impl VulkanEngine {
             // Request Vulkan 1.1 for standard Compute features
             .api_version(vk::make_api_version(0, 1, 1, 0));
 
-        let create_info = vk::InstanceCreateInfo::builder().application_info(&app_info);
+        let mut extension_names = vec![];
+        let mut flags = vk::InstanceCreateFlags::empty();
+
+        #[cfg(target_vendor = "apple")]
+        {
+            extension_names
+                .push(b"VK_KHR_portability_enumeration\0".as_ptr() as *const std::ffi::c_char);
+            extension_names.push(
+                b"VK_KHR_get_physical_device_properties2\0".as_ptr() as *const std::ffi::c_char
+            );
+            flags |= vk::InstanceCreateFlags::ENUMERATE_PORTABILITY_KHR;
+        }
+
+        let create_info = vk::InstanceCreateInfo::builder()
+            .application_info(&app_info)
+            .enabled_extension_names(&extension_names)
+            .flags(flags);
 
         let instance = unsafe { entry.create_instance(&create_info, None)? };
 
