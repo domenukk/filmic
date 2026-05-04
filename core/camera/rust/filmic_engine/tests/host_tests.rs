@@ -112,8 +112,7 @@ mod tests {
 
     #[test]
     fn test_process_external_raw_bytes() {
-        use filmic_engine::pipeline::process_external_raw_bytes;
-        use filmic_engine::recipe::FilmRecipe;
+        use filmic_engine::{pipeline::process_external_raw_bytes, recipe::FilmRecipe};
 
         let recipe = FilmRecipe::default();
         let empty_bytes = vec![0u8; 100]; // Shorter than expected, will be resized

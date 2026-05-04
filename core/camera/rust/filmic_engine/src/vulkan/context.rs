@@ -1,8 +1,7 @@
 #[cfg(target_os = "android")]
-use ndk::native_window::NativeWindow;
-
-#[cfg(target_os = "android")]
 use ash::vk;
+#[cfg(target_os = "android")]
+use ndk::native_window::NativeWindow;
 
 #[cfg(target_os = "android")]
 use crate::vulkan::engine::VulkanEngine;

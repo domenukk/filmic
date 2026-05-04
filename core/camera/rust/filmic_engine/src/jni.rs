@@ -1,12 +1,16 @@
 #![cfg(target_os = "android")]
 
-use jni::objects::{JByteArray, JClass, JObject};
-use jni::JNIEnv;
-use ndk::native_window::NativeWindow;
 use std::sync::{Mutex, OnceLock};
 
-use crate::recipe::get_active_recipe;
-use crate::vulkan;
+use jni::{
+    objects::{JByteArray, JClass, JObject},
+    JNIEnv,
+};
+use ndk::native_window::NativeWindow;
+
+use crate::{pipeline::encode_jpeg, recipe::get_active_recipe, vulkan};
+
+const AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN: u64 = 0x3;
 
 static VULKAN_CONTEXT: OnceLock<Mutex<Option<vulkan::VulkanContext>>> = OnceLock::new();
 

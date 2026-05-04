@@ -1,5 +1,4 @@
-use filmic_engine::alignment::calculate_alignment;
-use filmic_engine::pipeline::merge_burst_frames;
+use filmic_engine::{alignment::calculate_alignment, pipeline::merge_burst_frames};
 
 #[test]
 fn test_calculate_alignment_identity() {

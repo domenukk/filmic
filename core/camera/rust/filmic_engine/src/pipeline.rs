@@ -1,6 +1,7 @@
-use crate::recipe::FilmRecipe;
+use bayer::{RasterDepth, RasterMut, CFA};
 use rayon::prelude::*;
 
+use crate::recipe::FilmRecipe;
 pub struct RgbBuffer {
     pub width: u32,
     pub height: u32,
@@ -18,9 +19,9 @@ impl RgbBuffer {
 }
 
 pub fn encode_jpeg(buffer: &RgbBuffer) -> Result<Vec<u8>, String> {
-    use image::codecs::jpeg::JpegEncoder;
-    use image::ColorType;
     use std::io::Cursor;
+
+    use image::{codecs::jpeg::JpegEncoder, ColorType};
 
     let mut jpeg_bytes = Vec::new();
     let mut cursor = Cursor::new(&mut jpeg_bytes);
@@ -97,13 +98,31 @@ pub fn process_external_raw_bytes(
         }
     }
 
+    // Use bayer crate to demosaic
+    // Assuming RGGB pattern.
+    let mut cursor = std::io::Cursor::new(&raw_bytes);
+    let mut raster = RasterMut::new(
+        width as usize,
+        height as usize,
+        RasterDepth::Depth8,
+        &mut buffer.pixels,
+    );
+
+    bayer::demosaic::linear::run(
+        &mut cursor,
+        bayer::BayerDepth::Depth8,
+        CFA::RGGB,
+        &mut raster,
+    )
+    .expect("Demosaic failed");
+
     // Mathematical LUT Generation Extracted to pure contexts
     let gamma_lut = build_gamma_lut(recipe.curves_midpoint);
     let leak_lut = build_light_leak_lut(width, recipe.light_leak_intensity);
 
     let awb_gains = if recipe.smart_awb {
         crate::color_science::awb::calculate_awb_gains(
-            &raw_bytes,
+            &buffer.pixels,
             width,
             height,
             crate::color_science::awb::AwbMethod::GrayWorld,
@@ -253,7 +272,6 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 let mut r = row[out_idx] as f32;
                 let mut g = row[out_idx + 1] as f32;
                 let mut b = row[out_idx + 2] as f32;
-
                 // Apply Exposure Compensation
                 if ctx.recipe.exposure_compensation.abs() > 0.01 {
                     let ev_mult = 2.0f32.powf(ctx.recipe.exposure_compensation);
@@ -343,7 +361,6 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                     let hdr_factor = ctx.recipe.hdr_intensity;
                     let mid_gray = 128.0;
                     let diff = luminance - mid_gray;
-                    // Soft sigmoid contrast compression
                     let compressed =
                         mid_gray + (diff / (1.0 + diff.abs() * 0.01)) * (1.0 - hdr_factor * 0.5);
                     let ratio = compressed / (luminance.max(1.0));

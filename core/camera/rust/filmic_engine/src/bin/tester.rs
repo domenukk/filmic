@@ -1,5 +1,6 @@
-use filmic_engine::{process_external_raw_bytes, FilmRecipe};
 use std::fs;
+
+use filmic_engine::{process_external_raw_bytes, FilmRecipe};
 
 fn main() {
     let width = 1012;
