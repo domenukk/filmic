@@ -1,7 +1,7 @@
-use std::collections::VecDeque;
-use std::sync::atomic::AtomicUsize;
-use std::sync::Mutex;
-use std::sync::OnceLock;
+use std::{
+    collections::VecDeque,
+    sync::{atomic::AtomicUsize, Mutex, OnceLock},
+};
 
 pub static FRAME_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
@@ -39,7 +39,7 @@ pub fn pop_burst_frames(count: usize) -> Vec<ZslFrame> {
 
 pub mod color_science;
 pub mod vulkan;
-uniffi::include_scaffolding!("filmic_engine");
+// UniFFI scaffolding moved to bottom
 
 pub mod shaders;
 
@@ -86,6 +86,13 @@ pub mod recipe;
 
 pub use pipeline::{encode_jpeg, process_external_raw_bytes};
 pub use recipe::FilmRecipe;
+
+#[allow(clippy::empty_line_after_doc_comments)]
+mod uniffi_generated {
+    use crate::*;
+    uniffi::include_scaffolding!("filmic_engine");
+}
+pub use uniffi_generated::*;
 
 #[cfg(test)]
 mod tests {

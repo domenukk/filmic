@@ -41,7 +41,7 @@ fn test_wgsl_compute_pipeline_execution() {
     gpu_buffer.write_data(&device, &original_pixels).unwrap();
 
     // 3. Create the Shader (Naga transpiles WGSL -> SPIR-V correctly)
-    let wgsl_code = include_str!("../src/vulkan/film_grade.wgsl");
+    let wgsl_code = include_str!("../src/shaders/film_grade.wgsl");
     let shader_module = create_compute_shader(&device, wgsl_code);
 
     // 4. Create Pipeline & Dispatch
@@ -108,6 +108,7 @@ fn test_wgsl_compute_pipeline_execution() {
 }
 
 #[test]
+
 fn test_grain_shader_execution() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, dev_name) = engine.pick_physical_device().unwrap();
@@ -209,6 +210,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
 }
 
 #[test]
+
 fn test_demosaic_shader_execution() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, dev_name) = engine.pick_physical_device().unwrap();

@@ -1,5 +1,6 @@
-use bayer::{BayerDepth, Demosaic, RasterDepth, RasterMut, CFA};
 use std::io::Cursor;
+
+use bayer::{BayerDepth, Demosaic, RasterDepth, RasterMut, CFA};
 
 /// We will use this module to validate our GPU-bound math.
 /// But for now, we'll write a simple test that confirms our test framework

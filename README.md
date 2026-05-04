@@ -31,7 +31,6 @@ This command tells Git to use the hooks located in the `scripts/git-hooks/` dire
 repository only. It will not affect your other Git projects. After running the command, the hook
 will automatically run every time you push.
 
-
 ### Bypassing the Hook
 
 If you need to bypass the pre-push check for any reason, you can use the `--no-verify` flag with
@@ -68,33 +67,33 @@ capabilities and functionalities. Each feature is described with its purpose, us
 relevant considerations to help you understand and utilize the app effectively.
 
 - [Standard Camera Features](#standard-camera-features)
-    * [Viewfinder](#viewfinder)
-    * [Aspect Ratio](#aspect-ratio)
-    * [Image Capture](#image-capture)
-    * [Tap to Focus](#tap-to-focus)
-    * [Flip Camera](#flip-camera)
-    * [Zoom](#zoom)
-    * [Scene Illumination / Flash](#scene-illumination--flash)
+  - [Viewfinder](#viewfinder)
+  - [Aspect Ratio](#aspect-ratio)
+  - [Image Capture](#image-capture)
+  - [Tap to Focus](#tap-to-focus)
+  - [Flip Camera](#flip-camera)
+  - [Zoom](#zoom)
+  - [Scene Illumination / Flash](#scene-illumination--flash)
 - [Video Features](#video-features)
-    * [Video Capture](#video-capture)
-    * [Pause / Resume](#pause--resume)
-    * [Video Duration Limit](#video-duration-limit)
-    * [Video Quality](#video-quality)
-    * [Audio / Amplitude Visualization](#audio--amplitude-visualization)
-    * [Frame Rate](#frame-rate)
-    * [Video Stabilization](#video-stabilization)
-    * [Flip Camera While Recording](#flip-camera-while-recording)
+  - [Video Capture](#video-capture)
+  - [Pause / Resume](#pause--resume)
+  - [Video Duration Limit](#video-duration-limit)
+  - [Video Quality](#video-quality)
+  - [Audio / Amplitude Visualization](#audio--amplitude-visualization)
+  - [Frame Rate](#frame-rate)
+  - [Video Stabilization](#video-stabilization)
+  - [Flip Camera While Recording](#flip-camera-while-recording)
 - [Advanced Camera Features](#advanced-camera-features)
-    * [Screen Flash](#screen-flash)
-    * [Dual Concurrent Camera](#dual-concurrent-camera)
-    * [HDR (High Dynamic Range)](#hdr-high-dynamic-range)
-    * [LLB (Low Light Boost)](#llb-low-light-boost)
-    * [Single / Multi-stream Mode](#single--multi-stream-mode)
+  - [Screen Flash](#screen-flash)
+  - [Dual Concurrent Camera](#dual-concurrent-camera)
+  - [HDR (High Dynamic Range)](#hdr-high-dynamic-range)
+  - [LLB (Low Light Boost)](#llb-low-light-boost)
+  - [Single / Multi-stream Mode](#single--multi-stream-mode)
 - [Special Application Features](#special-application-features)
-    * [Debug Mode](#debug-mode)
-    * [Intent Capture Modes](#intent-capture-modes)
-    * [Dark Mode](#dark-mode)
-    * [Media Saving and Review](#media-saving-and-review)
+  - [Debug Mode](#debug-mode)
+  - [Intent Capture Modes](#intent-capture-modes)
+  - [Dark Mode](#dark-mode)
+  - [Media Saving and Review](#media-saving-and-review)
 
 ## Standard Camera Features
 
@@ -112,15 +111,15 @@ preview precisely reflects the captured content, allowing for accurate compositi
 
 #### How to Enable / Use
 
-* This is a core function of the camera app. When the camera app is opened, the viewfinder is
+- This is a core function of the camera app. When the camera app is opened, the viewfinder is
   active.
 
 #### Constraints / Limitations
 
-* The viewfinder's quality is limited by the screen's resolution and brightness. JCA is built on
+- The viewfinder's quality is limited by the screen's resolution and brightness. JCA is built on
   CameraX, which will limit the viewfinder resolution to 1080p as a tradeoff of performance and
   quality.
-* Due to the computational demands of high-quality video stabilization, the viewfinder may not be
+- Due to the computational demands of high-quality video stabilization, the viewfinder may not be
   strictly WYSIWYG when the video stabilization mode is set to “High Quality”, as the stabilization
   algorithm applied to the recorded video stream might not be able to be replicated in real-time for
   the viewfinder preview.
@@ -155,9 +154,9 @@ user's selected mode.
 
 #### Constraints / Limitations
 
-* The ability to capture an image may be limited by available device storage.
-* Image capture is disabled when the app is launched with the `ACTION_VIDEO_CAPTURE` intent.
-* Image capture is also disabled in concurrent camera mode and when HDR is enabled and the device
+- The ability to capture an image may be limited by available device storage.
+- Image capture is disabled when the app is launched with the `ACTION_VIDEO_CAPTURE` intent.
+- Image capture is also disabled in concurrent camera mode and when HDR is enabled and the device
   does not support Ultra HDR image capture.
 
 ---
@@ -174,9 +173,9 @@ Allows the user to manually select the focus point of the camera.
 
 #### Constraints / Limitations
 
-* May struggle in low-light conditions.
-* Can be affected by movement of the subject or camera.
-* Some devices may have limitations on how close or far the focus can be adjusted.
+- May struggle in low-light conditions.
+- Can be affected by movement of the subject or camera.
+- Some devices may have limitations on how close or far the focus can be adjusted.
 
 ---
 
@@ -205,7 +204,7 @@ Alternatively,
 
 #### Constraints / Limitations
 
-* If the device does not have a front or a rear camera, the flip camera button will be disabled.
+- If the device does not have a front or a rear camera, the flip camera button will be disabled.
 
 ---
 
@@ -225,8 +224,8 @@ seamless zoom transitions across the device's optical range.
 
 #### Constraints / Limitations
 
-* Digital zoom may reduce image quality.
-* In Dual Concurrent Camera mode, only the primary lens’ zoom can be changed. The secondary lens
+- Digital zoom may reduce image quality.
+- In Dual Concurrent Camera mode, only the primary lens’ zoom can be changed. The secondary lens
   will not react to pinch-to-zoom gestures.
 
 ---
@@ -236,13 +235,13 @@ seamless zoom transitions across the device's optical range.
 This feature provides various options for illuminating the scene during capture of images and video,
 including:
 
-* **On:** Activates the device's built-in flash for a burst of light during image capture, and
+- **On:** Activates the device's built-in flash for a burst of light during image capture, and
   constant illumination during video capture.
-* **Auto:** Automatically determines the need for illumination based on ambient light conditions for
+- **Auto:** Automatically determines the need for illumination based on ambient light conditions for
   image capture.
-* **Low-Light Boost:** Utilizes Camera2's `ON_LOW_LIGHT_BOOST_BRIGHTNESS_PRIORITY` auto-exposure (
+- **Low-Light Boost:** Utilizes Camera2's `ON_LOW_LIGHT_BOOST_BRIGHTNESS_PRIORITY` auto-exposure (
   AE) mode to enhance brightness in low-light conditions, if the device supports it.
-* **Off:** Disables all scene illumination.
+- **Off:** Disables all scene illumination.
 
 #### How to Enable / Use
 
@@ -259,11 +258,11 @@ Alternatively,
 
 #### Constraints / Limitations
 
-* Auto mode relies solely on ambient scene lighting for image capture and behaves as "On" for video
+- Auto mode relies solely on ambient scene lighting for image capture and behaves as "On" for video
   capture.
-* Dedicated front-facing flash units, if present, are not utilized; front-facing cameras exclusively
+- Dedicated front-facing flash units, if present, are not utilized; front-facing cameras exclusively
   use screen flash for illumination.
-* Low-light boost may not be applied to image capture when the app is in multi-stream mode. To
+- Low-light boost may not be applied to image capture when the app is in multi-stream mode. To
   guarantee low-light boost application in both image and video capture, utilize single-stream mode.
 
 ## Video Features
@@ -291,14 +290,14 @@ When HDR mode is enabled, the captured video can record 10-bit HDR content.
 
 #### Constraints / Limitations
 
-* May be limited by device storage.
-* Due to the computational demands of high-quality video stabilization, the viewfinder may not be
+- May be limited by device storage.
+- Due to the computational demands of high-quality video stabilization, the viewfinder may not be
   strictly WYSIWYG when the video stabilization mode is set to “High Quality”. The stabilization
   algorithm applied to the recorded video stream might not be able to be replicated in real-time for
   the viewfinder preview.
-* Video capture is disabled when the app is launched with the `ACTION_IMAGE_CAPTURE` or
+- Video capture is disabled when the app is launched with the `ACTION_IMAGE_CAPTURE` or
   `INTENT_ACTION_STILL_IMAGE_CAMERA` intents.
-* Video capture is also disabled when HDR is enabled and the device does not support 10-bit HDR
+- Video capture is also disabled when HDR is enabled and the device does not support 10-bit HDR
   video capture.
 
 ---
@@ -314,7 +313,7 @@ Temporarily stops and restarts video recording.
 
 #### Constraints / Limitations
 
-* May not be available on all devices or in all recording modes.
+- May not be available on all devices or in all recording modes.
 
 ---
 
@@ -342,8 +341,8 @@ Sets the resolution and compression level of video recordings.
 
 #### Constraints / Limitations
 
-* Available quality settings depend on camera hardware.
-* Ultra High Definition may only be available under video/image-only mode
+- Available quality settings depend on camera hardware.
+- Ultra High Definition may only be available under video/image-only mode
 
 ---
 
@@ -370,7 +369,7 @@ Sets the number of frames recorded per second in a video.
 
 #### Constraints / Limitations
 
-* Available frame rates depend on camera hardware.
+- Available frame rates depend on camera hardware.
 
 ---
 
@@ -379,16 +378,16 @@ Sets the number of frames recorded per second in a video.
 This feature offers multiple stabilization modes to enhance video smoothness and clarity. The
 following stabilization modes are offered as options by JCA
 
-* **Auto:** Automatically enables stabilization based on the device's capabilities and current
+- **Auto:** Automatically enables stabilization based on the device's capabilities and current
   recording settings.
-* **On:** Activates stabilization for both the preview and recorded video streams, providing a
+- **On:** Activates stabilization for both the preview and recorded video streams, providing a
   smooth viewing experience during capture and playback.
-* **High Quality:** Applies a high-quality stabilization algorithm to the recorded video stream,
+- **High Quality:** Applies a high-quality stabilization algorithm to the recorded video stream,
   potentially resulting in superior stabilization. However, the preview stream may not be stabilized
   in real-time due to computational limitations.
-* **Optical:** Utilizes the device's optical image stabilization (OIS) hardware to stabilize all
+- **Optical:** Utilizes the device's optical image stabilization (OIS) hardware to stabilize all
   streams.
-* **Off:** Disables all stabilization features.
+- **Off:** Disables all stabilization features.
 
 #### How to Enable / Use
 
@@ -401,14 +400,14 @@ following stabilization modes are offered as options by JCA
 
 #### Constraints / Limitations
 
-* Some stabilization modes, such as “On” and “High Quality”, may crop the video and/or viewfinder
+- Some stabilization modes, such as “On” and “High Quality”, may crop the video and/or viewfinder
   slightly.
-* Each lens may support different stabilization modes. Supported stabilization modes will be
+- Each lens may support different stabilization modes. Supported stabilization modes will be
   selectable in settings, and unsupported stabilization modes will not be selectable. Swapping the
   default lens in settings may change the available stabilization modes.
-* Some stabilization modes may not support every frame rate. To ensure best support for most
+- Some stabilization modes may not support every frame rate. To ensure best support for most
   stabilization modes, select “Auto” frame rate.
-* If a stabilization mode is selected, and the camera switches settings via quick settings or by
+- If a stabilization mode is selected, and the camera switches settings via quick settings or by
   flipping cameras, the stabilization may be disabled temporarily. This is indicated by a greyed out
   stabilization icon at the top of the viewfinder screen. When settings and/or lens allow the
   stabilization mode, it will be re-enabled.
@@ -425,9 +424,9 @@ Switches between front and rear cameras during video recording.
 
 #### Constraints / Limitations
 
-* Uses Persistent Recording API which is experimental, and may not always function as expected
-* May be buggy with pause/resume. This is being addressed.
-* Does not work with concurrent cameras, stabilization, or single stream.
+- Uses Persistent Recording API which is experimental, and may not always function as expected
+- May be buggy with pause/resume. This is being addressed.
+- Does not work with concurrent cameras, stabilization, or single stream.
 
 ## Advanced Camera Features
 
@@ -452,10 +451,10 @@ See the “Scene Illumination / Flash” feature for other methods of enabling s
 
 #### Constraints / Limitations
 
-* Screen flash will only be used for front-facing cameras.
-* Screen flash is currently limited to image capture only. There will be no additional illumination
+- Screen flash will only be used for front-facing cameras.
+- Screen flash is currently limited to image capture only. There will be no additional illumination
   for video capture.
-* In "Auto" mode, screen flash behaves equivalently to the "On" mode, regardless of ambient scene
+- In "Auto" mode, screen flash behaves equivalently to the "On" mode, regardless of ambient scene
   lighting.
 
 ---
@@ -482,14 +481,14 @@ effectively switching which camera provides the main view.
 
 #### Constraints / Limitations
 
-* Image capture is not supported in dual concurrent camera mode; only video capture is available.
-* Single-stream and multi-stream modes are unavailable; both camera streams are composited into a
+- Image capture is not supported in dual concurrent camera mode; only video capture is available.
+- Single-stream and multi-stream modes are unavailable; both camera streams are composited into a
   single output stream.
-* HDR mode is not supported in dual concurrent camera mode.
-* Zoom and tap-to-focus functionality are limited to the primary camera stream. Tapping on the
+- HDR mode is not supported in dual concurrent camera mode.
+- Zoom and tap-to-focus functionality are limited to the primary camera stream. Tapping on the
   secondary stream will interact with the corresponding area of the primary stream that is occluded
   by the secondary stream's view.
-* Because two cameras are being used concurrently in Dual Concurrent Camera mode, additional power
+- Because two cameras are being used concurrently in Dual Concurrent Camera mode, additional power
   and thermal load should be expected.
 
 ---
@@ -499,18 +498,18 @@ effectively switching which camera provides the main view.
 This multifaceted feature enhances the camera's ability to capture and display a wider range of
 colors and brightness levels. It comprises three key components:
 
-* **10-bit HDR Video Capture:** Record videos with enhanced color and dynamic range. This
+- **10-bit HDR Video Capture:** Record videos with enhanced color and dynamic range. This
   functionality is built upon CameraX's `DynamicRange` APIs, including the associated APIs within
   the `VideoCapture` class. 10-bit HDR allows for over a billion color possibilities, resulting in
   smoother gradients and more realistic color reproduction. High Dynamic Range (HDR) captures a
   wider range of light and dark tones, preserving detail in both highlights and shadows.
-* **Ultra HDR Image Capture:** Capture images with expanded dynamic range by embedding a gain map
+- **Ultra HDR Image Capture:** Capture images with expanded dynamic range by embedding a gain map
   within the standard JPEG file. This functionality is dependent on
   `ImageCapture.OUTPUT_FORMAT_JPEG_ULTRA_HDR` being an available output format on the device. This
   gain map stores supplemental luminance data, enabling compatible displays to render a wider range
   of brightness levels. On non-HDR displays, the image is rendered as a standard SDR JPEG, ensuring
   backward compatibility.
-* **HDR Viewfinder Preview:** When 10-bit HDR video mode is activated, the device's display
+- **HDR Viewfinder Preview:** When 10-bit HDR video mode is activated, the device's display
   dynamically switches to HDR rendering for real-time preview, provided the current display supports
   the `ActivityInfo.COLOR_MODE_HDR` color mode. This enables accurate monitoring of captured HDR
   video content during recording, leveraging the display's extended dynamic range capabilities.
@@ -529,18 +528,18 @@ colors and brightness levels. It comprises three key components:
 
 #### Constraints / Limitations
 
-* Not every device supports HDR mode. Some devices may support only 10-bit HDR video or Ultra HDR,
+- Not every device supports HDR mode. Some devices may support only 10-bit HDR video or Ultra HDR,
   but not both.
-* HDR mode supports either image capture or video capture, but not both simultaneously. Users must
+- HDR mode supports either image capture or video capture, but not both simultaneously. Users must
   select their desired capture mode using the mode selector switch.
-* HDR mode is not supported when using the dual concurrent camera feature.
-* Different lenses on the device may have varying HDR capabilities. Some lenses may support HDR
+- HDR mode is not supported when using the dual concurrent camera feature.
+- Different lenses on the device may have varying HDR capabilities. Some lenses may support HDR
   capture, while others may only support SDR capture.
-* In HDR mode, single-stream mode is exclusively used for video capture. Image capture is disabled
+- In HDR mode, single-stream mode is exclusively used for video capture. Image capture is disabled
   when single-stream mode is enabled.
-* The viewfinder utilizes HDR rendering during 10-bit HDR video capture. However, HDR rendering may
+- The viewfinder utilizes HDR rendering during 10-bit HDR video capture. However, HDR rendering may
   not be used in Ultra HDR image capture mode.
-* During HDR preview, standard dynamic range (SDR) assets, such as the app's user interface, may
+- During HDR preview, standard dynamic range (SDR) assets, such as the app's user interface, may
   appear dimmed.
 
 ---
@@ -556,18 +555,18 @@ improve brightness in low-light conditions.
 1. Tap the flash icon to cycle through flash modes.
 2. The crescent moon icon indicates that LLB is enabled.
 3. LLB has two states:
-    1. Outlined Crescent Moon: LLB is inactive (the scene isn't dark enough).
-    2. Filled Crescent Moon: LLB is active (the scene is dark enough, and brightness is enhanced).
+   1. Outlined Crescent Moon: LLB is inactive (the scene isn't dark enough).
+   2. Filled Crescent Moon: LLB is active (the scene is dark enough, and brightness is enhanced).
 4. To disable LLB, switch to a different flash mode.
 
 #### Constraints / Limitations
 
-* A reduced frame rate can introduce some motion blur.
-* It only works on Preview and Video Capture in multi-stream mode.
-* Images captured in single-stream mode will still be brightened.
-* Not all devices support Low Light Boost. Only lenses with `ON_LOW_LIGHT_BOOST_BRIGHTNESS_PRIORITY`
+- A reduced frame rate can introduce some motion blur.
+- It only works on Preview and Video Capture in multi-stream mode.
+- Images captured in single-stream mode will still be brightened.
+- Not all devices support Low Light Boost. Only lenses with `ON_LOW_LIGHT_BOOST_BRIGHTNESS_PRIORITY`
   as an available `CONTROL_AE_AVAILABLE_MODES` support LLB.
-* LLB will override the frame rate setting.
+- LLB will override the frame rate setting.
 
 ---
 
@@ -576,10 +575,10 @@ improve brightness in low-light conditions.
 This setting controls whether the camera uses a single stream or multiple streams for preview,
 video, and image capture.
 
-* **Multi-stream mode:** Uses separate streams for preview, video recording, and still image
+- **Multi-stream mode:** Uses separate streams for preview, video recording, and still image
   capture. The output of each stream may appear slightly different. In general, this mode can be
   more efficient and have higher performance than single-stream mode.
-* **Single-stream mode:** Uses a single stream for all functions. In this mode, the preview
+- **Single-stream mode:** Uses a single stream for all functions. In this mode, the preview
   accurately reflects what will be captured in videos or images. This is a common mode that is used
   in apps that want to apply effects to the camera stream and have them appear in captured images
   and videos.
@@ -592,8 +591,8 @@ video, and image capture.
 
 #### Constraints / Limitations
 
-* Ultra HDR cannot be enabled in single stream mode.
-* Multi or single stream selectors are not available when using Dual Concurrent Cameras.
+- Ultra HDR cannot be enabled in single stream mode.
+- Multi or single stream selectors are not available when using Dual Concurrent Cameras.
 
 ## Special Application Features
 
@@ -612,7 +611,7 @@ Provides advanced camera information and controls for developers.
 
 #### Constraints / Limitations
 
-* Intended for developers and may cause instability.
+- Intended for developers and may cause instability.
 
 ---
 
@@ -635,9 +634,9 @@ media to be captured
 
 This feature allows users to customize the app's appearance by selecting between three modes:
 
-* **On:** Enables dark mode, displaying UI elements with a darker color scheme.
-* **Off:** Enables light mode, displaying UI elements with a lighter color scheme.
-* **System:** Adopts the system-wide dark mode setting, dynamically adjusting the app's appearance
+- **On:** Enables dark mode, displaying UI elements with a darker color scheme.
+- **Off:** Enables light mode, displaying UI elements with a lighter color scheme.
+- **System:** Adopts the system-wide dark mode setting, dynamically adjusting the app's appearance
   based on the user's device preferences.
 
 The appearance of UI elements will differ depending on the selected mode. This setting only affects
@@ -653,8 +652,8 @@ the user interface and does not impact the captured images or videos.
 
 JCA supports two different media saving workflows, controlled by an intent extra. This allows developers to test and validate different user experiences for capturing and saving media.
 
-*   **Immediate Save (Default):** This is the default behavior. When a photo or video is captured, it is immediately saved to the device's MediaStore.
-*   **Cache-and-Review:** In this mode, captured media is saved to a temporary cache. After capture, the user is taken to a post-capture review screen where they can view the media and decide to either save it to the MediaStore or delete it. **Note: When JCA is launched via an `ACTION_IMAGE_CAPTURE` or `ACTION_VIDEO_CAPTURE` intent, the cache-and-review mode is bypassed, and media is saved directly to the provided output URI.**
+- **Immediate Save (Default):** This is the default behavior. When a photo or video is captured, it is immediately saved to the device's MediaStore.
+- **Cache-and-Review:** In this mode, captured media is saved to a temporary cache. After capture, the user is taken to a post-capture review screen where they can view the media and decide to either save it to the MediaStore or delete it. **Note: When JCA is launched via an `ACTION_IMAGE_CAPTURE` or `ACTION_VIDEO_CAPTURE` intent, the cache-and-review mode is bypassed, and media is saved directly to the provided output URI.**
 
 #### How to Enable Cache-and-Review
 

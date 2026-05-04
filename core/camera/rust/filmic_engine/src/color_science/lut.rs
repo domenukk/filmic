@@ -1,5 +1,6 @@
-use lut_cube::Lut;
 use std::io::Cursor;
+
+use lut_cube::Lut;
 
 pub struct FilmPreset {
     pub name: String,
