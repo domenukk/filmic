@@ -53,7 +53,8 @@ object Utils {
         return when (externalCaptureMode) {
             ExternalCaptureMode.ImageCapture,
             ExternalCaptureMode.MultipleImageCapture,
-            ExternalCaptureMode.VideoCapture -> {
+            ExternalCaptureMode.VideoCapture,
+            ExternalCaptureMode.EditMedia -> {
                 externalCapturesCallback()
             }
 

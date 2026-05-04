@@ -167,7 +167,9 @@ fun captureUiState(
             imageWellUiState = ImageWellUiState.from(
                 trackedUiState.recentCapturedMedia,
                 cameraState.videoRecordingState
-            )
+            ),
+            showHistogram = cameraAppSettings.showHistogram,
+            showLevel = cameraAppSettings.showLevel
         )
     }
 }

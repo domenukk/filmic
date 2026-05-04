@@ -26,8 +26,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -49,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -77,6 +76,7 @@ import com.google.jetpackcamera.settings.AspectRatioUiState
 import com.google.jetpackcamera.settings.AudioUiState
 import com.google.jetpackcamera.settings.DarkModeUiState
 import com.google.jetpackcamera.settings.DisabledRationale
+import com.google.jetpackcamera.settings.DynamicColorUiState
 import com.google.jetpackcamera.settings.FIVE_SECONDS_DURATION
 import com.google.jetpackcamera.settings.FlashUiState
 import com.google.jetpackcamera.settings.FlipLensUiState
@@ -117,8 +117,8 @@ fun SettingsPageHeader(
                 onClick = { navBack() }
             ) {
                 Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    stringResource(id = R.string.nav_back_accessibility)
+                    painter = painterResource(id = R.drawable.ic_arrow_back),
+                    contentDescription = stringResource(id = R.string.nav_back_accessibility)
                 )
             }
         },
@@ -134,6 +134,42 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) {
         text = title,
         color = MaterialTheme.colorScheme.primary,
         fontSize = 18.sp
+    )
+}
+
+@Composable
+fun DynamicColorSetting(
+    dynamicColorUiState: DynamicColorUiState,
+    setDynamicColor: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val description = stringResource(
+        when (dynamicColorUiState) {
+            is DynamicColorUiState.Enabled -> {
+                if (dynamicColorUiState.isDynamicColorEnabled) {
+                    R.string.dynamic_color_description_on
+                } else {
+                    R.string.dynamic_color_description_off
+                }
+            }
+        }
+    )
+    SwitchSettingUI(
+        modifier = modifier
+            .testTag("BTN_SWITCH_SETTING_DYNAMIC_COLOR")
+            .semantics {
+                stateDescription = description
+            },
+        title = stringResource(id = R.string.dynamic_color_title),
+        description = null,
+        leadingIcon = null,
+        onSwitchChanged = { on ->
+            setDynamicColor(on)
+        },
+        settingValue = when (dynamicColorUiState) {
+            is DynamicColorUiState.Enabled -> dynamicColorUiState.isDynamicColorEnabled
+        },
+        enabled = dynamicColorUiState is DynamicColorUiState.Enabled
     )
 }
 
@@ -256,8 +292,7 @@ fun FlashModeSetting(
                         modifier = Modifier.testTag(BTN_DIALOG_FLASH_OPTION_AUTO_TAG),
                         text = stringResource(id = R.string.flash_mode_selector_auto),
                         selected = flashUiState.currentFlashMode == FlashMode.AUTO,
-                        enabled = flashUiState.autoSelectableState is
-                            SingleSelectableState.Selectable,
+                        selectableState = flashUiState.autoSelectableState,
                         onClick = { setFlashMode(FlashMode.AUTO) }
                     )
 
@@ -265,8 +300,7 @@ fun FlashModeSetting(
                         modifier = Modifier.testTag(BTN_DIALOG_FLASH_OPTION_ON_TAG),
                         text = stringResource(id = R.string.flash_mode_selector_on),
                         selected = flashUiState.currentFlashMode == FlashMode.ON,
-                        enabled = flashUiState.onSelectableState is
-                            SingleSelectableState.Selectable,
+                        selectableState = flashUiState.onSelectableState,
                         onClick = { setFlashMode(FlashMode.ON) }
                     )
 
@@ -274,8 +308,7 @@ fun FlashModeSetting(
                         modifier = Modifier.testTag(BTN_DIALOG_FLASH_OPTION_LLB_TAG),
                         text = stringResource(id = R.string.flash_mode_selector_llb),
                         selected = flashUiState.currentFlashMode == FlashMode.LOW_LIGHT_BOOST,
-                        enabled = flashUiState.lowLightSelectableState is
-                            SingleSelectableState.Selectable,
+                        selectableState = flashUiState.lowLightSelectableState,
                         onClick = { setFlashMode(FlashMode.LOW_LIGHT_BOOST) }
                     )
 
@@ -559,7 +592,7 @@ fun TargetFpsSetting(
                         text = stringResource(id = R.string.fps_selector_auto),
                         selected = fpsUiState.currentSelection == TARGET_FPS_AUTO,
                         onClick = { setTargetFps(TARGET_FPS_AUTO) },
-                        enabled = fpsUiState.fpsAutoState is SingleSelectableState.Selectable
+                        selectableState = fpsUiState.fpsAutoState
                     )
                     listOf(TARGET_FPS_15, TARGET_FPS_30, TARGET_FPS_60).forEach { fpsOption ->
                         SingleChoiceSelector(
@@ -567,20 +600,11 @@ fun TargetFpsSetting(
                             text = "%d".format(fpsOption),
                             selected = fpsUiState.currentSelection == fpsOption,
                             onClick = { setTargetFps(fpsOption) },
-                            enabled = when (fpsOption) {
-                                TARGET_FPS_15 ->
-                                    fpsUiState.fpsFifteenState is
-                                        SingleSelectableState.Selectable
-
-                                TARGET_FPS_30 ->
-                                    fpsUiState.fpsThirtyState is
-                                        SingleSelectableState.Selectable
-
-                                TARGET_FPS_60 ->
-                                    fpsUiState.fpsSixtyState is
-                                        SingleSelectableState.Selectable
-
-                                else -> false
+                            selectableState = when (fpsOption) {
+                                TARGET_FPS_15 -> fpsUiState.fpsFifteenState
+                                TARGET_FPS_30 -> fpsUiState.fpsThirtyState
+                                TARGET_FPS_60 -> fpsUiState.fpsSixtyState
+                                else -> SingleSelectableState.Selectable
                             }
                         )
                     }
@@ -674,7 +698,8 @@ fun StabilizationSetting(
 
                 // on (preview) selector
                 // disabled if target fps != (30 or off)
-                // TODO(b/328223562): device always resolves to 30fps when using preview stabilization
+                // TODO(b/328223562): device always resolves to 30fps
+                // when using preview stabilization
                 when (stabilizationUiState) {
                     is StabilizationUiState.Enabled -> {
                         SingleChoiceSelector(
@@ -685,8 +710,7 @@ fun StabilizationSetting(
                             secondaryText = stringResource(
                                 id = R.string.stabilization_selector_auto_info
                             ),
-                            enabled = stabilizationUiState.stabilizationAutoState is
-                                SingleSelectableState.Selectable,
+                            selectableState = stabilizationUiState.stabilizationAutoState,
                             selected = stabilizationUiState.currentStabilizationMode
                                 == StabilizationMode.AUTO,
                             onClick = {
@@ -702,8 +726,7 @@ fun StabilizationSetting(
                             secondaryText = stringResource(
                                 id = R.string.stabilization_selector_on_info
                             ),
-                            enabled = stabilizationUiState.stabilizationOnState is
-                                SingleSelectableState.Selectable,
+                            selectableState = stabilizationUiState.stabilizationOnState,
                             selected = stabilizationUiState.currentStabilizationMode
                                 == StabilizationMode.ON,
                             onClick = {
@@ -712,7 +735,8 @@ fun StabilizationSetting(
                         )
 
                         // high quality selector
-                        // disabled if target fps = 60 (see VideoCapabilities.isStabilizationSupported)
+                        // disabled if target fps = 60
+                        // (see VideoCapabilities.isStabilizationSupported)
                         SingleChoiceSelector(
                             modifier = Modifier.testTag(
                                 BTN_DIALOG_VIDEO_STABILIZATION_OPTION_HIGH_QUALITY_TAG
@@ -723,8 +747,7 @@ fun StabilizationSetting(
                             secondaryText = stringResource(
                                 id = R.string.stabilization_selector_high_quality_info
                             ),
-                            enabled = stabilizationUiState.stabilizationHighQualityState
-                                == SingleSelectableState.Selectable,
+                            selectableState = stabilizationUiState.stabilizationHighQualityState,
 
                             selected = stabilizationUiState.currentStabilizationMode
                                 == StabilizationMode.HIGH_QUALITY,
@@ -744,8 +767,7 @@ fun StabilizationSetting(
                             secondaryText = stringResource(
                                 id = R.string.stabilization_selector_optical_info
                             ),
-                            enabled = stabilizationUiState.stabilizationOpticalState
-                                == SingleSelectableState.Selectable,
+                            selectableState = stabilizationUiState.stabilizationOpticalState,
 
                             selected = stabilizationUiState.currentStabilizationMode
                                 == StabilizationMode.OPTICAL,
@@ -811,8 +833,7 @@ fun VideoQualitySetting(
                     ),
                     selected = (videQualityUiState as VideoQualityUiState.Enabled)
                         .currentVideoQuality == VideoQuality.UNSPECIFIED,
-                    enabled = videQualityUiState.videoQualityAutoState is
-                        SingleSelectableState.Selectable,
+                    selectableState = videQualityUiState.videoQualityAutoState,
                     onClick = { setVideoQuality(VideoQuality.UNSPECIFIED) }
                 )
                 listOf(VideoQuality.SD, VideoQuality.HD, VideoQuality.FHD, VideoQuality.UHD)
@@ -826,8 +847,7 @@ fun VideoQualitySetting(
                                 )
                             ),
                             selected = videQualityUiState.currentVideoQuality == videoQuality,
-                            enabled = videQualityUiState.getSelectableState(videoQuality) is
-                                SingleSelectableState.Selectable,
+                            selectableState = videQualityUiState.getSelectableState(videoQuality),
                             onClick = { setVideoQuality(videoQuality) }
                         )
                     }
@@ -1031,8 +1051,15 @@ fun SingleChoiceSelector(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     secondaryText: String? = null,
-    enabled: Boolean
+    enabled: Boolean = true,
+    selectableState: SingleSelectableState = SingleSelectableState.Selectable
 ) {
+    val isEnabled = enabled && (selectableState is SingleSelectableState.Selectable)
+    val description = if (selectableState is SingleSelectableState.Disabled) {
+        disabledRationaleString(selectableState.disabledRationale)
+    } else {
+        secondaryText
+    }
     Row(
         modifier
             .fillMaxWidth()
@@ -1040,19 +1067,19 @@ fun SingleChoiceSelector(
                 selected = selected,
                 role = Role.RadioButton,
                 onClick = onClick,
-                enabled = enabled
+                enabled = isEnabled
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SettingUI(
             title = text,
-            description = secondaryText,
-            enabled = enabled,
+            description = description,
+            enabled = isEnabled,
             leadingIcon = {
                 RadioButton(
                     selected = selected,
                     onClick = onClick,
-                    enabled = enabled
+                    enabled = isEnabled
                 )
             },
             trailingContent = null

@@ -99,5 +99,7 @@ fun HdrUiState.Companion.from(
         } else {
             HdrUiState.Unavailable
         }
+
+        ExternalCaptureMode.EditMedia -> HdrUiState.Unavailable
     }
 }

@@ -82,6 +82,7 @@ class SettingsViewModel @Inject constructor(
                 ),
                 flashUiState = getFlashUiState(updatedSettings, constraints),
                 darkModeUiState = DarkModeUiState.Enabled(updatedSettings.darkMode),
+                dynamicColorUiState = DynamicColorUiState.Enabled(updatedSettings.dynamicColor),
                 audioUiState = getAudioUiState(
                     updatedSettings.audioEnabled,
                     grantedPerms.contains(Manifest.permission.RECORD_AUDIO)
@@ -621,6 +622,13 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setDynamicColor(isDynamicColorEnabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateDynamicColorStatus(isDynamicColorEnabled)
+            Log.d(TAG, "set dynamic color: $isDynamicColorEnabled")
+        }
+    }
+
     fun setFlashMode(flashMode: FlashMode) {
         viewModelScope.launch {
             settingsRepository.updateFlashModeStatus(flashMode)
@@ -681,6 +689,20 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             settingsRepository.updateAudioEnabled(isAudioEnabled)
             Log.d(TAG, "recording audio muted: $isAudioEnabled")
+        }
+    }
+
+    fun setShowHistogram(showHistogram: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateShowHistogram(showHistogram)
+            Log.d(TAG, "set show histogram: $showHistogram")
+        }
+    }
+
+    fun setShowLevel(showLevel: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateShowLevel(showLevel)
+            Log.d(TAG, "set show level: $showLevel")
         }
     }
 }

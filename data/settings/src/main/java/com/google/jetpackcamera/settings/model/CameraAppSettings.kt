@@ -56,7 +56,11 @@ data class CameraAppSettings(
     val maxVideoDurationMillis: Long = UNLIMITED_VIDEO_DURATION,
     val lowLightBoostPriority: LowLightBoostPriority = LowLightBoostPriority.PRIORITIZE_AE_MODE,
     val debugSettings: DebugSettings = DebugSettings(),
-    val filmPresets: List<FilmPreset> = emptyList()
+    val filmPresets: List<FilmPreset> = emptyList(),
+    val dynamicColor: Boolean = true,
+    val showHistogram: Boolean = false,
+    val showLevel: Boolean = false,
+    val manualFocusDistance: Float? = null
 )
 
 fun CameraSystemConstraints.forCurrentLens(

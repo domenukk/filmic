@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -30,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun PostCaptureLayout(
@@ -38,6 +40,8 @@ fun PostCaptureLayout(
     exitButton: @Composable (Modifier) -> Unit,
     saveButton: @Composable (Modifier) -> Unit,
     shareButton: @Composable (Modifier) -> Unit,
+    editButton: @Composable (Modifier) -> Unit,
+    audioToMidiButton: @Composable (Modifier) -> Unit,
     deleteButton: @Composable (Modifier) -> Unit,
     snackBar: @Composable (Modifier, SnackbarHostState) -> Unit
 ) {
@@ -77,18 +81,23 @@ fun PostCaptureLayout(
                 }
 
                 // Bottom Bar Area
-                // Using a Row with SpaceBetween to separate negative (left) from positive (right) actions
+                // Using a Row with SpaceBetween to separate negative (left) from positive
+                // (right) actions
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Negative actions on the left
+                    // Negative/Edit actions on the left
                     Row(
                         modifier = Modifier.weight(1f),
                         horizontalArrangement = Arrangement.Start
                     ) {
                         deleteButton(Modifier)
+                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(16.dp))
+                        editButton(Modifier)
+                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(16.dp))
+                        audioToMidiButton(Modifier)
                     }
 
                     // Positive actions on the right

@@ -78,7 +78,7 @@ android {
         }
     }
 
-    @Suppress("UnstableApiUsage")
+    
     testOptions {
         unitTests.all {
             it.systemProperty("jna.library.path", file("../core/camera/rust/filmic_engine/target/debug/deps").absolutePath)
@@ -113,7 +113,6 @@ dependencies {
 
     // Compose - Material Design 3
     implementation(libs.compose.material3)
-    implementation(libs.compose.material.icons.extended)
 
     // Compose - Android Studio Preview support
     implementation(libs.compose.ui.tooling.preview)

@@ -48,7 +48,8 @@ class CameraControllerImpl(
     private val initializationDeferred: Deferred<Unit>,
     private val captureUiState: StateFlow<CaptureUiState>,
     private val cameraSystem: CameraSystem,
-    coroutineContext: CoroutineContext
+    coroutineContext: CoroutineContext,
+    private val onFatalError: (Throwable) -> Unit
 ) : CameraController {
     private var runningCameraJob: Job? = null
     private val job = Job(parent = coroutineContext[Job])
@@ -76,8 +77,13 @@ class CameraControllerImpl(
             }
             // Ensure CameraSystem is initialized before starting camera
             initializationDeferred.await()
-            // TODO(yasith): Handle Exceptions from binding use cases
-            cameraSystem.runCamera()
+            // Handle Exceptions from binding use cases
+            try {
+                cameraSystem.runCamera()
+            } catch (e: Exception) {
+                Log.e(TAG, "Exception in runCamera", e)
+                onFatalError(e)
+            }
         }
     }
 
@@ -100,6 +106,12 @@ class CameraControllerImpl(
     override fun setDisplayRotation(deviceRotation: DeviceRotation) {
         scope.launch {
             cameraSystem.setDeviceRotation(deviceRotation)
+        }
+    }
+
+    override fun setManualFocus(focusDistance: Float?) {
+        scope.launch {
+            cameraSystem.setManualFocus(focusDistance)
         }
     }
 

@@ -149,13 +149,13 @@ class RefCounted<T : Any>(
         private val UNINITIALIZED = Pair(Unit, -1)
         private val RELEASED = Pair(Unit, 0)
 
-        @Suppress("UNCHECKED_CAST")
         private fun <T> uninitialized(): Pair<T, Int> {
+            @Suppress("UNCHECKED_CAST")
             return UNINITIALIZED as Pair<T, Int>
         }
 
-        @Suppress("UNCHECKED_CAST")
         private fun <T> released(): Pair<T, Int> {
+            @Suppress("UNCHECKED_CAST")
             return RELEASED as Pair<T, Int>
         }
     }

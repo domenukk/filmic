@@ -36,6 +36,21 @@ interface CaptureController {
     fun captureImage(contentResolver: ContentResolver)
 
     /**
+     * Captures an image from the Zero Shutter Lag (ZSL) rolling buffer.
+     *
+     * @param contentResolver The [ContentResolver] to use for saving the image.
+     */
+    fun captureZslImage(contentResolver: ContentResolver)
+
+    /**
+     * Captures a high-resolution burst of images and merges them.
+     *
+     * @param count The number of frames to capture and merge.
+     * @param contentResolver The [ContentResolver] to use for saving the image.
+     */
+    fun captureHiResBurst(count: Int, contentResolver: ContentResolver)
+
+    /**
      * Starts video recording.
      */
     fun startVideoRecording()

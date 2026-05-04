@@ -197,7 +197,7 @@ private fun getZoomButtonTestTag(buttonValue: Float): String {
     } else if (buttonValue == 5f) {
         ZOOM_BUTTON_5_TAG
     } else {
-        TODO("Zoom button with value $buttonValue needs a test tag")
+        "ZoomButton-$buttonValue-Tag"
     }
 }
 

@@ -92,7 +92,9 @@ sealed interface CaptureUiState {
         val zoomUiState: ZoomUiState = ZoomUiState.Unavailable,
         val zoomControlUiState: ZoomControlUiState = ZoomControlUiState.Unavailable,
         val hdrUiState: HdrUiState = HdrUiState.Unavailable,
-        val focusMeteringUiState: FocusMeteringUiState = FocusMeteringUiState.Unspecified
+        val focusMeteringUiState: FocusMeteringUiState = FocusMeteringUiState.Unspecified,
+        val showHistogram: Boolean = false,
+        val showLevel: Boolean = false
     ) : CaptureUiState
 
     companion object

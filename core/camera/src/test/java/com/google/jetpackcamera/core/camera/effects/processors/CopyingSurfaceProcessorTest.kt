@@ -1,27 +1,52 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.google.jetpackcamera.core.camera.effects.processors
-
-import android.graphics.SurfaceTexture
 import android.util.Size
-import android.view.Surface
 import androidx.camera.core.SurfaceRequest
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.graphics.opengl.GLRenderer
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.core.camera.FilmicEngine
+import com.google.jetpackcamera.core.camera.FilmRecipe
+import com.google.jetpackcamera.core.camera.effects.ShaderCopy
+import com.google.jetpackcamera.core.camera.effects.SurfaceRequestScope
+import io.mockk.Runs
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.mockkConstructor
+import io.mockk.unmockkConstructor
+import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import io.mockk.mockk
-import io.mockk.every
-import io.mockk.verify
-import io.mockk.mockkObject
-import io.mockk.unmockkObject
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.delay
 
 @RunWith(RobolectricTestRunner::class)
 class CopyingSurfaceProcessorTest {
+
+    companion object {
+        init {
+            System.setProperty("java.io.tmpdir", "/tmp")
+            System.setProperty("skip_native_lib_load", "true")
+        }
+    }
 
     @Test
     fun testCopyingSurfaceProcessor_initializesWithoutCrash() {
@@ -30,53 +55,58 @@ class CopyingSurfaceProcessorTest {
     }
 
     @Test
-    fun testFilmicEngine_bindSurface_withStubbedSurface() {
-        val surfaceTexture = SurfaceTexture(10)
-        val surface = Surface(surfaceTexture)
-        
-        var noCrash = true
-        try {
-            // Validate FilmicEngine.bindSurface() acts on stubbed SurfaceRequests
-            FilmicEngine.bindSurface(surface)
-        } catch (e: Exception) {
-            noCrash = false
-        } finally {
-            surface.release()
-            surfaceTexture.release()
-        }
-        
-        assertThat(noCrash).isTrue()
+    fun testCopyingSurfaceProcessor_setFilmRecipe() {
+        val processor = CopyingSurfaceProcessor(CoroutineScope(Dispatchers.Unconfined))
+        val recipe = mockk<FilmRecipe>(relaxed = true)
+        every { recipe.curvesMidpoint } returns 0.8f
+        processor.setFilmRecipe(recipe)
     }
 
     @Test
-    fun testCopyingSurfaceProcessor_bindsSurfaceToFilmicEngine() {
-        runBlocking {
-            val processor = CopyingSurfaceProcessor(CoroutineScope(Dispatchers.Unconfined))
-            mockkObject(FilmicEngine)
-            every { FilmicEngine.bindSurface(any()) } returns Unit
+    fun testCopyingSurfaceProcessor_routesRecipeToShaderCopy() = runBlocking {
+        mockkConstructor(ShaderCopy::class)
+        mockkConstructor(SurfaceRequestScope::class)
+        mockkConstructor(GLRenderer::class)
 
-            val surfaceTexture = SurfaceTexture(10)
-            surfaceTexture.setDefaultBufferSize(640, 480)
-            val surface = Surface(surfaceTexture)
-            
-            val surfaceOutputMock = mockk<androidx.camera.core.SurfaceOutput>()
-            every { surfaceOutputMock.getSurface(any(), any()) } returns surface
-            every { surfaceOutputMock.size } returns Size(640, 480)
-            
-            val cameraInternalMock = mockk<androidx.camera.core.impl.CameraInternal>(relaxed = true)
-            val surfaceRequest = SurfaceRequest(Size(640, 480), cameraInternalMock, {})
+        try {
+            val surfaceRequest = mockk<SurfaceRequest>(relaxed = true)
+            every { surfaceRequest.resolution } returns Size(640, 480)
+            every { surfaceRequest.dynamicRange } returns androidx.camera.core.DynamicRange.SDR
+
+            coEvery {
+                anyConstructed<SurfaceRequestScope>().withSurfaceRequest<Unit>(
+                    any()
+                )
+            } coAnswers {
+                val block = firstArg<suspend CoroutineScope.(SurfaceRequest) -> Unit>()
+                coroutineScope {
+                    block(surfaceRequest)
+                }
+            }
+
+            every { anyConstructed<GLRenderer>().start(any()) } returns Unit
+            every {
+                anyConstructed<GLRenderer>().createRenderTarget(any(), any(), any())
+            } returns mockk(relaxed = true)
+            every {
+                anyConstructed<GLRenderer>().attach(any(), any(), any(), any())
+            } returns mockk(relaxed = true)
+            every { anyConstructed<ShaderCopy>().setFilmRecipe(any()) } just Runs
+
+            val processor = CopyingSurfaceProcessor(CoroutineScope(Dispatchers.Unconfined))
+
             processor.onInputSurface(surfaceRequest)
-            processor.onOutputSurface(surfaceOutputMock)
-            
-            // Let coroutines run
-            delay(500)
-            
-            verify(timeout = 1000) { FilmicEngine.bindSurface(surface) }
-            
-            unmockkObject(FilmicEngine)
-            surface.release()
-            surfaceTexture.release()
-            surfaceRequest.willNotProvideSurface()
+
+            delay(100)
+
+            val recipe = FilmRecipe(curvesMidpoint = 0.8f)
+            processor.setFilmRecipe(recipe)
+
+            verify { anyConstructed<ShaderCopy>().setFilmRecipe(any()) }
+        } finally {
+            unmockkConstructor(GLRenderer::class)
+            unmockkConstructor(SurfaceRequestScope::class)
+            unmockkConstructor(ShaderCopy::class)
         }
     }
 }

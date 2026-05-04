@@ -15,7 +15,7 @@ fn test_e2e_raw_to_jpeg_gradient() {
     }
 
     let recipe = FilmRecipe::default();
-    let jpeg_bytes = process_external_raw_bytes(raw_bytes, recipe);
+    let jpeg_bytes = process_external_raw_bytes(raw_bytes, recipe, width as u32, height as u32);
 
     assert!(!jpeg_bytes.is_empty(), "JPEG output is empty");
     assert_eq!(jpeg_bytes[0], 0xFF);
@@ -41,13 +41,19 @@ fn test_e2e_recipe_changes() {
     let raw_bytes = vec![128u8; width * height];
 
     let recipe_default = FilmRecipe::default();
-    let jpeg_default = process_external_raw_bytes(raw_bytes.clone(), recipe_default);
+    let jpeg_default = process_external_raw_bytes(
+        raw_bytes.clone(),
+        recipe_default,
+        width as u32,
+        height as u32,
+    );
 
     let recipe_high_temp = FilmRecipe {
         temperature: 8000.0,
         ..FilmRecipe::default()
     };
-    let jpeg_high_temp = process_external_raw_bytes(raw_bytes, recipe_high_temp);
+    let jpeg_high_temp =
+        process_external_raw_bytes(raw_bytes, recipe_high_temp, width as u32, height as u32);
 
     let img_default = image::load_from_memory(&jpeg_default).unwrap().to_rgb8();
     let img_high_temp = image::load_from_memory(&jpeg_high_temp).unwrap().to_rgb8();

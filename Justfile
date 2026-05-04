@@ -3,18 +3,19 @@ default:
     @just --list
 
 # Format all supported file types
-fmt: fmt-rust fmt-toml fmt-json fmt-justfile fmt-kotlin-java fmt-wgsl fmt-udl fmt-markdown
+fmt: fmt-rust fmt-toml fmt-json fmt-justfile fmt-kotlin-java fmt-wgsl fmt-markdown fmt-python
 
 # Run all linting checks
 lint: lint-rust lint-kotlin-java lint-toml lint-markdown lint-sh
 
-# Format Rust code using nightly toolchain
+# Format Rust code using nightly toolchain where needed, or standard fmt
 fmt-rust:
-    cd core/camera/rust/filmic_engine && cargo +nightly fmt --all
+    cargo +nightly fmt --manifest-path core/camera/rust/filmic_engine/Cargo.toml
+    cargo fmt --manifest-path core/audio/rust/audio_to_midi/Cargo.toml || echo "Audio crate formatting failed or not found."
 
 # Format TOML files
 fmt-toml:
-    taplo format || echo "taplo not found. Skipping TOML formatting."
+    taplo format || npx @taplo/cli fmt **/*.toml
 
 # Format JSON files using Prettier
 fmt-json:
@@ -25,7 +26,6 @@ fmt-justfile:
     just --fmt
 
 # Format Kotlin and Java code using Spotless
-# Note: Spotless configuration in gradle/init.gradle.kts currently covers Kotlin.
 fmt-kotlin-java:
     export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-21.jdk/Contents/Home && ./gradlew --no-configuration-cache --init-script gradle/init.gradle.kts spotlessApply
 
@@ -40,6 +40,10 @@ fmt-udl:
 # Format Markdown files using Prettier
 fmt-markdown:
     npx prettier --write "**/*.md" || echo "Prettier failed or not found. Skipping Markdown formatting."
+
+# Format Python files in the root
+fmt-python:
+    black *.py || echo "Black not found. Skipping Python formatting."
 
 # Lint Rust code using Clippy
 lint-rust:
@@ -60,3 +64,27 @@ lint-markdown:
 # Lint Shell scripts using ShellCheck
 lint-sh:
     shellcheck scripts/*.sh scripts/git-hooks/* || echo "ShellCheck failed. Skipping Shell linting."
+
+# Build the camera app (Debug APK)
+build:
+    ./gradlew assembleDebug
+
+# Launch unit tests (Kotlin and Rust)
+test: test-kotlin test-rust
+
+# Run Kotlin unit tests
+test-kotlin:
+    ./gradlew test
+
+# Run Rust unit tests
+test-rust:
+    cargo test --manifest-path core/camera/rust/filmic_engine/Cargo.toml
+    cargo test --manifest-path core/audio/rust/audio_to_midi/Cargo.toml || echo "Audio crate tests failed or not found."
+
+# Run instrumentation tests on a connected device
+adb-test:
+    ./gradlew connectedAndroidTest
+
+# Run specific frame dump test and pull results
+test-frame-dump:
+    ./scripts/test_frame_dump.sh

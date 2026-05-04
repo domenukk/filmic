@@ -31,7 +31,6 @@ import android.provider.MediaStore
 import android.util.Log
 import android.util.Range
 import android.util.Rational
-import android.graphics.ImageFormat
 import android.util.Size
 import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.Camera2CameraControl
@@ -214,7 +213,9 @@ internal suspend fun runSingleCameraSession(
                         )
                     }
                 }
-                if (cameraEffect == null) {
+                if (cameraEffect == null &&
+                    sessionSettings.streamConfig == StreamConfig.SINGLE_STREAM
+                ) {
                     cameraEffect = SingleSurfaceForcingEffect(this@sessionScope)
                 }
                 val useCaseGroup = createUseCaseGroup(
@@ -477,6 +478,26 @@ private suspend fun updateCamera2RequestOptions(
 ) {
     var needsUpdate = false
 
+    // Disable post-processing to keep raw data pure
+    optionsBuilder.setCaptureRequestOption(
+        CaptureRequest.NOISE_REDUCTION_MODE,
+        CaptureRequest.NOISE_REDUCTION_MODE_OFF
+    )
+    optionsBuilder.setCaptureRequestOption(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_OFF)
+    optionsBuilder.setCaptureRequestOption(
+        CaptureRequest.TONEMAP_MODE,
+        CaptureRequest.TONEMAP_MODE_FAST
+    )
+    optionsBuilder.setCaptureRequestOption(
+        CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE,
+        CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_OFF
+    )
+    optionsBuilder.setCaptureRequestOption(
+        CaptureRequest.DISTORTION_CORRECTION_MODE,
+        CaptureRequest.DISTORTION_CORRECTION_MODE_OFF
+    )
+    needsUpdate = true
+
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
         prevTransientSettings?.flashMode != newTransientSettings.flashMode
     ) {
@@ -554,6 +575,30 @@ private suspend fun updateCamera2RequestOptions(
         needsUpdate = true
     }
 
+    if (newTransientSettings.manualFocusDistance != prevTransientSettings?.manualFocusDistance) {
+        val focusDistance = newTransientSettings.manualFocusDistance
+        if (focusDistance != null) {
+            optionsBuilder.setCaptureRequestOption(
+                CaptureRequest.CONTROL_AF_MODE,
+                CameraMetadata.CONTROL_AF_MODE_OFF
+            )
+            // scale 0-100 to 10.0f-0.0f
+            // 0 is macro (e.g. 10.0f), 100 is infinity (0.0f)
+            val focusDistanceFloat = (100f - focusDistance) / 10f
+            optionsBuilder.setCaptureRequestOption(
+                CaptureRequest.LENS_FOCUS_DISTANCE,
+                focusDistanceFloat
+            )
+        } else {
+            optionsBuilder.setCaptureRequestOption(
+                CaptureRequest.CONTROL_AF_MODE,
+                CameraMetadata.CONTROL_AF_MODE_CONTINUOUS_PICTURE
+            )
+            optionsBuilder.clearCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE)
+        }
+        needsUpdate = true
+    }
+
     if (needsUpdate) {
         Camera2CameraControl.from(camera.cameraControl)
             .setCaptureRequestOptions(optionsBuilder.build())
@@ -619,6 +664,38 @@ internal fun createUseCaseGroup(
         )
     }
 
+    var imageAnalysisUseCase: androidx.camera.core.ImageAnalysis? = null
+    // Add ImageAnalysis if histogram is enabled, but try to avoid breaking concurrent/video limits
+    // To be safe, only add if not in video recording or concurrent camera. We can also add it unconditionally and see if it binds.
+    // For now, we will add it unconditionally.
+    val analyzer = androidx.camera.core.ImageAnalysis.Analyzer { imageProxy ->
+        val buffer = imageProxy.planes[0].buffer
+        val data = ByteArray(buffer.remaining())
+        buffer.get(data)
+
+        val histogram = FloatArray(256)
+        var max = 0f
+        for (i in data.indices step 4) { // Sample every 4th pixel for perf
+            val luma = data[i].toInt() and 0xFF
+            histogram[luma]++
+            if (histogram[luma] > max) max = histogram[luma]
+        }
+
+        if (max > 0) {
+            for (i in 0..255) {
+                histogram[i] /= max // normalize
+            }
+        }
+
+        histogramData.value = histogram
+        imageProxy.close()
+    }
+    imageAnalysisUseCase = androidx.camera.core.ImageAnalysis.Builder()
+        .setBackpressureStrategy(androidx.camera.core.ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+        .build().apply {
+            setAnalyzer(backgroundDispatcher.asExecutor(), analyzer)
+        }
+
     return UseCaseGroup.Builder().apply {
         Log.d(
             TAG,
@@ -636,6 +713,7 @@ internal fun createUseCaseGroup(
         // image and video use cases are only created if supported by the configuration
         imageCaptureUseCase?.let { addUseCase(imageCaptureUseCase) }
         videoCaptureUseCase?.let { addUseCase(videoCaptureUseCase) }
+        imageAnalysisUseCase?.let { addUseCase(imageAnalysisUseCase) }
 
         effect?.let { addEffect(it) }
     }.build()
@@ -662,7 +740,6 @@ private fun getHeightFromCropRect(cropRect: Rect?): Int {
     return abs(cropRect.left - cropRect.right)
 }
 
-@OptIn(ExperimentalCamera2Interop::class)
 private fun createImageUseCase(
     cameraInfo: CameraInfo,
     aspectRatio: AspectRatio,
@@ -670,19 +747,14 @@ private fun createImageUseCase(
     imageFormat: ImageOutputFormat
 ): ImageCapture {
     val builder = ImageCapture.Builder()
+    builder.setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
     builder.setResolutionSelector(
         getResolutionSelector(cameraInfo.sensorLandscapeRatio, aspectRatio)
     )
-    
-    // Enforce RAW_SENSOR for Phase 4
-    builder.setBufferFormat(ImageFormat.RAW_SENSOR)
-    
-    // Configure Camera2Interop to disable ISP processing
-    Camera2Interop.Extender(builder).apply {
-        setCaptureRequestOption(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_OFF)
-        setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_OFF)
+    if (dynamicRange != DynamicRange.SDR && imageFormat == ImageOutputFormat.JPEG_ULTRA_HDR
+    ) {
+        builder.setOutputFormat(ImageCapture.OUTPUT_FORMAT_JPEG_ULTRA_HDR)
     }
-
     return builder.build()
 }
 

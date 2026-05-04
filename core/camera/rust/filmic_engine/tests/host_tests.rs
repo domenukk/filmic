@@ -11,7 +11,8 @@ mod tests {
 
     impl MockAHardwareBuffer {
         pub fn new(width: u32, height: u32, format: u32) -> Self {
-            let size = (width * height * 4) as usize; // assuming RGBA/RAW
+            const BYTES_PER_PIXEL: usize = 4;
+            let size = (width * height) as usize * BYTES_PER_PIXEL; // assuming RGBA/RAW
             Self {
                 data: vec![0; size],
                 width,
@@ -27,14 +28,16 @@ mod tests {
 
     #[test]
     fn test_mock_ahardwarebuffer_creation() {
+        const BYTES_PER_PIXEL: usize = 4;
         let mut buffer = MockAHardwareBuffer::new(1920, 1080, 0x20); // 0x20 is RAW_SENSOR
         assert_eq!(buffer.width, 1920);
         assert_eq!(buffer.height, 1080);
 
         let data = buffer.lock();
-        assert_eq!(data.len(), 1920 * 1080 * 4);
-        data[0] = 255;
-        assert_eq!(data[0], 255);
+        assert_eq!(data.len(), 1920 * 1080 * BYTES_PER_PIXEL);
+        const MAX_BRIGHTNESS: u8 = 255;
+        data[0] = MAX_BRIGHTNESS;
+        assert_eq!(data[0], MAX_BRIGHTNESS);
     }
 
     // Validate DNG forward matrices math
@@ -105,5 +108,19 @@ mod tests {
         let grain_spv = compile_wgsl_to_spirv(GRAIN_SHADER_WGSL)
             .expect("Failed to compile Grain WGSL to SPIR-V");
         assert!(!grain_spv.is_empty());
+    }
+
+    #[test]
+    fn test_process_external_raw_bytes() {
+        use filmic_engine::{pipeline::process_external_raw_bytes, recipe::FilmRecipe};
+
+        let recipe = FilmRecipe::default();
+        let empty_bytes = vec![0u8; 100]; // Shorter than expected, will be resized
+        let jpeg_bytes = process_external_raw_bytes(empty_bytes, recipe, 10, 10);
+
+        assert!(!jpeg_bytes.is_empty());
+        // Verify JPEG magic bytes
+        assert_eq!(jpeg_bytes[0], 0xFF);
+        assert_eq!(jpeg_bytes[1], 0xD8);
     }
 }

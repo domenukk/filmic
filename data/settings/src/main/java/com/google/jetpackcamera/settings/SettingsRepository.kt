@@ -42,6 +42,8 @@ interface SettingsRepository {
 
     suspend fun updateDarkModeStatus(darkMode: DarkMode)
 
+    suspend fun updateDynamicColorStatus(isDynamicColorEnabled: Boolean)
+
     suspend fun updateFlashModeStatus(flashMode: FlashMode)
 
     suspend fun updateAspectRatio(aspectRatio: AspectRatio)
@@ -65,4 +67,8 @@ interface SettingsRepository {
     suspend fun updateAudioEnabled(isAudioEnabled: Boolean)
 
     suspend fun saveFilmPreset(preset: FilmPreset)
+
+    suspend fun updateShowHistogram(showHistogram: Boolean)
+
+    suspend fun updateShowLevel(showLevel: Boolean)
 }

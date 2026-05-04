@@ -44,8 +44,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 private const val TIMESTAMP_UNINITIALIZED = -1L
 
@@ -58,6 +56,15 @@ class CopyingSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor
     private val inputSurfaceFlow = MutableStateFlow<SurfaceRequestScope?>(null)
     private val outputSurfaceFlow = MutableStateFlow<SurfaceOutputScope?>(null)
 
+    @Volatile
+    private var currentRecipe: com.google.jetpackcamera.core.camera.FilmRecipe? = null
+    private var currentShaderCopy: ShaderCopy? = null
+
+    fun setFilmRecipe(recipe: com.google.jetpackcamera.core.camera.FilmRecipe) {
+        currentRecipe = recipe
+        currentShaderCopy?.setFilmRecipe(recipe)
+    }
+
     init {
         coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
             inputSurfaceFlow
@@ -66,6 +73,11 @@ class CopyingSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor
                     surfaceRequestScope.withSurfaceRequest { surfaceRequest ->
 
                         val renderCallbacks = ShaderCopy(surfaceRequest.dynamicRange)
+                        currentRecipe?.let {
+                            renderCallbacks.setFilmRecipe(it)
+                        }
+                        currentShaderCopy = renderCallbacks
+
                         renderCallbacks.renderWithSurfaceRequest(surfaceRequest)
                     }
                 }
@@ -186,8 +198,6 @@ class CopyingSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor
                         // closed, so we'll return and wait for the next output surface.
                         val outputSurface =
                             refCountedSurface.acquire() ?: return@withSurfaceOutput
-
-                        // Dropped: Do not bind the Vulkan Context to the identical Surface that OpenGL is actively using to draw the preview, it creates horrible driver thrashing and stalls.
 
                         val surfaceTransform = FloatArray(16)
                         val outputRenderTarget = glRenderer.attach(

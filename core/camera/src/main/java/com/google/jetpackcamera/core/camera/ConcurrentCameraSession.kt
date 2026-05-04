@@ -41,7 +41,6 @@ import kotlinx.coroutines.launch
 private const val TAG = "ConcurrentCameraSession"
 
 context(CameraSessionContext)
-@SuppressLint("RestrictedApi")
 internal suspend fun runConcurrentCameraSession(
     sessionSettings: PerpetualSessionSettings.ConcurrentCamera,
     cameraConstraints: CameraConstraints?
@@ -104,6 +103,7 @@ internal suspend fun runConcurrentCameraSession(
         )
     )
 
+    @SuppressLint("RestrictedApi")
     cameraProvider.runWithConcurrent(cameraConfigs, useCaseGroup) { concurrentCamera ->
         Log.d(TAG, "Concurrent camera session started")
         // todo: concurrent camera only ever lists one camera

@@ -47,17 +47,21 @@ suspend fun <R> ProcessCameraProvider.runWith(
     block(this@runWith.bindToLifecycle(scopedLifecycle, cameraSelector, useCases))
 }
 
-@SuppressLint("RestrictedApi")
 suspend fun <R> ProcessCameraProvider.runWithConcurrent(
     cameraConfigs: List<Pair<CameraSelector, CompositionSettings>>,
     useCaseGroup: UseCaseGroup,
     block: suspend CoroutineScope.(ConcurrentCamera) -> R
 ): R = coroutineScope {
     val scopedLifecycle = CoroutineLifecycleOwner(coroutineContext)
+
+    @SuppressLint("RestrictedApi")
     val singleCameraConfigs = cameraConfigs.map {
         SingleCameraConfig(it.first, useCaseGroup, it.second, scopedLifecycle)
     }
-    block(this@runWithConcurrent.bindToLifecycle(singleCameraConfigs))
+
+    @SuppressLint("RestrictedApi")
+    val result = this@runWithConcurrent.bindToLifecycle(singleCameraConfigs)
+    block(result)
 }
 
 /**

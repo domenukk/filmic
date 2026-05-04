@@ -27,7 +27,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import com.google.jetpackcamera.feature.postcapture.PostCaptureViewModel.PostCaptureEvent
+import com.google.jetpackcamera.feature.postcapture.ui.AudioToMidiButton
 import com.google.jetpackcamera.feature.postcapture.ui.DeleteCurrentMediaButton
+import com.google.jetpackcamera.feature.postcapture.ui.EditCurrentMediaButton
 import com.google.jetpackcamera.feature.postcapture.ui.ExitPostCaptureButton
 import com.google.jetpackcamera.feature.postcapture.ui.MediaViewer
 import com.google.jetpackcamera.feature.postcapture.ui.PostCaptureLayout
@@ -58,7 +60,7 @@ fun PostCaptureScreen(
         for (event in viewModel.uiEvents) {
             when (event) {
                 is PostCaptureEvent.ShareMedia -> {
-                    MediaSharing.shareMedia(context, event.media)
+                    MediaSharing.shareMedia(context, listOf(event.media))
                 }
             }
         }
@@ -74,6 +76,8 @@ fun PostCaptureScreen(
         onSaveMedia = viewModel::saveCurrentMedia,
         onShareCurrentMedia = viewModel::onShareCurrentMedia,
         onLoadVideo = viewModel::loadCurrentVideo,
+        onEditMedia = viewModel::onEditCurrentMedia,
+        onAudioToMidi = viewModel::onConvertAudioToMidi,
         snackBarUiState = snackBarUiState,
         snackBarController = viewModel.snackBarController
     )
@@ -89,7 +93,9 @@ fun PostCaptureComponent(
     onDeleteMedia: (onSuccessCallback: () -> Unit) -> Unit,
     onLoadVideo: () -> Unit,
     snackBarUiState: SnackBarUiState = SnackBarUiState.Disabled,
-    snackBarController: SnackBarController? = null
+    snackBarController: SnackBarController? = null,
+    onEditMedia: () -> Unit = {},
+    onAudioToMidi: () -> Unit = {}
 ) {
     when (uiState) {
         PostCaptureUiState.Loading -> {
@@ -135,6 +141,12 @@ fun PostCaptureComponent(
                             }
                         )
                     }
+                },
+                editButton = {
+                    EditCurrentMediaButton(modifier = it, onClick = onEditMedia)
+                },
+                audioToMidiButton = {
+                    AudioToMidiButton(modifier = it, onClick = onAudioToMidi)
                 },
                 snackBar = { modifier, snackbarHostState ->
                     if (snackBarUiState is SnackBarUiState.Enabled) {

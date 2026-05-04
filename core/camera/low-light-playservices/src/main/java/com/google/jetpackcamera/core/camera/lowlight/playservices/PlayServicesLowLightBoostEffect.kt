@@ -28,9 +28,10 @@ import kotlinx.coroutines.flow.StateFlow
 private const val PLAY_SERVICES_EFFECT_TARGETS =
     CameraEffect.PREVIEW or CameraEffect.IMAGE_CAPTURE or CameraEffect.VIDEO_CAPTURE
 
-@SuppressLint("RestrictedApi")
 @RequiresApi(Build.VERSION_CODES.R)
-internal class PlayServicesLowLightBoostEffect(
+internal class PlayServicesLowLightBoostEffect
+@SuppressLint("RestrictedApi")
+constructor(
     cameraId: String,
     lowLightBoostClient: LowLightBoostClient,
     captureResults: StateFlow<TotalCaptureResult?>,

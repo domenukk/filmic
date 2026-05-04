@@ -18,11 +18,8 @@ pub fn get_vulkan_context() -> &'static Mutex<Option<vulkan::VulkanContext>> {
     VULKAN_CONTEXT.get_or_init(|| Mutex::new(None))
 }
 
-#[allow(non_snake_case)]
-#[no_mangle]
-pub extern "system" fn Java_com_google_jetpackcamera_core_camera_FilmicEngine_bindSurface<
-    'local,
->(
+#[export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_bindSurface"]
+pub extern "system" fn java_bind_surface<'local>(
     env: JNIEnv<'local>,
     _class: JClass<'local>,
     surface: JObject<'local>,
@@ -43,11 +40,8 @@ pub extern "system" fn Java_com_google_jetpackcamera_core_camera_FilmicEngine_bi
     }
 }
 
-#[allow(non_snake_case)]
-#[no_mangle]
-pub extern "system" fn Java_com_google_jetpackcamera_core_camera_FilmicEngine_dispatchRawFrame<
-    'local,
->(
+#[export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_dispatchRawFrame"]
+pub extern "system" fn java_dispatch_raw_frame<'local>(
     env: JNIEnv<'local>,
     _class: JClass<'local>,
     buffer: JObject<'local>,
@@ -63,75 +57,33 @@ pub extern "system" fn Java_com_google_jetpackcamera_core_camera_FilmicEngine_di
         return;
     }
 
-    let mut virtual_address: *mut std::ffi::c_void = std::ptr::null_mut();
-    let usage = AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN;
+    unsafe {
+        ndk_sys::AHardwareBuffer_acquire(ahb_ptr);
+    }
 
-    let result = unsafe {
-        ndk_sys::AHardwareBuffer_lock(ahb_ptr, usage, -1, std::ptr::null(), &mut virtual_address)
-    };
+    let timestamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos() as u64;
 
-    if result == 0 {
-        // Successfully locked!
+    if let Ok(mut buffer) = crate::get_zsl_buffer().lock() {
+        buffer.push_back(crate::ZslFrame {
+            ptr: ahb_ptr,
+            timestamp_ns: timestamp,
+        });
 
-        #[cfg(feature = "testing")]
-        {
-            if let Some(cache_dir_mutex) = crate::CACHE_DIR.get() {
-                if let Ok(cache_dir) = cache_dir_mutex.lock() {
-                    if !cache_dir.is_empty() {
-                        let mut desc = unsafe { std::mem::zeroed() };
-                        unsafe { ndk_sys::AHardwareBuffer_describe(ahb_ptr, &mut desc) };
-
-                        let width = desc.width;
-                        let height = desc.height;
-                        let stride = desc.stride;
-
-                        let data_size = (stride * height * 2) as usize;
-                        let data_slice = unsafe {
-                            std::slice::from_raw_parts(virtual_address as *const u8, data_size)
-                        };
-
-                        let mut rgb_buffer = crate::pipeline::RgbBuffer::new(width, height);
-
-                        for y in 0..height {
-                            for x in 0..width {
-                                let offset = (y * stride + x) as usize * 2;
-                                let out_idx = ((y * width) + x) as usize * 3;
-
-                                if offset + 1 < data_size && out_idx + 2 < rgb_buffer.pixels.len() {
-                                    let pixel = u16::from_le_bytes([
-                                        data_slice[offset],
-                                        data_slice[offset + 1],
-                                    ]);
-                                    let val = (pixel >> 2) as u8;
-                                    rgb_buffer.pixels[out_idx] = val;
-                                    rgb_buffer.pixels[out_idx + 1] = val;
-                                    rgb_buffer.pixels[out_idx + 2] = val;
-                                }
-                            }
-                        }
-
-                        if let Ok(jpeg_bytes) = encode_jpeg(&rgb_buffer) {
-                            let count = crate::FRAME_COUNTER
-                                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                            let file_path = format!("{}/frame_dump_{}.jpeg", *cache_dir, count);
-                            let _ = std::fs::write(&file_path, jpeg_bytes);
-                        }
-                    }
+        if buffer.len() > 10 {
+            if let Some(old_frame) = buffer.pop_front() {
+                unsafe {
+                    ndk_sys::AHardwareBuffer_release(old_frame.ptr);
                 }
             }
-        }
-
-        unsafe {
-            ndk_sys::AHardwareBuffer_unlock(ahb_ptr, std::ptr::null_mut());
         }
     }
 }
 
-#[allow(non_snake_case)]
-#[no_mangle]
-pub extern "system" fn Java_com_google_jetpackcamera_core_camera_FilmicEngine_setThermalThrottlingNative<
-    'local,
->(
+#[export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_setThermalThrottlingNative"]
+pub extern "system" fn java_set_thermal_throttling_native<'local>(
     _env: JNIEnv<'local>,
     _class: JClass<'local>,
     throttled: jni::sys::jboolean,
@@ -143,47 +95,53 @@ pub extern "system" fn Java_com_google_jetpackcamera_core_camera_FilmicEngine_se
     }
 }
 
-#[allow(non_snake_case)]
-#[no_mangle]
-pub extern "system" fn Java_com_google_jetpackcamera_core_camera_FilmicEngine_updateRecipeNative<
-    'local,
->(
+#[export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_updateRecipeNative"]
+pub extern "system" fn java_update_recipe_native<'local>(
     _env: JNIEnv<'local>,
     _class: JClass<'local>,
     temperature: f32,
     tint: f32,
     shadow_lift: f32,
     highlight_rolloff: f32,
+    saturation: f32,
+    contrast: f32,
     clarity: f32,
+    sharpening: f32,
     denoise_chroma: f32,
+    denoise_luma: f32,
     vignette_amount: f32,
     hdr_intensity: f32,
     curves_midpoint: f32,
     light_leak_intensity: f32,
     halation_amount: f32,
     grain_amount: f32,
+    iso: jni::sys::jint,
+    exposure_compensation: f32,
 ) {
     let mut recipe = get_active_recipe();
     recipe.temperature = temperature;
     recipe.tint = tint;
     recipe.shadow_lift = shadow_lift;
     recipe.highlight_rolloff = highlight_rolloff;
+    recipe.saturation = saturation;
+    recipe.contrast = contrast;
     recipe.clarity = clarity;
+    recipe.sharpening = sharpening;
     recipe.denoise_chroma = denoise_chroma;
+    recipe.denoise_luma = denoise_luma;
     recipe.vignette_amount = vignette_amount;
     recipe.hdr_intensity = hdr_intensity;
     recipe.curves_midpoint = curves_midpoint;
     recipe.light_leak_intensity = light_leak_intensity;
     recipe.halation_amount = halation_amount;
     recipe.grain_amount = grain_amount;
+    recipe.iso = iso as u32;
+    recipe.exposure_compensation = exposure_compensation;
 }
 
-#[allow(non_snake_case)]
-#[no_mangle]
-pub extern "system" fn Java_com_google_jetpackcamera_core_camera_FilmicEngine_loadLutNative<
-    'local,
->(
-    mut env: JNIEnv<'local>,
+#[export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_loadLutNative"]
+pub extern "system" fn java_load_lut_native<'local>(
+    env: JNIEnv<'local>,
     _class: JClass<'local>,
     j_bytes: JByteArray<'local>,
 ) {
@@ -196,30 +154,187 @@ pub extern "system" fn Java_com_google_jetpackcamera_core_camera_FilmicEngine_lo
     }
 }
 
-#[allow(non_snake_case)]
-#[no_mangle]
-pub extern "system" fn Java_com_google_jetpackcamera_core_camera_FilmicEngine_processExternalRawBytesNative<
-    'local,
->(
+#[export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_processExternalRawBytesNative"]
+pub extern "system" fn java_process_external_raw_bytes_native<'local>(
     env: JNIEnv<'local>,
     _class: JClass<'local>,
-    j_bytes: JByteArray<'local>,
+    j_buffer: JObject<'local>,
+    width: jni::sys::jint,
+    height: jni::sys::jint,
 ) -> jni::sys::jbyteArray {
-    if j_bytes.is_null() {
+    if j_buffer.is_null() {
         return std::ptr::null_mut();
     }
 
-    if let Ok(elements) = env.convert_byte_array(&j_bytes) {
-        let recipe = get_active_recipe();
-        // Because we bypass Android's ImageDecoder, we receive pure .dng bytes from the filesystem!
-        // In a full implementation, we use `nef` or `dng` TIFF parsers to extract CFA Bayer bytes here.
-        // For processing, we decode to rgb_data and run the pipeline.
+    if let Ok(direct_addr) = env.get_direct_buffer_address((&j_buffer).into()) {
+        if let Ok(capacity) = env.get_direct_buffer_capacity((&j_buffer).into()) {
+            let slice = unsafe { std::slice::from_raw_parts(direct_addr, capacity) };
+            let recipe = get_active_recipe();
+            // Because we bypass Android's ImageDecoder, we receive pure .dng bytes from the filesystem!
+            // In a full implementation, we use `nef` or `dng` TIFF parsers to extract CFA Bayer bytes here.
+            // For processing, we decode to rgb_data and run the pipeline.
 
-        let jpeg_data = crate::pipeline::process_external_raw_bytes(elements, recipe);
+            let jpeg_data = crate::pipeline::process_external_raw_bytes(
+                slice.to_vec(),
+                recipe.clone(),
+                width as u32,
+                height as u32,
+            );
 
-        if let Ok(byte_array) = env.byte_array_from_slice(&jpeg_data) {
-            return byte_array.into_raw();
+            if let Ok(byte_array) = env.byte_array_from_slice(&jpeg_data) {
+                return byte_array.into_raw();
+            }
         }
     }
     std::ptr::null_mut()
+}
+
+#[export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_captureRetroactiveFrameNative"]
+pub extern "system" fn java_capture_retroactive_frame<'local>(
+    env: JNIEnv<'local>,
+    _class: JClass<'local>,
+) -> jni::sys::jbyteArray {
+    let frame = if let Ok(mut buffer) = crate::get_zsl_buffer().lock() {
+        buffer.pop_back()
+    } else {
+        None
+    };
+
+    if let Some(zsl_frame) = frame {
+        let mut virtual_address: *mut std::ffi::c_void = std::ptr::null_mut();
+        let usage = 0x3u64; // AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN
+
+        let lock_result = unsafe {
+            ndk_sys::AHardwareBuffer_lock(
+                zsl_frame.ptr,
+                usage,
+                -1,
+                std::ptr::null(),
+                &mut virtual_address,
+            )
+        };
+
+        if lock_result == 0 && !virtual_address.is_null() {
+            let mut description = ndk_sys::AHardwareBuffer_Desc {
+                width: 0,
+                height: 0,
+                layers: 0,
+                format: 0,
+                usage: 0,
+                stride: 0,
+                rfu0: 0,
+                rfu1: 0,
+            };
+            unsafe {
+                ndk_sys::AHardwareBuffer_describe(zsl_frame.ptr, &mut description);
+            }
+
+            let size = (description.stride * description.height * 4) as usize; // Assuming RGBA8888 or similar for now, but RAW_SENSOR is usually different
+            let slice = unsafe { std::slice::from_raw_parts(virtual_address as *const u8, size) };
+
+            let recipe = get_active_recipe();
+            let jpeg_data = crate::pipeline::process_external_raw_bytes(
+                slice.to_vec(),
+                recipe.clone(),
+                description.width,
+                description.height,
+            );
+
+            unsafe {
+                ndk_sys::AHardwareBuffer_unlock(zsl_frame.ptr, std::ptr::null_mut());
+                ndk_sys::AHardwareBuffer_release(zsl_frame.ptr);
+            }
+
+            if let Ok(byte_array) = env.byte_array_from_slice(&jpeg_data) {
+                return byte_array.into_raw();
+            }
+        } else {
+            unsafe {
+                ndk_sys::AHardwareBuffer_release(zsl_frame.ptr);
+            }
+        }
+    }
+
+    std::ptr::null_mut()
+}
+
+#[export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_captureHiResBurstNative"]
+pub extern "system" fn java_capture_hi_res_burst_native<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    count: jni::sys::jint,
+) -> jni::sys::jbyteArray {
+    let frames = crate::pop_burst_frames(count as usize);
+    if frames.is_empty() {
+        return std::ptr::null_mut();
+    }
+
+    let mut frame_data = Vec::with_capacity(frames.len());
+    let mut width = 0;
+    let mut height = 0;
+
+    for frame in &frames {
+        let mut virtual_address: *mut std::ffi::c_void = std::ptr::null_mut();
+        let usage = 0x3u64;
+
+        let lock_result = unsafe {
+            ndk_sys::AHardwareBuffer_lock(
+                frame.ptr,
+                usage,
+                -1,
+                std::ptr::null(),
+                &mut virtual_address,
+            )
+        };
+
+        if lock_result == 0 && !virtual_address.is_null() {
+            let mut description = ndk_sys::AHardwareBuffer_Desc {
+                width: 0,
+                height: 0,
+                layers: 0,
+                format: 0,
+                usage: 0,
+                stride: 0,
+                rfu0: 0,
+                rfu1: 0,
+            };
+            unsafe {
+                ndk_sys::AHardwareBuffer_describe(frame.ptr, &mut description);
+            }
+            width = description.width;
+            height = description.height;
+
+            let size = (description.stride * description.height * 4) as usize;
+            let slice = unsafe { std::slice::from_raw_parts(virtual_address as *const u8, size) };
+            frame_data.push(slice.to_vec());
+
+            unsafe {
+                ndk_sys::AHardwareBuffer_unlock(frame.ptr, std::ptr::null_mut());
+            }
+        }
+    }
+
+    let mut result_ptr = std::ptr::null_mut();
+
+    if !frame_data.is_empty() {
+        // Merge the burst!
+        let merged_raw = crate::pipeline::merge_burst_frames(frame_data, width, height);
+
+        let recipe = get_active_recipe();
+        let jpeg_data =
+            crate::pipeline::process_external_raw_bytes(merged_raw, recipe.clone(), width, height);
+
+        if let Ok(byte_array) = env.byte_array_from_slice(&jpeg_data) {
+            result_ptr = byte_array.into_raw();
+        }
+    }
+
+    // Release all frames in the burst
+    for frame in frames {
+        unsafe {
+            ndk_sys::AHardwareBuffer_release(frame.ptr);
+        }
+    }
+
+    result_ptr
 }

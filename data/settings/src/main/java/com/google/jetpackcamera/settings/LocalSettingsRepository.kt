@@ -85,6 +85,7 @@ class LocalSettingsRepository @Inject constructor(
                 maxVideoDurationMillis = it.maxVideoDurationMillis,
                 videoQuality = VideoQuality.fromProto(it.videoQuality),
                 audioEnabled = it.audioEnabledStatus,
+                dynamicColor = it.dynamicColorStatus,
                 captureMode = defaultCaptureModeOverride,
                 filmPresets = it.filmPresetsList.map { protoPreset ->
                     FilmPreset(
@@ -94,9 +95,20 @@ class LocalSettingsRepository @Inject constructor(
                         shadowLift = protoPreset.shadowLift,
                         highlightRolloff = protoPreset.highlightRolloff,
                         clarity = protoPreset.clarity,
-                        grain = protoPreset.grain
+                        grain = protoPreset.grain,
+                        vignetteAmount = protoPreset.vignetteAmount,
+                        hdrIntensity = protoPreset.hdrIntensity,
+                        curvesMidpoint = protoPreset.curvesMidpoint,
+                        lightLeakIntensity = protoPreset.lightLeakIntensity,
+                        halationAmount = protoPreset.halationAmount,
+                        saturation = protoPreset.saturation,
+                        contrast = protoPreset.contrast,
+                        filmStock = protoPreset.filmStock,
+                        description = protoPreset.description
                     )
-                }
+                },
+                showHistogram = it.showHistogram,
+                showLevel = it.showLevel
             )
         }
 
@@ -120,6 +132,14 @@ class LocalSettingsRepository @Inject constructor(
         jcaSettings.updateData { currentSettings ->
             currentSettings.toBuilder()
                 .setDarkModeStatus(newStatus)
+                .build()
+        }
+    }
+
+    override suspend fun updateDynamicColorStatus(isDynamicColorEnabled: Boolean) {
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setDynamicColorStatus(isDynamicColorEnabled)
                 .build()
         }
     }
@@ -243,9 +263,34 @@ class LocalSettingsRepository @Inject constructor(
                 .setHighlightRolloff(preset.highlightRolloff)
                 .setClarity(preset.clarity)
                 .setGrain(preset.grain)
+                .setVignetteAmount(preset.vignetteAmount)
+                .setHdrIntensity(preset.hdrIntensity)
+                .setCurvesMidpoint(preset.curvesMidpoint)
+                .setLightLeakIntensity(preset.lightLeakIntensity)
+                .setHalationAmount(preset.halationAmount)
+                .setSaturation(preset.saturation)
+                .setContrast(preset.contrast)
+                .setFilmStock(preset.filmStock)
+                .setDescription(preset.description)
                 .build()
             currentSettings.toBuilder()
                 .addFilmPresets(protoPreset)
+                .build()
+        }
+    }
+
+    override suspend fun updateShowHistogram(showHistogram: Boolean) {
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setShowHistogram(showHistogram)
+                .build()
+        }
+    }
+
+    override suspend fun updateShowLevel(showLevel: Boolean) {
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setShowLevel(showLevel)
                 .build()
         }
     }

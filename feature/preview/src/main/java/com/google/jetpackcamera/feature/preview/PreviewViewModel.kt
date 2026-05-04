@@ -105,12 +105,13 @@ class PreviewViewModel @Inject constructor(
         _snackBarUiState.asStateFlow()
 
     val surfaceRequest: StateFlow<SurfaceRequest?> = cameraSystem.getSurfaceRequest()
+    val histogramData: StateFlow<FloatArray?> = cameraSystem.getHistogramData()
 
     private val _captureEvents = Channel<CaptureEvent>()
     val captureEvents: ReceiveChannel<CaptureEvent> = _captureEvents
 
     private val externalCaptureMode: ExternalCaptureMode = savedStateHandle.getExternalCaptureMode()
-    private val externalUris: List<Uri> = savedStateHandle.getCaptureUris()
+    val externalUris: List<Uri> = savedStateHandle.getCaptureUris()
     private lateinit var externalUriProgress: IntProgress
 
     private val debugSettings: DebugSettings = savedStateHandle.getDebugSettings()
@@ -191,7 +192,17 @@ class PreviewViewModel @Inject constructor(
         initializationDeferred = initializationDeferred,
         captureUiState = captureUiState,
         coroutineContext = viewModelScope.coroutineContext,
-        cameraSystem = cameraSystem
+        cameraSystem = cameraSystem,
+        onFatalError = { error ->
+            Log.e(TAG, "Camera failed to run", error)
+            snackBarController.addSnackBarData(
+                SnackbarData(
+                    cookie = "CameraError",
+                    stringResource = R.string.camera_error_message,
+                    withDismissAction = true
+                )
+            )
+        }
     )
 
     val captureController: CaptureController = CaptureControllerImpl(

@@ -1,8 +1,24 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.google.jetpackcamera.ui.controller.impl
 
 import android.content.ContentResolver
 import android.net.Uri
 import com.google.jetpackcamera.core.camera.CameraSystem
+import com.google.jetpackcamera.core.camera.FilmicEngine
 import com.google.jetpackcamera.data.media.MediaRepository
 import com.google.jetpackcamera.model.CaptureEvent
 import com.google.jetpackcamera.model.ExternalCaptureMode
@@ -13,6 +29,8 @@ import com.google.jetpackcamera.ui.uistate.capture.TrackedCaptureUiState
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -42,7 +60,12 @@ class CaptureControllerImplTest {
             mediaRepository = mediaRepository,
             saveMode = SaveMode.Immediate,
             externalCaptureMode = ExternalCaptureMode.Standard,
-            externalCapturesCallback = { Pair(com.google.jetpackcamera.model.SaveLocation.Default, null) },
+            externalCapturesCallback = {
+                Pair(
+                    com.google.jetpackcamera.model.SaveLocation.Default,
+                    null
+                )
+            },
             captureEvents = captureEvents,
             imageWellController = imageWellController,
             snackBarController = null,
@@ -60,6 +83,105 @@ class CaptureControllerImplTest {
         // Verify that SingleImageSaved event was emitted with Uri.EMPTY
         val event = captureEvents.tryReceive().getOrNull()
         assertTrue("Event should be SingleImageSaved", event is ImageCaptureEvent.SingleImageSaved)
-        assertEquals("URI should be EMPTY", Uri.EMPTY, (event as ImageCaptureEvent.SingleImageSaved).capturedUri)
+        assertEquals(
+            "URI should be EMPTY",
+            Uri.EMPTY,
+            (event as ImageCaptureEvent.SingleImageSaved).capturedUri
+        )
+    }
+
+    @Test
+    fun captureZslImage_invokesTakeZslPictureWithoutUri_andReturnsEmptyUri() = testScope.runTest {
+        val cameraSystem: CameraSystem = mockk(relaxed = true)
+        val mediaRepository: MediaRepository = mockk(relaxed = true)
+        val imageWellController: ImageWellController = mockk(relaxed = true)
+        val captureEvents = Channel<CaptureEvent>(Channel.UNLIMITED)
+        val contentResolver: ContentResolver = mockk(relaxed = true)
+
+        coEvery { cameraSystem.takeZslPicture(any()) } returns Unit
+
+        val controller = CaptureControllerImpl(
+            trackedCaptureUiState = MutableStateFlow(TrackedCaptureUiState()),
+            cameraSystem = cameraSystem,
+            mediaRepository = mediaRepository,
+            saveMode = SaveMode.Immediate,
+            externalCaptureMode = ExternalCaptureMode.Standard,
+            externalCapturesCallback = {
+                Pair(
+                    com.google.jetpackcamera.model.SaveLocation.Default,
+                    null
+                )
+            },
+            captureEvents = captureEvents,
+            imageWellController = imageWellController,
+            snackBarController = null,
+            coroutineContext = testDispatcher
+        )
+
+        controller.captureZslImage(contentResolver)
+
+        // Give coroutine time to run
+        testScheduler.advanceUntilIdle()
+
+        // Verify cameraSystem.takeZslPicture was called
+        coVerify { cameraSystem.takeZslPicture(any()) }
+
+        // Verify that SingleImageSaved event was emitted with Uri.EMPTY
+        val event = captureEvents.tryReceive().getOrNull()
+        assertTrue("Event should be SingleImageSaved", event is ImageCaptureEvent.SingleImageSaved)
+        assertEquals(
+            "URI should be EMPTY",
+            Uri.EMPTY,
+            (event as ImageCaptureEvent.SingleImageSaved).capturedUri
+        )
+    }
+
+    @Test
+    fun captureHiResBurst_invokesFilmicEngine_andReturnsEmptyUri() = testScope.runTest {
+        val cameraSystem: CameraSystem = mockk(relaxed = true)
+        val mediaRepository: MediaRepository = mockk(relaxed = true)
+        val imageWellController: ImageWellController = mockk(relaxed = true)
+        val captureEvents = Channel<CaptureEvent>(Channel.UNLIMITED)
+        val contentResolver: ContentResolver = mockk(relaxed = true)
+
+        mockkObject(FilmicEngine)
+        coEvery { FilmicEngine.captureHiResBurst(any()) } returns ByteArray(10) { 0 }
+
+        val controller = CaptureControllerImpl(
+            trackedCaptureUiState = MutableStateFlow(TrackedCaptureUiState()),
+            cameraSystem = cameraSystem,
+            mediaRepository = mediaRepository,
+            saveMode = SaveMode.Immediate,
+            externalCaptureMode = ExternalCaptureMode.Standard,
+            externalCapturesCallback = {
+                Pair(
+                    com.google.jetpackcamera.model.SaveLocation.Default,
+                    null
+                )
+            },
+            captureEvents = captureEvents,
+            imageWellController = imageWellController,
+            snackBarController = null,
+            coroutineContext = testDispatcher
+        )
+
+        controller.captureHiResBurst(5, contentResolver)
+
+        // Give coroutine time to run
+        testScheduler.advanceUntilIdle()
+
+        // Verify FilmicEngine.captureHiResBurst was called
+        coVerify { FilmicEngine.captureHiResBurst(5) }
+
+        // Verify that SingleImageSaved event was emitted with Uri.EMPTY
+        val event = captureEvents.tryReceive().getOrNull()
+        assertTrue("Event should be SingleImageSaved", event is ImageCaptureEvent.SingleImageSaved)
+        assertEquals(
+            "URI should be EMPTY",
+            Uri.EMPTY,
+            (event as ImageCaptureEvent.SingleImageSaved).capturedUri
+        )
+
+        unmockkAll()
     }
 }
