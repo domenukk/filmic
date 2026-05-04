@@ -479,11 +479,23 @@ private suspend fun updateCamera2RequestOptions(
     var needsUpdate = false
 
     // Disable post-processing to keep raw data pure
-    optionsBuilder.setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_OFF)
+    optionsBuilder.setCaptureRequestOption(
+        CaptureRequest.NOISE_REDUCTION_MODE,
+        CaptureRequest.NOISE_REDUCTION_MODE_OFF
+    )
     optionsBuilder.setCaptureRequestOption(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_OFF)
-    optionsBuilder.setCaptureRequestOption(CaptureRequest.TONEMAP_MODE, CaptureRequest.TONEMAP_MODE_FAST)
-    optionsBuilder.setCaptureRequestOption(CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE, CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_OFF)
-    optionsBuilder.setCaptureRequestOption(CaptureRequest.DISTORTION_CORRECTION_MODE, CaptureRequest.DISTORTION_CORRECTION_MODE_OFF)
+    optionsBuilder.setCaptureRequestOption(
+        CaptureRequest.TONEMAP_MODE,
+        CaptureRequest.TONEMAP_MODE_FAST
+    )
+    optionsBuilder.setCaptureRequestOption(
+        CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE,
+        CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_OFF
+    )
+    optionsBuilder.setCaptureRequestOption(
+        CaptureRequest.DISTORTION_CORRECTION_MODE,
+        CaptureRequest.DISTORTION_CORRECTION_MODE_OFF
+    )
     needsUpdate = true
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&

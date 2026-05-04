@@ -39,7 +39,7 @@ pub fn calculate_awb_gains(
     match method {
         AwbMethod::GrayWorld => {
             let (sum_r, sum_g, sum_b, total_weight) = raw_buffer
-                .par_chunks_exact(4)
+                .par_chunks_exact(3)
                 .enumerate()
                 .map(|(idx, pixel)| {
                     let x = (idx as u32) % width;
@@ -98,7 +98,7 @@ pub fn calculate_awb_gains(
         }
         AwbMethod::WhitePatch => {
             let (max_r, max_g, max_b) = raw_buffer
-                .par_chunks_exact(4)
+                .par_chunks_exact(3)
                 .map(|pixel| (pixel[0] as f32, pixel[1] as f32, pixel[2] as f32))
                 .reduce(
                     || (1.0, 1.0, 1.0),
@@ -126,9 +126,7 @@ mod tests {
 
     #[test]
     fn test_gray_world_awb_no_face() {
-        let raw_buffer: Vec<u8> = vec![
-            200, 100, 100, 255, 200, 100, 100, 255, 200, 100, 100, 255, 200, 100, 100, 255,
-        ];
+        let raw_buffer: Vec<u8> = vec![200, 100, 100, 200, 100, 100, 200, 100, 100, 200, 100, 100];
         let gains = calculate_awb_gains(&raw_buffer, 2, 2, AwbMethod::GrayWorld, None, 1.0);
         assert!(gains.r < gains.g);
         assert!(gains.r < gains.b);
@@ -138,10 +136,10 @@ mod tests {
     #[test]
     fn test_gray_world_awb_with_face() {
         let raw_buffer: Vec<u8> = vec![
-            200, 100, 100, 255, // (0,0)
-            100, 200, 100, 255, // (1,0)
-            200, 100, 100, 255, // (0,1)
-            200, 100, 100, 255, // (1,1)
+            200, 100, 100, // (0,0)
+            100, 200, 100, // (1,0)
+            200, 100, 100, // (0,1)
+            200, 100, 100, // (1,1)
         ];
 
         let face_bounds = Some(BoundingBox {
@@ -161,9 +159,7 @@ mod tests {
 
     #[test]
     fn test_white_patch_awb() {
-        let raw_buffer: Vec<u8> = vec![
-            100, 100, 200, 255, 100, 200, 100, 255, 200, 100, 100, 255, 100, 100, 100, 255,
-        ];
+        let raw_buffer: Vec<u8> = vec![100, 100, 200, 100, 200, 100, 200, 100, 100, 100, 100, 100];
         let gains = calculate_awb_gains(&raw_buffer, 2, 2, AwbMethod::WhitePatch, None, 1.0);
         assert_eq!(gains.r, 1.0);
         assert_eq!(gains.g, 1.0);

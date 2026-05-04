@@ -98,9 +98,29 @@ object FilmicEngine {
         }
     }
 
+    fun captureRetroactiveFrame(): ByteArray? {
+        try {
+            return captureRetroactiveFrameNative()
+        } catch (e: UnsatisfiedLinkError) {
+            Log.w("FilmicEngine", "captureRetroactiveFrameNative not linked")
+        }
+        return null
+    }
+
+    fun captureHiResBurst(count: Int): ByteArray? {
+        try {
+            return captureHiResBurstNative(count)
+        } catch (e: UnsatisfiedLinkError) {
+            Log.w("FilmicEngine", "captureHiResBurstNative not linked")
+        }
+        return null
+    }
+
     private external fun bindSurfaceNative(surface: Surface)
     private external fun dispatchRawFrameNative(buffer: android.hardware.HardwareBuffer)
     private external fun setThermalThrottlingNative(throttled: Boolean)
+    private external fun captureRetroactiveFrameNative(): ByteArray?
+    private external fun captureHiResBurstNative(count: Int): ByteArray?
 
     external fun processExternalRawBytesNative(
         bytes: java.nio.ByteBuffer,

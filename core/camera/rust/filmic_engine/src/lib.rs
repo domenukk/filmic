@@ -1,8 +1,41 @@
+use std::collections::VecDeque;
 use std::sync::atomic::AtomicUsize;
 use std::sync::Mutex;
 use std::sync::OnceLock;
 
 pub static FRAME_COUNTER: AtomicUsize = AtomicUsize::new(0);
+
+pub struct ZslFrame {
+    #[cfg(target_os = "android")]
+    pub ptr: *mut ndk_sys::AHardwareBuffer,
+    #[cfg(not(target_os = "android"))]
+    pub ptr: *mut std::ffi::c_void,
+    pub timestamp_ns: u64,
+}
+
+unsafe impl Send for ZslFrame {}
+unsafe impl Sync for ZslFrame {}
+
+static ZSL_BUFFER: OnceLock<Mutex<VecDeque<ZslFrame>>> = OnceLock::new();
+
+pub fn get_zsl_buffer() -> &'static Mutex<VecDeque<ZslFrame>> {
+    ZSL_BUFFER.get_or_init(|| Mutex::new(VecDeque::with_capacity(10)))
+}
+
+pub fn pop_burst_frames(count: usize) -> Vec<ZslFrame> {
+    if let Ok(mut buffer) = get_zsl_buffer().lock() {
+        let actual_count = count.min(buffer.len());
+        let mut frames = Vec::with_capacity(actual_count);
+        for _ in 0..actual_count {
+            if let Some(frame) = buffer.pop_back() {
+                frames.push(frame);
+            }
+        }
+        frames
+    } else {
+        Vec::new()
+    }
+}
 
 pub mod color_science;
 pub mod vulkan;
@@ -45,6 +78,7 @@ pub fn load_lut(data: Vec<u8>) {
     }
 }
 
+pub mod alignment;
 pub mod filters;
 pub mod jni;
 pub mod pipeline;

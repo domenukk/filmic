@@ -148,6 +148,7 @@ dependencies {
 
     // Graphics libraries
     implementation(libs.androidx.graphics.core)
+    implementation(libs.androidx.exifinterface)
 
     // Project dependencies
     implementation(project(":data:settings"))

@@ -21,6 +21,9 @@ package com.google.jetpackcamera.core.camera
 object RecipeLibrary {
     val CHROME_64 = FilmRecipe(
         filmStock = "Chrome 64",
+        description = "Inspired by classic Japanese rangefinder cameras. " +
+            "Soft highlights, slightly lifted shadows, and muted tones for " +
+            "a nostalgic documentary look.",
         temperature = 5200f,
         tint = -0.05f,
         shadowLift = -0.1f,
@@ -40,6 +43,8 @@ object RecipeLibrary {
 
     val PORTRA_SOFT = FilmRecipe(
         filmStock = "Portra Soft",
+        description = "Warm, inviting tones reminiscent of popular versatile " +
+            "color negative films. Enhances yellows and reds with a moderate amount of grain.",
         temperature = 5800f,
         tint = 0.1f,
         shadowLift = 0.15f,
@@ -59,6 +64,8 @@ object RecipeLibrary {
 
     val M_MONOCHROME = FilmRecipe(
         filmStock = "M-Monochrome",
+        description = "A high-contrast monochrome look inspired by legendary " +
+            "German engineering. Punchy shadows, sharp clarity, and smooth highlight rolloff.",
         temperature = 5500f,
         tint = 0f,
         shadowLift = 0.05f,
@@ -78,15 +85,34 @@ object RecipeLibrary {
 
     val STANDARD = FilmRecipe(
         filmStock = "Standard",
+        description = "Close to zero post processing. Neutral colors and standard digital curve.",
         denoiseChroma = 1.0f,
         facePriorityWeight = 1.0f
+    )
+
+    val NOSTALGIC_SUN = FilmRecipe(
+        filmStock = "Nostalgic Sun",
+        description = "Super filmic vibey look with heavy light leaks, " +
+            "strong halation, and orange color shift.",
+        temperature = 8000f,
+        tint = -0.2f,
+        shadowLift = 0.5f,
+        highlightRolloff = -0.6f,
+        clarity = -0.5f,
+        grainAmount = 1.2f,
+        vignetteAmount = 0.6f,
+        hdrIntensity = 0.4f,
+        curvesMidpoint = 0.4f,
+        lightLeakIntensity = 1.5f,
+        halationAmount = 1.5f
     )
 
     val ALL_RECIPES = listOf(
         STANDARD,
         CHROME_64,
         PORTRA_SOFT,
-        M_MONOCHROME
+        M_MONOCHROME,
+        NOSTALGIC_SUN
     )
 
     fun getLutAssetPath(filmStock: String): String {

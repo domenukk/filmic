@@ -110,7 +110,7 @@ class PreviewViewModel @Inject constructor(
     val captureEvents: ReceiveChannel<CaptureEvent> = _captureEvents
 
     private val externalCaptureMode: ExternalCaptureMode = savedStateHandle.getExternalCaptureMode()
-    private val externalUris: List<Uri> = savedStateHandle.getCaptureUris()
+    val externalUris: List<Uri> = savedStateHandle.getCaptureUris()
     private lateinit var externalUriProgress: IntProgress
 
     private val debugSettings: DebugSettings = savedStateHandle.getDebugSettings()

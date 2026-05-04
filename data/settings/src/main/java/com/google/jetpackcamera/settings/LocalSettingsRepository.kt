@@ -100,7 +100,11 @@ class LocalSettingsRepository @Inject constructor(
                         hdrIntensity = protoPreset.hdrIntensity,
                         curvesMidpoint = protoPreset.curvesMidpoint,
                         lightLeakIntensity = protoPreset.lightLeakIntensity,
-                        halationAmount = protoPreset.halationAmount
+                        halationAmount = protoPreset.halationAmount,
+                        saturation = protoPreset.saturation,
+                        contrast = protoPreset.contrast,
+                        filmStock = protoPreset.filmStock,
+                        description = protoPreset.description
                     )
                 }
             )
@@ -262,6 +266,10 @@ class LocalSettingsRepository @Inject constructor(
                 .setCurvesMidpoint(preset.curvesMidpoint)
                 .setLightLeakIntensity(preset.lightLeakIntensity)
                 .setHalationAmount(preset.halationAmount)
+                .setSaturation(preset.saturation)
+                .setContrast(preset.contrast)
+                .setFilmStock(preset.filmStock)
+                .setDescription(preset.description)
                 .build()
             currentSettings.toBuilder()
                 .addFilmPresets(protoPreset)

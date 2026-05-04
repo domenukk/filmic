@@ -611,6 +611,11 @@ constructor(
         }
     }
 
+    override suspend fun takeZslPicture(onCaptureStarted: (() -> Unit)) {
+        Log.w(TAG, "takeZslPicture not fully implemented yet")
+        takePicture(onCaptureStarted)
+    }
+
     // TODO(b/319733374): Return bitmap for external mediastore capture without URI
     override suspend fun takePicture(
         contentResolver: ContentResolver,

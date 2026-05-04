@@ -61,6 +61,8 @@ class AnalogDialConfigurationBottomSheetTest {
                 onSavePreset = { name -> savedPresetName = name },
                 onLaunchRawPicker = {},
                 peakingSensitivity = 0f, onPeakingSensitivityChange = {},
+                peakingColor = 0, onPeakingColorChange = {},
+                gridEnabled = false, onGridEnabledChange = {},
                 zebraStripesEnabled = false, onZebraStripesEnabledChange = {}
             )
         }
@@ -103,6 +105,8 @@ class AnalogDialConfigurationBottomSheetTest {
                 onSavePreset = { name -> savedPresetName = name },
                 onLaunchRawPicker = {},
                 peakingSensitivity = 0f, onPeakingSensitivityChange = {},
+                peakingColor = 0, onPeakingColorChange = {},
+                gridEnabled = false, onGridEnabledChange = {},
                 zebraStripesEnabled = false, onZebraStripesEnabledChange = {}
             )
         }
@@ -138,6 +142,8 @@ class AnalogDialConfigurationBottomSheetTest {
                 onSavePreset = {},
                 onLaunchRawPicker = {},
                 peakingSensitivity = 0f, onPeakingSensitivityChange = {},
+                peakingColor = 0, onPeakingColorChange = {},
+                gridEnabled = false, onGridEnabledChange = {},
                 zebraStripesEnabled = false, onZebraStripesEnabledChange = {}
             )
         }

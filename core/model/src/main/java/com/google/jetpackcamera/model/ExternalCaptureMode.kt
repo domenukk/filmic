@@ -38,7 +38,12 @@ enum class ExternalCaptureMode {
     /**
      * Under this mode, the app is launched by an external intent to capture multiple images.
      */
-    MultipleImageCapture;
+    MultipleImageCapture,
+
+    /**
+     * Under this mode, the app is launched by an external intent to view or edit an image.
+     */
+    EditMedia;
 
     companion object {
         /**
@@ -54,7 +59,7 @@ enum class ExternalCaptureMode {
             ImageCapture -> CaptureMode.IMAGE_ONLY
             MultipleImageCapture -> CaptureMode.IMAGE_ONLY
             VideoCapture -> CaptureMode.VIDEO_ONLY
-            Standard -> null
+            EditMedia, Standard -> null
         }
     }
 }

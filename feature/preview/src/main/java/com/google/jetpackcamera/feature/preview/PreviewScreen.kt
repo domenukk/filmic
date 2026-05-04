@@ -92,6 +92,7 @@ import com.google.jetpackcamera.ui.components.capture.ManualDial
 import com.google.jetpackcamera.ui.components.capture.PauseResumeToggleButton
 import com.google.jetpackcamera.ui.components.capture.PreviewDisplay
 import com.google.jetpackcamera.ui.components.capture.PreviewLayout
+import com.google.jetpackcamera.ui.components.capture.RangefinderButton
 import com.google.jetpackcamera.ui.components.capture.AnalogDialConfigurationBottomSheet
 import androidx.compose.material3.Button
 import com.google.jetpackcamera.settings.model.FilmPreset
@@ -349,7 +350,8 @@ fun PreviewScreen(
                 quickSettingsController = viewModel.quickSettingsController,
                 captureController = viewModel.captureController,
                 imageWellController = viewModel.imageWellController,
-                cameraController = viewModel.cameraController
+                cameraController = viewModel.cameraController,
+                externalUris = viewModel.externalUris
             )
             val readStoragePermission: PermissionState = rememberPermissionState(
                 Manifest.permission.READ_EXTERNAL_STORAGE
@@ -367,7 +369,7 @@ fun PreviewScreen(
 }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ContentScreen(
+fun ContentScreen(
     captureUiState: CaptureUiState.Ready,
     screenFlashUiState: ScreenFlashUiState,
     surfaceRequest: SurfaceRequest?,
@@ -388,7 +390,8 @@ internal fun ContentScreen(
     snackBarController: SnackBarController? = null,
     captureController: CaptureController? = null,
     imageWellController: ImageWellController? = null,
-    cameraController: CameraController? = null
+    cameraController: CameraController? = null,
+    externalUris: List<android.net.Uri> = emptyList()
 ) {
     var exposureBias by remember { mutableStateOf(0) }
     var iso by remember { mutableStateOf(0) } // Index in list
@@ -410,7 +413,11 @@ internal fun ContentScreen(
     var showAnalogConfig by remember { mutableStateOf(false) }
     var gridEnabled by remember { mutableStateOf(true) }
     var peakingSensitivity by remember { mutableStateOf(0f) }
+    var peakingColor by remember { mutableStateOf(0) }
     var zebraStripesEnabled by remember { mutableStateOf(false) }
+    var zslEnabled by remember { mutableStateOf(true) }
+    var hiResEnabled by remember { mutableStateOf(false) }
+    var burstCount by remember { mutableStateOf(8) }
     
     var processedBitmap by remember { mutableStateOf<Bitmap?>(null) }
     val scope = rememberCoroutineScope()
@@ -454,8 +461,133 @@ internal fun ContentScreen(
         }
     )
 
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+        onResult = { uri ->
+            uri?.let {
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        val preset = FilmPreset(
+                            name = "Exported Recipe",
+                            temperature = temperature,
+                            tint = tint,
+                            shadowLift = shadowLift,
+                            highlightRolloff = highlightRolloff,
+                            saturation = saturation,
+                            contrast = contrast,
+                            clarity = clarity,
+                            grain = grain,
+                            vignetteAmount = vignetteAmount,
+                            hdrIntensity = hdrIntensity,
+                            curvesMidpoint = curvesMidpoint,
+                            lightLeakIntensity = lightLeakIntensity,
+                            halationAmount = halationAmount,
+                            filmStock = filmStock
+                        )
+                        val json = com.google.jetpackcamera.core.camera.RecipeJsonSerializer
+                            .toJson(preset)
+                        context.contentResolver.openOutputStream(it)?.use { os ->
+                            os.write(json.toByteArray())
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to export recipe", e)
+                    }
+                }
+            }
+        }
+    )
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+        onResult = { uri ->
+            uri?.let {
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        val json = context.contentResolver.openInputStream(it)
+                            ?.bufferedReader()?.use { reader -> reader.readText() }
+                        if (json != null) {
+                            val preset = com.google.jetpackcamera.core.camera.RecipeJsonSerializer
+                                .fromJson(json)
+                            scope.launch(Dispatchers.Main) {
+                                temperature = preset.temperature
+                                tint = preset.tint
+                                shadowLift = preset.shadowLift
+                                highlightRolloff = preset.highlightRolloff
+                                saturation = preset.saturation
+                                contrast = preset.contrast
+                                clarity = preset.clarity
+                                grain = preset.grain
+                                vignetteAmount = preset.vignetteAmount
+                                hdrIntensity = preset.hdrIntensity
+                                curvesMidpoint = preset.curvesMidpoint
+                                lightLeakIntensity = preset.lightLeakIntensity
+                                halationAmount = preset.halationAmount
+                                filmStock = preset.filmStock
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to import recipe", e)
+                    }
+                }
+            }
+        }
+    )
+
+    // Handle external intent EditMedia raw loading
+    LaunchedEffect(captureUiState.externalCaptureMode) {
+        if (captureUiState.externalCaptureMode == ExternalCaptureMode.Standard ||
+            captureUiState.externalCaptureMode == ExternalCaptureMode.EditMedia
+        ) {
+            val uri = externalUris.firstOrNull()
+            if (uri != null) {
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        val inputStream = context.contentResolver.openInputStream(uri)
+                        val byteArray = inputStream?.readBytes() ?: ByteArray(0)
+                        inputStream?.close()
+                        
+                        val options = android.graphics.BitmapFactory.Options()
+                        options.inJustDecodeBounds = true
+                        android.graphics.BitmapFactory.decodeByteArray(
+                            byteArray, 0, byteArray.size, options
+                        )
+                        val width = if (options.outWidth > 0) options.outWidth else 4000
+                        val height = if (options.outHeight > 0) options.outHeight else 3000
+                        
+                        val byteBuffer = java.nio.ByteBuffer.allocateDirect(byteArray.size)
+                        byteBuffer.put(byteArray)
+                        
+                        val resultBytes = com.google.jetpackcamera.core.camera.FilmicEngine
+                            .processExternalRawBytesNative(byteBuffer, width, height)
+                        
+                        if (resultBytes != null && resultBytes.isNotEmpty() == true) {
+                            val resultBitmap = BitmapFactory.decodeByteArray(
+                                resultBytes, 0, resultBytes.size
+                            )
+                            processedBitmap = resultBitmap
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to process external RAW", e)
+                    }
+                }
+            }
+        }
+    }
+
+    // Handle Film Stock change (load corresponding LUT asset)
+    LaunchedEffect(filmStock) {
+        val assetPath = com.google.jetpackcamera.core.camera.RecipeLibrary
+            .getLutAssetPath(filmStock)
+        Log.d(TAG, "Loading LUT for stock: $filmStock from $assetPath")
+        com.google.jetpackcamera.core.camera.FilmicEngine.loadLutFromAsset(context, assetPath)
+    }
+
     // Pipe directly down to Vulkan Global context asynchronously
-    LaunchedEffect(temperature, tint, shadowLift, highlightRolloff, clarity, grain, vignetteAmount, hdrIntensity, curvesMidpoint, lightLeakIntensity, halationAmount) {
+    LaunchedEffect(
+        temperature, tint, shadowLift, highlightRolloff, saturation, contrast, clarity, grain,
+        vignetteAmount, hdrIntensity, curvesMidpoint, lightLeakIntensity, halationAmount,
+        iso, exposureBias, filmStock, peakingSensitivity, peakingColor, zebraStripesEnabled
+    ) {
         try {
             com.google.jetpackcamera.core.camera.FilmicEngine.updateRecipe(
                 com.google.jetpackcamera.core.camera.FilmRecipe(
@@ -463,6 +595,8 @@ internal fun ContentScreen(
                     tint = tint,
                     shadowLift = shadowLift,
                     highlightRolloff = highlightRolloff,
+                    saturation = saturation,
+                    contrast = contrast,
                     clarity = clarity,
                     denoiseChroma = 1.0f,
                     vignetteAmount = vignetteAmount,
@@ -471,7 +605,11 @@ internal fun ContentScreen(
                     lightLeakIntensity = lightLeakIntensity,
                     halationAmount = halationAmount,
                     grainAmount = grain,
+                    iso = isoValues[iso].toIntOrNull() ?: 400,
+                    exposureCompensation = exposureBias / 3f,
+                    filmStock = filmStock,
                     peakingSensitivity = peakingSensitivity,
+                    peakingColor = peakingColor,
                     zebraStripesEnabled = zebraStripesEnabled
                 )
             )
@@ -510,7 +648,9 @@ internal fun ContentScreen(
             .testTag("ContentScreen")
             .focusRequester(focusRequester)
             .focusable(),
-        gridOverlay = { if (gridEnabled) com.google.jetpackcamera.ui.components.capture.GridOverlay(it) },
+        gridOverlay = {
+            if (gridEnabled) com.google.jetpackcamera.ui.components.capture.GridOverlay(it)
+        },
         hdrIndicator = { HdrIndicator(modifier = it, hdrUiState = captureUiState.hdrUiState) },
         flashModeIndicator = {
             FlashModeIndicator(
@@ -532,15 +672,70 @@ internal fun ContentScreen(
         },
 
         viewfinder = {
-            PreviewDisplay(
-                previewDisplayUiState = captureUiState.previewDisplayUiState,
-                onFlipCamera = onFlipCamera,
-                onTapToFocus = cameraController?.let { it::tapToFocus } ?: { _, _ -> },
-                onScaleZoom = { onScaleZoom(it, LensToZoom.PRIMARY) },
-                surfaceRequest = surfaceRequest,
-                onRequestWindowColorMode = onRequestWindowColorMode,
-                focusMeteringUiState = captureUiState.focusMeteringUiState
-            )
+            Box(contentAlignment = Alignment.Center) {
+                PreviewDisplay(
+                    previewDisplayUiState = captureUiState.previewDisplayUiState,
+                    onFlipCamera = onFlipCamera,
+                    onTapToFocus = cameraController?.let { it::tapToFocus } ?: { _, _ -> },
+                    onScaleZoom = { onScaleZoom(it, LensToZoom.PRIMARY) },
+                    surfaceRequest = surfaceRequest,
+                    onRequestWindowColorMode = onRequestWindowColorMode,
+                    focusMeteringUiState = captureUiState.focusMeteringUiState
+                )
+
+                // Numerical Overlay for Manual Adjustments
+                AnimatedVisibility(
+                    visible = draggedLabel != null,
+                    enter = fadeIn(),
+                    exit = fadeOut()
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 24.dp, vertical = 12.dp)
+                    ) {
+                        Text(
+                            text = draggedLabel?.uppercase() ?: "",
+                            color = Color.White.copy(alpha = 0.7f),
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace,
+                            letterSpacing = 2.sp
+                        )
+                        Text(
+                            text = draggedValue ?: "",
+                            color = Color.White,
+                            fontSize = 48.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                        )
+                    }
+                }
+
+                // Monitoring Tool Status Indicators
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(16.dp),
+                    contentAlignment = Alignment.TopEnd
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (peakingSensitivity > 0) {
+                            StatusTag(
+                                text = "PEAK",
+                                color = com.google.jetpackcamera.ui.theme.AnalogRed
+                            )
+                        }
+                        if (zebraStripesEnabled) {
+                            StatusTag(text = "ZEBRA", color = Color.White)
+                        }
+                        if (zslEnabled) {
+                            StatusTag(text = "ZSL", color = Color.Green)
+                        }
+                        if (hiResEnabled) {
+                            StatusTag(text = "HI-RES", color = Color.Cyan)
+                        }
+                    }
+                }
+            }
         },
         captureButton = {
             fun runCaptureAction(action: () -> Unit) {
@@ -633,19 +828,11 @@ internal fun ContentScreen(
             AnimatedVisibility(
                 visible = (captureUiState.videoRecordingState !is VideoRecordingState.Active),
                 enter = fadeIn(),
-                exit = fadeOut(animationSpec = tween(delayMillis = 1_500))
-            ) {
-                androidx.compose.material3.IconButton(
-                    onClick = { showAnalogConfig = !showAnalogConfig },
-                    modifier = Modifier.testTag("CONFIGURE_ANALOG_PRESETS_BUTTON")
-                ) {
-                    androidx.compose.material3.Icon(
-                        imageVector = androidx.compose.material.icons.Icons.Filled.Nightlight,
-                        contentDescription = "Film Simulations",
-                        tint = Color.White
-                    )
-                }
-            }
+            FilmSimulationButtonContainer(
+                showAnalogConfig = showAnalogConfig,
+                onShowAnalogConfigChange = { showAnalogConfig = it },
+                captureUiState = captureUiState
+            )
         },
         audioToggleButton = {
             AmplitudeToggleButton(
@@ -655,42 +842,29 @@ internal fun ContentScreen(
             )
         },
         captureModeToggle = {
-            if (captureUiState.captureModeToggleUiState is CaptureModeToggleUiState.Available) {
-                CaptureModeToggleButton(
-                    uiState = captureUiState.captureModeToggleUiState
-                        as CaptureModeToggleUiState.Available,
-
-                    quickSettingsController = quickSettingsController,
-                    snackBarController = snackBarController,
-                    modifier = it.testTag(CAPTURE_MODE_TOGGLE_BUTTON)
-                )
-            }
+            CaptureModeToggleContainer(
+                captureUiState = captureUiState,
+                quickSettingsController = quickSettingsController,
+                snackBarController = snackBarController,
+                modifier = it
+            )
         },
         quickSettingsOverlay = {
-            quickSettingsController?.let { quickSettingsController ->
-                QuickSettingsBottomSheet(
-                    modifier = it,
-                    quickSettingsUiState = captureUiState.quickSettingsUiState,
-                    onNavigateToSettings = {
-                        quickSettingsController.toggleQuickSettings()
-                        onNavigateToSettings()
-                    },
-                    quickSettingsController = quickSettingsController
-                )
-            }
+            QuickSettingsOverlayContainer(
+                captureUiState = captureUiState,
+                quickSettingsController = quickSettingsController,
+                onNavigateToSettings = onNavigateToSettings,
+                modifier = it
+            )
         },
         debugOverlay = { modifier, extraControls ->
-            (debugUiState as? DebugUiState.Enabled)?.let { debugUiState ->
-                debugController?.let { debugController ->
-                    DebugOverlay(
-                        modifier = modifier,
-                        debugUiState = debugUiState,
-                        onChangeZoomRatio = { f: Float -> onAbsoluteZoom(f, LensToZoom.PRIMARY) },
-                        extraControls = extraControls.orEmpty(),
-                        debugController = debugController
-                    )
-                }
-            }
+            DebugOverlayContainer(
+                modifier = modifier,
+                debugUiState = debugUiState,
+                debugController = debugController,
+                onAbsoluteZoom = { f -> onAbsoluteZoom(f, LensToZoom.PRIMARY) },
+                extraControls = extraControls
+            )
         },
         debugVisibilityWrapper = { content ->
             val uiState = debugUiState
@@ -699,30 +873,18 @@ internal fun ContentScreen(
             }
         },
         screenFlashOverlay = {
-            // Screen flash overlay that stays on top of everything but invisible normally. This should
-            // not be enabled based on whether screen flash is enabled because a previous image capture
-            // may still be running after flash mode change and clear actions (e.g. brightness restore)
-            // may need to be handled later. Compose smart recomposition should be able to optimize this
-            // if the relevant states are no longer changing.
-            ScreenFlashScreen(
+            ScreenFlashOverlayContainer(
                 screenFlashUiState = screenFlashUiState,
-                onInitialBrightnessCalculated = onClearUiScreenBrightness
+                onClearUiScreenBrightness = onClearUiScreenBrightness
             )
         },
         snackBar = { modifier, snackbarHostState ->
-            if (snackBarUiState is SnackBarUiState.Enabled) {
-                val snackBarData = snackBarUiState.snackBarQueue.peek()
-                if (snackBarData != null) {
-                    snackBarController?.let { snackBarController ->
-                        TestableSnackbar(
-                            modifier = modifier.testTag(snackBarData.testTag),
-                            snackbarToShow = snackBarData,
-                            snackbarHostState = snackbarHostState,
-                            snackBarController = snackBarController
-                        )
-                    }
-                }
-            }
+            SnackBarContainer(
+                modifier = modifier,
+                snackBarUiState = snackBarUiState,
+                snackbarHostState = snackbarHostState,
+                snackBarController = snackBarController
+            )
         },
         pauseToggleButton = {
             PauseResumeToggleButton(
@@ -731,14 +893,11 @@ internal fun ContentScreen(
             )
         },
         imageWell = { modifier ->
-            if (captureUiState.externalCaptureMode == ExternalCaptureMode.Standard) {
-                (captureUiState.imageWellUiState as? ImageWellUiState.Content)?.let {
-                    ImageWell(
-                        modifier = modifier,
-                        imageWellUiState = it,
-                        onClick = {
-                            imageWellController?.imageWellToRepository(it.mediaDescriptor)
-                            onNavigatePostCapture()
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Failed to open gallery", e)
+                                imageWellController?.imageWellToRepository(it.mediaDescriptor)
+                                onNavigatePostCapture()
+                            }
                         }
                     )
                 }
@@ -752,14 +911,19 @@ internal fun ContentScreen(
             temperature = temperature, onTemperatureChange = { temperature = it },
             tint = tint, onTintChange = { tint = it },
             shadowLift = shadowLift, onShadowLiftChange = { shadowLift = it },
-            highlightRolloff = highlightRolloff, onHighlightRolloffChange = { highlightRolloff = it },
+            highlightRolloff = highlightRolloff,
+            onHighlightRolloffChange = { highlightRolloff = it },
+            saturation = saturation, onSaturationChange = { saturation = it },
+            contrast = contrast, onContrastChange = { contrast = it },
             clarity = clarity, onClarityChange = { clarity = it },
             grain = grain, onGrainChange = { grain = it },
             vignetteAmount = vignetteAmount, onVignetteAmountChange = { vignetteAmount = it },
             hdrIntensity = hdrIntensity, onHdrIntensityChange = { hdrIntensity = it },
             curvesMidpoint = curvesMidpoint, onCurvesMidpointChange = { curvesMidpoint = it },
-            lightLeakIntensity = lightLeakIntensity, onLightLeakIntensityChange = { lightLeakIntensity = it },
+            lightLeakIntensity = lightLeakIntensity,
+            onLightLeakIntensityChange = { lightLeakIntensity = it },
             halationAmount = halationAmount, onHalationAmountChange = { halationAmount = it },
+            filmStock = filmStock, onFilmStockChange = { filmStock = it },
             onSavePreset = { name: String ->
                 onSaveFilmPreset(
                     FilmPreset(
@@ -768,13 +932,16 @@ internal fun ContentScreen(
                         tint = tint,
                         shadowLift = shadowLift,
                         highlightRolloff = highlightRolloff,
+                        saturation = saturation,
+                        contrast = contrast,
                         clarity = clarity,
                         grain = grain,
                         vignetteAmount = vignetteAmount,
                         hdrIntensity = hdrIntensity,
                         curvesMidpoint = curvesMidpoint,
                         lightLeakIntensity = lightLeakIntensity,
-                        halationAmount = halationAmount
+                        halationAmount = halationAmount,
+                        filmStock = filmStock
                     )
                 )
             },
@@ -782,8 +949,20 @@ internal fun ContentScreen(
                  launcher.launch(arrayOf("image/*", "application/octet-stream", "application/dng"))
                  showAnalogConfig = false
             },
+            onExportRecipe = { exportLauncher.launch("my_recipe.json") },
+            onImportRecipe = { importLauncher.launch(arrayOf("application/json")) },
+            gridEnabled = gridEnabled,
+            onGridEnabledChange = { gridEnabled = it },
+            zslEnabled = zslEnabled,
+            onZslEnabledChange = { zslEnabled = it },
+            hiResEnabled = hiResEnabled,
+            onHiResEnabledChange = { hiResEnabled = it },
+            burstCount = burstCount,
+            onBurstCountChange = { burstCount = it },
             peakingSensitivity = peakingSensitivity,
             onPeakingSensitivityChange = { peakingSensitivity = it },
+            peakingColor = peakingColor,
+            onPeakingColorChange = { peakingColor = it },
             zebraStripesEnabled = zebraStripesEnabled,
             onZebraStripesEnabledChange = { zebraStripesEnabled = it }
         )
@@ -864,7 +1043,26 @@ private fun LayoutWrapper(
         filmSimulationButton = filmSimulationButton,
         captureModeToggle = captureModeToggle,
         quickSettingsOverlay = quickSettingsOverlay,
-        quickDialStrip = {},
+        quickDialStrip = {
+            AnimatedVisibility(
+                visible = (captureUiState.videoRecordingState !is VideoRecordingState.Active),
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                com.google.jetpackcamera.ui.components.capture.QuickDialStrip(
+                    iso = iso,
+                    onIsoChange = { iso = it },
+                    exposureCompensation = exposureBias,
+                    onExposureCompensationChange = { exposureBias = it },
+                    whiteBalance = temperature.toInt(),
+                    onWhiteBalanceChange = { temperature = it.toFloat() },
+                    onDialDrag = { label, value ->
+                        draggedLabel = label
+                        draggedValue = value
+                    }
+                )
+            }
+        },
         indicatorRow = { modifier ->
             Row(
                 modifier = modifier
@@ -986,3 +1184,290 @@ private val FAKE_PREVIEW_UI_STATE_LOCKED_RECORDING = FAKE_PREVIEW_UI_STATE_READY
     captureButtonUiState = CaptureButtonUiState.Enabled.Recording.LockedRecording,
     audioUiState = AudioUiState.Enabled.On(1.0)
 )
+
+@Composable
+private fun CaptureButtonContainer(
+    captureUiState: CaptureUiState.Ready,
+    quickSettingsController: QuickSettingsController?,
+    captureController: CaptureController?,
+    onIncrementZoom: (Float, LensToZoom) -> Unit,
+    zslEnabled: Boolean,
+    hiResEnabled: Boolean,
+    burstCount: Int
+) {
+    fun runCaptureAction(action: () -> Unit) {
+        if ((captureUiState.quickSettingsUiState as? QuickSettingsUiState.Available)
+                ?.quickSettingsIsOpen == true
+        ) {
+            quickSettingsController?.toggleQuickSettings()
+        }
+        action()
+    }
+    CaptureButton(
+        captureButtonUiState = captureUiState.captureButtonUiState,
+        isQuickSettingsOpen = (
+            captureUiState.quickSettingsUiState as?
+                QuickSettingsUiState.Available
+            )?.quickSettingsIsOpen ?: false,
+        onCaptureImage = {
+            runCaptureAction {
+                if (hiResEnabled) {
+                    captureController?.captureHiResBurst(burstCount, it)
+                } else if (zslEnabled) {
+                    captureController?.captureZslImage(it)
+                } else {
+                    captureController?.captureImage(it)
+                }
+            }
+        },
+        onIncrementZoom = { targetZoom ->
+            onIncrementZoom(targetZoom, LensToZoom.PRIMARY)
+        },
+        onStartVideoRecording = {
+            runCaptureAction {
+                captureController?.startVideoRecording()
+            }
+        },
+        onStopVideoRecording = { captureController?.stopVideoRecording() },
+        onLockVideoRecording = { isLocked ->
+            captureController?.setLockedRecording(isLocked)
+        }
+    )
+}
+
+@Composable
+private fun FlipCameraContainer(onFlipCamera: () -> Unit, captureUiState: CaptureUiState.Ready) {
+    FlipCameraButton(
+        modifier = Modifier.testTag(FLIP_CAMERA_BUTTON),
+        onClick = onFlipCamera,
+        flipLensUiState = captureUiState.flipLensUiState,
+        enabledCondition = when (val flipLensUiState = captureUiState.flipLensUiState) {
+            is FlipLensUiState.Available -> flipLensUiState.availableLensFacings.size > 1
+            FlipLensUiState.Unavailable -> false
+        }
+    )
+}
+
+@Composable
+private fun ZoomLevelContainer(
+    captureUiState: CaptureUiState.Ready,
+    onAnimateZoom: (Float, LensToZoom) -> Unit
+) {
+    Column(modifier = Modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        ZoomButtonRow(
+            zoomControlUiState = captureUiState.zoomControlUiState,
+            onChangeZoom = { targetZoom ->
+                onAnimateZoom(targetZoom, LensToZoom.PRIMARY)
+            }
+        )
+    }
+}
+
+@Composable
+private fun ElapsedTimeContainer(captureUiState: CaptureUiState.Ready) {
+    AnimatedVisibility(
+        visible = (captureUiState.videoRecordingState is VideoRecordingState.Active),
+        enter = fadeIn(),
+        exit = fadeOut(animationSpec = tween(delayMillis = 1_500))
+    ) {
+        ElapsedTimeText(
+            modifier = Modifier.testTag(ELAPSED_TIME_TAG),
+            elapsedTimeUiState = captureUiState.elapsedTimeUiState
+        )
+    }
+}
+
+@Composable
+private fun QuickSettingsButtonContainer(
+    captureUiState: CaptureUiState.Ready,
+    quickSettingsController: QuickSettingsController?
+) {
+    AnimatedVisibility(
+        visible = (captureUiState.videoRecordingState !is VideoRecordingState.Active),
+        enter = fadeIn(),
+        exit = fadeOut(animationSpec = tween(delayMillis = 1_500))
+    ) {
+        quickSettingsController?.let { controller ->
+            ToggleQuickSettingsButton(
+                modifier = Modifier,
+                isOpen = (
+                    captureUiState.quickSettingsUiState
+                        as? QuickSettingsUiState.Available
+                    )?.quickSettingsIsOpen == true,
+                quickSettingsController = controller
+            )
+        }
+    }
+}
+
+@Composable
+private fun FilmSimulationButtonContainer(
+    showAnalogConfig: Boolean,
+    onShowAnalogConfigChange: (Boolean) -> Unit,
+    captureUiState: CaptureUiState.Ready
+) {
+    AnimatedVisibility(
+        visible = (captureUiState.videoRecordingState !is VideoRecordingState.Active),
+        enter = fadeIn(),
+        exit = fadeOut(animationSpec = tween(delayMillis = 1_500))
+    ) {
+        RangefinderButton(
+            onClick = { onShowAnalogConfigChange(!showAnalogConfig) },
+            modifier = Modifier.testTag("CONFIGURE_ANALOG_PRESETS_BUTTON"),
+            painter = androidx.compose.ui.res.painterResource(
+                com.google.jetpackcamera.ui.components.capture.R.drawable.ic_nightlight_filled
+            ),
+            contentDescription = "Film Simulations",
+            isActive = showAnalogConfig
+        )
+    }
+}
+
+@Composable
+private fun CaptureModeToggleContainer(
+    captureUiState: CaptureUiState.Ready,
+    quickSettingsController: QuickSettingsController?,
+    snackBarController: SnackBarController?,
+    modifier: Modifier = Modifier
+) {
+    if (captureUiState.captureModeToggleUiState is CaptureModeToggleUiState.Available) {
+        CaptureModeToggleButton(
+            uiState = captureUiState.captureModeToggleUiState
+                as CaptureModeToggleUiState.Available,
+            quickSettingsController = quickSettingsController,
+            snackBarController = snackBarController,
+            modifier = modifier.testTag(CAPTURE_MODE_TOGGLE_BUTTON)
+        )
+    }
+}
+
+@Composable
+private fun QuickSettingsOverlayContainer(
+    captureUiState: CaptureUiState.Ready,
+    quickSettingsController: QuickSettingsController?,
+    onNavigateToSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    quickSettingsController?.let { controller ->
+        QuickSettingsBottomSheet(
+            modifier = modifier,
+            quickSettingsUiState = captureUiState.quickSettingsUiState,
+            onNavigateToSettings = {
+                controller.toggleQuickSettings()
+                onNavigateToSettings()
+            },
+            quickSettingsController = controller
+        )
+    }
+}
+
+@Composable
+private fun DebugOverlayContainer(
+    modifier: Modifier,
+    debugUiState: DebugUiState,
+    debugController: DebugController?,
+    onAbsoluteZoom: (Float) -> Unit,
+    extraControls: Array<@Composable () -> Unit>?
+) {
+    (debugUiState as? DebugUiState.Enabled)?.let { state ->
+        debugController?.let { controller ->
+            DebugOverlay(
+                modifier = modifier,
+                debugUiState = state,
+                onChangeZoomRatio = onAbsoluteZoom,
+                extraControls = extraControls.orEmpty(),
+                debugController = controller
+            )
+        }
+    }
+}
+
+@Composable
+private fun ScreenFlashOverlayContainer(
+    screenFlashUiState: ScreenFlashUiState,
+    onClearUiScreenBrightness: (Float) -> Unit
+) {
+    ScreenFlashScreen(
+        screenFlashUiState = screenFlashUiState,
+        onInitialBrightnessCalculated = onClearUiScreenBrightness
+    )
+}
+
+@Composable
+private fun SnackBarContainer(
+    modifier: Modifier,
+    snackBarUiState: SnackBarUiState,
+    snackbarHostState: androidx.compose.material3.SnackbarHostState,
+    snackBarController: SnackBarController?
+) {
+    if (snackBarUiState is SnackBarUiState.Enabled) {
+        val snackBarData = snackBarUiState.snackBarQueue.peek()
+        if (snackBarData != null) {
+            snackBarController?.let { controller ->
+                TestableSnackbar(
+                    modifier = modifier.testTag(snackBarData.testTag),
+                    snackbarToShow = snackBarData,
+                    snackbarHostState = snackbarHostState,
+                    snackBarController = controller
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImageWellContainer(
+    modifier: Modifier,
+    captureUiState: CaptureUiState.Ready,
+    imageWellController: ImageWellController?,
+    onNavigatePostCapture: () -> Unit
+) {
+    val context = LocalContext.current
+    if (captureUiState.externalCaptureMode == ExternalCaptureMode.Standard ||
+        captureUiState.externalCaptureMode == ExternalCaptureMode.EditMedia
+    ) {
+        (captureUiState.imageWellUiState as? ImageWellUiState.Content)?.let { contentState ->
+            ImageWell(
+                modifier = modifier,
+                imageWellUiState = contentState,
+                onClick = {
+                    val intent = android.content.Intent(
+                        android.content.Intent.ACTION_VIEW
+                    ).apply {
+                        setDataAndType(contentState.mediaDescriptor.uri, "image/*")
+                        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    try {
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to open gallery", e)
+                        imageWellController?.imageWellToRepository(contentState.mediaDescriptor)
+                        onNavigatePostCapture()
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatusTag(text: String, color: Color) {
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier
+            .background(
+                Color.Black.copy(alpha = 0.4f),
+                androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+            )
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = text,
+            color = color,
+            fontSize = androidx.compose.ui.unit.TextUnit(
+                10f, androidx.compose.ui.unit.TextUnitType.Sp
+            ),
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+        )
+    }
+}

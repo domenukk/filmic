@@ -44,6 +44,10 @@ message FilmPreset {
   float curves_midpoint = 10;
   float light_leak_intensity = 11;
   float halation_amount = 12;
+  string description = 13;
+  float saturation = 14;
+  float contrast = 15;
+  string film_stock = 16;
 }
 
 message JcaSettings {

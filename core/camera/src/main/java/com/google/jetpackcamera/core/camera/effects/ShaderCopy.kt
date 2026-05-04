@@ -189,8 +189,8 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
             GLES20.glUniform1f(grainAmountLoc, recipe.grainAmount)
             GLES20.glUniform1f(shadowLiftLoc, recipe.shadowLift)
             GLES20.glUniform1f(highlightRolloffLoc, recipe.highlightRolloff)
-                        GLES20.glUniform1f(temperatureLoc, recipe.temperature)
-            
+            GLES20.glUniform1f(temperatureLoc, recipe.temperature)
+
             // Monitor Aids
             GLES20.glUniform1f(timeLoc, (android.os.SystemClock.elapsedRealtime() % 100000) / 1000f)
             GLES20.glUniform1f(peakingSensitivityLoc, recipe.peakingSensitivity)
