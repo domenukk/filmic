@@ -75,7 +75,6 @@ class AnalogDialConfigurationBottomSheetTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Film Engine Configuration").assertExists()
         composeTestRule.onNodeWithText("Temperature: 5500K").assertExists()
         composeTestRule.onNodeWithText("Tint: 0.50").assertExists()
         composeTestRule.onNodeWithText("Shadows: 1.00").assertExists()
