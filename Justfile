@@ -84,7 +84,7 @@ test-rust:
 
 
 # Run Rust unit tests
-[macOS]
+[macos]
 test-rust:
     export VK_ICD_FILENAMES=$(brew --prefix molten-vk)/etc/vulkan/icd.d/MoltenVK_icd.json && export DYLD_LIBRARY_PATH=$(brew --prefix)/lib && cargo test --manifest-path core/camera/rust/filmic_engine/Cargo.toml
     export VK_ICD_FILENAMES=$(brew --prefix molten-vk)/etc/vulkan/icd.d/MoltenVK_icd.json && export DYLD_LIBRARY_PATH=$(brew --prefix)/lib && cargo test --manifest-path core/audio/rust/audio_to_midi/Cargo.toml || echo "Audio crate tests failed or not found."
