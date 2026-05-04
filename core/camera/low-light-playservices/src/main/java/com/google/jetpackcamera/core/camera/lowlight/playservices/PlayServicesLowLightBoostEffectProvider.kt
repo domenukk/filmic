@@ -31,7 +31,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
 class PlayServicesLowLightBoostEffectProvider @Inject constructor(
-    @ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context
 ) : LowLightBoostEffectProvider {
     @SuppressLint("RestrictedApi")
     @RequiresApi(Build.VERSION_CODES.R)

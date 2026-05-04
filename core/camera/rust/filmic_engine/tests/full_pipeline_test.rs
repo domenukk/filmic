@@ -1,6 +1,5 @@
 #![allow(clippy::field_reassign_with_default)]
-use filmic_engine::color_science::lut::FilmPreset;
-use filmic_engine::{process_external_raw_bytes, FilmRecipe};
+use filmic_engine::{color_science::lut::FilmPreset, process_external_raw_bytes, FilmRecipe};
 
 #[test]
 fn test_full_pipeline_raw_to_jpeg() {

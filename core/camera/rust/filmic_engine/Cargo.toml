@@ -16,7 +16,7 @@ ash = "0.37"
 jni = "0.21.1"
 naga = { version = "0.12", features = ["wgsl-in", "spv-out"] }
 image = "0.25.10"
-bayer = "0.1.5"
+bayer = { version = "0.1.5", features = ["rayon"] }
 lut-cube = "0.2.0"
 rayon = "1.10.0"
 

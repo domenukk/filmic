@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
@@ -102,7 +104,7 @@ android {
     }
 
     kotlinOptions {
-        freeCompilerArgs += "-Xcontext-receivers"
+        freeCompilerArgs += "-Xcontext-parameters"
     }
 }
 
@@ -172,7 +174,17 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
     // Navigate into the Rust workspace
     workingDir = file("rust/filmic_engine")
     // Use cargo-ndk to build the native libraries dynamically into the standard jniLibs directory
-    environment("ANDROID_NDK_HOME", "/usr/local/google/home/dmnk/android-sdk/ndk/27.0.12077973")
+    val ndkHome = System.getenv("ANDROID_NDK_HOME") ?: run {
+        val localProperties = Properties()
+        val localPropertiesFile = project.rootProject.file("local.properties")
+        if (localPropertiesFile.exists()) {
+            localProperties.load(localPropertiesFile.inputStream())
+        }
+        localProperties.getProperty("ndk.dir")
+    }
+    if (ndkHome != null) {
+        environment("ANDROID_NDK_HOME", ndkHome)
+    }
     commandLine(
         "cargo", "ndk",
         "-t", "arm64-v8a", 
