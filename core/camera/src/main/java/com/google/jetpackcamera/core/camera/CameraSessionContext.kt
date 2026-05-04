@@ -45,5 +45,6 @@ internal data class CameraSessionContext(
     val currentCameraState: MutableStateFlow<CameraState>,
     val surfaceRequests: MutableStateFlow<SurfaceRequest?>,
     val transientSettings: StateFlow<TransientSessionSettings?>,
+    val histogramData: MutableStateFlow<FloatArray?>,
     val lowLightBoostEffectProvider: LowLightBoostEffectProvider? = null
 )

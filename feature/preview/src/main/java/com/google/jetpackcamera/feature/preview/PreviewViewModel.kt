@@ -105,6 +105,7 @@ class PreviewViewModel @Inject constructor(
         _snackBarUiState.asStateFlow()
 
     val surfaceRequest: StateFlow<SurfaceRequest?> = cameraSystem.getSurfaceRequest()
+    val histogramData: StateFlow<FloatArray?> = cameraSystem.getHistogramData()
 
     private val _captureEvents = Channel<CaptureEvent>()
     val captureEvents: ReceiveChannel<CaptureEvent> = _captureEvents

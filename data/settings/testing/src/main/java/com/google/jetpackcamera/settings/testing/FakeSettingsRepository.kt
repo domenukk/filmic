@@ -109,4 +109,12 @@ object FakeSettingsRepository : SettingsRepository {
             filmPresets = currentCameraSettings.filmPresets + preset
         )
     }
+
+    override suspend fun updateShowHistogram(showHistogram: Boolean) {
+        currentCameraSettings = currentCameraSettings.copy(showHistogram = showHistogram)
+    }
+
+    override suspend fun updateShowLevel(showLevel: Boolean) {
+        currentCameraSettings = currentCameraSettings.copy(showLevel = showLevel)
+    }
 }

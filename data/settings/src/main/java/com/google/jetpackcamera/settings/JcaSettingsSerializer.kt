@@ -45,6 +45,8 @@ object JcaSettingsSerializer : Serializer<JcaSettings> {
         .setVideoQuality(VideoQuality.VIDEO_QUALITY_UNSPECIFIED)
         .setAudioEnabledStatus(true)
         .setDynamicColorStatus(true)
+        .setShowHistogram(false)
+        .setShowLevel(false)
         .build()
 
     override suspend fun readFrom(input: InputStream): JcaSettings {

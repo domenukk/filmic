@@ -109,6 +109,12 @@ class CameraControllerImpl(
         }
     }
 
+    override fun setManualFocus(focusDistance: Float?) {
+        scope.launch {
+            cameraSystem.setManualFocus(focusDistance)
+        }
+    }
+
     /**
      * Initiates the cancellation of this controller's scope and returns its Job.
      * To wait for cancellation to complete, call .join() on the returned Job.

@@ -123,6 +123,24 @@ class QuickSettingsControllerImpl(
         }
     }
 
+    override fun setShowHistogram(showHistogram: Boolean) {
+        scope.launch {
+            cameraSystem.setShowHistogram(showHistogram)
+        }
+    }
+
+    override fun setShowLevel(showLevel: Boolean) {
+        scope.launch {
+            cameraSystem.setShowLevel(showLevel)
+        }
+    }
+
+    override fun setGridLines(showGridLines: Boolean) {
+        scope.launch {
+            // Not implemented in cameraSystem yet
+        }
+    }
+
     /**
      * Initiates the cancellation of this controller's scope and returns its Job.
      * To wait for cancellation to complete, call .join() on the returned Job.

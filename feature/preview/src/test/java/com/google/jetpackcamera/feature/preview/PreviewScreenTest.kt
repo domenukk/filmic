@@ -1,43 +1,41 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.google.jetpackcamera.feature.preview
 
 import android.view.KeyEvent as AndroidKeyEvent
 import android.view.View
-import androidx.compose.ui.input.key.NativeKeyEvent
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.printToLog
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.requestFocus
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.ui.controller.CaptureController
-import com.google.jetpackcamera.ui.uistate.capture.compound.CaptureUiState
-import com.google.jetpackcamera.ui.uistate.capture.ScreenFlashUiState
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import com.google.common.truth.Truth.assertThat
 import com.google.jetpackcamera.core.camera.VideoRecordingState
+import com.google.jetpackcamera.model.CaptureEvent
+import com.google.jetpackcamera.model.CaptureMode
 import com.google.jetpackcamera.model.ExternalCaptureMode
+import com.google.jetpackcamera.ui.controller.CaptureController
 import com.google.jetpackcamera.ui.uistate.capture.CaptureModeToggleUiState
+import com.google.jetpackcamera.ui.uistate.capture.ScreenFlashUiState
+import com.google.jetpackcamera.ui.uistate.capture.compound.CaptureUiState
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import androidx.compose.ui.test.junit4.createComposeRule
-
-import com.google.jetpackcamera.model.CaptureEvent
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.ReceiveChannel
-
-import androidx.compose.ui.test.ExperimentalTestApi
-
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.activity.ComponentActivity
-import com.google.common.truth.Truth.assertThat
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -81,31 +79,34 @@ class PreviewScreenTest {
         }
 
         composeTestRule.waitForIdle()
-        
+
         // Find the Android View that hosts the compose content
         val view = composeTestRule.activity.findViewById<android.view.ViewGroup>(
             android.R.id.content
         ).getChildAt(0)
-        
+
         // Dispatch real Android key events to trigger CaptureKeyHandler
         val downEvent = AndroidKeyEvent(
-            AndroidKeyEvent.ACTION_DOWN, AndroidKeyEvent.KEYCODE_VOLUME_DOWN
+            AndroidKeyEvent.ACTION_DOWN,
+            AndroidKeyEvent.KEYCODE_VOLUME_DOWN
         )
         val upEvent = AndroidKeyEvent(
-            AndroidKeyEvent.ACTION_UP, AndroidKeyEvent.KEYCODE_VOLUME_DOWN
+            AndroidKeyEvent.ACTION_UP,
+            AndroidKeyEvent.KEYCODE_VOLUME_DOWN
         )
-        
+
         view.dispatchKeyEvent(downEvent)
         view.dispatchKeyEvent(upEvent)
-        
+
         composeTestRule.waitForIdle()
-        
+
         // In Robolectric, UnhandledKeyEventListener might require explicit reflection
         // if dispatchKeyEvent doesn't reach it
         if (!captureCalled) {
             try {
                 val method = View::class.java.getDeclaredMethod(
-                    "dispatchUnhandledKeyEvent", AndroidKeyEvent::class.java
+                    "dispatchUnhandledKeyEvent",
+                    AndroidKeyEvent::class.java
                 )
                 method.isAccessible = true
                 method.invoke(view, downEvent)
@@ -115,9 +116,7 @@ class PreviewScreenTest {
             }
             composeTestRule.waitForIdle()
         }
-        
+
         assertThat(captureCalled).isTrue()
     }
-
-
 }

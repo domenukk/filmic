@@ -168,6 +168,9 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
     private val _surfaceRequest = MutableStateFlow<SurfaceRequest?>(null)
     override fun getSurfaceRequest(): StateFlow<SurfaceRequest?> = _surfaceRequest.asStateFlow()
 
+    private val _histogramData = MutableStateFlow<FloatArray?>(null)
+    override fun getHistogramData(): StateFlow<FloatArray?> = _histogramData.asStateFlow()
+
     override fun getScreenFlashEvents() = screenFlashEvents
     override fun getCurrentSettings(): StateFlow<CameraAppSettings?> = currentSettings.asStateFlow()
 
@@ -276,5 +279,14 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
     override suspend fun takeZslPicture(onCaptureStarted: () -> Unit) {
         numPicturesTaken++
         onCaptureStarted()
+    }
+
+    override fun setShowHistogram(showHistogram: Boolean) {
+    }
+
+    override fun setShowLevel(showLevel: Boolean) {
+    }
+
+    override suspend fun setManualFocus(focusDistance: Float?) {
     }
 }
