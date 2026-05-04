@@ -81,7 +81,8 @@ fun PostCaptureLayout(
                 }
 
                 // Bottom Bar Area
-                // Using a Row with SpaceBetween to separate negative (left) from positive (right) actions
+                // Using a Row with SpaceBetween to separate negative (left) from positive
+                // (right) actions
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,

@@ -698,7 +698,8 @@ fun StabilizationSetting(
 
                 // on (preview) selector
                 // disabled if target fps != (30 or off)
-                // TODO(b/328223562): device always resolves to 30fps when using preview stabilization
+                // TODO(b/328223562): device always resolves to 30fps
+                // when using preview stabilization
                 when (stabilizationUiState) {
                     is StabilizationUiState.Enabled -> {
                         SingleChoiceSelector(
@@ -734,7 +735,8 @@ fun StabilizationSetting(
                         )
 
                         // high quality selector
-                        // disabled if target fps = 60 (see VideoCapabilities.isStabilizationSupported)
+                        // disabled if target fps = 60
+                        // (see VideoCapabilities.isStabilizationSupported)
                         SingleChoiceSelector(
                             modifier = Modifier.testTag(
                                 BTN_DIALOG_VIDEO_STABILIZATION_OPTION_HIGH_QUALITY_TAG

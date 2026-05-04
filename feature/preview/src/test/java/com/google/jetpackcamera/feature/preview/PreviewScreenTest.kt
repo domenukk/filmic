@@ -67,7 +67,8 @@ class PreviewScreenTest {
             videoRecordingState = VideoRecordingState.Inactive(),
             externalCaptureMode = ExternalCaptureMode.Standard,
             captureModeToggleUiState = CaptureModeToggleUiState.Unavailable,
-            captureButtonUiState = com.google.jetpackcamera.ui.uistate.capture.CaptureButtonUiState.Enabled.Idle(CaptureMode.STANDARD)
+            captureButtonUiState = com.google.jetpackcamera.ui.uistate.capture
+                .CaptureButtonUiState.Enabled.Idle(CaptureMode.STANDARD)
         )
 
         composeTestRule.setContent {
@@ -82,21 +83,30 @@ class PreviewScreenTest {
         composeTestRule.waitForIdle()
         
         // Find the Android View that hosts the compose content
-        val view = composeTestRule.activity.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+        val view = composeTestRule.activity.findViewById<android.view.ViewGroup>(
+            android.R.id.content
+        ).getChildAt(0)
         
         // Dispatch real Android key events to trigger CaptureKeyHandler
-        val downEvent = AndroidKeyEvent(AndroidKeyEvent.ACTION_DOWN, AndroidKeyEvent.KEYCODE_VOLUME_DOWN)
-        val upEvent = AndroidKeyEvent(AndroidKeyEvent.ACTION_UP, AndroidKeyEvent.KEYCODE_VOLUME_DOWN)
+        val downEvent = AndroidKeyEvent(
+            AndroidKeyEvent.ACTION_DOWN, AndroidKeyEvent.KEYCODE_VOLUME_DOWN
+        )
+        val upEvent = AndroidKeyEvent(
+            AndroidKeyEvent.ACTION_UP, AndroidKeyEvent.KEYCODE_VOLUME_DOWN
+        )
         
         view.dispatchKeyEvent(downEvent)
         view.dispatchKeyEvent(upEvent)
         
         composeTestRule.waitForIdle()
         
-        // In Robolectric, UnhandledKeyEventListener might require explicit reflection if dispatchKeyEvent doesn't reach it
+        // In Robolectric, UnhandledKeyEventListener might require explicit reflection
+        // if dispatchKeyEvent doesn't reach it
         if (!captureCalled) {
             try {
-                val method = View::class.java.getDeclaredMethod("dispatchUnhandledKeyEvent", AndroidKeyEvent::class.java)
+                val method = View::class.java.getDeclaredMethod(
+                    "dispatchUnhandledKeyEvent", AndroidKeyEvent::class.java
+                )
                 method.isAccessible = true
                 method.invoke(view, downEvent)
                 method.invoke(view, upEvent)

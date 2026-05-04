@@ -63,7 +63,8 @@ interface QuickSettingsController {
     fun setAspectRatio(aspectRatio: AspectRatio)
 
     /**
-     * Sets the stream configuration (e.g., single stream for performance, multi-stream for flexibility).
+     * Sets the stream configuration (e.g., single stream for performance,
+     * multi-stream for flexibility).
      *
      * @param streamConfig The stream configuration to set.
      */

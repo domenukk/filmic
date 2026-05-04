@@ -272,4 +272,9 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
     override fun setFilmRecipe(recipe: FilmRecipe) {
         // no-op for fake
     }
+
+    override suspend fun takeZslPicture(onCaptureStarted: () -> Unit) {
+        numPicturesTaken++
+        onCaptureStarted()
+    }
 }

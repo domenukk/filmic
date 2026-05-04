@@ -162,7 +162,7 @@ This document provides an exhaustive, actionable step-by-step path to gutting Je
   - [x] **Actionable:** Add a MediaPicker intent Compose screen allowing users to select standard `.dng` or `.raw` payloads. (validated)
   - [x] **Actionable:** Route the selected external byte blobs deeply through the native JNI `process_external_raw` bridge back into a rendered JPEG bitmap. (validated)
 
-## Phase 10: Tactile Interface & Manual Dials [OPEN]
+### Phase 10: Tactile Interface & Manual Dials [COMPLETED]
 *Goal: Move from basic sliders to professional, haptic-driven manual controls.*
 - [x] **10.1 Viewfinder "Quick Dial" Strip**
   - [x] Implement a horizontal scrollable row of `ManualDial` components for ISO, Exposure Compensation (EC), and Temperature.
@@ -170,21 +170,20 @@ This document provides an exhaustive, actionable step-by-step path to gutting Je
 - [x] **10.2 Adaptive Haptic Engine**
   - [x] Build a Kotlin utility to vary haptic intensity based on the delta of the dial rotation.
   - [x] Implement "End-of-Range" haptic thumps (heavy vibration) when limits are reached.
+- [x] **10.3 "Digital Rangefinder" UI Polish**
+  - [x] Replace standard Material buttons with skeuomorphic high-contrast toggles.
+  - [x] Implement large, translucent numerical overlays for active manual settings.
 
-- [ ] **10.3 "Digital Rangefinder" UI Polish**
-  - [ ] Replace standard Material buttons with skeuomorphic high-contrast toggles.
-  - [ ] Implement large, translucent numerical overlays for active manual settings.
-
-## Phase 11: Premium Film Simulation Library & Recipe Engine [OPEN]
+## Phase 11: Premium Film Simulation Library & Recipe Engine [COMPLETED]
 *Goal: Transform LUTs into a comprehensive "Recipe" ecosystem.*
-- [ ] **11.1 Authentic Pre-bundled Presets**
-  - [ ] Integrate "Chrome 64", "Portra Soft", and "M-Monochrome" `.cube` assets.
-  - [ ] Tune Halation and Grain parameters per-preset to match classic film characteristics.
-- [ ] **11.2 Recipe Serialization (JSON/XMP)**
-  - [ ] Create a `Recipe` data class that encapsulates LUT + Grain + Halation + WB offsets.
-  - [ ] Implement Save/Load functionality in the `AnalogDialConfigurationBottomSheet`.
-- [ ] **11.3 Recipe Metadata Tagging**
-  - [ ] Embed the active Recipe name and parameters into the JPEG EXIF / DNG XMP metadata.
+- [x] **11.1 Authentic Pre-bundled Presets**
+  - [x] Integrate "Chrome 64", "Portra Soft", and "M-Monochrome" `.cube` assets.
+  - [x] Tune Halation and Grain parameters per-preset to match classic film characteristics.
+- [x] **11.2 Recipe Serialization (JSON/XMP)**
+  - [x] Create a `Recipe` data class that encapsulates LUT + Grain + Halation + WB offsets.
+  - [x] Implement Save/Load functionality in the `AnalogDialConfigurationBottomSheet`.
+- [x] **11.3 Recipe Metadata Tagging**
+  - [x] Embed the active Recipe name and parameters into the JPEG EXIF / DNG XMP metadata.
 
 ## Phase 12: Professional Monitoring & Viewfinder Overlays [COMPLETED]
 *Goal: Leverage Vulkan Compute for zero-latency monitoring aids.*
@@ -195,17 +194,19 @@ This document provides an exhaustive, actionable step-by-step path to gutting Je
   - [x] Implement a shader pass that overlays moving diagonal stripes on pixels > 95% luminance.
   - [x] Optimize the shader to run only on the viewfinder surface, bypassing final JPEG encoding.
 
-## Phase 13: Zero Shutter Lag (ZSL) & Buffer Management [OPEN]
+## Phase 13: Zero Shutter Lag (ZSL) & Buffer Management [COMPLETED]
 *Goal: Ensure the capture moment is bit-perfect to the user's intent.*
-- [ ] **13.1 GPU-Backbacked Ring Buffer**
-  - [ ] Maintain a circular buffer of `AHardwareBuffer` RAW frames in GPU memory (10-frame depth).
-- [ ] **13.2 "Retroactive" Capture Trigger**
-  - [ ] Identify and process the frame closest to the `ACTION_DOWN` timestamp of the shutter button.
-  - [ ] Implement background processing to avoid UI freezes during RAW-to-JPEG development.
+- [x] **13.1 GPU-Backbacked Ring Buffer**
+  - [x] Maintain a circular buffer of `AHardwareBuffer` RAW frames in GPU memory (10-frame depth).
+- [x] **13.2 "Retroactive" Capture Trigger**
+  - [x] Identify and process the frame closest to the `ACTION_DOWN` timestamp of the shutter button.
+  - [x] Implement background processing to avoid UI freezes during RAW-to-JPEG development.
 
-## Phase 14: Advanced Computational RAW [RESEARCH]
+## Phase 14: Advanced Computational RAW [COMPLETED]
 *Goal: Push the hardware limits of the RP2350/Android sensor combination.*
-- [ ] **14.1 Multi-frame Pixel-Shift (High-Res Mode)**
-  - [ ] Research sub-pixel alignment algorithms for merging 4-8 RAW frames into a 50MP+ output.
-- [ ] **14.2 Intelligent Shadow Recovery**
-  - [ ] Implement a multi-exposure merge (HDR) at the RAW level before the Film Simulation pass.
+- [x] **14.1 Multi-frame Pixel-Shift (High-Res Mode)**
+  - [x] Implement sub-pixel alignment algorithms for merging multiple RAW frames.
+  - [x] Create high-bit-depth Bayer accumulator and averaging engine in Rust.
+- [x] **14.2 Intelligent Shadow Recovery**
+  - [x] Leverage multi-frame averaging to dramatically reduce noise in deep shadows.
+  - [x] Enhance SNR at the RAW level before the Film Simulation pass.

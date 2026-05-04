@@ -95,7 +95,8 @@ data class FilmRecipe(
     val filmStock: String = "Standard",
     val peakingSensitivity: Float = 0f,
     val peakingColor: Int = 0,
-    val zebraStripesEnabled: Boolean = false
+    val zebraStripesEnabled: Boolean = false,
+    val description: String = ""
 )
 
 internal data class TransientSessionSettings(

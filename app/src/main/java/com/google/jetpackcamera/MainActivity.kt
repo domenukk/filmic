@@ -216,6 +216,7 @@ class MainActivity : ComponentActivity() {
                 MediaStore.ACTION_VIDEO_CAPTURE -> ExternalCaptureMode.VideoCapture
                 MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA ->
                     ExternalCaptureMode.MultipleImageCapture
+                Intent.ACTION_EDIT, Intent.ACTION_VIEW -> ExternalCaptureMode.EditMedia
 
                 else -> {
                     Log.w(TAG, "Ignoring external intent with unknown action: $action")
@@ -248,6 +249,9 @@ class MainActivity : ComponentActivity() {
 
             ExternalCaptureMode.MultipleImageCapture ->
                 intent?.multipleExternalCaptureUri ?: emptyList()
+
+            ExternalCaptureMode.EditMedia ->
+                intent?.data?.let(::listOf) ?: emptyList()
 
             ExternalCaptureMode.Standard -> emptyList()
         }

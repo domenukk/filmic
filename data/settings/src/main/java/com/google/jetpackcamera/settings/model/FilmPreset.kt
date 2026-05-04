@@ -30,5 +30,6 @@ data class FilmPreset(
     val curvesMidpoint: Float,
     val lightLeakIntensity: Float,
     val halationAmount: Float,
-    val filmStock: String = "Standard"
+    val filmStock: String = "Standard",
+    val description: String = ""
 )

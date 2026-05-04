@@ -46,14 +46,56 @@ pub fn process_external_raw_bytes(
     width: u32,
     height: u32,
 ) -> Vec<u8> {
-    let expected_len = (width * height * 4) as usize;
+    let mut buffer = RgbBuffer::new(width, height);
+
+    let expected_rgba_len = (width * height * 3) as usize;
+    let expected_bayer16_len = (width * height * 2) as usize;
+    let expected_bayer8_len = (width * height) as usize;
 
     let mut raw_bytes = file_bytes;
-    if raw_bytes.len() < expected_len {
-        raw_bytes.resize(expected_len, 128); // Mock raw linear byte matrix
-    }
 
-    let mut buffer = RgbBuffer::new(width, height);
+    if raw_bytes.len() == expected_bayer8_len {
+        use bayer::{BayerDepth, Demosaic, RasterDepth, RasterMut, CFA};
+        let mut cursor = std::io::Cursor::new(&raw_bytes);
+        let mut raster = RasterMut::new(
+            width as usize,
+            height as usize,
+            RasterDepth::Depth8,
+            &mut buffer.pixels,
+        );
+        bayer::run_demosaic(
+            &mut cursor,
+            BayerDepth::Depth8,
+            CFA::RGGB,
+            Demosaic::Linear,
+            &mut raster,
+        )
+        .unwrap_or_default();
+        raw_bytes = buffer.pixels.clone();
+    } else if raw_bytes.len() == expected_bayer16_len {
+        use bayer::{BayerDepth, Demosaic, RasterDepth, RasterMut, CFA};
+        let mut cursor = std::io::Cursor::new(&raw_bytes);
+        let mut raster = RasterMut::new(
+            width as usize,
+            height as usize,
+            RasterDepth::Depth8,
+            &mut buffer.pixels,
+        );
+        bayer::run_demosaic(
+            &mut cursor,
+            BayerDepth::Depth16LE,
+            CFA::RGGB,
+            Demosaic::Linear,
+            &mut raster,
+        )
+        .unwrap_or_default();
+        raw_bytes = buffer.pixels.clone();
+    } else {
+        // Fallback: mock extraction for testing or non-raw inputs
+        if raw_bytes.len() < expected_rgba_len {
+            raw_bytes.resize(expected_rgba_len, 128); // Mock raw linear byte matrix
+        }
+    }
 
     // Mathematical LUT Generation Extracted to pure contexts
     let gamma_lut = build_gamma_lut(recipe.curves_midpoint);
@@ -87,7 +129,7 @@ pub fn process_external_raw_bytes(
         height,
     };
     // Stage 1: Fast multi-threaded per-pixel mapping logic
-    apply_per_pixel_transforms(&mut buffer.pixels, &raw_bytes, ctx);
+    apply_per_pixel_transforms(&mut buffer.pixels, ctx);
 
     // Stage 2: Heavy multi-threaded unsharp mask & bloom spatial logic
     if requires_spatial_pass(&recipe) {
@@ -95,6 +137,61 @@ pub fn process_external_raw_bytes(
     }
 
     encode_jpeg(&buffer).unwrap_or_default()
+}
+
+/// Merges multiple Bayer RAW frames into a single high-SNR frame.
+pub fn merge_burst_frames(burst: Vec<Vec<u8>>, width: u32, height: u32) -> Vec<u8> {
+    if burst.is_empty() {
+        return Vec::new();
+    }
+    if burst.len() == 1 {
+        return burst[0].clone();
+    }
+
+    let base_frame = &burst[0];
+    let mut accumulator = vec![0.0f32; base_frame.len()];
+
+    // Initialize accumulator with the base frame
+    for (i, &val) in base_frame.iter().enumerate() {
+        accumulator[i] = val as f32;
+    }
+
+    // Align and accumulate subsequent frames
+    for i in 1..burst.len() {
+        let target_frame = &burst[i];
+        let offset = crate::alignment::calculate_alignment(base_frame, target_frame, width, height);
+
+        // Multi-threaded accumulation
+        accumulator
+            .par_chunks_exact_mut(width as usize * 4)
+            .enumerate()
+            .for_each(|(y, row)| {
+                let ty = (y as i32 + offset.dy) as usize;
+                if ty < height as usize {
+                    for x in 0..width as usize {
+                        let tx = (x as i32 + offset.dx) as usize;
+                        if tx < width as usize {
+                            let idx = x * 4;
+                            let target_idx = (ty * width as usize + tx) * 4;
+                            
+                            // Average R, G, B channels
+                            row[idx] += target_frame[target_idx] as f32;
+                            row[idx + 1] += target_frame[target_idx + 1] as f32;
+                            row[idx + 2] += target_frame[target_idx + 2] as f32;
+                            // A channel preserved from base or also averaged
+                            row[idx + 3] += target_frame[target_idx + 3] as f32;
+                        }
+                    }
+                }
+            });
+    }
+
+    // Normalize and convert back to u8
+    let count = burst.len() as f32;
+    accumulator
+        .into_par_iter()
+        .map(|sum| (sum / count).clamp(0.0, 255.0) as u8)
+        .collect()
 }
 
 #[inline(always)]
@@ -140,7 +237,7 @@ pub struct TransformContext<'a> {
     pub height: u32,
 }
 
-fn apply_per_pixel_transforms(rgb_data: &mut [u8], raw_bytes: &[u8], ctx: TransformContext) {
+fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
     let cx = ctx.width as f32 / 2.0;
     let cy = ctx.height as f32 / 2.0;
     let max_dist = (cx * cx + cy * cy).sqrt();
@@ -152,10 +249,10 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], raw_bytes: &[u8], ctx: Transf
             let uv_y = y as f32 - cy;
             #[allow(clippy::needless_range_loop)]
             for x in 0..ctx.width as usize {
-                let in_idx = (y * ctx.width as usize + x) * 4;
-                let mut r = raw_bytes[in_idx] as f32;
-                let mut g = raw_bytes[in_idx + 1] as f32;
-                let mut b = raw_bytes[in_idx + 2] as f32;
+                let out_idx = x * 3;
+                let mut r = row[out_idx] as f32;
+                let mut g = row[out_idx + 1] as f32;
+                let mut b = row[out_idx + 2] as f32;
 
                 // Apply Exposure Compensation
                 if ctx.recipe.exposure_compensation.abs() > 0.01 {
@@ -245,9 +342,18 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], raw_bytes: &[u8], ctx: Transf
                 let aces_c = 2.43;
                 let aces_d = 0.59;
                 let aces_e = 0.14;
-                let aces = ((x_param * (aces_a * x_param + aces_b))
+                let mut aces = ((x_param * (aces_a * x_param + aces_b))
                     / (x_param * (aces_c * x_param + aces_d) + aces_e))
                     .clamp(0.0, 1.0);
+
+                if ctx.recipe.highlight_rolloff > 0.0 {
+                    let shoulder_start = 0.8;
+                    if aces > shoulder_start {
+                        let excess = aces - shoulder_start;
+                        let roll_off = 1.0 - (-excess * ctx.recipe.highlight_rolloff).exp();
+                        aces = shoulder_start + roll_off * (1.0 - shoulder_start);
+                    }
+                }
 
                 let new_luminance = aces * 255.0;
                 let ratio = if luminance > 0.0 {
@@ -608,9 +714,7 @@ mod tests {
     fn test_gray_world_awb() {
         let width = 2;
         let height = 2;
-        let data = vec![
-            200, 50, 50, 255, 200, 50, 50, 255, 200, 50, 50, 255, 200, 50, 50, 255,
-        ];
+        let data = vec![200, 50, 50, 200, 50, 50, 200, 50, 50, 200, 50, 50];
 
         let gains = crate::color_science::awb::calculate_awb_gains(
             &data,
@@ -630,8 +734,7 @@ mod tests {
     fn test_aces_curve_applies_correctly() {
         let width = 1;
         let height = 1;
-        let raw_bytes = vec![100, 100, 100, 255]; // 1 pixel RGBA
-        let mut rgb_data = vec![0, 0, 0];
+        let mut rgb_data = vec![100, 100, 100];
         let recipe = FilmRecipe {
             curves_midpoint: 0.5,
             ..Default::default()
@@ -652,8 +755,9 @@ mod tests {
             width,
             height,
         };
-        apply_per_pixel_transforms(&mut rgb_data, &raw_bytes, ctx);
+        apply_per_pixel_transforms(&mut rgb_data, ctx);
 
+        println!("RGB: {:?}", rgb_data);
         assert!(rgb_data[0] > 100);
         assert!((rgb_data[0] as i32 - 136).abs() < 5);
     }
@@ -713,12 +817,10 @@ mod tests {
     fn test_cinematic_halation_applies_warm_spread() {
         let width = 3;
         let height = 3;
-        // A super bright blown-out block
-        let mut data = vec![
-            200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 255, 255, 255, 200, 200,
-            200, 200, 200, 200, 200, 200, 200, 200, 200, 200,
-        ];
-
+        let mut data = vec![200; 27];
+        data[12] = 255;
+        data[13] = 255;
+        data[14] = 255;
         let recipe = FilmRecipe {
             halation_amount: 1.0,
             denoise_chroma: 0.0,
