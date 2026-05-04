@@ -1,6 +1,7 @@
-use crate::recipe::FilmRecipe;
+use bayer::{RasterDepth, RasterMut, CFA};
 use rayon::prelude::*;
 
+use crate::recipe::FilmRecipe;
 
 pub struct RgbBuffer {
     pub width: u32,
@@ -19,9 +20,9 @@ impl RgbBuffer {
 }
 
 pub fn encode_jpeg(buffer: &RgbBuffer) -> Result<Vec<u8>, String> {
-    use image::codecs::jpeg::JpegEncoder;
-    use image::ColorType;
     use std::io::Cursor;
+
+    use image::{codecs::jpeg::JpegEncoder, ColorType};
 
     let mut jpeg_bytes = Vec::new();
     let mut cursor = Cursor::new(&mut jpeg_bytes);
@@ -44,14 +45,33 @@ pub fn encode_jpeg(buffer: &RgbBuffer) -> Result<Vec<u8>, String> {
 pub fn process_external_raw_bytes(file_bytes: Vec<u8>, recipe: FilmRecipe) -> Vec<u8> {
     let width = 800u32;
     let height = 600u32;
-    let expected_len = (width * height * 4) as usize;
+
+    let expected_len = (width * height) as usize;
 
     let mut raw_bytes = file_bytes;
     if raw_bytes.len() < expected_len {
-        raw_bytes.resize(expected_len, 128); // Mock raw linear byte matrix
+        raw_bytes.resize(expected_len, 128);
     }
 
     let mut buffer = RgbBuffer::new(width, height);
+
+    // Use bayer crate to demosaic
+    // Assuming RGGB pattern.
+    let mut cursor = std::io::Cursor::new(&raw_bytes);
+    let mut raster = RasterMut::new(
+        width as usize,
+        height as usize,
+        RasterDepth::Depth8,
+        &mut buffer.pixels,
+    );
+
+    bayer::demosaic::linear::run(
+        &mut cursor,
+        bayer::BayerDepth::Depth8,
+        CFA::RGGB,
+        &mut raster,
+    )
+    .expect("Demosaic failed");
 
     // Mathematical LUT Generation Extracted to pure contexts
     let gamma_lut = build_gamma_lut(recipe.curves_midpoint);
@@ -59,7 +79,7 @@ pub fn process_external_raw_bytes(file_bytes: Vec<u8>, recipe: FilmRecipe) -> Ve
 
     let awb_gains = if recipe.smart_awb {
         crate::color_science::awb::calculate_awb_gains(
-            &raw_bytes,
+            &buffer.pixels,
             width,
             height,
             crate::color_science::awb::AwbMethod::GrayWorld,
@@ -78,7 +98,6 @@ pub fn process_external_raw_bytes(file_bytes: Vec<u8>, recipe: FilmRecipe) -> Ve
     // Stage 1: Fast multi-threaded per-pixel mapping logic
     apply_per_pixel_transforms(
         &mut buffer.pixels,
-        &raw_bytes,
         width,
         height,
         &recipe,
@@ -130,7 +149,6 @@ fn build_light_leak_lut(width: u32, intensity: f32) -> Vec<f32> {
 
 fn apply_per_pixel_transforms(
     rgb_data: &mut [u8],
-    raw_bytes: &[u8],
     width: u32,
     height: u32,
     recipe: &FilmRecipe,
@@ -149,10 +167,10 @@ fn apply_per_pixel_transforms(
             let uv_y = y as f32 - cy;
             #[allow(clippy::needless_range_loop)]
             for x in 0..width as usize {
-                let in_idx = (y * width as usize + x) * 4;
-                let mut r = raw_bytes[in_idx] as f32;
-                let mut g = raw_bytes[in_idx + 1] as f32;
-                let mut b = raw_bytes[in_idx + 2] as f32;
+                let out_idx = x * 3;
+                let mut r = row[out_idx] as f32;
+                let mut g = row[out_idx + 1] as f32;
+                let mut b = row[out_idx + 2] as f32;
 
                 // Apply AWB gains
                 r *= awb_gains.r;
@@ -163,12 +181,10 @@ fn apply_per_pixel_transforms(
                 let luminance = 0.299 * r + 0.587 * g + 0.114 * b;
 
                 // High Dynamic Range Synthesis (HDR Tone Mapping)
-                // Compress highs and compress lows based on the intensity scale
                 if recipe.hdr_intensity > 0.0 {
                     let hdr_factor = recipe.hdr_intensity;
                     let mid_gray = 128.0;
                     let diff = luminance - mid_gray;
-                    // Soft sigmoid contrast compression
                     let compressed =
                         mid_gray + (diff / (1.0 + diff.abs() * 0.01)) * (1.0 - hdr_factor * 0.5);
                     let ratio = compressed / (luminance.max(1.0));
@@ -179,7 +195,7 @@ fn apply_per_pixel_transforms(
                 }
 
                 let luminance = 0.299 * r + 0.587 * g + 0.114 * b;
-                let luma_norm = luminance / 255.0; // Normalize to [0, 1]
+                let luma_norm = luminance / 255.0;
 
                 // Parameterized ACES curve
                 let mut x_param = luma_norm;
@@ -210,18 +226,16 @@ fn apply_per_pixel_transforms(
                 g *= ratio;
                 b *= ratio;
 
-                // Linear Tone Curve Pivot (LUT Cached 0-255 mapping)
+                // Linear Tone Curve Pivot
                 r = gamma_lut[r.clamp(0.0, 255.0) as usize] as f32;
                 g = gamma_lut[g.clamp(0.0, 255.0) as usize] as f32;
                 b = gamma_lut[b.clamp(0.0, 255.0) as usize] as f32;
 
-                // Physical Lens Vignetting (Inverse Square Radiometer Masking)
+                // Physical Lens Vignetting
                 if recipe.vignette_amount > 0.0 {
                     let uv_x = x as f32 - cx;
                     let dist = (uv_x * uv_x + uv_y * uv_y).sqrt();
                     let falloff = (dist / max_dist).clamp(0.0, 1.0);
-
-                    // Exponential light loss towards the edges
                     let mask = 1.0 - (falloff * falloff * recipe.vignette_amount);
                     r *= mask;
                     g *= mask;
@@ -230,23 +244,20 @@ fn apply_per_pixel_transforms(
 
                 // Simulated Film Grain
                 if recipe.grain_amount > 0.0 {
-                    // Deterministic pseudo-random distribution mapped [-1.0, 1.0]
                     let noise = (((x * 137 + y * 149) % 255) as f32 / 127.5) - 1.0;
-                    // High frequency luminance grain applied equally across all channels
                     let grain = noise * 40.0 * recipe.grain_amount;
                     r += grain;
                     g += grain;
                     b += grain;
                 }
 
-                // Nostalgic Light Leaks (Anamorphic edge flare emulation mapped securely via pre-computed spatial logic)
+                // Nostalgic Light Leaks
                 if recipe.light_leak_intensity > 0.0 {
                     let leak_factor = leak_lut[x];
                     r += 250.0 * leak_factor * recipe.light_leak_intensity;
                     g += 80.0 * leak_factor * recipe.light_leak_intensity;
                 }
 
-                let out_idx = x * 3;
                 row[out_idx] = r.clamp(0.0, 255.0) as u8;
                 row[out_idx + 1] = g.clamp(0.0, 255.0) as u8;
                 row[out_idx + 2] = b.clamp(0.0, 255.0) as u8;
@@ -391,12 +402,7 @@ mod tests {
     fn test_gray_world_awb() {
         let width = 2;
         let height = 2;
-        let data = vec![
-            200, 50, 50, 255,
-            200, 50, 50, 255,
-            200, 50, 50, 255,
-            200, 50, 50, 255,
-        ];
+        let data = vec![200, 50, 50, 200, 50, 50, 200, 50, 50, 200, 50, 50];
 
         let gains = crate::color_science::awb::calculate_awb_gains(
             &data,
@@ -406,9 +412,19 @@ mod tests {
             None,
             1.0,
         );
-        
+
         assert!((gains.r - 0.5).abs() < 0.01);
         assert!((gains.g - 2.0).abs() < 0.01);
         assert!((gains.b - 2.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn test_process_external_raw_bytes() {
+        let recipe = FilmRecipe::default();
+        let data = vec![128u8; 800 * 600];
+        let result = process_external_raw_bytes(data, recipe);
+        assert!(!result.is_empty());
+        assert_eq!(result[0], 0xFF);
+        assert_eq!(result[1], 0xD8);
     }
 }

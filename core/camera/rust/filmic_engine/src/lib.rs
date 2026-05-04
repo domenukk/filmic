@@ -1,12 +1,8 @@
-#![allow(clippy::empty_line_after_doc_comments)]
-#![allow(dead_code)]
-
-use std::sync::Mutex;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 pub mod color_science;
 pub mod vulkan;
-uniffi::include_scaffolding!("filmic_engine");
+// UniFFI scaffolding moved to bottom
 
 pub mod shaders;
 
@@ -67,6 +63,13 @@ pub mod recipe;
 
 pub use pipeline::{encode_jpeg, process_external_raw_bytes};
 pub use recipe::FilmRecipe;
+
+#[allow(clippy::empty_line_after_doc_comments)]
+mod uniffi_generated {
+    use crate::*;
+    uniffi::include_scaffolding!("filmic_engine");
+}
+pub use uniffi_generated::*;
 
 #[cfg(test)]
 mod tests {

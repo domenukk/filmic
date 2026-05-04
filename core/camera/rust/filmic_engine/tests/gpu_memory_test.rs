@@ -46,6 +46,7 @@ fn test_vulkan_buffer_allocation_and_mapping() {
 }
 
 #[test]
+
 fn test_memory_out_of_bounds_write_protection() {
     let (engine, device, p_device) = setup_vulkan();
 
@@ -80,6 +81,7 @@ fn test_memory_out_of_bounds_write_protection() {
 }
 
 #[test]
+
 fn test_memory_out_of_bounds_read_protection() {
     let (engine, device, p_device) = setup_vulkan();
 
@@ -109,6 +111,7 @@ fn test_memory_out_of_bounds_read_protection() {
 }
 
 #[test]
+
 fn test_concurrent_buffer_lifecycles() {
     let (engine, device, p_device) = setup_vulkan();
     let size_in_bytes = 1024; // 1 KB
@@ -148,6 +151,7 @@ fn test_concurrent_buffer_lifecycles() {
 }
 
 #[test]
+
 fn test_extreme_floating_point_preservation() {
     let (engine, device, p_device) = setup_vulkan();
 

@@ -1,13 +1,16 @@
 #![cfg(target_os = "android")]
 
-use jni::objects::{JByteArray, JClass, JObject};
-use jni::JNIEnv;
-use ndk::native_window::NativeWindow;
 use std::sync::{Mutex, OnceLock};
 
-use crate::pipeline::encode_jpeg;
-use crate::recipe::get_active_recipe;
-use crate::vulkan;
+use jni::{
+    objects::{JByteArray, JClass, JObject},
+    JNIEnv,
+};
+use ndk::native_window::NativeWindow;
+
+use crate::{pipeline::encode_jpeg, recipe::get_active_recipe, vulkan};
+
+const AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN: u64 = 0x3;
 
 static VULKAN_CONTEXT: OnceLock<Mutex<Option<vulkan::VulkanContext>>> = OnceLock::new();
 
@@ -61,7 +64,7 @@ pub extern "system" fn Java_com_google_jetpackcamera_core_camera_FilmicEngine_di
     }
 
     let mut virtual_address: *mut std::ffi::c_void = std::ptr::null_mut();
-    let usage = 0x3u64; // AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN
+    let usage = AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN;
 
     let result = unsafe {
         ndk_sys::AHardwareBuffer_lock(ahb_ptr, usage, -1, std::ptr::null(), &mut virtual_address)

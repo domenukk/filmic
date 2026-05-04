@@ -1,5 +1,4 @@
-use filmic_engine::vulkan::engine::VulkanEngine;
-use filmic_engine::vulkan::pipeline::create_compute_shader;
+use filmic_engine::vulkan::{engine::VulkanEngine, pipeline::create_compute_shader};
 
 #[test]
 fn test_headless_vulkan_init() {
@@ -19,6 +18,7 @@ fn test_headless_vulkan_init() {
 }
 
 #[test]
+
 fn test_pass_through_compute_shader_compilation() {
     let engine = VulkanEngine::new().expect("Failed to create Vulkan Engine");
     let (physical_device, _) = engine
@@ -59,6 +59,7 @@ fn test_pass_through_compute_shader_compilation() {
 }
 
 #[test]
+
 fn test_gpu_image_3d_allocation() {
     let engine = VulkanEngine::new().expect("Failed to create Vulkan Engine");
     let (physical_device, _) = engine

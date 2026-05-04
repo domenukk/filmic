@@ -39,14 +39,17 @@ pub fn calculate_awb_gains(
     match method {
         AwbMethod::GrayWorld => {
             let (sum_r, sum_g, sum_b, total_weight) = raw_buffer
-                .par_chunks_exact(4)
+                .par_chunks_exact(3)
                 .enumerate()
                 .map(|(idx, pixel)| {
                     let x = (idx as u32) % width;
                     let y = (idx as u32) / width;
 
-                    let is_inside_face =
-                        has_face && x >= bbox.x_min && x <= bbox.x_max && y >= bbox.y_min && y <= bbox.y_max;
+                    let is_inside_face = has_face
+                        && x >= bbox.x_min
+                        && x <= bbox.x_max
+                        && y >= bbox.y_min
+                        && y <= bbox.y_max;
                     let w = if is_inside_face {
                         face_weight as f64
                     } else {
@@ -71,17 +74,36 @@ pub fn calculate_awb_gains(
 
             let gray = (avg_r + avg_g + avg_b) / 3.0;
 
-            let g_r = if avg_r > 0.0 { (gray / avg_r) as f32 } else { 1.0 };
-            let g_g = if avg_g > 0.0 { (gray / avg_g) as f32 } else { 1.0 };
-            let g_b = if avg_b > 0.0 { (gray / avg_b) as f32 } else { 1.0 };
+            let g_r = if avg_r > 0.0 {
+                (gray / avg_r) as f32
+            } else {
+                1.0
+            };
+            let g_g = if avg_g > 0.0 {
+                (gray / avg_g) as f32
+            } else {
+                1.0
+            };
+            let g_b = if avg_b > 0.0 {
+                (gray / avg_b) as f32
+            } else {
+                1.0
+            };
 
-            AwbGains { r: g_r, g: g_g, b: g_b }
+            AwbGains {
+                r: g_r,
+                g: g_g,
+                b: g_b,
+            }
         }
         AwbMethod::WhitePatch => {
             let (max_r, max_g, max_b) = raw_buffer
-                .par_chunks_exact(4)
+                .par_chunks_exact(3)
                 .map(|pixel| (pixel[0] as f32, pixel[1] as f32, pixel[2] as f32))
-                .reduce(|| (1.0, 1.0, 1.0), |a, b| (a.0.max(b.0), a.1.max(b.1), a.2.max(b.2)));
+                .reduce(
+                    || (1.0, 1.0, 1.0),
+                    |a, b| (a.0.max(b.0), a.1.max(b.1), a.2.max(b.2)),
+                );
 
             let max_all = max_r.max(max_g).max(max_b);
 
@@ -89,8 +111,11 @@ pub fn calculate_awb_gains(
             let g_g = max_all / max_g;
             let g_b = max_all / max_b;
 
-            AwbGains { r: g_r, g: g_g, b: g_b }
+            AwbGains {
+                r: g_r,
+                g: g_g,
+                b: g_b,
+            }
         }
     }
 }
-
