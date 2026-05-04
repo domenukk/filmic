@@ -1,6 +1,22 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.google.jetpackcamera.ui.components.capture
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -24,19 +41,34 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun AnalogDialConfigurationBottomSheet(
     onDismiss: () -> Unit,
-    temperature: Float, onTemperatureChange: (Float) -> Unit,
-    tint: Float, onTintChange: (Float) -> Unit,
-    shadowLift: Float, onShadowLiftChange: (Float) -> Unit,
-    highlightRolloff: Float, onHighlightRolloffChange: (Float) -> Unit,
-    clarity: Float, onClarityChange: (Float) -> Unit,
-    grain: Float, onGrainChange: (Float) -> Unit,
-    vignetteAmount: Float, onVignetteAmountChange: (Float) -> Unit,
-    hdrIntensity: Float, onHdrIntensityChange: (Float) -> Unit,
-    curvesMidpoint: Float, onCurvesMidpointChange: (Float) -> Unit,
-    lightLeakIntensity: Float, onLightLeakIntensityChange: (Float) -> Unit,
-    halationAmount: Float, onHalationAmountChange: (Float) -> Unit,
+    temperature: Float,
+    onTemperatureChange: (Float) -> Unit,
+    tint: Float,
+    onTintChange: (Float) -> Unit,
+    shadowLift: Float,
+    onShadowLiftChange: (Float) -> Unit,
+    highlightRolloff: Float,
+    onHighlightRolloffChange: (Float) -> Unit,
+    clarity: Float,
+    onClarityChange: (Float) -> Unit,
+    grain: Float,
+    onGrainChange: (Float) -> Unit,
+    vignetteAmount: Float,
+    onVignetteAmountChange: (Float) -> Unit,
+    hdrIntensity: Float,
+    onHdrIntensityChange: (Float) -> Unit,
+    curvesMidpoint: Float,
+    onCurvesMidpointChange: (Float) -> Unit,
+    lightLeakIntensity: Float,
+    onLightLeakIntensityChange: (Float) -> Unit,
+    halationAmount: Float,
+    onHalationAmountChange: (Float) -> Unit,
     onSavePreset: (String) -> Unit,
-    onLaunchRawPicker: () -> Unit
+    onLaunchRawPicker: () -> Unit,
+    peakingSensitivity: Float,
+    onPeakingSensitivityChange: (Float) -> Unit,
+    zebraStripesEnabled: Boolean,
+    onZebraStripesEnabledChange: (Boolean) -> Unit
 ) {
     var presetName by remember { mutableStateOf("Custom Preset") }
 
@@ -50,6 +82,50 @@ fun AnalogDialConfigurationBottomSheet(
             Text(text = "Film Engine Configuration")
             Spacer(modifier = Modifier.height(16.dp))
             
+            Text(text = "Presets:")
+            androidx.compose.foundation.lazy.LazyRow(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                androidx.compose.foundation.lazy.items(com.google.jetpackcamera.core.camera.RecipeLibrary.ALL_RECIPES) { recipe ->
+                    Button(
+                        onClick = {
+                            onTemperatureChange(recipe.temperature ?: 5500f)
+                            onTintChange(recipe.tint ?: 0f)
+                            onShadowLiftChange(recipe.shadowLift ?: 0f)
+                            onHighlightRolloffChange(recipe.highlightRolloff ?: 0f)
+                            onClarityChange(recipe.clarity ?: 0f)
+                            onGrainChange(recipe.grainAmount ?: 0f)
+                            onVignetteAmountChange(recipe.vignetteAmount ?: 0f)
+                            onHdrIntensityChange(recipe.hdrIntensity ?: 0f)
+                            onCurvesMidpointChange(recipe.curvesMidpoint ?: 0.5f)
+                            onLightLeakIntensityChange(recipe.lightLeakIntensity ?: 0f)
+                            onHalationAmountChange(recipe.halationAmount ?: 0f)
+                        },
+                        modifier = Modifier.padding(end = 8.dp)
+                    ) {
+                        Text(recipe.filmStock ?: "Unknown")
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Professional Monitor Tools
+            Text(text = "Focus Peaking Sensitivity: ${"%.2f".format(peakingSensitivity)}")
+            Slider(
+                value = peakingSensitivity,
+                onValueChange = onPeakingSensitivityChange,
+                valueRange = 0f..100f
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = "Zebra Stripes (Overexposure Warning)")
+                Spacer(modifier = Modifier.weight(1f))
+                ToggleSwitch(
+                    checked = zebraStripesEnabled,
+                    onCheckedChange = onZebraStripesEnabledChange
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+
             // External image import pipeline trigger
             Button(
                 onClick = onLaunchRawPicker,
@@ -113,7 +189,7 @@ fun AnalogDialConfigurationBottomSheet(
                 valueRange = 0f..2f,
                 modifier = Modifier.testTag("SLIDER_GRAIN")
             )
-            
+
             Text(text = "Vignetting: ${"%.2f".format(vignetteAmount)}")
             Slider(
                 value = vignetteAmount,
@@ -121,7 +197,7 @@ fun AnalogDialConfigurationBottomSheet(
                 valueRange = 0f..2f,
                 modifier = Modifier.testTag("SLIDER_VIGNETTE")
             )
-            
+
             Text(text = "HDR Intensity: ${"%.2f".format(hdrIntensity)}")
             Slider(
                 value = hdrIntensity,
@@ -129,7 +205,7 @@ fun AnalogDialConfigurationBottomSheet(
                 valueRange = 0f..3f,
                 modifier = Modifier.testTag("SLIDER_HDR")
             )
-            
+
             Text(text = "Curves Midpoint Pivot: ${"%.2f".format(curvesMidpoint)}")
             Slider(
                 value = curvesMidpoint,

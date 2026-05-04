@@ -1,8 +1,23 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.google.jetpackcamera.core.camera
 
 import android.content.Context
-import android.view.Surface
 import android.util.Log
+import android.view.Surface
 
 object FilmicEngine {
 
@@ -63,14 +78,20 @@ object FilmicEngine {
                 tint = recipe.tint,
                 shadowLift = recipe.shadowLift,
                 highlightRolloff = recipe.highlightRolloff,
+                saturation = recipe.saturation,
+                contrast = recipe.contrast,
                 clarity = recipe.clarity,
+                sharpening = recipe.sharpening,
                 denoiseChroma = recipe.denoiseChroma,
+                denoiseLuma = recipe.denoiseLuma,
                 vignetteAmount = recipe.vignetteAmount,
                 hdrIntensity = recipe.hdrIntensity,
                 curvesMidpoint = recipe.curvesMidpoint,
                 lightLeakIntensity = recipe.lightLeakIntensity,
                 halationAmount = recipe.halationAmount,
-                grainAmount = recipe.grainAmount
+                grainAmount = recipe.grainAmount,
+                iso = recipe.iso,
+                exposureCompensation = recipe.exposureCompensation
             )
         } catch (e: UnsatisfiedLinkError) {
             Log.w("FilmicEngine", "updateRecipeNative not linked")
@@ -80,21 +101,31 @@ object FilmicEngine {
     private external fun bindSurfaceNative(surface: Surface)
     private external fun dispatchRawFrameNative(buffer: android.hardware.HardwareBuffer)
     private external fun setThermalThrottlingNative(throttled: Boolean)
-    
-    external fun processExternalRawBytesNative(bytes: ByteArray): ByteArray?
-    
+
+    external fun processExternalRawBytesNative(
+        bytes: java.nio.ByteBuffer,
+        width: Int,
+        height: Int
+    ): ByteArray?
+
     external fun updateRecipeNative(
         temperature: Float,
         tint: Float,
         shadowLift: Float,
         highlightRolloff: Float,
+        saturation: Float,
+        contrast: Float,
         clarity: Float,
+        sharpening: Float,
         denoiseChroma: Float,
+        denoiseLuma: Float,
         vignetteAmount: Float,
         hdrIntensity: Float,
         curvesMidpoint: Float,
         lightLeakIntensity: Float,
         halationAmount: Float,
-        grainAmount: Float
+        grainAmount: Float,
+        iso: Int,
+        exposureCompensation: Float
     )
 }

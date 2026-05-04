@@ -21,14 +21,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import com.google.jetpackcamera.feature.postcapture.PostCaptureViewModel.PostCaptureEvent
+import com.google.jetpackcamera.feature.postcapture.ui.AudioToMidiButton
 import com.google.jetpackcamera.feature.postcapture.ui.DeleteCurrentMediaButton
+import com.google.jetpackcamera.feature.postcapture.ui.EditCurrentMediaButton
 import com.google.jetpackcamera.feature.postcapture.ui.ExitPostCaptureButton
 import com.google.jetpackcamera.feature.postcapture.ui.MediaViewer
 import com.google.jetpackcamera.feature.postcapture.ui.PostCaptureLayout
@@ -67,7 +68,6 @@ fun PostCaptureScreen(
 
     val uiState: PostCaptureUiState by viewModel.postCaptureUiState.collectAsState()
     val snackBarUiState: SnackBarUiState by viewModel.snackBarUiState.collectAsState()
-    val filmRecipe by viewModel.filmRecipe.collectAsState()
 
     PostCaptureComponent(
         uiState = uiState,
@@ -75,12 +75,11 @@ fun PostCaptureScreen(
         onDeleteMedia = viewModel::deleteCurrentMedia,
         onSaveMedia = viewModel::saveCurrentMedia,
         onShareCurrentMedia = viewModel::onShareCurrentMedia,
-        onAudioToMidi = { viewModel.convertAudioToMidi() },
         onLoadVideo = viewModel::loadCurrentVideo,
+        onEditMedia = viewModel::onEditCurrentMedia,
+        onAudioToMidi = viewModel::onConvertAudioToMidi,
         snackBarUiState = snackBarUiState,
-        snackBarController = viewModel.snackBarController,
-        filmRecipe = filmRecipe,
-        onFilmRecipeChange = { newRecipe -> viewModel.updateFilmRecipe { newRecipe } }
+        snackBarController = viewModel.snackBarController
     )
 }
 
@@ -91,13 +90,12 @@ fun PostCaptureComponent(
     onNavigateBack: () -> Unit,
     onSaveMedia: () -> Unit,
     onShareCurrentMedia: () -> Unit,
-    onAudioToMidi: () -> Unit = {},
     onDeleteMedia: (onSuccessCallback: () -> Unit) -> Unit,
     onLoadVideo: () -> Unit,
     snackBarUiState: SnackBarUiState = SnackBarUiState.Disabled,
     snackBarController: SnackBarController? = null,
-    filmRecipe: com.google.jetpackcamera.core.camera.FilmRecipe = com.google.jetpackcamera.core.camera.FilmRecipe(),
-    onFilmRecipeChange: (com.google.jetpackcamera.core.camera.FilmRecipe) -> Unit = {}
+    onEditMedia: () -> Unit = {},
+    onAudioToMidi: () -> Unit = {}
 ) {
     when (uiState) {
         PostCaptureUiState.Loading -> {
@@ -109,8 +107,6 @@ fun PostCaptureComponent(
         }
 
         is PostCaptureUiState.Ready -> {
-            var showEditor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-
             PostCaptureLayout(
                 mediaSurface = {
                     MediaViewer(
@@ -125,12 +121,6 @@ fun PostCaptureComponent(
                         onExitPostCapture = onNavigateBack
                     )
                 },
-                audioToMidiButton = {
-                    com.google.jetpackcamera.feature.postcapture.ui.AudioToMidiButton(
-                        onClick = onAudioToMidi,
-                        modifier = it
-                    )
-                },
                 saveButton = {
                     SaveCurrentMediaButton(modifier = it, onClick = onSaveMedia)
                 },
@@ -142,19 +132,21 @@ fun PostCaptureComponent(
                         )
                     }
                 },
-                editButton = {
-                    com.google.jetpackcamera.feature.postcapture.ui.EditCurrentMediaButton(
-                        modifier = it,
-                        onClick = { showEditor = true }
-                    )
-                },
                 deleteButton = {
                     if (uiState.deleteButtonUiState is DeleteButtonUiState.Ready) {
                         DeleteCurrentMediaButton(
                             modifier = it,
-                            onClick = { onDeleteMedia(onNavigateBack) }
+                            onClick = {
+                                onDeleteMedia(onNavigateBack)
+                            }
                         )
                     }
+                },
+                editButton = {
+                    EditCurrentMediaButton(modifier = it, onClick = onEditMedia)
+                },
+                audioToMidiButton = {
+                    AudioToMidiButton(modifier = it, onClick = onAudioToMidi)
                 },
                 snackBar = { modifier, snackbarHostState ->
                     if (snackBarUiState is SnackBarUiState.Enabled) {
@@ -172,36 +164,6 @@ fun PostCaptureComponent(
                     }
                 }
             )
-
-            if (showEditor) {
-                com.google.jetpackcamera.ui.components.capture.AnalogDialConfigurationBottomSheet(
-                    onDismiss = { showEditor = false },
-                    temperature = filmRecipe.temperature,
-                    onTemperatureChange = { v -> onFilmRecipeChange(filmRecipe.copy(temperature = v)) },
-                    tint = filmRecipe.tint,
-                    onTintChange = { v -> onFilmRecipeChange(filmRecipe.copy(tint = v)) },
-                    shadowLift = filmRecipe.shadowLift,
-                    onShadowLiftChange = { v -> onFilmRecipeChange(filmRecipe.copy(shadowLift = v)) },
-                    highlightRolloff = filmRecipe.highlightRolloff,
-                    onHighlightRolloffChange = { v -> onFilmRecipeChange(filmRecipe.copy(highlightRolloff = v)) },
-                    clarity = filmRecipe.clarity,
-                    onClarityChange = { v -> onFilmRecipeChange(filmRecipe.copy(clarity = v)) },
-                    grain = filmRecipe.grainAmount,
-                    onGrainChange = { v -> onFilmRecipeChange(filmRecipe.copy(grainAmount = v)) },
-                    vignetteAmount = filmRecipe.vignetteAmount,
-                    onVignetteAmountChange = { v -> onFilmRecipeChange(filmRecipe.copy(vignetteAmount = v)) },
-                    hdrIntensity = filmRecipe.hdrIntensity,
-                    onHdrIntensityChange = { v -> onFilmRecipeChange(filmRecipe.copy(hdrIntensity = v)) },
-                    curvesMidpoint = filmRecipe.curvesMidpoint,
-                    onCurvesMidpointChange = { v -> onFilmRecipeChange(filmRecipe.copy(curvesMidpoint = v)) },
-                    lightLeakIntensity = filmRecipe.lightLeakIntensity,
-                    onLightLeakIntensityChange = { v -> onFilmRecipeChange(filmRecipe.copy(lightLeakIntensity = v)) },
-                    halationAmount = filmRecipe.halationAmount,
-                    onHalationAmountChange = { v -> onFilmRecipeChange(filmRecipe.copy(halationAmount = v)) },
-                    onSavePreset = {},
-                    onLaunchRawPicker = {}
-                )
-            }
         }
     }
 }

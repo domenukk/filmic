@@ -32,7 +32,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        @Suppress("UnstableApiUsage")
+        
         externalNativeBuild {
             val versionScript = file("src/main/cpp/jni.lds").absolutePath
             cmake {
@@ -71,7 +71,7 @@ android {
         }
     }
 
-    @Suppress("UnstableApiUsage")
+    
     testOptions {
         unitTests.all {
             it.systemProperty("jna.library.path", file("rust/filmic_engine/target/debug/deps").absolutePath)

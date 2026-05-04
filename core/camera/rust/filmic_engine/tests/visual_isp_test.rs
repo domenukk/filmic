@@ -21,12 +21,13 @@ fn test_spatial_clarity_unsharp_mask() {
     // Process flat
     let mut flat_recipe = FilmRecipe::default();
     flat_recipe.clarity = 0.0;
-    let jpeg_flat = process_external_raw_bytes(edge_pixels.clone(), flat_recipe);
+    let jpeg_flat = process_external_raw_bytes(edge_pixels.clone(), flat_recipe, width, height);
 
     // Process with Clarity (+1.0 Amount)
     let mut clarity_recipe = FilmRecipe::default();
     clarity_recipe.clarity = 1.0;
-    let jpeg_clarity = process_external_raw_bytes(edge_pixels.clone(), clarity_recipe);
+    let jpeg_clarity =
+        process_external_raw_bytes(edge_pixels.clone(), clarity_recipe, width, height);
 
     // The edge amplification from the unsharp mask will severely increase high-frequency detail,
     // which usually increases JPEG entropy. Let's make sure it generated successfully and mutated the buffer.
@@ -60,12 +61,13 @@ fn test_spatial_chroma_denoising() {
 
     let mut noisy_recipe = FilmRecipe::default();
     noisy_recipe.denoise_chroma = 0.0;
-    let jpeg_noisy = process_external_raw_bytes(noise_pixels.clone(), noisy_recipe);
+    let jpeg_noisy = process_external_raw_bytes(noise_pixels.clone(), noisy_recipe, width, height);
 
     // Apply Chroma Denoising (which preserves luma but averages color spikes)
     let mut denoised_recipe = FilmRecipe::default();
     denoised_recipe.denoise_chroma = 1.0;
-    let jpeg_denoised = process_external_raw_bytes(noise_pixels.clone(), denoised_recipe);
+    let jpeg_denoised =
+        process_external_raw_bytes(noise_pixels.clone(), denoised_recipe, width, height);
 
     assert!(jpeg_noisy.len() > 100);
     assert!(jpeg_denoised.len() > 100);

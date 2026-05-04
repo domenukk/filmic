@@ -51,7 +51,9 @@ object MediaSharing {
             if (uri.scheme == ContentResolver.SCHEME_CONTENT) uri else getShareableUri(context, uri)
         }
 
-        val intent = Intent(if (isMultiple) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND).apply {
+        val intent = Intent(
+            if (isMultiple) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND
+        ).apply {
             type = mimeType
             if (isMultiple) {
                 putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(contentUris))
@@ -75,7 +77,7 @@ object MediaSharing {
             val editComponents = context.packageManager.queryIntentActivities(editIntent, 0)
                 .map { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
                 .toTypedArray()
-            
+
             if (editComponents.isNotEmpty()) {
                 chooserIntent.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, editComponents)
             }

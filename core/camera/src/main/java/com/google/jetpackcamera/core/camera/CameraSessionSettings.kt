@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 package com.google.jetpackcamera.core.camera
-
 import androidx.camera.core.CameraInfo
 import com.google.jetpackcamera.model.AspectRatio
 import com.google.jetpackcamera.model.CaptureMode
@@ -52,7 +51,7 @@ internal sealed interface PerpetualSessionSettings {
     ) : PerpetualSessionSettings
 
     /**
-     * @property captureMode is always [com.google.jetpackcamera.model.CaptureMode.VIDEO_ONLY] in Concurrent Camera mode.
+     * @property captureMode is always [CaptureMode.VIDEO_ONLY] in Concurrent Camera mode.
      * Concurrent Camera currently only supports video capture
      */
     data class ConcurrentCamera(
@@ -78,6 +77,8 @@ data class FilmRecipe(
     val smartExposure: Boolean = false,
     val shadowLift: Float = 0f,
     val highlightRolloff: Float = 0f,
+    val saturation: Float = 1.0f,
+    val contrast: Float = 1.0f,
     val clarity: Float = 0f,
     val sharpening: Float = 0f,
     val denoiseChroma: Float = 0f,
@@ -88,7 +89,13 @@ data class FilmRecipe(
     val curvesMidpoint: Float = 0.5f,
     val lightLeakIntensity: Float = 0f,
     val halationAmount: Float = 0f,
-    val grainAmount: Float = 0f
+    val grainAmount: Float = 0f,
+    val iso: Int = 400,
+    val exposureCompensation: Float = 0f,
+    val filmStock: String = "Standard",
+    val peakingSensitivity: Float = 0f,
+    val peakingColor: Int = 0,
+    val zebraStripesEnabled: Boolean = false
 )
 
 internal data class TransientSessionSettings(

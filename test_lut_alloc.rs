@@ -35,18 +35,22 @@ impl GpuImage3D {
         let mem_requirements = unsafe { device.get_image_memory_requirements(image) };
         let mem_properties = unsafe { instance.get_physical_device_memory_properties(p_device) };
 
-        let required_properties = vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT;
-        
+        let required_properties =
+            vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT;
+
         let mut memory_type_index = None;
         for i in 0..mem_properties.memory_type_count {
             if (mem_requirements.memory_type_bits & (1 << i)) != 0
-                && mem_properties.memory_types[i as usize].property_flags.contains(required_properties)
+                && mem_properties.memory_types[i as usize]
+                    .property_flags
+                    .contains(required_properties)
             {
                 memory_type_index = Some(i);
                 break;
             }
         }
-        let memory_type_index = memory_type_index.ok_or("Failed to find suitable GPU memory type")?;
+        let memory_type_index =
+            memory_type_index.ok_or("Failed to find suitable GPU memory type")?;
 
         let alloc_info = vk::MemoryAllocateInfo::builder()
             .allocation_size(mem_requirements.size)
@@ -56,7 +60,8 @@ impl GpuImage3D {
             .map_err(|_| "Failed to allocate GPU memory for image")?;
 
         unsafe {
-            device.bind_image_memory(image, memory, 0)
+            device
+                .bind_image_memory(image, memory, 0)
                 .map_err(|_| "Failed to bind image memory")?;
         }
 
@@ -75,17 +80,28 @@ impl GpuImage3D {
         let view = unsafe { device.create_image_view(&view_info, None) }
             .map_err(|_| "Failed to create Vulkan 3D Image View")?;
 
-        Ok(Self { image, memory, view })
+        Ok(Self {
+            image,
+            memory,
+            view,
+        })
     }
-    
-    pub fn write_data(&self, device: &Device, data: &[f32], data_size: u64) -> Result<(), &'static str> {
+
+    pub fn write_data(
+        &self,
+        device: &Device,
+        data: &[f32],
+        data_size: u64,
+    ) -> Result<(), &'static str> {
         unsafe {
-            let data_ptr = device.map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())
+            let data_ptr = device
+                .map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())
                 .map_err(|_| "Failed to map VRAM to CPU")?;
-            
-            let mut align = ash::util::Align::new(data_ptr, std::mem::align_of::<f32>() as u64, data_size);
+
+            let mut align =
+                ash::util::Align::new(data_ptr, std::mem::align_of::<f32>() as u64, data_size);
             align.copy_from_slice(data);
-            
+
             device.unmap_memory(self.memory);
         }
         Ok(())

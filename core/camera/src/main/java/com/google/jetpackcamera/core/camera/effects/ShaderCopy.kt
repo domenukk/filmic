@@ -29,10 +29,10 @@ import androidx.camera.core.DynamicRange
 import androidx.graphics.opengl.egl.EGLConfigAttributes
 import androidx.graphics.opengl.egl.EGLManager
 import androidx.graphics.opengl.egl.EGLSpec
+import com.google.jetpackcamera.core.camera.FilmRecipe
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
-import com.google.jetpackcamera.core.camera.FilmRecipe
 
 class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
 
@@ -49,7 +49,12 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
     private var shadowLiftLoc = -1
     private var highlightRolloffLoc = -1
     private var temperatureLoc = -1
-    
+    private var timeLoc = -1
+    private var peakingSensitivityLoc = -1
+    private var peakingColorLoc = -1
+    private var zebraStripesEnabledLoc = -1
+    private var resolutionLoc = -1
+
     @Volatile
     private var currentRecipe: FilmRecipe = FilmRecipe()
 
@@ -176,7 +181,7 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
                 0
             )
             checkGlErrorOrThrow("glUniformMatrix4fv")
-            
+
             // Set recipe uniforms
             val recipe = currentRecipe
             GLES20.glUniform1f(curvesMidpointLoc, recipe.curvesMidpoint)
@@ -184,7 +189,15 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
             GLES20.glUniform1f(grainAmountLoc, recipe.grainAmount)
             GLES20.glUniform1f(shadowLiftLoc, recipe.shadowLift)
             GLES20.glUniform1f(highlightRolloffLoc, recipe.highlightRolloff)
-            GLES20.glUniform1f(temperatureLoc, recipe.temperature)
+                        GLES20.glUniform1f(temperatureLoc, recipe.temperature)
+            
+            // Monitor Aids
+            GLES20.glUniform1f(timeLoc, (android.os.SystemClock.elapsedRealtime() % 100000) / 1000f)
+            GLES20.glUniform1f(peakingSensitivityLoc, recipe.peakingSensitivity)
+            GLES20.glUniform1i(peakingColorLoc, recipe.peakingColor)
+            GLES20.glUniform1i(zebraStripesEnabledLoc, if (recipe.zebraStripesEnabled) 1 else 0)
+            GLES20.glUniform2f(resolutionLoc, outputWidth.toFloat(), outputHeight.toFloat())
+
             checkGlErrorOrThrow("glUniform1f recipe")
 
             // Draw the rect.
@@ -373,13 +386,18 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         checkLocationOrThrow(texMatrixLoc, "uTexMatrix")
         samplerLoc = GLES20.glGetUniformLocation(programHandle, VAR_TEXTURE)
         checkLocationOrThrow(samplerLoc, VAR_TEXTURE)
-        
+
         curvesMidpointLoc = GLES20.glGetUniformLocation(programHandle, "uCurvesMidpoint")
         vignetteAmountLoc = GLES20.glGetUniformLocation(programHandle, "uVignetteAmount")
         grainAmountLoc = GLES20.glGetUniformLocation(programHandle, "uGrainAmount")
         shadowLiftLoc = GLES20.glGetUniformLocation(programHandle, "uShadowLift")
         highlightRolloffLoc = GLES20.glGetUniformLocation(programHandle, "uHighlightRolloff")
         temperatureLoc = GLES20.glGetUniformLocation(programHandle, "uTemperature")
+        timeLoc = GLES20.glGetUniformLocation(programHandle, "uTime")
+        peakingSensitivityLoc = GLES20.glGetUniformLocation(programHandle, "uPeakingSensitivity")
+        peakingColorLoc = GLES20.glGetUniformLocation(programHandle, "uPeakingColor")
+        zebraStripesEnabledLoc = GLES20.glGetUniformLocation(programHandle, "uZebraStripesEnabled")
+        resolutionLoc = GLES20.glGetUniformLocation(programHandle, "uResolution")
     }
 
     @WorkerThread
@@ -494,7 +512,17 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         uniform float uGrainAmount;
         uniform float uShadowLift;
         uniform float uHighlightRolloff;
+        
+        
         uniform float uTemperature;
+        uniform float uTime;
+        uniform float uPeakingSensitivity;
+        uniform int uPeakingColor;
+        uniform int uZebraStripesEnabled;
+        uniform vec2 uResolution;
+
+
+
         
         void main() {
             vec4 color = texture2D($VAR_TEXTURE, $VAR_TEXTURE_COORD);
@@ -543,10 +571,37 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
             
             // Apply grain (very simple noise)
             if (uGrainAmount > 0.0) {
-                float noise = fract(sin(dot($VAR_TEXTURE_COORD, vec2(12.9898, 78.233))) * 43758.5453);
+                float noise = fract(sin(dot($VAR_TEXTURE_COORD, vec2(12.9898,
+                    78.233))) * 43758.5453);
                 color.rgb += (noise - 0.5) * uGrainAmount * 0.1; // Scale down grain
             }
             
+            
+            if (uZebraStripesEnabled > 0 && luma > 0.95) {
+                float stripe = fract((gl_FragCoord.x + gl_FragCoord.y + uTime * 50.0) / 20.0);
+                if (stripe > 0.5) {
+                    color.rgb = vec3(1.0, 0.0, 0.0); // Red zebra
+                }
+            }
+            
+            if (uPeakingSensitivity > 0.0) {
+                vec2 texel = 1.0 / uResolution;
+                
+                float lumaL = texture2D(sTexture, vTextureCoord + vec2(-texel.x, 0.0)).g;
+                float lumaR = texture2D(sTexture, vTextureCoord + vec2(texel.x, 0.0)).g;
+                float lumaU = texture2D(sTexture, vTextureCoord + vec2(0.0, -texel.y)).g;
+                float lumaD = texture2D(sTexture, vTextureCoord + vec2(0.0, texel.y)).g;
+                
+                float edgeX = lumaL - lumaR;
+                float edgeY = lumaU - lumaD;
+                float edge = sqrt(edgeX * edgeX + edgeY * edgeY);
+                if (edge > (1.0 - uPeakingSensitivity * 0.9)) {
+                    if (uPeakingColor == 0) color.rgb = vec3(1.0, 0.0, 0.0);
+                    else if (uPeakingColor == 1) color.rgb = vec3(0.0, 1.0, 0.0);
+                    else color.rgb = vec3(1.0, 1.0, 1.0);
+                }
+            }
+
             gl_FragColor = color;
         }
             """.trimIndent()
@@ -565,7 +620,17 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         uniform float uGrainAmount;
         uniform float uShadowLift;
         uniform float uHighlightRolloff;
+        
+        
         uniform float uTemperature;
+        uniform float uTime;
+        uniform float uPeakingSensitivity;
+        uniform int uPeakingColor;
+        uniform int uZebraStripesEnabled;
+        uniform vec2 uResolution;
+
+
+
         
         vec3 yuvToRgb(vec3 yuv) {
           const vec3 yuvOffset = vec3(0.0625, 0.5, 0.5);
@@ -628,6 +693,32 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
               color.rgb += (noise - 0.5) * uGrainAmount * 0.1;
           }
           
+          
+            if (uZebraStripesEnabled > 0 && luma > 0.95) {
+                float stripe = fract((gl_FragCoord.x + gl_FragCoord.y + uTime * 50.0) / 20.0);
+                if (stripe > 0.5) {
+                    color.rgb = vec3(1.0, 0.0, 0.0); // Red zebra
+                }
+            }
+            
+            if (uPeakingSensitivity > 0.0) {
+                vec2 texel = 1.0 / uResolution;
+                
+                float lumaL = yuvToRgb(texture(sTexture, vTextureCoord + vec2(-texel.x, 0.0)).xyz).g;
+                float lumaR = yuvToRgb(texture(sTexture, vTextureCoord + vec2(texel.x, 0.0)).xyz).g;
+                float lumaU = yuvToRgb(texture(sTexture, vTextureCoord + vec2(0.0, -texel.y)).xyz).g;
+                float lumaD = yuvToRgb(texture(sTexture, vTextureCoord + vec2(0.0, texel.y)).xyz).g;
+                
+                float edgeX = lumaL - lumaR;
+                float edgeY = lumaU - lumaD;
+                float edge = sqrt(edgeX * edgeX + edgeY * edgeY);
+                if (edge > (1.0 - uPeakingSensitivity * 0.9)) {
+                    if (uPeakingColor == 0) color.rgb = vec3(1.0, 0.0, 0.0);
+                    else if (uPeakingColor == 1) color.rgb = vec3(0.0, 1.0, 0.0);
+                    else color.rgb = vec3(1.0, 1.0, 1.0);
+                }
+            }
+
           outColor = color;
         }
             """.trimIndent()

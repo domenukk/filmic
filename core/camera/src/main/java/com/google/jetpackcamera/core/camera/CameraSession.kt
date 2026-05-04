@@ -31,7 +31,6 @@ import android.provider.MediaStore
 import android.util.Log
 import android.util.Range
 import android.util.Rational
-import android.graphics.ImageFormat
 import android.util.Size
 import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.Camera2CameraControl
@@ -126,7 +125,9 @@ context(CameraSessionContext)
 @ExperimentalCamera2Interop
 internal suspend fun runSingleCameraSession(
     sessionSettings: PerpetualSessionSettings.SingleCamera,
-    cameraConstraints: CameraConstraints?
+    cameraConstraints: CameraConstraints?,
+    // TODO(tm): ImageCapture should go through an event channel like VideoCapture
+    onImageCaptureCreated: (ImageCapture) -> Unit = {}
 ) = coroutineScope {
     Log.d(TAG, "Starting new single camera session")
     val initialCameraSelector = transientSettings.filterNotNull().first()
@@ -212,7 +213,9 @@ internal suspend fun runSingleCameraSession(
                         )
                     }
                 }
-                if (cameraEffect == null) {
+                if (cameraEffect == null &&
+                    sessionSettings.streamConfig == StreamConfig.SINGLE_STREAM
+                ) {
                     cameraEffect = SingleSurfaceForcingEffect(this@sessionScope)
                 }
                 val useCaseGroup = createUseCaseGroup(
@@ -228,7 +231,7 @@ internal suspend fun runSingleCameraSession(
                     captureResults = captureResults
 
                 ).apply {
-                    getImageCapture()?.let { imageCaptureEvents.trySend(it) }
+                    getImageCapture()?.let(onImageCaptureCreated)
                 }
 
                 cameraProvider.runWith(
@@ -356,8 +359,7 @@ internal suspend fun runSingleCameraSession(
                         useCaseGroup,
                         currentTransientSettings,
                         transientSettings,
-                        sessionSettings,
-                        cameraEffect
+                        sessionSettings
                     )
                 }
             }
@@ -372,8 +374,7 @@ internal suspend fun processTransientSettingEvents(
     useCaseGroup: UseCaseGroup,
     initialTransientSettings: TransientSessionSettings,
     transientSettings: StateFlow<TransientSessionSettings?>,
-    sessionSettings: PerpetualSessionSettings.SingleCamera?,
-    cameraEffect: CameraEffect? = null
+    sessionSettings: PerpetualSessionSettings.SingleCamera?
 ) {
     // Immediately Apply camera zoom from current settings when opening a new camera
     camera.cameraControl.setZoomRatio(
@@ -461,25 +462,6 @@ internal suspend fun processTransientSettingEvents(
             camera2OptionsBuilder
         )
 
-        if (prevTransientSettings?.filmRecipe != newTransientSettings.filmRecipe) {
-            val recipe = newTransientSettings.filmRecipe
-            FilmicEngine.updateRecipeNative(
-                temperature = recipe.temperature,
-                tint = recipe.tint,
-                shadowLift = recipe.shadowLift,
-                highlightRolloff = recipe.highlightRolloff,
-                clarity = recipe.clarity,
-                denoiseChroma = recipe.denoiseChroma,
-                vignetteAmount = recipe.vignetteAmount,
-                hdrIntensity = recipe.hdrIntensity,
-                curvesMidpoint = recipe.curvesMidpoint,
-                lightLeakIntensity = recipe.lightLeakIntensity,
-                halationAmount = recipe.halationAmount,
-                grainAmount = recipe.grainAmount
-            )
-            (cameraEffect as? SingleSurfaceForcingEffect)?.setFilmRecipe(recipe)
-        }
-
         prevTransientSettings = newTransientSettings
     }
 }
@@ -495,6 +477,14 @@ private suspend fun updateCamera2RequestOptions(
     optionsBuilder: CaptureRequestOptions.Builder
 ) {
     var needsUpdate = false
+
+    // Disable post-processing to keep raw data pure
+    optionsBuilder.setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_OFF)
+    optionsBuilder.setCaptureRequestOption(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_OFF)
+    optionsBuilder.setCaptureRequestOption(CaptureRequest.TONEMAP_MODE, CaptureRequest.TONEMAP_MODE_FAST)
+    optionsBuilder.setCaptureRequestOption(CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE, CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_OFF)
+    optionsBuilder.setCaptureRequestOption(CaptureRequest.DISTORTION_CORRECTION_MODE, CaptureRequest.DISTORTION_CORRECTION_MODE_OFF)
+    needsUpdate = true
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
         prevTransientSettings?.flashMode != newTransientSettings.flashMode
@@ -681,7 +671,6 @@ private fun getHeightFromCropRect(cropRect: Rect?): Int {
     return abs(cropRect.left - cropRect.right)
 }
 
-@OptIn(ExperimentalCamera2Interop::class)
 private fun createImageUseCase(
     cameraInfo: CameraInfo,
     aspectRatio: AspectRatio,
@@ -689,19 +678,14 @@ private fun createImageUseCase(
     imageFormat: ImageOutputFormat
 ): ImageCapture {
     val builder = ImageCapture.Builder()
+    builder.setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
     builder.setResolutionSelector(
         getResolutionSelector(cameraInfo.sensorLandscapeRatio, aspectRatio)
     )
-    
-    // Enforce RAW_SENSOR for Phase 4
-    builder.setBufferFormat(ImageFormat.RAW_SENSOR)
-    
-    // Configure Camera2Interop to disable ISP processing
-    Camera2Interop.Extender(builder).apply {
-        setCaptureRequestOption(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_OFF)
-        setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_OFF)
+    if (dynamicRange != DynamicRange.SDR && imageFormat == ImageOutputFormat.JPEG_ULTRA_HDR
+    ) {
+        builder.setOutputFormat(ImageCapture.OUTPUT_FORMAT_JPEG_ULTRA_HDR)
     }
-
     return builder.build()
 }
 
