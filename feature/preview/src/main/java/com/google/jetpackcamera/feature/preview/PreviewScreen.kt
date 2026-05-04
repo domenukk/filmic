@@ -408,6 +408,9 @@ internal fun ContentScreen(
     var lightLeakIntensity by remember { mutableStateOf(0f) }
     var halationAmount by remember { mutableStateOf(0f) }
     var showAnalogConfig by remember { mutableStateOf(false) }
+    var gridEnabled by remember { mutableStateOf(true) }
+    var peakingSensitivity by remember { mutableStateOf(0f) }
+    var zebraStripesEnabled by remember { mutableStateOf(false) }
     
     var processedBitmap by remember { mutableStateOf<Bitmap?>(null) }
     val scope = rememberCoroutineScope()
@@ -423,10 +426,24 @@ internal fun ContentScreen(
                         val byteArray = inputStream?.readBytes() ?: ByteArray(0)
                         inputStream?.close()
                         
-                        val resultBytes = FilmicEngine.processExternalRawBytesNative(byteArray)
+                        val options = android.graphics.BitmapFactory.Options()
+                        options.inJustDecodeBounds = true
+                        android.graphics.BitmapFactory.decodeByteArray(
+                            byteArray, 0, byteArray.size, options
+                        )
+                        val width = if (options.outWidth > 0) options.outWidth else 4000
+                        val height = if (options.outHeight > 0) options.outHeight else 3000
                         
-                        if (resultBytes != null && resultBytes.isNotEmpty()) {
-                            val resultBitmap = BitmapFactory.decodeByteArray(resultBytes, 0, resultBytes.size)
+                        val byteBuffer = java.nio.ByteBuffer.allocateDirect(byteArray.size)
+                        byteBuffer.put(byteArray)
+                        
+                        val resultBytes = com.google.jetpackcamera.core.camera.FilmicEngine
+                            .processExternalRawBytesNative(byteBuffer, width, height)
+                        
+                        if (resultBytes != null && resultBytes.isNotEmpty() == true) {
+                            val resultBitmap = BitmapFactory.decodeByteArray(
+                                resultBytes, 0, resultBytes.size
+                            )
                             processedBitmap = resultBitmap
                         }
                     } catch (e: Exception) {
@@ -440,19 +457,23 @@ internal fun ContentScreen(
     // Pipe directly down to Vulkan Global context asynchronously
     LaunchedEffect(temperature, tint, shadowLift, highlightRolloff, clarity, grain, vignetteAmount, hdrIntensity, curvesMidpoint, lightLeakIntensity, halationAmount) {
         try {
-            FilmicEngine.updateRecipeNative(
-                temperature = temperature,
-                tint = tint,
-                shadowLift = shadowLift,
-                highlightRolloff = highlightRolloff,
-                clarity = clarity,
-                denoiseChroma = 1.0f, // Use safe default for pure chroma denoise 
-                vignetteAmount = vignetteAmount,
-                hdrIntensity = hdrIntensity,
-                curvesMidpoint = curvesMidpoint,
-                lightLeakIntensity = lightLeakIntensity,
-                halationAmount = halationAmount,
-                grainAmount = grain
+            com.google.jetpackcamera.core.camera.FilmicEngine.updateRecipe(
+                com.google.jetpackcamera.core.camera.FilmRecipe(
+                    temperature = temperature,
+                    tint = tint,
+                    shadowLift = shadowLift,
+                    highlightRolloff = highlightRolloff,
+                    clarity = clarity,
+                    denoiseChroma = 1.0f,
+                    vignetteAmount = vignetteAmount,
+                    hdrIntensity = hdrIntensity,
+                    curvesMidpoint = curvesMidpoint,
+                    lightLeakIntensity = lightLeakIntensity,
+                    halationAmount = halationAmount,
+                    grainAmount = grain,
+                    peakingSensitivity = peakingSensitivity,
+                    zebraStripesEnabled = zebraStripesEnabled
+                )
             )
         } catch (e: UnsatisfiedLinkError) {
             Log.w(TAG, "Native updateRecipe failed: not linked")
@@ -489,6 +510,7 @@ internal fun ContentScreen(
             .testTag("ContentScreen")
             .focusRequester(focusRequester)
             .focusable(),
+        gridOverlay = { if (gridEnabled) com.google.jetpackcamera.ui.components.capture.GridOverlay(it) },
         hdrIndicator = { HdrIndicator(modifier = it, hdrUiState = captureUiState.hdrUiState) },
         flashModeIndicator = {
             FlashModeIndicator(
@@ -747,14 +769,23 @@ internal fun ContentScreen(
                         shadowLift = shadowLift,
                         highlightRolloff = highlightRolloff,
                         clarity = clarity,
-                        grain = grain
+                        grain = grain,
+                        vignetteAmount = vignetteAmount,
+                        hdrIntensity = hdrIntensity,
+                        curvesMidpoint = curvesMidpoint,
+                        lightLeakIntensity = lightLeakIntensity,
+                        halationAmount = halationAmount
                     )
                 )
             },
             onLaunchRawPicker = {
                  launcher.launch(arrayOf("image/*", "application/octet-stream", "application/dng"))
                  showAnalogConfig = false
-            }
+            },
+            peakingSensitivity = peakingSensitivity,
+            onPeakingSensitivityChange = { peakingSensitivity = it },
+            zebraStripesEnabled = zebraStripesEnabled,
+            onZebraStripesEnabledChange = { zebraStripesEnabled = it }
         )
     }
     
@@ -795,6 +826,7 @@ private fun LoadingScreen(modifier: Modifier = Modifier) {
 @Composable
 private fun LayoutWrapper(
     modifier: Modifier = Modifier,
+    gridOverlay: @Composable (modifier: Modifier) -> Unit,
     viewfinder: @Composable (modifier: Modifier) -> Unit,
     captureButton: @Composable (modifier: Modifier) -> Unit,
     flipCameraButton: @Composable (modifier: Modifier) -> Unit,
@@ -821,6 +853,7 @@ private fun LayoutWrapper(
 ) {
     PreviewLayout(
         modifier = modifier,
+        gridOverlay = gridOverlay,
         viewfinder = viewfinder,
         captureButton = captureButton,
         imageWell = imageWell,
@@ -831,6 +864,7 @@ private fun LayoutWrapper(
         filmSimulationButton = filmSimulationButton,
         captureModeToggle = captureModeToggle,
         quickSettingsOverlay = quickSettingsOverlay,
+        quickDialStrip = {},
         indicatorRow = { modifier ->
             Row(
                 modifier = modifier

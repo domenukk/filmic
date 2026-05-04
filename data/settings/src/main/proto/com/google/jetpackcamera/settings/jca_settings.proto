@@ -39,6 +39,11 @@ message FilmPreset {
   float highlight_rolloff = 5;
   float clarity = 6;
   float grain = 7;
+  float vignette_amount = 8;
+  float hdr_intensity = 9;
+  float curves_midpoint = 10;
+  float light_leak_intensity = 11;
+  float halation_amount = 12;
 }
 
 message JcaSettings {

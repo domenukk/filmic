@@ -61,7 +61,7 @@ fun ManualDial(
                         currentScroll += dragAmount.x
                         val stepPixels = 20f
                         val valueDiff = (currentScroll / stepPixels).toInt()
-                        
+
                         val newValue = (dragStartValue - valueDiff).coerceIn(range)
                         if (newValue != updatedValue) {
                             updatedOnValueChange(newValue)
@@ -72,7 +72,7 @@ fun ManualDial(
                         // Keep currentScroll so the dial doesn't snap back immediately,
                         // but normally we'd want to animate it to a snap point.
                         // For now we just let it be.
-                        currentScroll %= 20f 
+                        currentScroll %= 20f
                     }
                 )
             }

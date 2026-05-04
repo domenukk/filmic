@@ -1,6 +1,7 @@
+use serde::{Deserialize, Serialize};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct FilmRecipe {
     pub smart_awb: bool,
     pub temperature: f32,
@@ -9,6 +10,8 @@ pub struct FilmRecipe {
     pub smart_exposure: bool,
     pub shadow_lift: f32,
     pub highlight_rolloff: f32,
+    pub saturation: f32,
+    pub contrast: f32,
 
     pub clarity: f32,
     pub sharpening: f32,
@@ -24,6 +27,15 @@ pub struct FilmRecipe {
     pub light_leak_intensity: f32,
     pub halation_amount: f32,
     pub grain_amount: f32,
+
+    pub iso: u32,
+    pub exposure_compensation: f32,
+
+    pub film_stock: String,
+
+    // Metadata
+    pub name: String,
+    pub author: String,
 }
 
 impl Default for FilmRecipe {
@@ -35,6 +47,8 @@ impl Default for FilmRecipe {
             smart_exposure: true,
             shadow_lift: 0.0,
             highlight_rolloff: 0.0,
+            saturation: 1.0,
+            contrast: 1.0,
             clarity: 0.0,
             sharpening: 0.0,
             denoise_chroma: 1.0,
@@ -46,7 +60,32 @@ impl Default for FilmRecipe {
             light_leak_intensity: 0.0,
             halation_amount: 0.0,
             grain_amount: 0.0,
+            iso: 400,
+            exposure_compensation: 0.0,
+            film_stock: "Standard".to_string(),
+            name: "Default Pro".to_string(),
+            author: "Camera Zero".to_string(),
         }
+    }
+}
+
+impl FilmRecipe {
+    pub fn to_json(&self) -> String {
+        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    pub fn from_json(json: &str) -> Result<Self, serde_json::Error> {
+        serde_json::from_str(json)
+    }
+
+    pub fn save_to_file(&self, path: &str) -> std::io::Result<()> {
+        std::fs::write(path, self.to_json())
+    }
+
+    pub fn load_from_file(path: &str) -> std::io::Result<Self> {
+        let content = std::fs::read_to_string(path)?;
+        Self::from_json(&content)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
     }
 }
 

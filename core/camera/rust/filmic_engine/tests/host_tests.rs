@@ -114,8 +114,8 @@ mod tests {
 
         let recipe = FilmRecipe::default();
         let empty_bytes = vec![0u8; 100]; // Shorter than expected, will be resized
-        let jpeg_bytes = process_external_raw_bytes(empty_bytes, recipe);
-        
+        let jpeg_bytes = process_external_raw_bytes(empty_bytes, recipe, 10, 10);
+
         assert!(!jpeg_bytes.is_empty());
         // Verify JPEG magic bytes
         assert_eq!(jpeg_bytes[0], 0xFF);

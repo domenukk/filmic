@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 fun PreviewLayout(
     modifier: Modifier = Modifier,
     viewfinder: @Composable (Modifier) -> Unit,
+    gridOverlay: @Composable (Modifier) -> Unit,
     captureButton: @Composable (Modifier) -> Unit,
     imageWell: @Composable (Modifier) -> Unit,
     flipCameraButton: @Composable (Modifier) -> Unit,
@@ -74,6 +75,7 @@ fun PreviewLayout(
     indicatorRow: @Composable (Modifier) -> Unit,
     captureModeToggle: @Composable (Modifier) -> Unit,
     quickSettingsOverlay: @Composable (Modifier) -> Unit,
+    quickDialStrip: @Composable (Modifier) -> Unit,
     debugOverlay: @Composable (Modifier) -> Unit,
     debugVisibilityWrapper: (@Composable (@Composable () -> Unit) -> Unit),
     screenFlashOverlay: @Composable (Modifier) -> Unit,
@@ -87,7 +89,10 @@ fun PreviewLayout(
         Box(modifier = modifier.background(Color.Black)) {
             Column {
                 indicatorRow(Modifier.statusBarsPadding())
-                viewfinder(Modifier)
+                Box {
+                    viewfinder(Modifier)
+                    gridOverlay(Modifier.matchParentSize())
+                }
             }
 
             Box(
@@ -106,6 +111,7 @@ fun PreviewLayout(
                         filmSimulationButton = filmSimulationButton,
                         captureModeToggleSwitch = captureModeToggle,
                         bottomSheetQuickSettings = quickSettingsOverlay,
+                        quickDialStrip = quickDialStrip,
                         zoomControls = zoomLevelDisplay,
                         elapsedTimeDisplay = elapsedTimeDisplay
                     )
@@ -129,6 +135,7 @@ private fun VerticalMaterialControls(
     quickSettingsToggleButton: @Composable (Modifier) -> Unit,
     filmSimulationButton: @Composable (Modifier) -> Unit,
     bottomSheetQuickSettings: @Composable (Modifier) -> Unit,
+    quickDialStrip: @Composable (Modifier) -> Unit,
     captureModeToggleSwitch: @Composable (Modifier) -> Unit,
     elapsedTimeDisplay: @Composable (Modifier) -> Unit
 ) {
@@ -136,6 +143,9 @@ private fun VerticalMaterialControls(
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
             Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
                 elapsedTimeDisplay(Modifier)
+
+                // Quick dial strip
+                quickDialStrip(Modifier)
 
                 // zoom controls row
                 zoomControls(Modifier)
@@ -225,6 +235,7 @@ private fun VerticalMaterialControls(
 private fun CaptureLayoutPreview() {
     PreviewLayout(
         modifier = Modifier.background(Color.Black),
+        gridOverlay = {},
         viewfinder = { modifier ->
             Box(
                 modifier = modifier
@@ -301,6 +312,9 @@ private fun CaptureLayoutPreview() {
             )
         },
         quickSettingsOverlay = {
+            // No-op for preview
+        },
+        quickDialStrip = {
             // No-op for preview
         },
         debugOverlay = {

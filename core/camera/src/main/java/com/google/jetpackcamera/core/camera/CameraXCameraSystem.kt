@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 package com.google.jetpackcamera.core.camera
-
 import android.app.Application
 import android.content.ContentResolver
 import android.content.ContentValues
@@ -46,6 +45,7 @@ import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostEffectProvider
 import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostFeatureKey
 import com.google.jetpackcamera.core.camera.postprocess.ImagePostProcessor
 import com.google.jetpackcamera.core.camera.postprocess.ImagePostProcessorFeatureKey
+import com.google.jetpackcamera.core.camera.service.RawProcessingService
 import com.google.jetpackcamera.core.common.DefaultDispatcher
 import com.google.jetpackcamera.core.common.DefaultFilePathGenerator
 import com.google.jetpackcamera.core.common.FilePathGenerator
@@ -403,7 +403,9 @@ constructor(
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             launch {
-                val powerManager = application.getSystemService(Context.POWER_SERVICE) as PowerManager
+                val powerManager = application.getSystemService(
+                    Context.POWER_SERVICE
+                ) as PowerManager
                 val scope = this
                 val listener = PowerManager.OnThermalStatusChangedListener { status ->
                     val throttled = status >= PowerManager.THERMAL_STATUS_SEVERE
@@ -438,62 +440,62 @@ constructor(
             currentCameraSettings
         }.map { currentCameraSettings ->
 
-                when (currentCameraSettings.concurrentCameraMode) {
-                    ConcurrentCameraMode.OFF -> {
-                        val cameraConstraints = checkNotNull(
-                            systemConstraints.forCurrentLens(currentCameraSettings)
-                        ) {
-                            "Could not retrieve constraints for " +
-                                "${currentCameraSettings.cameraLensFacing}"
-                        }
-
-                        val resolvedStabilizationMode = resolveStabilizationMode(
-                            requestedStabilizationMode = currentCameraSettings.stabilizationMode,
-                            targetFrameRate = currentCameraSettings.targetFrameRate,
-                            cameraConstraints = cameraConstraints,
-                            concurrentCameraMode = currentCameraSettings.concurrentCameraMode
-                        )
-
-                        PerpetualSessionSettings.SingleCamera(
-                            aspectRatio = currentCameraSettings.aspectRatio,
-                            captureMode = currentCameraSettings.captureMode,
-                            streamConfig = currentCameraSettings.streamConfig,
-                            targetFrameRate = currentCameraSettings.targetFrameRate,
-                            stabilizationMode = resolvedStabilizationMode,
-                            dynamicRange = currentCameraSettings.dynamicRange,
-                            videoQuality = currentCameraSettings.videoQuality,
-                            imageFormat = currentCameraSettings.imageFormat,
-                            lowLightBoostPriority = currentCameraSettings.lowLightBoostPriority
-                        )
+            when (currentCameraSettings.concurrentCameraMode) {
+                ConcurrentCameraMode.OFF -> {
+                    val cameraConstraints = checkNotNull(
+                        systemConstraints.forCurrentLens(currentCameraSettings)
+                    ) {
+                        "Could not retrieve constraints for " +
+                            "${currentCameraSettings.cameraLensFacing}"
                     }
 
-                    ConcurrentCameraMode.DUAL -> {
-                        val primaryFacing = currentCameraSettings.cameraLensFacing
-                        val secondaryFacing = primaryFacing.flip()
-                        cameraProvider.availableConcurrentCameraInfos.firstNotNullOf {
-                            var primaryCameraInfo: CameraInfo? = null
-                            var secondaryCameraInfo: CameraInfo? = null
-                            it.forEach { cameraInfo ->
-                                if (cameraInfo.appLensFacing == primaryFacing) {
-                                    primaryCameraInfo = cameraInfo
-                                } else if (cameraInfo.appLensFacing == secondaryFacing) {
-                                    secondaryCameraInfo = cameraInfo
-                                }
-                            }
+                    val resolvedStabilizationMode = resolveStabilizationMode(
+                        requestedStabilizationMode = currentCameraSettings.stabilizationMode,
+                        targetFrameRate = currentCameraSettings.targetFrameRate,
+                        cameraConstraints = cameraConstraints,
+                        concurrentCameraMode = currentCameraSettings.concurrentCameraMode
+                    )
 
-                            primaryCameraInfo?.let { nonNullPrimary ->
-                                secondaryCameraInfo?.let { nonNullSecondary ->
-                                    PerpetualSessionSettings.ConcurrentCamera(
-                                        primaryCameraInfo = nonNullPrimary,
-                                        secondaryCameraInfo = nonNullSecondary,
-                                        aspectRatio = currentCameraSettings.aspectRatio
-                                    )
-                                }
+                    PerpetualSessionSettings.SingleCamera(
+                        aspectRatio = currentCameraSettings.aspectRatio,
+                        captureMode = currentCameraSettings.captureMode,
+                        streamConfig = currentCameraSettings.streamConfig,
+                        targetFrameRate = currentCameraSettings.targetFrameRate,
+                        stabilizationMode = resolvedStabilizationMode,
+                        dynamicRange = currentCameraSettings.dynamicRange,
+                        videoQuality = currentCameraSettings.videoQuality,
+                        imageFormat = currentCameraSettings.imageFormat,
+                        lowLightBoostPriority = currentCameraSettings.lowLightBoostPriority
+                    )
+                }
+
+                ConcurrentCameraMode.DUAL -> {
+                    val primaryFacing = currentCameraSettings.cameraLensFacing
+                    val secondaryFacing = primaryFacing.flip()
+                    cameraProvider.availableConcurrentCameraInfos.firstNotNullOf {
+                        var primaryCameraInfo: CameraInfo? = null
+                        var secondaryCameraInfo: CameraInfo? = null
+                        it.forEach { cameraInfo ->
+                            if (cameraInfo.appLensFacing == primaryFacing) {
+                                primaryCameraInfo = cameraInfo
+                            } else if (cameraInfo.appLensFacing == secondaryFacing) {
+                                secondaryCameraInfo = cameraInfo
+                            }
+                        }
+
+                        primaryCameraInfo?.let { nonNullPrimary ->
+                            secondaryCameraInfo?.let { nonNullSecondary ->
+                                PerpetualSessionSettings.ConcurrentCamera(
+                                    primaryCameraInfo = nonNullPrimary,
+                                    secondaryCameraInfo = nonNullSecondary,
+                                    aspectRatio = currentCameraSettings.aspectRatio
+                                )
                             }
                         }
                     }
                 }
-            }.distinctUntilChanged()
+            }
+        }.distinctUntilChanged()
             .collectLatest { sessionSettings ->
                 coroutineScope {
                     with(
@@ -569,29 +571,39 @@ constructor(
     }
 
     override suspend fun takePicture(onCaptureStarted: (() -> Unit)) {
+
+        // Basic out of space check
+        val stat = android.os.StatFs(android.os.Environment.getDataDirectory().path)
+        val bytesAvailable = stat.availableBlocksLong * stat.blockSizeLong
+        if (bytesAvailable < 50_000_000) { // 50MB
+            throw RuntimeException("Out of storage space")
+        }
+        
         if (imageCaptureUseCase == null) {
+
             throw RuntimeException("Attempted take picture with null imageCapture use case")
         }
         try {
             val imageProxy = imageCaptureUseCase!!.takePicture(onCaptureStarted)
             Log.d(TAG, "onCaptureSuccess")
-            
+
             val width = imageProxy.width
             val height = imageProxy.height
             val byteBuffer = imageProxy.planes[0].buffer
-            val bytes = ByteArray(byteBuffer.capacity())
-            byteBuffer.get(bytes)
-            
-            val frame = com.google.jetpackcamera.core.camera.service.RawFrame(bytes, width, height)
-            com.google.jetpackcamera.core.camera.service.RawProcessingService.memoryQueue.offer(frame)
-            
-            val intent = android.content.Intent(application, com.google.jetpackcamera.core.camera.service.RawProcessingService::class.java)
+            val directBuffer = java.nio.ByteBuffer.allocateDirect(byteBuffer.capacity())
+            directBuffer.put(byteBuffer)
+            directBuffer.rewind()
+
+            val frame = com.google.jetpackcamera.core.camera.service.RawFrame(directBuffer, width, height)
+            RawProcessingService.memoryQueue.offer(frame)
+
+            val intent = android.content.Intent(application, RawProcessingService::class.java)
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                 application.startForegroundService(intent)
             } else {
                 application.startService(intent)
             }
-            
+
             imageProxy.close()
         } catch (exception: Exception) {
             Log.d(TAG, "takePicture onError: $exception")

@@ -170,19 +170,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        if (event.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || 
-            event.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP) {
-            val win = window
-            if (win.superDispatchKeyEvent(event)) {
-                return true
-            }
-            // Bypass Activity.onKeyDown/onKeyUp and PhoneWindow handling 
-            // so that ViewRootImpl treats it as unhandled and dispatches 
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN ||
+            keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
+        ) {
+            // Return false to let ViewRootImpl treat it as unhandled and dispatch
             // to UnhandledKeyEventListener (which CaptureKeyHandler uses).
             return false
         }
-        return super.dispatchKeyEvent(event)
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN ||
+            keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
+        ) {
+            return false
+        }
+        return super.onKeyUp(keyCode, event)
     }
 
     private val debugSettings: DebugSettings

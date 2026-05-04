@@ -19,20 +19,22 @@ fn test_computational_awb_shift() {
     let mut daylight_recipe = FilmRecipe::default();
     daylight_recipe.smart_awb = false;
     daylight_recipe.temperature = 5500.0;
-    let jpeg_daylight = process_external_raw_bytes(raw_pixels.clone(), daylight_recipe);
+    let jpeg_daylight =
+        process_external_raw_bytes(raw_pixels.clone(), daylight_recipe, width, height);
 
     // Process with warm tungsten recipe (3200K)
     // The algorithm will pull the image warmer because scene was assumed tungsten and we compensate
     let mut tungsten_recipe = FilmRecipe::default();
     tungsten_recipe.smart_awb = false;
     tungsten_recipe.temperature = 3200.0;
-    let jpeg_tungsten = process_external_raw_bytes(raw_pixels.clone(), tungsten_recipe);
+    let jpeg_tungsten =
+        process_external_raw_bytes(raw_pixels.clone(), tungsten_recipe, width, height);
 
     // Process with cool shade recipe (8000K)
     let mut shade_recipe = FilmRecipe::default();
     shade_recipe.smart_awb = false;
     shade_recipe.temperature = 8000.0;
-    let jpeg_shade = process_external_raw_bytes(raw_pixels.clone(), shade_recipe);
+    let jpeg_shade = process_external_raw_bytes(raw_pixels.clone(), shade_recipe, width, height);
 
     // Assert that the byte stream differences show severe modification from White Balance corrections
     assert!(jpeg_daylight.len() > 100);
@@ -65,12 +67,12 @@ fn test_tonemapper_shadow_highlight_recovery() {
 
     // Process flat
     let flat_recipe = FilmRecipe::default();
-    let jpeg_flat = process_external_raw_bytes(dark_pixels.clone(), flat_recipe);
+    let jpeg_flat = process_external_raw_bytes(dark_pixels.clone(), flat_recipe, width, height);
 
     // Process with +100 Shadow Lift simulation
     let mut lift_recipe = FilmRecipe::default();
     lift_recipe.shadow_lift = 2.0;
-    let jpeg_lifted = process_external_raw_bytes(dark_pixels.clone(), lift_recipe);
+    let jpeg_lifted = process_external_raw_bytes(dark_pixels.clone(), lift_recipe, width, height);
 
     // Since the pixels were lifted heavily out of the noise floor,
     // the compression entropy has shifted, but length might match due to block artifacts.

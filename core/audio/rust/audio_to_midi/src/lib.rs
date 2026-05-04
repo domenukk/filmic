@@ -33,17 +33,22 @@ pub fn convert_audio_to_midi(audio_samples: Vec<f32>, sample_rate: u32) -> Vec<M
         if chunk.len() < size {
             break; // Skip incomplete last chunk for simplicity
         }
-        if let Some(pitch) = detector.get_pitch(chunk, sample_rate as usize, power_threshold, clarity_threshold) {
+        if let Some(pitch) = detector.get_pitch(
+            chunk,
+            sample_rate as usize,
+            power_threshold,
+            clarity_threshold,
+        ) {
             let frequency = pitch.frequency;
             let clarity = pitch.clarity;
-            
+
             if clarity > clarity_threshold {
                 // Convert frequency to MIDI note
                 // n = 69 + 12 * log2(f / 440)
                 let note = (69.0 + 12.0 * (frequency / 440.0).log2()).round() as u8;
                 let timestamp_ms = (i * size * 1000 / sample_rate as usize) as u64;
                 let velocity = (pitch.clarity * 127.0) as u8; // Use clarity as proxy for velocity for now
-                
+
                 midi_notes.push(MidiNote {
                     note,
                     timestamp_ms,
@@ -67,7 +72,10 @@ mod tests {
         let size = 2048;
         let mut audio_samples = Vec::with_capacity(size);
         for i in 0..size {
-            audio_samples.push((2.0 * std::f64::consts::PI * frequency * i as f64 / sample_rate as f64).sin() as f32);
+            audio_samples.push(
+                (2.0 * std::f64::consts::PI * frequency * i as f64 / sample_rate as f64).sin()
+                    as f32,
+            );
         }
 
         let result = convert_audio_to_midi(audio_samples, sample_rate);

@@ -7,7 +7,7 @@ fmt: fmt-kotlin fmt-rust fmt-python fmt-justfile fmt-json fmt-toml
 
 # Format Kotlin and KTS files using Spotless
 fmt-kotlin:
-    ./gradlew spotlessApply
+    ./gradlew spotlessApply --init-script gradle/init.gradle.kts
 
 # Format Rust files in core/camera and core/audio, and root tests
 fmt-rust:
@@ -21,7 +21,7 @@ fmt-python:
 
 # Format Justfile
 fmt-justfile:
-    just --fmt -f Justfile
+    just --unstable --fmt -f Justfile
 
 # Format JSON files (using prettier via npx)
 fmt-json:

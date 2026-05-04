@@ -24,7 +24,8 @@ fn test_full_pipeline_raw_to_jpeg() {
 
     // 3. Process it through our Engine (This simulates the dispatch layer)
     // Normally we'd use `AHardwareBuffer` lock, but here we test the identical memory logic.
-    let jpeg_clean = process_external_raw_bytes(gpu_buffer.clone(), FilmRecipe::default());
+    let jpeg_clean =
+        process_external_raw_bytes(gpu_buffer.clone(), FilmRecipe::default(), width, height);
 
     // We verify the clean JPEG is generated successfully.
     assert!(jpeg_clean.len() > 100, "Clean JPEG was suspiciously small");
@@ -67,7 +68,7 @@ LUT_3D_SIZE 2
     custom_recipe.shadow_lift = 0.4;
     custom_recipe.highlight_rolloff = 0.2;
 
-    let jpeg_processed = process_external_raw_bytes(processed_pixels, custom_recipe);
+    let jpeg_processed = process_external_raw_bytes(processed_pixels, custom_recipe, width, height);
 
     // Verify the processed JPEG has significant differences due to Grain and LUT structure
     assert!(

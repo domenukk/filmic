@@ -1,9 +1,5 @@
-pub fn apply_linear_phase_fir(
-    src: &[f32],
-    half_kernel: &[f32],
-) -> Vec<f32> {
+pub fn apply_linear_phase_fir(src: &[f32], half_kernel: &[f32]) -> Vec<f32> {
     let n = src.len();
-    let kernel_radius = half_kernel.len() - 1;
     let mut dst = vec![0.0; n];
 
     for i in 0..n {

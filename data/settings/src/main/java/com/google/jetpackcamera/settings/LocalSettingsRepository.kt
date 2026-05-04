@@ -95,7 +95,12 @@ class LocalSettingsRepository @Inject constructor(
                         shadowLift = protoPreset.shadowLift,
                         highlightRolloff = protoPreset.highlightRolloff,
                         clarity = protoPreset.clarity,
-                        grain = protoPreset.grain
+                        grain = protoPreset.grain,
+                        vignetteAmount = protoPreset.vignetteAmount,
+                        hdrIntensity = protoPreset.hdrIntensity,
+                        curvesMidpoint = protoPreset.curvesMidpoint,
+                        lightLeakIntensity = protoPreset.lightLeakIntensity,
+                        halationAmount = protoPreset.halationAmount
                     )
                 }
             )
@@ -252,6 +257,11 @@ class LocalSettingsRepository @Inject constructor(
                 .setHighlightRolloff(preset.highlightRolloff)
                 .setClarity(preset.clarity)
                 .setGrain(preset.grain)
+                .setVignetteAmount(preset.vignetteAmount)
+                .setHdrIntensity(preset.hdrIntensity)
+                .setCurvesMidpoint(preset.curvesMidpoint)
+                .setLightLeakIntensity(preset.lightLeakIntensity)
+                .setHalationAmount(preset.halationAmount)
                 .build()
             currentSettings.toBuilder()
                 .addFilmPresets(protoPreset)

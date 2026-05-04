@@ -11,12 +11,12 @@ fn test_vignetting_falloff_distance() {
 
     // Run normal without Vignetting
     let flat_recipe = FilmRecipe::default();
-    let jpeg_flat = process_external_raw_bytes(raw_pixels.clone(), flat_recipe);
+    let jpeg_flat = process_external_raw_bytes(raw_pixels.clone(), flat_recipe, width, height);
 
     // Run with maximum Vignette amount
     let mut v_recipe = FilmRecipe::default();
     v_recipe.vignette_amount = 1.0;
-    let jpeg_vignette = process_external_raw_bytes(raw_pixels.clone(), v_recipe);
+    let jpeg_vignette = process_external_raw_bytes(raw_pixels.clone(), v_recipe, width, height);
 
     // Vignetting drops pixel luminosity heavily at the 4 corners,
     // which modifies compression mapping significantly in flat JPEG vectors
@@ -49,11 +49,11 @@ fn test_hdr_tonemapping_compression() {
     }
 
     let base_recipe = FilmRecipe::default();
-    let jpeg_base = process_external_raw_bytes(raw_pixels.clone(), base_recipe);
+    let jpeg_base = process_external_raw_bytes(raw_pixels.clone(), base_recipe, width, height);
 
     let mut hdr_recipe = FilmRecipe::default();
     hdr_recipe.hdr_intensity = 1.0; // Realistic HDR
-    let jpeg_hdr = process_external_raw_bytes(raw_pixels.clone(), hdr_recipe);
+    let jpeg_hdr = process_external_raw_bytes(raw_pixels.clone(), hdr_recipe, width, height);
 
     assert!(!jpeg_base.is_empty());
     assert!(!jpeg_hdr.is_empty());
@@ -83,11 +83,12 @@ fn test_curves_midpoint_sigmoid() {
 
     let mut default_recipe = FilmRecipe::default();
     default_recipe.curves_midpoint = 0.5; // Linear 1.0 Gamma
-    let jpeg_linear = process_external_raw_bytes(raw_pixels.clone(), default_recipe);
+    let jpeg_linear = process_external_raw_bytes(raw_pixels.clone(), default_recipe, width, height);
 
     let mut shifted_recipe = FilmRecipe::default();
     shifted_recipe.curves_midpoint = 0.8; // Drastically drops bezier curve midpoint
-    let jpeg_shifted = process_external_raw_bytes(raw_pixels.clone(), shifted_recipe);
+    let jpeg_shifted =
+        process_external_raw_bytes(raw_pixels.clone(), shifted_recipe, width, height);
 
     assert!(!jpeg_linear.is_empty());
     assert!(!jpeg_shifted.is_empty());

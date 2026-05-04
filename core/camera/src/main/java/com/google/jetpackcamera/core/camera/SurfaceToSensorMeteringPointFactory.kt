@@ -15,7 +15,6 @@
  */
 package com.google.jetpackcamera.core.camera
 
-import android.annotation.SuppressLint
 import android.graphics.Matrix
 import android.graphics.PointF
 import android.graphics.Rect
@@ -30,7 +29,6 @@ import androidx.camera.core.MeteringPointFactory
  * @param sensorRect The rectangle representing the sensor's active array.
  * @param sensorToBufferTransform The transform from sensor coordinates to buffer coordinates.
  */
-@SuppressLint("RestrictedApi")
 class SurfaceToSensorMeteringPointFactory(
     private val sensorRect: Rect,
     private val sensorToBufferTransform: Matrix

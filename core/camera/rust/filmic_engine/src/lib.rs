@@ -1,9 +1,6 @@
-#![allow(clippy::empty_line_after_doc_comments)]
-#![allow(dead_code)]
-
+use std::sync::atomic::AtomicUsize;
 use std::sync::Mutex;
 use std::sync::OnceLock;
-use std::sync::atomic::AtomicUsize;
 
 pub static FRAME_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
@@ -48,12 +45,10 @@ pub fn load_lut(data: Vec<u8>) {
     }
 }
 
-
-
+pub mod filters;
 pub mod jni;
 pub mod pipeline;
 pub mod recipe;
-pub mod filters;
 
 pub use pipeline::{encode_jpeg, process_external_raw_bytes};
 pub use recipe::FilmRecipe;

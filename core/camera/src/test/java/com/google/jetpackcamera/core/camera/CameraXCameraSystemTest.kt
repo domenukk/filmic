@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 package com.google.jetpackcamera.core.camera
-
 import android.app.Application
 import android.content.ContentResolver
+import android.graphics.ImageFormat
 import android.net.Uri
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.robolectric.RobolectricTestRunner
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.takePicture
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import com.google.common.truth.Truth.assertThat
@@ -29,13 +29,16 @@ import com.google.jetpackcamera.core.camera.OnVideoRecordEvent.OnVideoRecordErro
 import com.google.jetpackcamera.core.camera.OnVideoRecordEvent.OnVideoRecorded
 import com.google.jetpackcamera.core.camera.postprocess.ImagePostProcessor
 import com.google.jetpackcamera.core.camera.postprocess.ImagePostProcessorFeatureKey
-import com.google.jetpackcamera.core.camera.postprocess.PostProcessModule.Companion.provideImagePostProcessorMap
+import com.google.jetpackcamera.core.camera.service.RawProcessingService
 import com.google.jetpackcamera.core.camera.utils.APP_REQUIRED_PERMISSIONS
 import com.google.jetpackcamera.core.camera.utils.provideUpdatingSurface
 import com.google.jetpackcamera.core.common.testing.FakeFilePathGenerator
+import com.google.jetpackcamera.model.AspectRatio
 import com.google.jetpackcamera.model.CaptureMode
+import com.google.jetpackcamera.model.DynamicRange
 import com.google.jetpackcamera.model.FlashMode
 import com.google.jetpackcamera.model.Illuminant
+import com.google.jetpackcamera.model.ImageOutputFormat
 import com.google.jetpackcamera.model.LensFacing
 import com.google.jetpackcamera.model.SaveLocation
 import com.google.jetpackcamera.model.StabilizationMode
@@ -46,7 +49,6 @@ import com.google.jetpackcamera.settings.model.CameraAppSettings
 import com.google.jetpackcamera.settings.model.DEFAULT_CAMERA_APP_SETTINGS
 import com.google.jetpackcamera.settings.model.forCurrentLens
 import java.io.File
-import java.util.AbstractMap
 import javax.inject.Provider
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
@@ -70,19 +72,8 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.Ignore
 import org.junit.runner.RunWith
-import android.graphics.ImageFormat
-import androidx.camera.lifecycle.ProcessCameraProvider
-import kotlinx.coroutines.channels.Channel
-import com.google.jetpackcamera.model.DeviceRotation
-import com.google.jetpackcamera.model.AspectRatio
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.ImageOutputFormat
-import androidx.camera.core.ImageCapture
-import androidx.camera.core.takePicture
-import kotlinx.coroutines.flow.MutableStateFlow
-import com.google.jetpackcamera.model.TestPattern
+import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class CameraXCameraSystemTest {
@@ -111,6 +102,12 @@ class CameraXCameraSystemTest {
     fun setup() {
         cameraSystemScope = CoroutineScope(Dispatchers.Main)
         contentResolver = context.contentResolver
+        org.robolectric.shadows.ShadowStatFs.registerStats(
+            android.os.Environment.getDataDirectory().path,
+            100,
+            1000000,
+            1000000
+        )
     }
 
     @After
@@ -272,14 +269,14 @@ class CameraXCameraSystemTest {
         val surfaceTexture = android.graphics.SurfaceTexture(10)
         surfaceTexture.setDefaultBufferSize(640, 480)
         val surface = android.view.Surface(surfaceTexture)
-        
+
         var resultReceived = false
         surfaceRequest.provideSurface(surface, { it.run() }) { result ->
             resultReceived = true
             surface.release()
             surfaceTexture.release()
         }
-        
+
         // We don't strictly assert RESULT_SURFACE_USED_SUCCESSFULLY right away because it takes async time,
         // but just getting here means the request was successfully created and the surface provided without crashing,
         // which exercises the SingleSurfaceForcingEffect in Robolectric.
@@ -495,13 +492,8 @@ class CameraXCameraSystemTest {
         if (imagePostProcessor == null) {
             return emptyMap()
         }
-        return provideImagePostProcessorMap(
-            entries = setOf(
-                AbstractMap.SimpleImmutableEntry(
-                    FakeImagePostProcessorFeatureKey,
-                    Provider { imagePostProcessor }
-                )
-            )
+        return mapOf(
+            FakeImagePostProcessorFeatureKey to Provider { imagePostProcessor }
         )
     }
 
@@ -513,22 +505,32 @@ class CameraXCameraSystemTest {
 
         // Access private createImageUseCase via reflection
         val method = Class.forName("com.google.jetpackcamera.core.camera.CameraSessionKt")
-            .getDeclaredMethod("createImageUseCase",
+            .getDeclaredMethod(
+                "createImageUseCase",
                 androidx.camera.core.CameraInfo::class.java,
                 AspectRatio::class.java,
                 DynamicRange::class.java,
-                ImageOutputFormat::class.java)
+                ImageOutputFormat::class.java
+            )
         method.isAccessible = true
 
-        val imageCapture = method.invoke(null, cameraInfo, AspectRatio.THREE_FOUR, DynamicRange.SDR, ImageOutputFormat.JPEG) as ImageCapture
-        
-        val configMethod = androidx.camera.core.UseCase::class.java.getDeclaredMethod("getCurrentConfig")
+        val imageCapture = method.invoke(
+            null,
+            cameraInfo,
+            AspectRatio.THREE_FOUR,
+            DynamicRange.SDR,
+            ImageOutputFormat.JPEG
+        ) as ImageCapture
+
+        val configMethod = androidx.camera.core.UseCase::class.java.getDeclaredMethod(
+            "getCurrentConfig"
+        )
         configMethod.isAccessible = true
         val config = configMethod.invoke(imageCapture)
-        
+
         val inputFormatMethod = config.javaClass.getMethod("getInputFormat")
         val inputFormat = inputFormatMethod.invoke(config)
-        
+
         assertThat(inputFormat).isEqualTo(ImageFormat.RAW_SENSOR)
     }
 
@@ -555,54 +557,56 @@ class CameraXCameraSystemTest {
     }
 
     @Test
-    fun takePicture_extractsHardwareBufferAndDispatchesToRawProcessingService(): Unit = runBlocking {
-        val cameraSystem = createAndInitCameraXCameraSystem()
+    fun takePicture_extractsHardwareBufferAndDispatchesToRawProcessingService(): Unit =
+        runBlocking {
+            val cameraSystem = createAndInitCameraXCameraSystem()
 
-        val imageCaptureMock = io.mockk.mockk<ImageCapture>()
-        val imageProxyMock = io.mockk.mockk<androidx.camera.core.ImageProxy>()
-        val hardwareBufferMock = io.mockk.mockk<android.hardware.HardwareBuffer>(relaxed = true)
-        val imageMock = io.mockk.mockk<android.media.Image>()
-        val planeMock = io.mockk.mockk<androidx.camera.core.ImageProxy.PlaneProxy>()
-        val byteBuffer = java.nio.ByteBuffer.allocate(10)
+            val imageCaptureMock = io.mockk.mockk<ImageCapture>()
+            val imageProxyMock = io.mockk.mockk<androidx.camera.core.ImageProxy>()
+            val hardwareBufferMock = io.mockk.mockk<android.hardware.HardwareBuffer>(relaxed = true)
+            val imageMock = io.mockk.mockk<android.media.Image>()
+            val planeMock = io.mockk.mockk<androidx.camera.core.ImageProxy.PlaneProxy>()
+            val byteBuffer = java.nio.ByteBuffer.allocate(10)
 
-        // Mock image proxy to return hardware buffer and other properties
-        io.mockk.every { imageProxyMock.image } returns imageMock
-        io.mockk.every { imageMock.hardwareBuffer } returns hardwareBufferMock
-        io.mockk.every { imageProxyMock.close() } returns Unit
-        io.mockk.every { imageProxyMock.width } returns 640
-        io.mockk.every { imageProxyMock.height } returns 480
-        io.mockk.every { imageProxyMock.planes } returns arrayOf(planeMock)
-        io.mockk.every { planeMock.buffer } returns byteBuffer
+            // Mock image proxy to return hardware buffer and other properties
+            io.mockk.every { imageProxyMock.image } returns imageMock
+            io.mockk.every { imageMock.hardwareBuffer } returns hardwareBufferMock
+            io.mockk.every { imageProxyMock.close() } returns Unit
+            io.mockk.every { imageProxyMock.width } returns 640
+            io.mockk.every { imageProxyMock.height } returns 480
+            io.mockk.every { imageProxyMock.planes } returns arrayOf(planeMock)
+            io.mockk.every { planeMock.buffer } returns byteBuffer
 
-        io.mockk.every {
-            imageCaptureMock.takePicture(
-                any<java.util.concurrent.Executor>(),
-                any<ImageCapture.OnImageCapturedCallback>()
-            )
-        } answers {
-            val callback = it.invocation.args[1] as ImageCapture.OnImageCapturedCallback
-            callback.onCaptureSuccess(imageProxyMock)
+            io.mockk.every {
+                imageCaptureMock.takePicture(
+                    any<java.util.concurrent.Executor>(),
+                    any<ImageCapture.OnImageCapturedCallback>()
+                )
+            } answers {
+                val callback = it.invocation.args[1] as ImageCapture.OnImageCapturedCallback
+                callback.onCaptureSuccess(imageProxyMock)
+            }
+
+            // Set imageCaptureUseCase via reflection
+            val field = CameraXCameraSystem::class.java.getDeclaredField("imageCaptureUseCase")
+            field.isAccessible = true
+            field.set(cameraSystem, imageCaptureMock)
+
+            // Clear queue before test
+            RawProcessingService.memoryQueue.clear()
+
+            cameraSystem.takePicture {}
+
+            val frame = RawProcessingService
+                .memoryQueue.poll()
+            assertThat(frame).isNotNull()
+            frame?.let {
+                assertThat(it.width).isEqualTo(640)
+                assertThat(it.height).isEqualTo(480)
+            }
+
+            io.mockk.verify { imageProxyMock.close() }
         }
-
-        // Set imageCaptureUseCase via reflection
-        val field = CameraXCameraSystem::class.java.getDeclaredField("imageCaptureUseCase")
-        field.isAccessible = true
-        field.set(cameraSystem, imageCaptureMock)
-
-        // Clear queue before test
-        com.google.jetpackcamera.core.camera.service.RawProcessingService.memoryQueue.clear()
-
-        cameraSystem.takePicture {}
-
-        val frame = com.google.jetpackcamera.core.camera.service.RawProcessingService.memoryQueue.poll()
-        assertThat(frame).isNotNull()
-        frame?.let {
-            assertThat(it.width).isEqualTo(640)
-            assertThat(it.height).isEqualTo(480)
-        }
-        
-        io.mockk.verify { imageProxyMock.close() }
-    }
 }
 
 object FakeImagePostProcessorFeatureKey : ImagePostProcessorFeatureKey

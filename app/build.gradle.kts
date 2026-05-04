@@ -78,7 +78,7 @@ android {
         }
     }
 
-    @Suppress("UnstableApiUsage")
+    
     testOptions {
         unitTests.all {
             it.systemProperty("jna.library.path", file("../core/camera/rust/filmic_engine/target/debug/deps").absolutePath)

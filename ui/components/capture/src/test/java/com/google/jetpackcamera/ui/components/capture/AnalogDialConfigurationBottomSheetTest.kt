@@ -1,22 +1,36 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.google.jetpackcamera.ui.components.capture
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTextClearance
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import org.junit.Assert.assertEquals
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipe
 
 @RunWith(AndroidJUnit4::class)
 @Config(instrumentedPackages = ["androidx.loader.content"])
@@ -45,7 +59,9 @@ class AnalogDialConfigurationBottomSheetTest {
                 lightLeakIntensity = 0f, onLightLeakIntensityChange = {},
                 halationAmount = 0f, onHalationAmountChange = {},
                 onSavePreset = { name -> savedPresetName = name },
-                onLaunchRawPicker = {}
+                onLaunchRawPicker = {},
+                peakingSensitivity = 0f, onPeakingSensitivityChange = {},
+                zebraStripesEnabled = false, onZebraStripesEnabledChange = {}
             )
         }
 
@@ -58,7 +74,9 @@ class AnalogDialConfigurationBottomSheetTest {
         composeTestRule.onNodeWithText("Grain: 1.00").assertExists()
 
         // Test saving
-        composeTestRule.onNodeWithText("Save Selected Preset").performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.onNodeWithText(
+            "Save Selected Preset"
+        ).performSemanticsAction(SemanticsActions.OnClick)
         composeTestRule.waitForIdle()
         assertEquals("Custom Preset", savedPresetName)
         assertEquals(true, dismissed)
@@ -83,13 +101,17 @@ class AnalogDialConfigurationBottomSheetTest {
                 lightLeakIntensity = 0f, onLightLeakIntensityChange = {},
                 halationAmount = 0f, onHalationAmountChange = {},
                 onSavePreset = { name -> savedPresetName = name },
-                onLaunchRawPicker = {}
+                onLaunchRawPicker = {},
+                peakingSensitivity = 0f, onPeakingSensitivityChange = {},
+                zebraStripesEnabled = false, onZebraStripesEnabledChange = {}
             )
         }
 
         composeTestRule.onNodeWithTag("PRESET_NAME_FIELD").performTextClearance()
         composeTestRule.onNodeWithTag("PRESET_NAME_FIELD").performTextInput("My Cool Preset")
-        composeTestRule.onNodeWithText("Save Selected Preset").performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.onNodeWithText(
+            "Save Selected Preset"
+        ).performSemanticsAction(SemanticsActions.OnClick)
         composeTestRule.waitForIdle()
         assertEquals("My Cool Preset", savedPresetName)
     }
@@ -114,7 +136,9 @@ class AnalogDialConfigurationBottomSheetTest {
                 lightLeakIntensity = 0f, onLightLeakIntensityChange = {},
                 halationAmount = 0f, onHalationAmountChange = {},
                 onSavePreset = {},
-                onLaunchRawPicker = {}
+                onLaunchRawPicker = {},
+                peakingSensitivity = 0f, onPeakingSensitivityChange = {},
+                zebraStripesEnabled = false, onZebraStripesEnabledChange = {}
             )
         }
 

@@ -196,13 +196,13 @@ impl ComputeDispatcher {
                 vk::PipelineBindPoint::COMPUTE,
                 self.pipeline,
             );
-            
+
             let push_constants_ptr = push_constants as *const PushConstants as *const u8;
             let push_constants_slice = std::slice::from_raw_parts(
                 push_constants_ptr,
                 std::mem::size_of::<PushConstants>(),
             );
-            
+
             device.cmd_push_constants(
                 command_buffer,
                 self.pipeline_layout,
@@ -210,7 +210,7 @@ impl ComputeDispatcher {
                 0,
                 push_constants_slice,
             );
-            
+
             device.cmd_bind_descriptor_sets(
                 command_buffer,
                 vk::PipelineBindPoint::COMPUTE,

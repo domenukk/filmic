@@ -18,7 +18,6 @@ package com.google.jetpackcamera.core.camera.effects
 import androidx.camera.core.CameraEffect
 import com.google.jetpackcamera.core.camera.effects.processors.CopyingSurfaceProcessor
 import kotlinx.coroutines.CoroutineScope
-import com.google.jetpackcamera.core.camera.FilmRecipe
 
 private const val TARGETS =
     CameraEffect.PREVIEW or CameraEffect.VIDEO_CAPTURE
@@ -40,7 +39,7 @@ class SingleSurfaceForcingEffect(
     processor,
     {}
 ) {
-    fun setFilmRecipe(recipe: FilmRecipe) {
+    fun setFilmRecipe(recipe: com.google.jetpackcamera.core.camera.FilmRecipe) {
         processor.setFilmRecipe(recipe)
     }
 }

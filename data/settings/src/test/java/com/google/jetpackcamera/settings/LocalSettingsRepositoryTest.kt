@@ -189,7 +189,12 @@ class LocalSettingsRepositoryTest {
             shadowLift = 1.0f,
             highlightRolloff = 0.5f,
             clarity = 1.5f,
-            grain = 1.0f
+            grain = 1.0f,
+            vignetteAmount = 0.0f,
+            hdrIntensity = 0.0f,
+            curvesMidpoint = 0.5f,
+            lightLeakIntensity = 0.0f,
+            halationAmount = 0.0f
         )
 
         repository.saveFilmPreset(preset)
