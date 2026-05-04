@@ -12,8 +12,19 @@ fn setup_vulkan() -> (VulkanEngine, ash::Device, vk::PhysicalDevice) {
         .queue_family_index(0)
         .queue_priorities(&[1.0])
         .build();
-    let create_info =
-        vk::DeviceCreateInfo::builder().queue_create_infos(std::slice::from_ref(&queue_info));
+
+    let mut extension_names = vec![];
+    // MoltenVK on Apple platforms is a non-conformant Vulkan implementation.
+    // We must enable the portability subset extension for device creation to satisfy the loader.
+    #[cfg(target_vendor = "apple")]
+    {
+        extension_names.push(b"VK_KHR_portability_subset\0".as_ptr() as *const std::ffi::c_char);
+    }
+
+    let create_info = vk::DeviceCreateInfo::builder()
+        .queue_create_infos(std::slice::from_ref(&queue_info))
+        .enabled_extension_names(&extension_names);
+
     let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }
         .expect("Failed to create logical device");
 

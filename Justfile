@@ -77,9 +77,17 @@ test-kotlin:
     ./gradlew test
 
 # Run Rust unit tests
+[linux]
 test-rust:
     cargo test --manifest-path core/camera/rust/filmic_engine/Cargo.toml
     cargo test --manifest-path core/audio/rust/audio_to_midi/Cargo.toml || echo "Audio crate tests failed or not found."
+
+
+# Run Rust unit tests
+[macOS]
+test-rust:
+    export VK_ICD_FILENAMES=$(brew --prefix molten-vk)/etc/vulkan/icd.d/MoltenVK_icd.json && export DYLD_LIBRARY_PATH=$(brew --prefix)/lib && cargo test --manifest-path core/camera/rust/filmic_engine/Cargo.toml
+    export VK_ICD_FILENAMES=$(brew --prefix molten-vk)/etc/vulkan/icd.d/MoltenVK_icd.json && export DYLD_LIBRARY_PATH=$(brew --prefix)/lib && cargo test --manifest-path core/audio/rust/audio_to_midi/Cargo.toml || echo "Audio crate tests failed or not found."
 
 # Run instrumentation tests on a connected device
 adb-test:

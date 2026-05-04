@@ -94,7 +94,35 @@ fn test_gpu_image_3d_allocation() {
 
     let dummy_floats = vec![1.0; (size * size * size * 4) as usize];
     let data_bytes = (dummy_floats.len() * 4) as u64;
+
+    #[cfg(target_vendor = "apple")]
+    let write_result = {
+        let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+        let pool_info = ash::vk::CommandPoolCreateInfo::builder()
+            .queue_family_index(queue_family_index)
+            .flags(ash::vk::CommandPoolCreateFlags::TRANSIENT);
+        let command_pool = unsafe { device.create_command_pool(&pool_info, None).unwrap() };
+
+        let res = gpu_image.write_data_staged(
+            &engine.instance,
+            physical_device,
+            &device,
+            queue,
+            command_pool,
+            &dummy_floats,
+            data_bytes,
+            size,
+        );
+
+        unsafe {
+            device.destroy_command_pool(command_pool, None);
+        }
+        res
+    };
+
+    #[cfg(not(target_vendor = "apple"))]
     let write_result = gpu_image.write_data(&device, &dummy_floats, data_bytes);
+
     assert!(write_result.is_ok(), "Failed to write data to 3D Image");
 
     gpu_image.destroy(&device);

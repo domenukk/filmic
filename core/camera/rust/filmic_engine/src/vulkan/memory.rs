@@ -140,6 +140,12 @@ impl GpuImage3D {
         device: &Device,
         size: u32,
     ) -> Result<Self, &'static str> {
+        let tiling = if cfg!(target_vendor = "apple") {
+            vk::ImageTiling::OPTIMAL
+        } else {
+            vk::ImageTiling::LINEAR
+        };
+
         let image_info = vk::ImageCreateInfo::builder()
             .image_type(vk::ImageType::TYPE_3D)
             .format(vk::Format::R32G32B32A32_SFLOAT)
@@ -151,7 +157,7 @@ impl GpuImage3D {
             .mip_levels(1)
             .array_layers(1)
             .samples(vk::SampleCountFlags::TYPE_1)
-            .tiling(vk::ImageTiling::LINEAR)
+            .tiling(tiling)
             .usage(vk::ImageUsageFlags::SAMPLED | vk::ImageUsageFlags::TRANSFER_DST)
             .sharing_mode(vk::SharingMode::EXCLUSIVE)
             .initial_layout(vk::ImageLayout::UNDEFINED);
@@ -162,8 +168,11 @@ impl GpuImage3D {
         let mem_requirements = unsafe { device.get_image_memory_requirements(image) };
         let mem_properties = unsafe { instance.get_physical_device_memory_properties(p_device) };
 
-        let required_properties =
-            vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT;
+        let required_properties = if cfg!(target_vendor = "apple") {
+            vk::MemoryPropertyFlags::DEVICE_LOCAL
+        } else {
+            vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT
+        };
 
         let mut memory_type_index = None;
         for i in 0..mem_properties.memory_type_count {
@@ -231,6 +240,145 @@ impl GpuImage3D {
 
             device.unmap_memory(self.memory);
         }
+        Ok(())
+    }
+
+    pub fn write_data_staged(
+        &self,
+        instance: &Instance,
+        p_device: vk::PhysicalDevice,
+        device: &Device,
+        queue: vk::Queue,
+        command_pool: vk::CommandPool,
+        data: &[f32],
+        data_size: u64,
+        size: u32,
+    ) -> Result<(), &'static str> {
+        let staging_buffer = GpuBuffer::new(
+            instance,
+            p_device,
+            device,
+            data_size,
+            vk::BufferUsageFlags::TRANSFER_SRC,
+        )?;
+
+        staging_buffer.write_data(device, data)?;
+
+        let alloc_info = vk::CommandBufferAllocateInfo::builder()
+            .command_pool(command_pool)
+            .level(vk::CommandBufferLevel::PRIMARY)
+            .command_buffer_count(1);
+
+        let command_buffers = unsafe { device.allocate_command_buffers(&alloc_info) }
+            .map_err(|_| "Failed to allocate command buffer")?;
+        let command_buffer = command_buffers[0];
+
+        let begin_info = vk::CommandBufferBeginInfo::builder()
+            .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
+
+        unsafe {
+            device
+                .begin_command_buffer(command_buffer, &begin_info)
+                .map_err(|_| "Failed to begin command buffer")?;
+
+            let barrier1 = vk::ImageMemoryBarrier::builder()
+                .old_layout(vk::ImageLayout::UNDEFINED)
+                .new_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .image(self.image)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                })
+                .src_access_mask(vk::AccessFlags::empty())
+                .dst_access_mask(vk::AccessFlags::TRANSFER_WRITE);
+
+            device.cmd_pipeline_barrier(
+                command_buffer,
+                vk::PipelineStageFlags::TOP_OF_PIPE,
+                vk::PipelineStageFlags::TRANSFER,
+                vk::DependencyFlags::empty(),
+                &[],
+                &[],
+                std::slice::from_ref(&barrier1),
+            );
+
+            let copy_region = vk::BufferImageCopy::builder()
+                .buffer_offset(0)
+                .buffer_row_length(0)
+                .buffer_image_height(0)
+                .image_subresource(vk::ImageSubresourceLayers {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    mip_level: 0,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                })
+                .image_offset(vk::Offset3D { x: 0, y: 0, z: 0 })
+                .image_extent(vk::Extent3D {
+                    width: size,
+                    height: size,
+                    depth: size,
+                });
+
+            device.cmd_copy_buffer_to_image(
+                command_buffer,
+                staging_buffer.buffer,
+                self.image,
+                vk::ImageLayout::TRANSFER_DST_OPTIMAL,
+                std::slice::from_ref(&copy_region),
+            );
+
+            let barrier2 = vk::ImageMemoryBarrier::builder()
+                .old_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
+                .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .image(self.image)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                })
+                .src_access_mask(vk::AccessFlags::TRANSFER_WRITE)
+                .dst_access_mask(vk::AccessFlags::SHADER_READ);
+
+            device.cmd_pipeline_barrier(
+                command_buffer,
+                vk::PipelineStageFlags::TRANSFER,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::DependencyFlags::empty(),
+                &[],
+                &[],
+                std::slice::from_ref(&barrier2),
+            );
+
+            device
+                .end_command_buffer(command_buffer)
+                .map_err(|_| "Failed to end command buffer")?;
+        }
+
+        let submit_info =
+            vk::SubmitInfo::builder().command_buffers(std::slice::from_ref(&command_buffer));
+
+        unsafe {
+            device
+                .queue_submit(queue, std::slice::from_ref(&submit_info), vk::Fence::null())
+                .map_err(|_| "Failed to submit queue")?;
+            device
+                .queue_wait_idle(queue)
+                .map_err(|_| "Failed to wait for queue idle")?;
+
+            device.free_command_buffers(command_pool, std::slice::from_ref(&command_buffer));
+        }
+
+        staging_buffer.destroy(device);
+
         Ok(())
     }
 
