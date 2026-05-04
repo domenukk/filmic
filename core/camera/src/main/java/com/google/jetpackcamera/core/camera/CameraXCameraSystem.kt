@@ -142,6 +142,9 @@ constructor(
 
     override fun getSurfaceRequest(): StateFlow<SurfaceRequest?> = _surfaceRequest.asStateFlow()
 
+    private val _histogramData = MutableStateFlow<FloatArray?>(null)
+    override fun getHistogramData(): StateFlow<FloatArray?> = _histogramData.asStateFlow()
+
     private val lowLightBoostAvailabilityChecker: LowLightBoostAvailabilityChecker?
     private val lowLightBoostEffectProvider: LowLightBoostEffectProvider?
 
@@ -435,7 +438,8 @@ constructor(
                 primaryLensFacing = currentCameraSettings.cameraLensFacing,
                 zoomRatios = currentCameraSettings.defaultZoomRatios,
                 testPattern = currentCameraSettings.debugSettings.testPattern,
-                filmRecipe = recipe
+                filmRecipe = recipe,
+                manualFocusDistance = currentCameraSettings.manualFocusDistance
             )
             currentCameraSettings
         }.map { currentCameraSettings ->
@@ -511,6 +515,7 @@ constructor(
                             currentCameraState = currentCameraState,
                             surfaceRequests = _surfaceRequest,
                             transientSettings = transientSettings,
+                            histogramData = _histogramData,
                             lowLightBoostEffectProvider = lowLightBoostEffectProvider
                         )
                     ) {
@@ -571,16 +576,14 @@ constructor(
     }
 
     override suspend fun takePicture(onCaptureStarted: (() -> Unit)) {
-
         // Basic out of space check
         val stat = android.os.StatFs(android.os.Environment.getDataDirectory().path)
         val bytesAvailable = stat.availableBlocksLong * stat.blockSizeLong
         if (bytesAvailable < 50_000_000) { // 50MB
             throw RuntimeException("Out of storage space")
         }
-        
-        if (imageCaptureUseCase == null) {
 
+        if (imageCaptureUseCase == null) {
             throw RuntimeException("Attempted take picture with null imageCapture use case")
         }
         try {
@@ -594,7 +597,11 @@ constructor(
             directBuffer.put(byteBuffer)
             directBuffer.rewind()
 
-            val frame = com.google.jetpackcamera.core.camera.service.RawFrame(directBuffer, width, height)
+            val frame = com.google.jetpackcamera.core.camera.service.RawFrame(
+                directBuffer,
+                width,
+                height
+            )
             RawProcessingService.memoryQueue.offer(frame)
 
             val intent = android.content.Intent(application, RawProcessingService::class.java)
@@ -732,6 +739,18 @@ constructor(
         }
     }
 
+    override fun setShowHistogram(showHistogram: Boolean) {
+        currentSettings.update { old ->
+            old?.copy(showHistogram = showHistogram) ?: old
+        }
+    }
+
+    override fun setShowLevel(showLevel: Boolean) {
+        currentSettings.update { old ->
+            old?.copy(showLevel = showLevel) ?: old
+        }
+    }
+
     // Sets the camera to the designated lensFacing direction
     override suspend fun setLensFacing(lensFacing: LensFacing) {
         currentSettings.update { old ->
@@ -745,6 +764,12 @@ constructor(
             } else {
                 old
             }
+        }
+    }
+
+    override suspend fun setManualFocus(focusDistance: Float?) {
+        currentSettings.update { old ->
+            old?.copy(manualFocusDistance = focusDistance)
         }
     }
 

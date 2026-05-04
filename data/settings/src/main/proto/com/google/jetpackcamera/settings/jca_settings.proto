@@ -70,4 +70,6 @@ message JcaSettings {
   bool dynamic_color_status = 16;
 
   repeated FilmPreset film_presets = 15;
+  bool show_histogram = 17;
+  bool show_level = 18;
 }

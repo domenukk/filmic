@@ -97,4 +97,21 @@ interface QuickSettingsController {
      * @param captureMode The capture mode to set.
      */
     fun setCaptureMode(captureMode: CaptureMode)
+
+    /**
+     * Sets the visibility of the histogram overlay.
+     */
+    fun setShowHistogram(showHistogram: Boolean)
+
+    /**
+     * Sets the visibility of the horizon level overlay.
+     */
+    fun setShowLevel(showLevel: Boolean)
+
+    /**
+     * Sets the visibility of the grid lines.
+     *
+     * @param showGridLines True if grid lines should be shown.
+     */
+    fun setGridLines(showGridLines: Boolean)
 }

@@ -74,6 +74,8 @@ fun QuickSettingsUiState.Companion.from(
         flipLensUiState = flipLensUiState,
         hdrUiState = hdrUiState,
         streamConfigUiState = streamConfigUiState,
+        showHistogram = cameraAppSettings.showHistogram,
+        showLevel = cameraAppSettings.showLevel,
         quickSettingsIsOpen = quickSettingsIsOpen,
         focusedQuickSetting = focusedQuickSetting
     )

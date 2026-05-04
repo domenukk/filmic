@@ -317,12 +317,8 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
         let merged_raw = crate::pipeline::merge_burst_frames(frame_data, width, height);
 
         let recipe = get_active_recipe();
-        let jpeg_data = crate::pipeline::process_external_raw_bytes(
-            merged_raw,
-            recipe.clone(),
-            width,
-            height,
-        );
+        let jpeg_data =
+            crate::pipeline::process_external_raw_bytes(merged_raw, recipe.clone(), width, height);
 
         if let Ok(byte_array) = env.byte_array_from_slice(&jpeg_data) {
             result_ptr = byte_array.into_raw();

@@ -15,14 +15,20 @@
  */
 package com.google.jetpackcamera.ui.components.capture
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -59,13 +65,13 @@ private fun RangefinderButton(
 ) {
     androidx.compose.material3.IconButton(
         onClick = onClick,
-        modifier = androidx.compose.foundation.layout.size(size)
+        modifier = Modifier.size(size)
     ) {
         androidx.compose.material3.Icon(
             painter = painter,
             contentDescription = contentDescription,
             tint = if (isActive) AnalogRed else TechnicalGrey,
-            modifier = androidx.compose.foundation.layout.size(size * 0.8f)
+            modifier = Modifier.size(size * 0.8f)
         )
     }
 }
@@ -249,31 +255,30 @@ fun AnalogDialConfigurationBottomSheet(
                 Text(text = "Peaking Color", style = MaterialTheme.typography.bodyLarge)
                 Spacer(modifier = Modifier.weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val colors = listOf(com.google.jetpackcamera.ui.theme.AnalogRed, Color.Green, Color.White)
+                    val colors = listOf(AnalogRed, Color.Green, Color.White)
                     val labels = listOf("Red", "Green", "White")
-                    
+
                     colors.forEachIndexed { index, color ->
                         val isSelected = peakingColor == index
-                        androidx.compose.foundation.layout.Box(
+                        Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .androidx.compose.foundation.border(
+                                .border(
                                     width = if (isSelected) 3.dp else 1.dp,
                                     color = if (isSelected) Color.White else Color.Gray,
-                                    shape = androidx.compose.foundation.shape.CircleShape
+                                    shape = CircleShape
                                 )
                                 .padding(4.dp)
-                                .background(color, androidx.compose.foundation.shape.CircleShape)
-                                .androidx.compose.foundation.clickable { onPeakingColorChange(index) }
+                                .background(color, CircleShape)
+                                .clickable { onPeakingColorChange(index) }
                                 .testTag("PEAKING_COLOR_$index"),
                             contentAlignment = Alignment.Center
                         ) {
                             if (isSelected) {
-                                androidx.compose.material3.Icon(
-                                    imageVector = androidx.compose.material.icons.Icons.Default.Check,
-                                    contentDescription = labels[index],
-                                    tint = if (color == Color.White) Color.Black else Color.White,
-                                    modifier = Modifier.size(20.dp)
+                                Text(
+                                    text = "✓",
+                                    color = if (color == Color.White) Color.Black else Color.White,
+                                    fontSize = 16.sp
                                 )
                             }
                         }
@@ -285,7 +290,7 @@ fun AnalogDialConfigurationBottomSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = "Zebra Stripes", style = MaterialTheme.typography.bodyLarge)
                 Spacer(modifier = Modifier.weight(1f))
-                ToggleSwitch(
+                androidx.compose.material3.Switch(
                     checked = zebraStripesEnabled,
                     onCheckedChange = onZebraStripesEnabledChange
                 )
@@ -295,7 +300,7 @@ fun AnalogDialConfigurationBottomSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = "Composition Grid", style = MaterialTheme.typography.bodyLarge)
                 Spacer(modifier = Modifier.weight(1f))
-                ToggleSwitch(
+                androidx.compose.material3.Switch(
                     checked = gridEnabled,
                     onCheckedChange = onGridEnabledChange
                 )
@@ -305,7 +310,7 @@ fun AnalogDialConfigurationBottomSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = "Zero Shutter Lag (ZSL)", style = MaterialTheme.typography.bodyLarge)
                 Spacer(modifier = Modifier.weight(1f))
-                ToggleSwitch(
+                androidx.compose.material3.Switch(
                     checked = zslEnabled,
                     onCheckedChange = onZslEnabledChange
                 )
@@ -315,7 +320,7 @@ fun AnalogDialConfigurationBottomSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = "High-Resolution Mode", style = MaterialTheme.typography.bodyLarge)
                 Spacer(modifier = Modifier.weight(1f))
-                ToggleSwitch(
+                androidx.compose.material3.Switch(
                     checked = hiResEnabled,
                     onCheckedChange = onHiResEnabledChange
                 )
@@ -346,7 +351,7 @@ fun AnalogDialConfigurationBottomSheet(
                 modifier = Modifier.fillMaxWidth().testTag("PRESET_NAME_FIELD")
             )
             Spacer(modifier = Modifier.height(8.dp))
-            
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)

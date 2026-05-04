@@ -691,4 +691,18 @@ class SettingsViewModel @Inject constructor(
             Log.d(TAG, "recording audio muted: $isAudioEnabled")
         }
     }
+
+    fun setShowHistogram(showHistogram: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateShowHistogram(showHistogram)
+            Log.d(TAG, "set show histogram: $showHistogram")
+        }
+    }
+
+    fun setShowLevel(showLevel: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateShowLevel(showLevel)
+            Log.d(TAG, "set show level: $showLevel")
+        }
+    }
 }

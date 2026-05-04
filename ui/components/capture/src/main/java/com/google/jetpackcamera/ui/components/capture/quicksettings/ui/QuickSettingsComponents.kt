@@ -460,6 +460,38 @@ fun QuickSetConcurrentCamera(
     }
 }
 
+@Composable
+fun QuickSetHistogram(
+    setShowHistogram: (Boolean) -> Unit,
+    showHistogram: Boolean,
+    modifier: Modifier = Modifier
+) {
+    QuickSettingToggleButton(
+        modifier = modifier,
+        text = stringResource(R.string.quick_settings_histogram_text),
+        accessibilityText = stringResource(R.string.quick_settings_histogram_description),
+        painter = painterResource(R.drawable.ic_tonality_filled),
+        onClick = { setShowHistogram(!showHistogram) },
+        isHighlighted = showHistogram
+    )
+}
+
+@Composable
+fun QuickSetLevel(
+    setShowLevel: (Boolean) -> Unit,
+    showLevel: Boolean,
+    modifier: Modifier = Modifier
+) {
+    QuickSettingToggleButton(
+        modifier = modifier,
+        text = stringResource(R.string.quick_settings_level_text),
+        accessibilityText = stringResource(R.string.quick_settings_level_description),
+        painter = painterResource(R.drawable.ic_aspect_ratio),
+        onClick = { setShowLevel(!showLevel) },
+        isHighlighted = showLevel
+    )
+}
+
 /**
  * Button to toggle quick settings
  */

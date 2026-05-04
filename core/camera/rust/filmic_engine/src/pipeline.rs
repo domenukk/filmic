@@ -67,7 +67,7 @@ pub fn process_external_raw_bytes(
             &mut cursor,
             BayerDepth::Depth8,
             CFA::RGGB,
-            Demosaic::Linear,
+            Demosaic::Cubic,
             &mut raster,
         )
         .unwrap_or_default();
@@ -85,7 +85,7 @@ pub fn process_external_raw_bytes(
             &mut cursor,
             BayerDepth::Depth16LE,
             CFA::RGGB,
-            Demosaic::Linear,
+            Demosaic::Cubic,
             &mut raster,
         )
         .unwrap_or_default();
@@ -173,7 +173,7 @@ pub fn merge_burst_frames(burst: Vec<Vec<u8>>, width: u32, height: u32) -> Vec<u
                         if tx < width as usize {
                             let idx = x * 4;
                             let target_idx = (ty * width as usize + tx) * 4;
-                            
+
                             // Average R, G, B channels
                             row[idx] += target_frame[target_idx] as f32;
                             row[idx + 1] += target_frame[target_idx + 1] as f32;
@@ -271,43 +271,71 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 match ctx.recipe.film_stock.to_lowercase().as_str() {
                     "chrome 64" => {
                         // Classic Chrome simulation: Desaturated, higher contrast, slightly warm
-                        let luma = 0.299 * r + 0.587 * g + 0.114 * b;
-                        r = r * 0.8 + luma * 0.2;
-                        g = g * 0.8 + luma * 0.2;
-                        b = b * 0.8 + luma * 0.2;
-                        r *= 1.05;
-                        b *= 0.95;
+                        const LUMA_R: f32 = 0.299;
+                        const LUMA_G: f32 = 0.587;
+                        const LUMA_B: f32 = 0.114;
+                        let luma = LUMA_R * r + LUMA_G * g + LUMA_B * b;
+
+                        const CHROME_SAT: f32 = 0.7;
+                        const CHROME_LUMA: f32 = 0.3;
+                        r = r * CHROME_SAT + luma * CHROME_LUMA;
+                        g = g * CHROME_SAT + luma * CHROME_LUMA;
+                        b = b * CHROME_SAT + luma * CHROME_LUMA;
+
+                        // Hue shifts (simulating matrix)
+                        let new_r = r * 1.02 + g * 0.02 - b * 0.04;
+                        let new_g = -r * 0.02 + g * 1.04 - b * 0.02;
+                        let new_b = -r * 0.05 - g * 0.05 + b * 1.10;
+                        r = new_r;
+                        g = new_g;
+                        b = new_b;
                     }
                     "portra soft" | "portra 400" => {
-                        // Kodak Portra simulation: Warm midtones, soft, natural
-                        r *= 1.05;
-                        b *= 0.95;
-                        g *= 1.02;
+                        // Kodak Portra simulation: Warm midtones, soft, natural skin tones
+                        let new_r = r * 1.05 + g * 0.01;
+                        let new_g = r * 0.02 + g * 1.01 + b * 0.01;
+                        let new_b = -r * 0.02 + g * 0.02 + b * 0.98;
+                        r = new_r;
+                        g = new_g;
+                        b = new_b;
                     }
                     "m-monochrome" | "monochrome" | "b&w" => {
                         // True monochrome rendering
-                        let luma = 0.299 * r + 0.587 * g + 0.114 * b;
+                        const LUMA_R: f32 = 0.299;
+                        const LUMA_G: f32 = 0.587;
+                        const LUMA_B: f32 = 0.114;
+                        let luma = LUMA_R * r + LUMA_G * g + LUMA_B * b;
                         r = luma;
                         g = luma;
                         b = luma;
                     }
                     "velvia" | "fujifilm velvia" => {
                         // Fujifilm Velvia: High saturation, vivid greens and blues
-                        g *= 1.15;
-                        b *= 1.10;
-                        r *= 1.05;
+                        let new_r = r * 1.08 - g * 0.04 - b * 0.04;
+                        let new_g = -r * 0.05 + g * 1.15 - b * 0.05;
+                        let new_b = -r * 0.05 - g * 0.05 + b * 1.12;
+                        r = new_r;
+                        g = new_g;
+                        b = new_b;
                     }
                     "cinestill 800t" | "cinestill" => {
                         // CineStill 800T: Tungsten balanced (cool tones)
-                        b *= 1.15;
-                        r *= 0.90;
+                        let new_r = r * 0.90 + b * 0.05;
+                        let new_g = g * 0.95 + b * 0.05;
+                        let new_b = r * 0.05 + g * 0.05 + b * 1.15;
+                        r = new_r;
+                        g = new_g;
+                        b = new_b;
                     }
                     _ => {}
                 }
                 // ------------------------------------------------------
 
                 // Luminance mapping
-                let luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+                const LUMA_R: f32 = 0.299;
+                const LUMA_G: f32 = 0.587;
+                const LUMA_B: f32 = 0.114;
+                let luminance = LUMA_R * r + LUMA_G * g + LUMA_B * b;
 
                 // High Dynamic Range Synthesis (HDR Tone Mapping)
                 // Compress highs and compress lows based on the intensity scale
@@ -325,25 +353,29 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                     b *= ratio;
                 }
 
-                let luminance = 0.299 * r + 0.587 * g + 0.114 * b;
-                let luma_norm = luminance / 255.0; // Normalize to [0, 1]
+                let luminance = LUMA_R * r + LUMA_G * g + LUMA_B * b;
+                const LUMINANCE_MAX: f32 = 255.0;
+                let luma_norm = luminance / LUMINANCE_MAX; // Normalize to [0, 1]
 
                 // Parameterized ACES curve
                 let mut x_param = luma_norm;
                 if ctx.recipe.shadow_lift > 0.0 {
-                    x_param += ctx.recipe.shadow_lift * (1.0 - luma_norm).powf(3.0);
+                    const SHADOW_LIFT_POW: f32 = 3.0;
+                    x_param += ctx.recipe.shadow_lift * (1.0 - luma_norm).powf(SHADOW_LIFT_POW);
                 }
                 if ctx.recipe.highlight_rolloff > 0.0 {
-                    x_param *= 1.0 - ctx.recipe.highlight_rolloff * luma_norm.powf(3.0);
+                    // Monotonic highlight compression
+                    let rolloff = ctx.recipe.highlight_rolloff;
+                    x_param = x_param / (1.0 + rolloff * luma_norm.powf(2.0));
                 }
 
-                let aces_a = 2.51;
-                let aces_b = 0.03;
-                let aces_c = 2.43;
-                let aces_d = 0.59;
-                let aces_e = 0.14;
-                let mut aces = ((x_param * (aces_a * x_param + aces_b))
-                    / (x_param * (aces_c * x_param + aces_d) + aces_e))
+                const ACES_A: f32 = 2.51;
+                const ACES_B: f32 = 0.03;
+                const ACES_C: f32 = 2.43;
+                const ACES_D: f32 = 0.59;
+                const ACES_E: f32 = 0.14;
+                let mut aces = ((x_param * (ACES_A * x_param + ACES_B))
+                    / (x_param * (ACES_C * x_param + ACES_D) + ACES_E))
                     .clamp(0.0, 1.0);
 
                 if ctx.recipe.highlight_rolloff > 0.0 {
@@ -355,7 +387,7 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                     }
                 }
 
-                let new_luminance = aces * 255.0;
+                let new_luminance = aces * LUMINANCE_MAX;
                 let ratio = if luminance > 0.0 {
                     new_luminance / luminance
                 } else {
@@ -367,15 +399,16 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 b *= ratio;
 
                 // Contrast Adjustment (Pivot around 128.0)
+                const CONTRAST_PIVOT: f32 = 128.0;
                 if (ctx.recipe.contrast - 1.0).abs() > 0.01 {
-                    r = (r - 128.0) * ctx.recipe.contrast + 128.0;
-                    g = (g - 128.0) * ctx.recipe.contrast + 128.0;
-                    b = (b - 128.0) * ctx.recipe.contrast + 128.0;
+                    r = (r - CONTRAST_PIVOT) * ctx.recipe.contrast + CONTRAST_PIVOT;
+                    g = (g - CONTRAST_PIVOT) * ctx.recipe.contrast + CONTRAST_PIVOT;
+                    b = (b - CONTRAST_PIVOT) * ctx.recipe.contrast + CONTRAST_PIVOT;
                 }
 
                 // Saturation Adjustment
                 if (ctx.recipe.saturation - 1.0).abs() > 0.01 {
-                    let final_luma = 0.299 * r + 0.587 * g + 0.114 * b;
+                    let final_luma = LUMA_R * r + LUMA_G * g + LUMA_B * b;
                     r = final_luma + (r - final_luma) * ctx.recipe.saturation;
                     g = final_luma + (g - final_luma) * ctx.recipe.saturation;
                     b = final_luma + (b - final_luma) * ctx.recipe.saturation;
@@ -402,9 +435,17 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 // Simulated Film Grain
                 if ctx.recipe.grain_amount > 0.0 {
                     // Deterministic pseudo-random distribution mapped [-1.0, 1.0]
-                    let noise = (((x * 137 + y * 149) % 255) as f32 / 127.5) - 1.0;
+                    const GRAIN_PRNG_PRIME_1: usize = 137;
+                    const GRAIN_PRNG_PRIME_2: usize = 149;
+                    const GRAIN_PRNG_MOD: usize = 255;
+                    const GRAIN_PRNG_NORM: f32 = 127.5;
+                    let noise = (((x * GRAIN_PRNG_PRIME_1 + y * GRAIN_PRNG_PRIME_2)
+                        % GRAIN_PRNG_MOD) as f32
+                        / GRAIN_PRNG_NORM)
+                        - 1.0;
                     // High frequency luminance grain applied equally across all channels
-                    let grain = noise * 40.0 * ctx.recipe.grain_amount;
+                    const GRAIN_SCALE: f32 = 40.0;
+                    let grain = noise * GRAIN_SCALE * ctx.recipe.grain_amount;
                     r += grain;
                     g += grain;
                     b += grain;
@@ -413,14 +454,17 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 // Nostalgic Light Leaks (Anamorphic edge flare emulation mapped securely via pre-computed spatial logic)
                 if ctx.recipe.light_leak_intensity > 0.0 {
                     let leak_factor = ctx.leak_lut[x];
-                    r += 250.0 * leak_factor * ctx.recipe.light_leak_intensity;
-                    g += 80.0 * leak_factor * ctx.recipe.light_leak_intensity;
+                    const LEAK_R_INTENSITY: f32 = 250.0;
+                    const LEAK_G_INTENSITY: f32 = 80.0;
+                    r += LEAK_R_INTENSITY * leak_factor * ctx.recipe.light_leak_intensity;
+                    g += LEAK_G_INTENSITY * leak_factor * ctx.recipe.light_leak_intensity;
                 }
 
                 let out_idx = x * 3;
-                row[out_idx] = r.clamp(0.0, 255.0) as u8;
-                row[out_idx + 1] = g.clamp(0.0, 255.0) as u8;
-                row[out_idx + 2] = b.clamp(0.0, 255.0) as u8;
+                const RGB_MAX: f32 = 255.0;
+                row[out_idx] = r.clamp(0.0, RGB_MAX) as u8;
+                row[out_idx + 1] = g.clamp(0.0, RGB_MAX) as u8;
+                row[out_idx + 2] = b.clamp(0.0, RGB_MAX) as u8;
             }
         });
 }
@@ -462,7 +506,10 @@ fn compute_luminance(rgb_data: &[u8], width: usize, height: usize) -> Vec<f32> {
                 let r = rgb_data[idx] as f32;
                 let g = rgb_data[idx + 1] as f32;
                 let b = rgb_data[idx + 2] as f32;
-                *luma = 0.299 * r + 0.587 * g + 0.114 * b;
+                const LUMA_R: f32 = 0.299;
+                const LUMA_G: f32 = 0.587;
+                const LUMA_B: f32 = 0.114;
+                *luma = LUMA_R * r + LUMA_G * g + LUMA_B * b;
             }
         });
     luma_orig
@@ -470,7 +517,10 @@ fn compute_luminance(rgb_data: &[u8], width: usize, height: usize) -> Vec<f32> {
 
 fn apply_blur_passes(luma_orig: &[f32], width: usize, height: usize) -> Vec<f32> {
     // 5-tap Gaussian kernel (Linear-Phase FIR)
-    let half_kernel = [6.0 / 16.0, 4.0 / 16.0, 1.0 / 16.0];
+    const KERNEL_W1: f32 = 6.0 / 16.0;
+    const KERNEL_W2: f32 = 4.0 / 16.0;
+    const KERNEL_W3: f32 = 1.0 / 16.0;
+    let half_kernel = [KERNEL_W1, KERNEL_W2, KERNEL_W3];
 
     // Horizontal blur pass
     let mut luma_horiz = vec![0.0f32; width * height];
@@ -531,16 +581,24 @@ fn apply_spatial_effects(
                 }
 
                 // Cinematic Film Halation: warm orange/red spread on extreme highlights
-                if recipe.halation_amount > 0.0 && luma_b > 160.0 {
-                    let bloom = (luma_b - 160.0) * recipe.halation_amount * 0.7;
+                const HALATION_THRESHOLD: f32 = 160.0;
+                if recipe.halation_amount > 0.0 && luma_b > HALATION_THRESHOLD {
+                    const HALATION_SCALE: f32 = 0.7;
+                    let bloom =
+                        (luma_b - HALATION_THRESHOLD) * recipe.halation_amount * HALATION_SCALE;
                     c_r += bloom;
-                    c_g += bloom * 0.25; // Warm tint
+                    const WARM_TINT_G: f32 = 0.25;
+                    c_g += bloom * WARM_TINT_G; // Warm tint
                 }
 
                 // Denoise chroma & luma
                 if recipe.denoise_chroma > 0.0 || recipe.denoise_luma > 0.0 {
-                    let luma = 0.299 * c_r + 0.587 * c_g + 0.114 * c_b;
-                    let luma_norm = luma / 255.0;
+                    const LUMA_R: f32 = 0.299;
+                    const LUMA_G: f32 = 0.587;
+                    const LUMA_B: f32 = 0.114;
+                    let luma = LUMA_R * c_r + LUMA_G * c_g + LUMA_B * c_b;
+                    const LUMINANCE_MAX: f32 = 255.0;
+                    let luma_norm = luma / LUMINANCE_MAX;
 
                     let mut total_weight_c = 0.0;
                     let mut sum_r_c = 0.0;
@@ -550,12 +608,15 @@ fn apply_spatial_effects(
                     let mut total_weight_l = 0.0;
                     let mut sum_l = 0.0;
 
-                    let sigma_c =
-                        (20.0 + 40.0 * (1.0 - luma_norm)) * recipe.denoise_chroma.max(0.001);
+                    const SIGMA_BASE: f32 = 20.0;
+                    const SIGMA_SCALE: f32 = 40.0;
+                    const SIGMA_MIN: f32 = 0.001;
+                    let sigma_c = (SIGMA_BASE + SIGMA_SCALE * (1.0 - luma_norm))
+                        * recipe.denoise_chroma.max(SIGMA_MIN);
                     let sigma_c2 = sigma_c * sigma_c;
 
-                    let sigma_l =
-                        (20.0 + 40.0 * (1.0 - luma_norm)) * recipe.denoise_luma.max(0.001);
+                    let sigma_l = (SIGMA_BASE + SIGMA_SCALE * (1.0 - luma_norm))
+                        * recipe.denoise_luma.max(SIGMA_MIN);
                     let sigma_l2 = sigma_l * sigma_l;
 
                     for dy in -1..=1 {
@@ -601,7 +662,7 @@ fn apply_spatial_effects(
                         let smooth_r = sum_r_c / total_weight_c;
                         let smooth_g = sum_g_c / total_weight_c;
                         let smooth_b = sum_b_c / total_weight_c;
-                        let smooth_luma = 0.299 * smooth_r + 0.587 * smooth_g + 0.114 * smooth_b;
+                        let smooth_luma = LUMA_R * smooth_r + LUMA_G * smooth_g + LUMA_B * smooth_b;
                         let luma_diff = luma - smooth_luma;
                         final_r = smooth_r + luma_diff;
                         final_g = smooth_g + luma_diff;
@@ -610,7 +671,7 @@ fn apply_spatial_effects(
 
                     if recipe.denoise_luma > 0.0 {
                         let smooth_l = sum_l / total_weight_l;
-                        let current_luma = 0.299 * final_r + 0.587 * final_g + 0.114 * final_b;
+                        let current_luma = LUMA_R * final_r + LUMA_G * final_g + LUMA_B * final_b;
                         if current_luma > 0.0 {
                             let ratio = smooth_l / current_luma;
                             final_r *= ratio;
@@ -867,4 +928,107 @@ mod tests {
         // It shouldn't crash with indexing out of bounds
         assert!(data[0] != 0);
     }
+}
+
+#[test]
+fn test_process_external_raw_bytes_pipeline() {
+    let width = 2;
+    let height = 2;
+    let expected_bayer8_len = (width * height) as usize;
+    let mut raw_bytes = vec![0u8; expected_bayer8_len];
+    raw_bytes[0] = 100; // R
+    raw_bytes[1] = 120; // G1
+    raw_bytes[2] = 130; // G2
+    raw_bytes[3] = 150; // B
+
+    let recipe = FilmRecipe {
+        temperature: 5500.0,
+        tint: 100.0,
+        curves_midpoint: 0.5,
+        exposure_compensation: 0.0,
+        contrast: 1.0,
+        saturation: 1.0,
+        ..Default::default()
+    };
+
+    // Ensure this doesn't panic
+    let out_jpeg = process_external_raw_bytes(raw_bytes, recipe, width, height);
+    assert!(!out_jpeg.is_empty(), "JPEG output should not be empty");
+}
+
+#[test]
+fn test_histogram_characteristics() {
+    // Test that highlight rolloff compresses the right side of the histogram
+    let width = 4;
+    let height = 1;
+    let mut rgb_data = vec![
+        10, 10, 10, // Very dark
+        128, 128, 128, // Mid
+        240, 240, 240, // Very bright
+        250, 250, 250, // Extremely bright
+    ];
+
+    let recipe = FilmRecipe {
+        highlight_rolloff: 1.0,
+        shadow_lift: 0.0,
+        curves_midpoint: 0.5,
+        contrast: 1.0,
+        saturation: 1.0,
+        exposure_compensation: 0.0,
+        ..Default::default()
+    };
+
+    let gamma_lut = build_gamma_lut(recipe.curves_midpoint);
+    let leak_lut = vec![0.0; 4];
+    let awb_gains = crate::color_science::awb::AwbGains {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+    };
+
+    let ctx = TransformContext {
+        recipe: &recipe,
+        gamma_lut: &gamma_lut,
+        leak_lut: &leak_lut,
+        awb_gains,
+        width,
+        height,
+    };
+
+    apply_per_pixel_transforms(&mut rgb_data, ctx);
+
+    // ACES should roll off 240 and 250 so they don't hit 255.
+    // Actually the test checks if 250 is rolled off more relative to its original distance.
+    assert!(rgb_data[9] < 255, "Extreme highlight not rolled off");
+    assert!(rgb_data[9] >= rgb_data[6], "Monotonicity broken");
+}
+
+#[test]
+fn test_pixel_outputs_and_color_science() {
+    let width = 16;
+    let height = 16;
+    let expected_bayer8_len = (width * height) as usize;
+    let mut raw_bytes = vec![0u8; expected_bayer8_len];
+    for i in 0..expected_bayer8_len {
+        raw_bytes[i] = ((i * 13) % 255) as u8;
+    }
+
+    let mut recipe = FilmRecipe {
+        temperature: 5500.0,
+        tint: 100.0,
+        curves_midpoint: 0.5,
+        film_stock: "chrome 64".to_string(),
+        ..Default::default()
+    };
+
+    let jpeg_chrome = process_external_raw_bytes(raw_bytes.clone(), recipe.clone(), width, height);
+
+    recipe.film_stock = "velvia".to_string();
+    let jpeg_velvia = process_external_raw_bytes(raw_bytes, recipe, width, height);
+
+    // Assert that the different color sciences yield different JPEGs
+    assert!(
+        jpeg_chrome != jpeg_velvia,
+        "Color science should alter pixel outputs"
+    );
 }

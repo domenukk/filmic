@@ -315,7 +315,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                ExternalCaptureMode.Standard -> { event ->
+                ExternalCaptureMode.Standard,
+                ExternalCaptureMode.EditMedia -> { event ->
                     if (event is ImageCaptureEvent.ImageCaptured &&
                         event !is ImageCaptureEvent.SingleImageCached
                     ) {

@@ -212,7 +212,8 @@ class CaptureControllerImpl(
                     trackedCaptureUiState.update { old ->
                         old.copy(lastBlinkTimeStamp = System.currentTimeMillis())
                     }
-                    val jpegData = com.google.jetpackcamera.core.camera.FilmicEngine.captureHiResBurst(count)
+                    val jpegData = com.google.jetpackcamera.core.camera.FilmicEngine
+                        .captureHiResBurst(count)
                     if (jpegData != null && jpegData.isNotEmpty()) {
                         // Normally we'd save this properly, but for the burst stub:
                         android.net.Uri.EMPTY

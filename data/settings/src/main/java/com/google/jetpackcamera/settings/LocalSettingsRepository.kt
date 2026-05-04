@@ -106,7 +106,9 @@ class LocalSettingsRepository @Inject constructor(
                         filmStock = protoPreset.filmStock,
                         description = protoPreset.description
                     )
-                }
+                },
+                showHistogram = it.showHistogram,
+                showLevel = it.showLevel
             )
         }
 
@@ -273,6 +275,22 @@ class LocalSettingsRepository @Inject constructor(
                 .build()
             currentSettings.toBuilder()
                 .addFilmPresets(protoPreset)
+                .build()
+        }
+    }
+
+    override suspend fun updateShowHistogram(showHistogram: Boolean) {
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setShowHistogram(showHistogram)
+                .build()
+        }
+    }
+
+    override suspend fun updateShowLevel(showLevel: Boolean) {
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setShowLevel(showLevel)
                 .build()
         }
     }

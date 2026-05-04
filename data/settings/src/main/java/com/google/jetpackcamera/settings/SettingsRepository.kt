@@ -67,4 +67,8 @@ interface SettingsRepository {
     suspend fun updateAudioEnabled(isAudioEnabled: Boolean)
 
     suspend fun saveFilmPreset(preset: FilmPreset)
+
+    suspend fun updateShowHistogram(showHistogram: Boolean)
+
+    suspend fun updateShowLevel(showLevel: Boolean)
 }
