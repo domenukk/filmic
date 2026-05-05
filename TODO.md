@@ -238,3 +238,25 @@ _Goal: Push the hardware limits of the RP2350/Android sensor combination._
 - [x] **14.2 Intelligent Shadow Recovery**
   - [x] Leverage multi-frame averaging to dramatically reduce noise in deep shadows.
   - [x] Enhance SNR at the RAW level before the Film Simulation pass.
+
+## Phase 15: Pro Sensor & Advanced Performance Overhaul
+
+_Goal: Bring the camera app up to par with top photo stacks (Halide, ProCamera) by implementing hardware-level sensor controls, true DNG export, and optimizing the pipeline for multi-threading and zero-copy memory._
+
+- [ ] **15.1 Hardware-Level Sensor Controls & True DNG Export**
+  - [ ] Implement manual `SENSOR_EXPOSURE_TIME` and `SENSOR_SENSITIVITY` configuration to replace the current software-faked ISO and Exposure Compensation.
+  - [ ] Support `CONTROL_AWB_MODE_OFF` with manual `COLOR_CORRECTION_TRANSFORM` matrices and `COLOR_CORRECTION_GAINS` for precise sensor-level color calibration.
+  - [ ] Implement pure `.DNG` file export containing raw sensor mosaic data, Black/White levels, and CFA maps. Add support for Multi-frame / ProRAW equivalents and Auto Exposure Bracketing (AEB).
+  - [ ] Integrate depth map capture (`DEPTH16` or ARCore) and dual-camera disparity extraction.
+  - [ ] Add advanced UI monitors: Waveform and False Color mapping.
+- [ ] **15.2 Performance: Zero-Copy & Object Pooling**
+  - [ ] Refactor `CameraXCameraSystem.kt` `takePicture()` to use an object pool for `ByteBuffer` allocations instead of `ByteBuffer.allocateDirect` per frame, preventing GC fragmentation.
+  - [ ] Eliminate unnecessary memory copies at the JNI boundary in `core/camera/rust/filmic_engine/src/jni.rs` by passing `AHardwareBuffer` memory directly as `&[u8]` into `process_external_raw_bytes()`, instead of using `slice.to_vec()`.
+- [ ] **15.3 Performance: Shaders & Multi-threading**
+  - [ ] Replace the dynamic branching "uber-shader" in `ShaderCopy.kt` (`DEFAULT_FRAGMENT_SHADER`) with shader variants using conditional `#define`s. This will prevent GPUs from executing unused texture lookups (e.g. peaking, zebras) when the features are disabled.
+  - [ ] Refactor the background processing loop in `RawProcessingService.kt` to launch a new coroutine for each frame taken from the queue (`launch { processRawMemoryBuffer(frame) }`), instead of blocking sequentially.
+  - [ ] Remove the single `GLRenderer` thread bottleneck (`"ShaderCopy"`) in `CopyingSurfaceProcessor.kt`. Use separate `GLRenderer` instances or a thread pool to allow parallel processing in `ConcurrentCameraMode.DUAL`.
+- [ ] **15.4 UI-Engine Wiring & Test Coverage**
+  - [ ] Expose the existing `QuickSetHistogram` and `QuickSetLevel` composables by adding them to the `displayedQuickSettings` list in `QuickSettingsBottomSheet.kt`.
+  - [ ] Expose the `DynamicColorSetting` composable by calling it inside the `SettingsList` in `SettingsScreen.kt`.
+  - [ ] Implement remaining missing critical tests, particularly `ConcurrentCameraSessionTest`, `RecipeLibraryTest`, `CaptureControllerTest`, and `SettingsViewModelTest`.

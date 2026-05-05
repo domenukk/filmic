@@ -619,8 +619,18 @@ constructor(
     }
 
     override suspend fun takeZslPicture(onCaptureStarted: (() -> Unit)) {
-        Log.w(TAG, "takeZslPicture not fully implemented yet")
-        takePicture(onCaptureStarted)
+        kotlinx.coroutines.withContext(iODispatcher) {
+            onCaptureStarted()
+            val jpegBytes = FilmicEngine.captureRetroactiveFrame()
+            if (jpegBytes != null && jpegBytes.isNotEmpty()) {
+                val filename = "FilmicCapture_ZSL_${System.currentTimeMillis()}.jpg"
+                val outPath = java.io.File(application.cacheDir, filename).absolutePath
+                java.io.FileOutputStream(outPath).use { it.write(jpegBytes) }
+                Log.d(TAG, "Successfully finalized processed ZSL jpeg at: $outPath")
+            } else {
+                Log.w(TAG, "Failed to capture retroactive frame (null or empty)")
+            }
+        }
     }
 
     // TODO(b/319733374): Return bitmap for external mediastore capture without URI
@@ -678,7 +688,8 @@ constructor(
                 // 3. Build OutputFileOptions directly with the File object
                 val options = OutputFileOptions.Builder(tempFile).build()
 
-                // 4. Return options. Since CameraX manages the stream, we return null for the 'closeable'.
+                // 4. Return options. Since CameraX manages the stream,
+                // we return null for the 'closeable'.
                 options to null
             }
         }

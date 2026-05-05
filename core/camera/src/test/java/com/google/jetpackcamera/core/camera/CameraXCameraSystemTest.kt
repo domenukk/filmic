@@ -277,8 +277,9 @@ class CameraXCameraSystemTest {
             surfaceTexture.release()
         }
 
-        // We don't strictly assert RESULT_SURFACE_USED_SUCCESSFULLY right away because it takes async time,
-        // but just getting here means the request was successfully created and the surface provided without crashing,
+        // We don't strictly assert RESULT_SURFACE_USED_SUCCESSFULLY right away because
+        // it takes async time, but just getting here means the request was successfully
+        // created and the surface provided without crashing,
         // which exercises the SingleSurfaceForcingEffect in Robolectric.
     }
 
@@ -595,7 +596,9 @@ class CameraXCameraSystemTest {
             // Clear queue before test
             RawProcessingService.memoryQueue.clear()
 
-            cameraSystem.takePicture {}
+            kotlinx.coroutines.withTimeout(1000) {
+                cameraSystem.takePicture {}
+            }
 
             val frame = RawProcessingService
                 .memoryQueue.poll()

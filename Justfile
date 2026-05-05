@@ -1,3 +1,5 @@
+set unstable := true
+
 # Default recipe to list all available tasks
 default:
     @just --list
@@ -23,11 +25,11 @@ fmt-json:
 
 # Format the Justfile itself
 fmt-justfile:
-    just --fmt
+    just --unstable --fmt
 
 # Format Kotlin and Java code using Spotless
 fmt-kotlin-java:
-    export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-21.jdk/Contents/Home && ./gradlew --no-configuration-cache --init-script gradle/init.gradle.kts spotlessApply
+    export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 && ./gradlew --no-configuration-cache --init-script gradle/init.gradle.kts spotlessApply
 
 # Format WGSL files (requires cargo install wgslfmt)
 fmt-wgsl:
@@ -51,7 +53,7 @@ lint-rust:
 
 # Lint Kotlin and Java code using Spotless
 lint-kotlin-java:
-    export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-21.jdk/Contents/Home && ./gradlew --no-configuration-cache --init-script gradle/init.gradle.kts spotlessCheck
+    export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 && ./gradlew --no-configuration-cache --init-script gradle/init.gradle.kts spotlessCheck
 
 # Lint TOML files
 lint-toml:
@@ -67,21 +69,20 @@ lint-sh:
 
 # Build the camera app (Debug APK)
 build:
-    ./gradlew assembleDebug
+    export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 && ./gradlew assembleDebug
 
 # Launch unit tests (Kotlin and Rust)
 test: test-kotlin test-rust
 
 # Run Kotlin unit tests
 test-kotlin:
-    ./gradlew test
+    export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 && ./gradlew test
 
 # Run Rust unit tests
 [linux]
 test-rust:
     cargo test --manifest-path core/camera/rust/filmic_engine/Cargo.toml
     cargo test --manifest-path core/audio/rust/audio_to_midi/Cargo.toml || echo "Audio crate tests failed or not found."
-
 
 # Run Rust unit tests
 [macos]
@@ -91,7 +92,7 @@ test-rust:
 
 # Run instrumentation tests on a connected device
 adb-test:
-    ./gradlew connectedAndroidTest
+    export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 && ./gradlew connectedAndroidTest
 
 # Run specific frame dump test and pull results
 test-frame-dump:

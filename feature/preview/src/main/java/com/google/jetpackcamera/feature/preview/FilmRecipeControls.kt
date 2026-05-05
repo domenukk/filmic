@@ -1,3 +1,18 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.google.jetpackcamera.feature.preview
 
 import android.content.Context
@@ -49,7 +64,7 @@ class FilmRecipeState {
     var zslEnabled by mutableStateOf(true)
     var hiResEnabled by mutableStateOf(false)
     var burstCount by mutableStateOf(8)
-    
+
     var processedBitmap by mutableStateOf<android.graphics.Bitmap?>(null)
 }
 
@@ -79,9 +94,12 @@ fun FilmRecipeEffect(
 
     // Pipe directly down to Vulkan Global context asynchronously
     LaunchedEffect(
-        state.temperature, state.tint, state.shadowLift, state.highlightRolloff, state.saturation, state.contrast, state.clarity, state.grain,
-        state.vignetteAmount, state.hdrIntensity, state.curvesMidpoint, state.lightLeakIntensity, state.halationAmount,
-        iso, exposureBias, state.filmStock, state.peakingSensitivity, state.peakingColor, state.zebraStripesEnabled
+        state.temperature, state.tint, state.shadowLift, state.highlightRolloff,
+        state.saturation, state.contrast, state.clarity, state.grain,
+        state.vignetteAmount, state.hdrIntensity, state.curvesMidpoint,
+        state.lightLeakIntensity, state.halationAmount,
+        iso, exposureBias, state.filmStock, state.peakingSensitivity,
+        state.peakingColor, state.zebraStripesEnabled
     ) {
         try {
             FilmicEngine.updateRecipe(
@@ -228,7 +246,11 @@ fun rawPickerLauncher(
                         val byteBuffer = ByteBuffer.allocateDirect(byteArray.size)
                         byteBuffer.put(byteArray)
 
-                        val resultBytes = FilmicEngine.processExternalRawBytesNative(byteBuffer, width, height)
+                        val resultBytes = FilmicEngine.processExternalRawBytesNative(
+                            byteBuffer,
+                            width,
+                            height
+                        )
 
                         if (resultBytes != null && resultBytes.isNotEmpty()) {
                             val resultBitmap = BitmapFactory.decodeByteArray(

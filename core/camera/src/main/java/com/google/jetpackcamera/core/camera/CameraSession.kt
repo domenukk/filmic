@@ -19,43 +19,26 @@ import android.Manifest
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.Rect
-import android.hardware.camera2.CameraCaptureSession
-import android.hardware.camera2.CameraMetadata
-import android.hardware.camera2.CaptureRequest
-import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
 import android.os.Build
-import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
 import android.util.Range
-import android.util.Rational
-import android.util.Size
 import androidx.annotation.OptIn
-import androidx.camera.camera2.interop.Camera2CameraControl
 import androidx.camera.camera2.interop.Camera2CameraInfo
-import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraEffect
-import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraState as CXCameraState
 import androidx.camera.core.ImageCapture
-import androidx.camera.core.Preview
 import androidx.camera.core.TorchState
 import androidx.camera.core.UseCaseGroup
-import androidx.camera.core.ViewPort
-import androidx.camera.core.resolutionselector.AspectRatioStrategy
-import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.video.ExperimentalPersistentRecording
-import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.FileDescriptorOutputOptions
 import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.MediaStoreOutputOptions
 import androidx.camera.video.PendingRecording
-import androidx.camera.video.QualitySelector
 import androidx.camera.video.Recorder
 import androidx.camera.video.Recording
 import androidx.camera.video.VideoCapture
@@ -68,21 +51,13 @@ import androidx.core.net.toFile
 import androidx.lifecycle.asFlow
 import com.google.jetpackcamera.core.camera.effects.SingleSurfaceForcingEffect
 import com.google.jetpackcamera.core.common.FilePathGenerator
-import com.google.jetpackcamera.model.AspectRatio
 import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.DeviceRotation
-import com.google.jetpackcamera.model.DynamicRange
 import com.google.jetpackcamera.model.FlashMode
 import com.google.jetpackcamera.model.Illuminant
-import com.google.jetpackcamera.model.ImageOutputFormat
 import com.google.jetpackcamera.model.LensFacing
 import com.google.jetpackcamera.model.LowLightBoostState
 import com.google.jetpackcamera.model.SaveLocation
-import com.google.jetpackcamera.model.StabilizationMode
 import com.google.jetpackcamera.model.StreamConfig
-import com.google.jetpackcamera.model.TARGET_FPS_AUTO
-import com.google.jetpackcamera.model.TestPattern
-import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.model.VideoQuality.FHD
 import com.google.jetpackcamera.model.VideoQuality.HD
 import com.google.jetpackcamera.model.VideoQuality.SD
@@ -92,9 +67,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.Executor
 import kotlin.coroutines.ContinuationInterceptor
-import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.channels.Channel
@@ -445,18 +418,6 @@ internal suspend fun processTransientSettingEvents(
         prevTransientSettings = newTransientSettings
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
 
 private fun getPendingRecording(
     context: Context,
@@ -867,8 +828,6 @@ internal suspend fun processVideoControlEvents(
     }
 }
 
-
-
 context(CameraSessionContext)
 private fun setupLowLightBoostEffect(
     currentTransientSettings: TransientSessionSettings,
@@ -890,7 +849,9 @@ private fun setupLowLightBoostEffect(
                 captureResults = captureResults,
                 coroutineScope = coroutineScope,
                 onSceneBrightnessChanged = { boostStrength ->
-                    val strength = com.google.jetpackcamera.model.LowLightBoostState.Active(strength = boostStrength)
+                    val strength = com.google.jetpackcamera.model.LowLightBoostState.Active(
+                        strength = boostStrength
+                    )
                     currentCameraState.update { old ->
                         if (old.lowLightBoostState != strength) {
                             old.copy(lowLightBoostState = strength)
@@ -902,7 +863,10 @@ private fun setupLowLightBoostEffect(
                 onLowLightBoostError = { e ->
                     android.util.Log.w("CameraSession", "Emitting LLB Error", e)
                     currentCameraState.update { old ->
-                        old.copy(lowLightBoostState = com.google.jetpackcamera.model.LowLightBoostState.Error(e))
+                        old.copy(
+                            lowLightBoostState = com.google.jetpackcamera.model
+                                .LowLightBoostState.Error(e)
+                        )
                     }
                 }
             )

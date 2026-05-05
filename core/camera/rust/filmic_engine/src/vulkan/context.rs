@@ -76,8 +76,11 @@ impl VulkanContext {
                             image_size,
                         ) {
                             let data_bytes = num_elements as u64 * 4; // 4 bytes per f32
-                            let _ =
-                                gpu_image.write_data(&self.device, &preset.raw_floats, data_bytes);
+                            if let Err(e) =
+                                gpu_image.write_data(&self.device, &preset.raw_floats, data_bytes)
+                            {
+                                println!("Failed to write lut data to GPU: {:?}", e);
+                            }
 
                             if let Some(old) = self.lut_image.take() {
                                 old.destroy(&self.device);

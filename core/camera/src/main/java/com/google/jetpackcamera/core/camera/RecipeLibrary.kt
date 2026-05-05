@@ -109,7 +109,8 @@ object RecipeLibrary {
 
     val VIVID_400 = FilmRecipe(
         filmStock = "Vivid 400",
-        description = "Highly digital, punchy colors and deep shadows. Inspired by popular consumer color negative films.",
+        description = "Highly digital, punchy colors and deep shadows. " +
+            "Inspired by popular consumer color negative films.",
         temperature = 5300f,
         tint = -0.1f,
         shadowLift = -0.2f,
@@ -129,7 +130,8 @@ object RecipeLibrary {
 
     val GOLDEN_200 = FilmRecipe(
         filmStock = "Golden 200",
-        description = "Warm, vintage daylight colors with a slight green/yellow shift in the shadows. Perfect for sunny days.",
+        description = "Warm, vintage daylight colors with a slight green/yellow shift " +
+            "in the shadows. Perfect for sunny days.",
         temperature = 6500f,
         tint = 0.15f,
         shadowLift = 0.2f,
@@ -149,7 +151,8 @@ object RecipeLibrary {
 
     val CLASSIC_BW = FilmRecipe(
         filmStock = "Classic B&W",
-        description = "Gritty, high-ISO black and white film look. Pronounced grain and strong contrast for street photography.",
+        description = "Gritty, high-ISO black and white film look. " +
+            "Pronounced grain and strong contrast for street photography.",
         temperature = 5000f,
         tint = 0f,
         shadowLift = 0.1f,

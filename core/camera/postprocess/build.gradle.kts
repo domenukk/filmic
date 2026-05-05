@@ -39,6 +39,7 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
     implementation(libs.dagger.hilt.android)
     kapt(libs.dagger.hilt.compiler)
 }

@@ -49,6 +49,7 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
     implementation(project(":data:media"))
     
     implementation(libs.kotlinx.coroutines.core)

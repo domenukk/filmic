@@ -1,11 +1,22 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.google.jetpackcamera.feature.preview
 
-import android.Manifest
 import android.graphics.BitmapFactory
-import android.os.Build
 import android.util.Log
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.SurfaceRequest
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -49,6 +60,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.google.jetpackcamera.core.camera.FilmicEngine
+import com.google.jetpackcamera.core.camera.VideoRecordingState
 import com.google.jetpackcamera.model.CaptureMode
 import com.google.jetpackcamera.model.ExternalCaptureMode
 import com.google.jetpackcamera.model.LensToZoom
@@ -96,7 +108,6 @@ import com.google.jetpackcamera.ui.uistate.capture.ImageWellUiState
 import com.google.jetpackcamera.ui.uistate.capture.ScreenFlashUiState
 import com.google.jetpackcamera.ui.uistate.capture.compound.CaptureUiState
 import com.google.jetpackcamera.ui.uistate.capture.compound.QuickSettingsUiState
-import com.google.jetpackcamera.core.camera.VideoRecordingState
 import java.nio.ByteBuffer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -139,7 +150,7 @@ fun ContentScreen(
 
     var draggedLabel by remember { mutableStateOf<String?>(null) }
     var draggedValue by remember { mutableStateOf<String?>(null) }
-    
+
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -226,7 +237,9 @@ fun ContentScreen(
             .focusRequester(focusRequester)
             .focusable(),
         gridOverlay = {
-            if (filmRecipeState.gridEnabled) com.google.jetpackcamera.ui.components.capture.GridOverlay(it)
+            if (filmRecipeState.gridEnabled) {
+                com.google.jetpackcamera.ui.components.capture.GridOverlay(it)
+            }
         },
         hdrIndicator = { HdrIndicator(modifier = it, hdrUiState = captureUiState.hdrUiState) },
         flashModeIndicator = {
@@ -422,22 +435,34 @@ fun ContentScreen(
     if (filmRecipeState.showAnalogConfig) {
         AnalogDialConfigurationBottomSheet(
             onDismiss = { filmRecipeState.showAnalogConfig = false },
-            temperature = filmRecipeState.temperature, onTemperatureChange = { filmRecipeState.temperature = it },
-            tint = filmRecipeState.tint, onTintChange = { filmRecipeState.tint = it },
-            shadowLift = filmRecipeState.shadowLift, onShadowLiftChange = { filmRecipeState.shadowLift = it },
+            temperature = filmRecipeState.temperature,
+            onTemperatureChange = { filmRecipeState.temperature = it },
+            tint = filmRecipeState.tint,
+            onTintChange = { filmRecipeState.tint = it },
+            shadowLift = filmRecipeState.shadowLift,
+            onShadowLiftChange = { filmRecipeState.shadowLift = it },
             highlightRolloff = filmRecipeState.highlightRolloff,
             onHighlightRolloffChange = { filmRecipeState.highlightRolloff = it },
-            saturation = filmRecipeState.saturation, onSaturationChange = { filmRecipeState.saturation = it },
-            contrast = filmRecipeState.contrast, onContrastChange = { filmRecipeState.contrast = it },
-            clarity = filmRecipeState.clarity, onClarityChange = { filmRecipeState.clarity = it },
-            grain = filmRecipeState.grain, onGrainChange = { filmRecipeState.grain = it },
-            vignetteAmount = filmRecipeState.vignetteAmount, onVignetteAmountChange = { filmRecipeState.vignetteAmount = it },
-            hdrIntensity = filmRecipeState.hdrIntensity, onHdrIntensityChange = { filmRecipeState.hdrIntensity = it },
-            curvesMidpoint = filmRecipeState.curvesMidpoint, onCurvesMidpointChange = { filmRecipeState.curvesMidpoint = it },
+            saturation = filmRecipeState.saturation,
+            onSaturationChange = { filmRecipeState.saturation = it },
+            contrast = filmRecipeState.contrast,
+            onContrastChange = { filmRecipeState.contrast = it },
+            clarity = filmRecipeState.clarity,
+            onClarityChange = { filmRecipeState.clarity = it },
+            grain = filmRecipeState.grain,
+            onGrainChange = { filmRecipeState.grain = it },
+            vignetteAmount = filmRecipeState.vignetteAmount,
+            onVignetteAmountChange = { filmRecipeState.vignetteAmount = it },
+            hdrIntensity = filmRecipeState.hdrIntensity,
+            onHdrIntensityChange = { filmRecipeState.hdrIntensity = it },
+            curvesMidpoint = filmRecipeState.curvesMidpoint,
+            onCurvesMidpointChange = { filmRecipeState.curvesMidpoint = it },
             lightLeakIntensity = filmRecipeState.lightLeakIntensity,
             onLightLeakIntensityChange = { filmRecipeState.lightLeakIntensity = it },
-            halationAmount = filmRecipeState.halationAmount, onHalationAmountChange = { filmRecipeState.halationAmount = it },
-            filmStock = filmRecipeState.filmStock, onFilmStockChange = { filmRecipeState.filmStock = it },
+            halationAmount = filmRecipeState.halationAmount,
+            onHalationAmountChange = { filmRecipeState.halationAmount = it },
+            filmStock = filmRecipeState.filmStock,
+            onFilmStockChange = { filmRecipeState.filmStock = it },
             onSavePreset = { name: String ->
                 onSaveFilmPreset(
                     FilmPreset(
@@ -954,4 +979,3 @@ fun ImageWellContainer(
         }
     }
 }
-

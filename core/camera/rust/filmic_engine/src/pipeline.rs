@@ -1022,8 +1022,8 @@ fn test_pixel_outputs_and_color_science() {
     let height = 16;
     let expected_bayer8_len = (width * height) as usize;
     let mut raw_bytes = vec![0u8; expected_bayer8_len];
-    for i in 0..expected_bayer8_len {
-        raw_bytes[i] = ((i * 13) % 255) as u8;
+    for (i, pixel) in raw_bytes.iter_mut().enumerate().take(expected_bayer8_len) {
+        *pixel = ((i * 13) % 255) as u8;
     }
 
     let mut recipe = FilmRecipe {

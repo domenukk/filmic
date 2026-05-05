@@ -74,7 +74,7 @@ pub fn load_lut(data: Vec<u8>) {
     }
     #[cfg(not(target_os = "android"))]
     {
-        let _ = data;
+        std::mem::drop(data);
     }
 }
 
