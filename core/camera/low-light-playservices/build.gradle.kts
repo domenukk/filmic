@@ -38,6 +38,7 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
     implementation(project(":core:camera:low-light"))
     implementation(libs.play.services.base)
     implementation(libs.play.services.camera.low.light.boost)

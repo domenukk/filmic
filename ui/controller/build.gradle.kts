@@ -60,6 +60,7 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
     implementation(libs.camera.compose)
 
     implementation(project(":data:media"))

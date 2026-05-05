@@ -175,16 +175,23 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
     // Navigate into the Rust workspace
     workingDir = file("rust/filmic_engine")
     // Use cargo-ndk to build the native libraries dynamically into the standard jniLibs directory
-    val ndkHome = System.getenv("ANDROID_NDK_HOME") ?: run {
-        val localProperties = Properties()
-        val localPropertiesFile = project.rootProject.file("local.properties")
-        if (localPropertiesFile.exists()) {
-            localProperties.load(localPropertiesFile.inputStream())
+    val ndkHome = run {
+        val envHome = System.getenv("ANDROID_NDK_HOME")
+        if (envHome != null && file(envHome).exists()) {
+            envHome
+        } else {
+            val localProperties = Properties()
+            val localPropertiesFile = project.rootProject.file("local.properties")
+            if (localPropertiesFile.exists()) {
+                localProperties.load(localPropertiesFile.inputStream())
+            }
+            localProperties.getProperty("ndk.dir")
         }
-        localProperties.getProperty("ndk.dir")
     }
     if (ndkHome != null) {
+        println("NDK Home for Cargo: $ndkHome")
         environment("ANDROID_NDK_HOME", ndkHome)
+        environment("ANDROID_NDK_ROOT", ndkHome)
     }
     commandLine(
         "cargo", "ndk",

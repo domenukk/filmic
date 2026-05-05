@@ -54,6 +54,12 @@ class PreviewViewModelTest {
     }
     private lateinit var previewViewModel: PreviewViewModel
 
+    companion object {
+        init {
+            System.setProperty("java.io.tmpdir", "/tmp")
+            System.setProperty("skip_native_lib_load", "true")
+        }
+    }
     @Before
     fun setup() = runTest(StandardTestDispatcher()) {
         Dispatchers.setMain(StandardTestDispatcher())
@@ -176,6 +182,35 @@ class PreviewViewModelTest {
         }
     }
 
+    @Test
+    fun setShowHistogram() = runTest(StandardTestDispatcher()) {
+        startCameraUntilRunning()
+        // Initial state should be false
+        assertIsReady(previewViewModel.captureUiState.value).also {
+            assertThat(it.showHistogram).isFalse()
+        }
+
+        previewViewModel.quickSettingsController.setShowHistogram(true)
+        advanceUntilIdle()
+        assertIsReady(previewViewModel.captureUiState.value).also {
+            assertThat(it.showHistogram).isTrue()
+        }
+    }
+
+    @Test
+    fun setShowLevel() = runTest(StandardTestDispatcher()) {
+        startCameraUntilRunning()
+        // Initial state should be false
+        assertIsReady(previewViewModel.captureUiState.value).also {
+            assertThat(it.showLevel).isFalse()
+        }
+
+        previewViewModel.quickSettingsController.setShowLevel(true)
+        advanceUntilIdle()
+        assertIsReady(previewViewModel.captureUiState.value).also {
+            assertThat(it.showLevel).isTrue()
+        }
+    }
     private fun TestScope.startCameraUntilRunning() {
         previewViewModel.cameraController.startCamera()
         advanceUntilIdle()

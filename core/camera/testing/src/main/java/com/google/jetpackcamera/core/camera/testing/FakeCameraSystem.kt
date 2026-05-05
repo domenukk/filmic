@@ -282,9 +282,15 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
     }
 
     override fun setShowHistogram(showHistogram: Boolean) {
+        currentSettings.update { old ->
+            old.copy(showHistogram = showHistogram)
+        }
     }
 
     override fun setShowLevel(showLevel: Boolean) {
+        currentSettings.update { old ->
+            old.copy(showLevel = showLevel)
+        }
     }
 
     override suspend fun setManualFocus(focusDistance: Float?) {

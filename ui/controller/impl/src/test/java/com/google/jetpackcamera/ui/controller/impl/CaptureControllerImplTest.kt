@@ -19,11 +19,14 @@ import android.content.ContentResolver
 import android.net.Uri
 import com.google.jetpackcamera.core.camera.CameraSystem
 import com.google.jetpackcamera.core.camera.FilmicEngine
+import com.google.jetpackcamera.core.camera.OnVideoRecordEvent
 import com.google.jetpackcamera.data.media.MediaRepository
 import com.google.jetpackcamera.model.CaptureEvent
 import com.google.jetpackcamera.model.ExternalCaptureMode
 import com.google.jetpackcamera.model.ImageCaptureEvent
+import com.google.jetpackcamera.model.SaveLocation
 import com.google.jetpackcamera.model.SaveMode
+import com.google.jetpackcamera.model.VideoCaptureEvent
 import com.google.jetpackcamera.ui.controller.ImageWellController
 import com.google.jetpackcamera.ui.uistate.capture.TrackedCaptureUiState
 import io.mockk.coEvery
@@ -183,5 +186,151 @@ class CaptureControllerImplTest {
         )
 
         unmockkAll()
+    }
+    @Test
+    fun startVideoRecording_emitsVideoSavedEvent() = testScope.runTest {
+        val cameraSystem: CameraSystem = mockk(relaxed = true)
+        val captureEvents = Channel<CaptureEvent>(Channel.UNLIMITED)
+
+        // Mock cameraSystem.startVideoRecording to invoke the callback with OnVideoRecorded
+        coEvery { cameraSystem.startVideoRecording(any(), any()) } answers {
+            val callback = secondArg<(OnVideoRecordEvent) -> Unit>()
+            callback(OnVideoRecordEvent.OnVideoRecorded(mockk(relaxed = true)))
+        }
+
+        val controller = CaptureControllerImpl(
+            trackedCaptureUiState = MutableStateFlow(TrackedCaptureUiState()),
+            cameraSystem = cameraSystem,
+            mediaRepository = mockk(relaxed = true),
+            saveMode = SaveMode.Immediate,
+            externalCaptureMode = ExternalCaptureMode.Standard,
+            externalCapturesCallback = { Pair(SaveLocation.Default, null) },
+            captureEvents = captureEvents,
+            imageWellController = mockk(relaxed = true),
+            snackBarController = null,
+            coroutineContext = testDispatcher
+        )
+
+        controller.startVideoRecording()
+        testScheduler.advanceUntilIdle()
+
+        coVerify { cameraSystem.startVideoRecording(any(), any()) }
+
+        val event = captureEvents.tryReceive().getOrNull()
+        assertTrue("Event should be VideoSaved", event is VideoCaptureEvent.VideoSaved)
+    }
+
+    @Test
+    fun stopVideoRecording_invokesCameraSystem() = testScope.runTest {
+        val cameraSystem: CameraSystem = mockk(relaxed = true)
+        val controller = CaptureControllerImpl(
+            trackedCaptureUiState = MutableStateFlow(TrackedCaptureUiState()),
+            cameraSystem = cameraSystem,
+            mediaRepository = mockk(relaxed = true),
+            saveMode = SaveMode.Immediate,
+            externalCaptureMode = ExternalCaptureMode.Standard,
+            externalCapturesCallback = { Pair(SaveLocation.Default, null) },
+            captureEvents = Channel(Channel.UNLIMITED),
+            imageWellController = mockk(relaxed = true),
+            snackBarController = null,
+            coroutineContext = testDispatcher
+        )
+
+        controller.stopVideoRecording()
+        testScheduler.advanceUntilIdle()
+
+        coVerify { cameraSystem.stopVideoRecording() }
+    }
+
+    @Test
+    fun setLockedRecording_updatesUiState() = testScope.runTest {
+        val stateFlow = MutableStateFlow(TrackedCaptureUiState())
+        val controller = CaptureControllerImpl(
+            trackedCaptureUiState = stateFlow,
+            cameraSystem = mockk(relaxed = true),
+            mediaRepository = mockk(relaxed = true),
+            saveMode = SaveMode.Immediate,
+            externalCaptureMode = ExternalCaptureMode.Standard,
+            externalCapturesCallback = { Pair(SaveLocation.Default, null) },
+            captureEvents = Channel(Channel.UNLIMITED),
+            imageWellController = mockk(relaxed = true),
+            snackBarController = null,
+            coroutineContext = testDispatcher
+        )
+
+        controller.setLockedRecording(true)
+        assertTrue(stateFlow.value.isRecordingLocked)
+
+        controller.setLockedRecording(false)
+        assertTrue(!stateFlow.value.isRecordingLocked)
+    }
+
+    @Test
+    fun setPaused_invokesCameraSystem() = testScope.runTest {
+        val cameraSystem: CameraSystem = mockk(relaxed = true)
+        val controller = CaptureControllerImpl(
+            trackedCaptureUiState = MutableStateFlow(TrackedCaptureUiState()),
+            cameraSystem = cameraSystem,
+            mediaRepository = mockk(relaxed = true),
+            saveMode = SaveMode.Immediate,
+            externalCaptureMode = ExternalCaptureMode.Standard,
+            externalCapturesCallback = { Pair(SaveLocation.Default, null) },
+            captureEvents = Channel(Channel.UNLIMITED),
+            imageWellController = mockk(relaxed = true),
+            snackBarController = null,
+            coroutineContext = testDispatcher
+        )
+
+        controller.setPaused(true)
+        testScheduler.advanceUntilIdle()
+        coVerify { cameraSystem.pauseVideoRecording() }
+
+        controller.setPaused(false)
+        testScheduler.advanceUntilIdle()
+        coVerify { cameraSystem.resumeVideoRecording() }
+    }
+
+    @Test
+    fun setAudioEnabled_invokesCameraSystem() = testScope.runTest {
+        val cameraSystem: CameraSystem = mockk(relaxed = true)
+        val controller = CaptureControllerImpl(
+            trackedCaptureUiState = MutableStateFlow(TrackedCaptureUiState()),
+            cameraSystem = cameraSystem,
+            mediaRepository = mockk(relaxed = true),
+            saveMode = SaveMode.Immediate,
+            externalCaptureMode = ExternalCaptureMode.Standard,
+            externalCapturesCallback = { Pair(SaveLocation.Default, null) },
+            captureEvents = Channel(Channel.UNLIMITED),
+            imageWellController = mockk(relaxed = true),
+            snackBarController = null,
+            coroutineContext = testDispatcher
+        )
+
+        controller.setAudioEnabled(true)
+        testScheduler.advanceUntilIdle()
+        coVerify { cameraSystem.setAudioEnabled(true) }
+
+        controller.setAudioEnabled(false)
+        testScheduler.advanceUntilIdle()
+        coVerify { cameraSystem.setAudioEnabled(false) }
+    }
+
+    @Test
+    fun cancelScope_cancelsCoroutineScope() = testScope.runTest {
+        val controller = CaptureControllerImpl(
+            trackedCaptureUiState = MutableStateFlow(TrackedCaptureUiState()),
+            cameraSystem = mockk(relaxed = true),
+            mediaRepository = mockk(relaxed = true),
+            saveMode = SaveMode.Immediate,
+            externalCaptureMode = ExternalCaptureMode.Standard,
+            externalCapturesCallback = { Pair(SaveLocation.Default, null) },
+            captureEvents = Channel(Channel.UNLIMITED),
+            imageWellController = mockk(relaxed = true),
+            snackBarController = null,
+            coroutineContext = testDispatcher
+        )
+
+        val job = controller.cancelScope()
+        assertTrue(job.isCancelled)
     }
 }

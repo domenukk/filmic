@@ -32,10 +32,12 @@ fn test_true_raw_demosaic_pipeline() {
     }
 
     // Make sure we bypass spatial and awb to test pure demosaic + per-pixel mapping
-    let mut recipe = FilmRecipe::default();
-    recipe.smart_awb = false;
-    recipe.temperature = 5500.0;
-    recipe.tint = 100.0;
+    let recipe = FilmRecipe {
+        smart_awb: false,
+        temperature: 5500.0,
+        tint: 100.0,
+        ..Default::default()
+    };
 
     let jpeg = process_external_raw_bytes(bayer_bytes, recipe, width, height);
 

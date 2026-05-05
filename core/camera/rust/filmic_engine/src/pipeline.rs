@@ -176,8 +176,7 @@ pub fn merge_burst_frames(burst: Vec<Vec<u8>>, width: u32, height: u32) -> Vec<u
     }
 
     // Align and accumulate subsequent frames
-    for i in 1..burst.len() {
-        let target_frame = &burst[i];
+    for target_frame in burst.iter().skip(1) {
         let offset = crate::alignment::calculate_alignment(base_frame, target_frame, width, height);
 
         // Multi-threaded accumulation
@@ -266,12 +265,10 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
         .enumerate()
         .for_each(|(y, row)| {
             let uv_y = y as f32 - cy;
-            #[allow(clippy::needless_range_loop)]
-            for x in 0..ctx.width as usize {
-                let out_idx = x * 3;
-                let mut r = row[out_idx] as f32;
-                let mut g = row[out_idx + 1] as f32;
-                let mut b = row[out_idx + 2] as f32;
+            for (x, pixel) in row.chunks_exact_mut(3).enumerate() {
+                let mut r = pixel[0] as f32;
+                let mut g = pixel[1] as f32;
+                let mut b = pixel[2] as f32;
                 // Apply Exposure Compensation
                 if ctx.recipe.exposure_compensation.abs() > 0.01 {
                     let ev_mult = 2.0f32.powf(ctx.recipe.exposure_compensation);
@@ -383,7 +380,7 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 if ctx.recipe.highlight_rolloff > 0.0 {
                     // Monotonic highlight compression
                     let rolloff = ctx.recipe.highlight_rolloff;
-                    x_param = x_param / (1.0 + rolloff * luma_norm.powf(2.0));
+                    x_param /= 1.0 + rolloff * luma_norm.powf(2.0);
                 }
 
                 const ACES_A: f32 = 2.51;
@@ -477,11 +474,10 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                     g += LEAK_G_INTENSITY * leak_factor * ctx.recipe.light_leak_intensity;
                 }
 
-                let out_idx = x * 3;
                 const RGB_MAX: f32 = 255.0;
-                row[out_idx] = r.clamp(0.0, RGB_MAX) as u8;
-                row[out_idx + 1] = g.clamp(0.0, RGB_MAX) as u8;
-                row[out_idx + 2] = b.clamp(0.0, RGB_MAX) as u8;
+                pixel[0] = r.clamp(0.0, RGB_MAX) as u8;
+                pixel[1] = g.clamp(0.0, RGB_MAX) as u8;
+                pixel[2] = b.clamp(0.0, RGB_MAX) as u8;
             }
         });
 }
@@ -1026,8 +1022,8 @@ fn test_pixel_outputs_and_color_science() {
     let height = 16;
     let expected_bayer8_len = (width * height) as usize;
     let mut raw_bytes = vec![0u8; expected_bayer8_len];
-    for i in 0..expected_bayer8_len {
-        raw_bytes[i] = ((i * 13) % 255) as u8;
+    for (i, pixel) in raw_bytes.iter_mut().enumerate().take(expected_bayer8_len) {
+        *pixel = ((i * 13) % 255) as u8;
     }
 
     let mut recipe = FilmRecipe {

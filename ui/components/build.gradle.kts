@@ -60,6 +60,7 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
     // Compose
     val composeBom = platform(libs.compose.bom)
     implementation(composeBom)

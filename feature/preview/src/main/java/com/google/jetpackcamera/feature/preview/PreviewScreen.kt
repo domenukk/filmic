@@ -367,7 +367,6 @@ fun PreviewScreen(
         }
     }
 }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContentScreen(
@@ -1527,3 +1526,4 @@ private fun StatusTag(text: String, color: Color) {
         )
     }
 }
+

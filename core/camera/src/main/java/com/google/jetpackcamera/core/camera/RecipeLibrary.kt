@@ -107,12 +107,77 @@ object RecipeLibrary {
         halationAmount = 1.5f
     )
 
+    val VIVID_400 = FilmRecipe(
+        filmStock = "Vivid 400",
+        description = "Highly digital, punchy colors and deep shadows. " +
+            "Inspired by popular consumer color negative films.",
+        temperature = 5300f,
+        tint = -0.1f,
+        shadowLift = -0.2f,
+        highlightRolloff = 0.1f,
+        saturation = 1.3f,
+        contrast = 1.2f,
+        clarity = 0.3f,
+        sharpening = 0.4f,
+        denoiseChroma = 0.8f,
+        denoiseLuma = 0.2f,
+        vignetteAmount = 0.2f,
+        curvesMidpoint = 0.4f,
+        halationAmount = 0.0f,
+        grainAmount = 0.1f,
+        lightLeakIntensity = 0.0f
+    )
+
+    val GOLDEN_200 = FilmRecipe(
+        filmStock = "Golden 200",
+        description = "Warm, vintage daylight colors with a slight green/yellow shift " +
+            "in the shadows. Perfect for sunny days.",
+        temperature = 6500f,
+        tint = 0.15f,
+        shadowLift = 0.2f,
+        highlightRolloff = 0.3f,
+        saturation = 1.15f,
+        contrast = 0.95f,
+        clarity = 0.1f,
+        sharpening = 0.1f,
+        denoiseChroma = 0.9f,
+        denoiseLuma = 0.1f,
+        vignetteAmount = 0.15f,
+        curvesMidpoint = 0.5f,
+        halationAmount = 0.1f,
+        grainAmount = 0.2f,
+        lightLeakIntensity = 0.02f
+    )
+
+    val CLASSIC_BW = FilmRecipe(
+        filmStock = "Classic B&W",
+        description = "Gritty, high-ISO black and white film look. " +
+            "Pronounced grain and strong contrast for street photography.",
+        temperature = 5000f,
+        tint = 0f,
+        shadowLift = 0.1f,
+        highlightRolloff = 0.2f,
+        saturation = 0.0f,
+        contrast = 1.3f,
+        clarity = 0.5f,
+        sharpening = 0.3f,
+        denoiseChroma = 1.0f,
+        denoiseLuma = 0.0f,
+        vignetteAmount = 0.4f,
+        curvesMidpoint = 0.45f,
+        halationAmount = 0.05f,
+        grainAmount = 0.8f,
+        lightLeakIntensity = 0.0f
+    )
     val ALL_RECIPES = listOf(
         STANDARD,
         CHROME_64,
         PORTRA_SOFT,
         M_MONOCHROME,
-        NOSTALGIC_SUN
+        NOSTALGIC_SUN,
+        VIVID_400,
+        GOLDEN_200,
+        CLASSIC_BW
     )
 
     fun getLutAssetPath(filmStock: String): String {
@@ -120,6 +185,9 @@ object RecipeLibrary {
             "Chrome 64" -> "luts/chrome_64.cube"
             "Portra Soft" -> "luts/portra_soft.cube"
             "M-Monochrome" -> "luts/m_monochrome.cube"
+            "Vivid 400" -> "luts/vivid_400.cube"
+            "Golden 200" -> "luts/golden_200.cube"
+            "Classic B&W" -> "luts/classic_bw.cube"
             else -> "sample.cube"
         }
     }

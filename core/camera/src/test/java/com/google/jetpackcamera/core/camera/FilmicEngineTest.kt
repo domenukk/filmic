@@ -23,6 +23,12 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class FilmicEngineTest {
+    companion object {
+        init {
+            System.setProperty("java.io.tmpdir", "/tmp")
+            System.setProperty("skip_native_lib_load", "true")
+        }
+    }
 
     @Test
     fun bindSurface_doesNotCrashWithStubbedSurface() {

@@ -19,25 +19,36 @@ import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.os.Build
-import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
 import android.util.Range
+import android.util.Rational
+import android.util.Size
 import androidx.annotation.OptIn
 import androidx.camera.camera2.Camera2Config
+import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.CameraInfo
+import androidx.camera.core.CameraState as CXCameraState
 import androidx.camera.core.CameraXConfig
 import androidx.camera.core.DynamicRange as CXDynamicRange
 import androidx.camera.core.ImageCapture
-import androidx.camera.core.ImageCapture.OutputFileOptions
+import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceRequest
-import androidx.camera.core.takePicture
+import androidx.camera.core.TorchState
+import androidx.camera.core.UseCaseGroup
+import androidx.camera.core.ViewPort
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.lifecycle.ExperimentalCameraProviderConfiguration
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
+import androidx.camera.video.ExperimentalPersistentRecording
+import androidx.camera.video.QualitySelector
 import androidx.camera.video.Recorder
-import androidx.core.net.toFile
 import com.google.jetpackcamera.core.camera.CameraCoreUtil.getAllCamerasPropertiesJSONArray
 import com.google.jetpackcamera.core.camera.CameraCoreUtil.writeFileExternalStorage
 import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostAvailabilityChecker
@@ -45,7 +56,6 @@ import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostEffectProvider
 import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostFeatureKey
 import com.google.jetpackcamera.core.camera.postprocess.ImagePostProcessor
 import com.google.jetpackcamera.core.camera.postprocess.ImagePostProcessorFeatureKey
-import com.google.jetpackcamera.core.camera.service.RawProcessingService
 import com.google.jetpackcamera.core.common.DefaultDispatcher
 import com.google.jetpackcamera.core.common.DefaultFilePathGenerator
 import com.google.jetpackcamera.core.common.FilePathGenerator
@@ -80,19 +90,15 @@ import com.google.jetpackcamera.settings.model.CameraAppSettings
 import com.google.jetpackcamera.settings.model.CameraConstraints
 import com.google.jetpackcamera.settings.model.CameraSystemConstraints
 import com.google.jetpackcamera.settings.model.forCurrentLens
-import java.io.File
-import java.io.FileNotFoundException
 import javax.inject.Inject
 import javax.inject.Provider
+import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -619,8 +625,18 @@ constructor(
     }
 
     override suspend fun takeZslPicture(onCaptureStarted: (() -> Unit)) {
-        Log.w(TAG, "takeZslPicture not fully implemented yet")
-        takePicture(onCaptureStarted)
+        kotlinx.coroutines.withContext(iODispatcher) {
+            onCaptureStarted()
+            val jpegBytes = FilmicEngine.captureRetroactiveFrame()
+            if (jpegBytes != null && jpegBytes.isNotEmpty()) {
+                val filename = "FilmicCapture_ZSL_${System.currentTimeMillis()}.jpg"
+                val outPath = java.io.File(application.cacheDir, filename).absolutePath
+                java.io.FileOutputStream(outPath).use { it.write(jpegBytes) }
+                Log.d(TAG, "Successfully finalized processed ZSL jpeg at: $outPath")
+            } else {
+                Log.w(TAG, "Failed to capture retroactive frame (null or empty)")
+            }
+        }
     }
 
     // TODO(b/319733374): Return bitmap for external mediastore capture without URI
@@ -678,7 +694,8 @@ constructor(
                 // 3. Build OutputFileOptions directly with the File object
                 val options = OutputFileOptions.Builder(tempFile).build()
 
-                // 4. Return options. Since CameraX manages the stream, we return null for the 'closeable'.
+                // 4. Return options. Since CameraX manages the stream,
+                // we return null for the 'closeable'.
                 options to null
             }
         }

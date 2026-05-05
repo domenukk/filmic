@@ -22,7 +22,9 @@ impl VulkanEngine {
             // Request Vulkan 1.1 for standard Compute features
             .api_version(vk::make_api_version(0, 1, 1, 0));
 
+        #[allow(unused_mut)]
         let mut extension_names = vec![];
+        #[allow(unused_mut)]
         let mut flags = vk::InstanceCreateFlags::empty();
 
         #[cfg(target_vendor = "apple")]

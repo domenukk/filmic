@@ -593,7 +593,7 @@ fun QuickSettingsBottomSheet(
     ) {
         QuickSettingsBottomSheetRow(
             modifier = Modifier,
-            quickSettingButtons = quickSettingButtons
+            *quickSettingButtons
         )
     }
 }

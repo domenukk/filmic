@@ -33,6 +33,7 @@ object FilmicEngine {
     }
 
     fun loadLutFromAsset(context: Context, assetPath: String) {
+        if (System.getProperty("skip_native_lib_load") == "true") return
         try {
             val inputStream = context.assets.open(assetPath)
             val bytes = inputStream.readBytes()

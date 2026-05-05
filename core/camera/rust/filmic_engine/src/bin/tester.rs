@@ -15,27 +15,33 @@ fn main() {
     fs::write("test_data/dngs/out_default.jpg", default_jpg).unwrap();
 
     println!("Testing Cinematic Halation...");
-    let mut halation_recipe = FilmRecipe::default();
-    halation_recipe.halation_amount = 0.8;
-    halation_recipe.denoise_chroma = 0.5; // test chroma preserve
+    let halation_recipe = FilmRecipe {
+        halation_amount: 0.8,
+        denoise_chroma: 0.5, // test chroma preserve
+        ..Default::default()
+    };
     let halation_jpg =
         process_external_raw_bytes(raw_bytes.clone(), halation_recipe, width, height);
     fs::write("test_data/dngs/out_halation.jpg", halation_jpg).unwrap();
 
     println!("Testing Clarity & Grain (B&W Analog style)...");
-    let mut clarity_recipe = FilmRecipe::default();
-    clarity_recipe.clarity = 1.5;
-    clarity_recipe.grain_amount = 0.6;
-    clarity_recipe.vignette_amount = 0.5;
+    let clarity_recipe = FilmRecipe {
+        clarity: 1.5,
+        grain_amount: 0.6,
+        vignette_amount: 0.5,
+        ..Default::default()
+    };
     // BW emulation via extreme tint drop could be done but we'll just test the spatial effects
     let clarity_jpg = process_external_raw_bytes(raw_bytes.clone(), clarity_recipe, width, height);
     fs::write("test_data/dngs/out_clarity.jpg", clarity_jpg).unwrap();
 
     println!("Testing Light Leaks & Warm Tone...");
-    let mut vintage_recipe = FilmRecipe::default();
-    vintage_recipe.light_leak_intensity = 0.7;
-    vintage_recipe.temperature = 7500.0; // Warm
-    vintage_recipe.smart_awb = false;
+    let vintage_recipe = FilmRecipe {
+        light_leak_intensity: 0.7,
+        temperature: 7500.0, // Warm
+        smart_awb: false,
+        ..Default::default()
+    };
     let vintage_jpg = process_external_raw_bytes(raw_bytes, vintage_recipe, width, height);
     fs::write("test_data/dngs/out_vintage.jpg", vintage_jpg).unwrap();
 
