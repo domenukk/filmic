@@ -33,7 +33,7 @@ fmt-kotlin-java:
 
 # Format WGSL files (requires cargo install wgslfmt)
 fmt-wgsl:
-    find . -name "*.wgsl" -exec wgslfmt {} + || echo "wgslfmt not found. Run: cargo install wgslfmt"
+    command -v wgslfmt >/dev/null && find . -name "*.wgsl" -exec wgslfmt {} + || echo "wgslfmt not found. Skipping WGSL formatting."
 
 # Format UDL files (No standard formatter, using prettier as fallback)
 fmt-udl:

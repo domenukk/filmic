@@ -23,6 +23,18 @@ import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
 import android.util.Range
+import java.io.File
+import java.io.FileNotFoundException
+import androidx.camera.core.ImageCapture.OutputFileOptions
+import androidx.core.net.toFile
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import com.google.jetpackcamera.settings.model.CameraAppSettings
+import com.google.jetpackcamera.core.camera.FilmRecipe
+import android.os.PowerManager
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import android.util.Rational
 import android.util.Size
 import androidx.annotation.OptIn
@@ -436,7 +448,7 @@ constructor(
         kotlinx.coroutines.flow.combine(
             currentSettings.filterNotNull(),
             currentFilmRecipe
-        ) { currentCameraSettings, recipe ->
+        ) { currentCameraSettings: CameraAppSettings, recipe: FilmRecipe ->
             transientSettings.value = TransientSessionSettings(
                 isAudioEnabled = currentCameraSettings.audioEnabled,
                 deviceRotation = currentCameraSettings.deviceRotation,
@@ -448,7 +460,7 @@ constructor(
                 manualFocusDistance = currentCameraSettings.manualFocusDistance
             )
             currentCameraSettings
-        }.map { currentCameraSettings ->
+        }.map { currentCameraSettings: CameraAppSettings ->
 
             when (currentCameraSettings.concurrentCameraMode) {
                 ConcurrentCameraMode.OFF -> {
@@ -528,12 +540,14 @@ constructor(
                         try {
                             when (sessionSettings) {
                                 is PerpetualSessionSettings.SingleCamera -> runSingleCameraSession(
+                                    this,
                                     sessionSettings,
                                     systemConstraints.forCurrentLens(currentSettings.value!!)
                                 )
 
                                 is PerpetualSessionSettings.ConcurrentCamera ->
                                     runConcurrentCameraSession(
+                                        this,
                                         sessionSettings,
                                         systemConstraints.forCurrentLens(currentSettings.value!!)
                                     )

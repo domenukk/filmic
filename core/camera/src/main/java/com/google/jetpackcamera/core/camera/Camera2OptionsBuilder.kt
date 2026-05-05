@@ -30,10 +30,10 @@ import com.google.jetpackcamera.settings.model.CameraConstraints
 
 private const val TAG = "Camera2OptionsBuilder"
 
-context(CameraSessionContext)
 @ExperimentalCamera2Interop
 @androidx.annotation.RequiresApi(Build.VERSION_CODES.P)
 internal suspend fun updateCamera2RequestOptions(
+    ctx: CameraSessionContext,
     camera: Camera,
     cameraConstraints: CameraConstraints?,
     prevTransientSettings: TransientSessionSettings?,
