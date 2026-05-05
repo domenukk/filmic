@@ -156,7 +156,7 @@ pub fn process_external_raw_bytes(
     }
 
     let jpeg_res = encode_jpeg(&buffer).unwrap_or_default();
-    
+
     #[cfg(feature = "testing")]
     {
         let path = "/data/data/com.google.jetpackcamera/cache/frame_dump_0.jpeg";

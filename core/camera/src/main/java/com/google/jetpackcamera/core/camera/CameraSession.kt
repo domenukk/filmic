@@ -121,9 +121,8 @@ private val QUALITY_RANGE_MAP = mapOf(
     SD to Range.create(241, 719)
 )
 
-context(CameraSessionContext)
 @ExperimentalCamera2Interop
-internal suspend fun runSingleCameraSession(
+internal suspend fun CameraSessionContext.runSingleCameraSession(
     sessionSettings: PerpetualSessionSettings.SingleCamera,
     cameraConstraints: CameraConstraints?,
     // TODO(tm): ImageCapture should go through an event channel like VideoCapture
@@ -195,6 +194,7 @@ internal suspend fun runSingleCameraSession(
                     cameraEffect = SingleSurfaceForcingEffect(this@sessionScope)
                 }
                 val useCaseGroup = createUseCaseGroup(
+                    this@runSingleCameraSession,
                     cameraInfo = cameraProvider.getCameraInfo(currentCameraSelector),
                     videoCaptureUseCase = videoCaptureUseCase,
                     initialTransientSettings = currentTransientSettings,
@@ -205,7 +205,6 @@ internal suspend fun runSingleCameraSession(
                     captureMode = sessionSettings.captureMode,
                     effect = cameraEffect,
                     captureResults = captureResults
-
                 ).apply {
                     getImageCapture()?.let(onImageCaptureCreated)
                 }
@@ -342,9 +341,8 @@ internal suspend fun runSingleCameraSession(
         }
 }
 
-context(CameraSessionContext)
 @OptIn(ExperimentalCamera2Interop::class)
-internal suspend fun processTransientSettingEvents(
+internal suspend fun CameraSessionContext.processTransientSettingEvents(
     camera: Camera,
     cameraConstraints: CameraConstraints?,
     useCaseGroup: UseCaseGroup,
@@ -360,6 +358,7 @@ internal suspend fun processTransientSettingEvents(
     val camera2OptionsBuilder = CaptureRequestOptions.Builder()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         updateCamera2RequestOptions(
+            this,
             camera,
             cameraConstraints,
             null,
@@ -539,8 +538,7 @@ private fun getPendingRecording(
 }
 
 @OptIn(ExperimentalPersistentRecording::class)
-private suspend fun startVideoRecordingInternal(
-    ctx: CameraSessionContext,
+private suspend fun CameraSessionContext.startVideoRecordingInternal(
     isInitialAudioEnabled: Boolean,
     context: Context,
     pendingRecord: PendingRecording,
@@ -593,7 +591,7 @@ private suspend fun startVideoRecordingInternal(
             }
 
             is VideoRecordEvent.Pause -> {
-                ctx.currentCameraState.update { old ->
+                currentCameraState.update { old ->
                     old.copy(
                         videoRecordingState = VideoRecordingState.Active.Paused(
                             audioAmplitude = onVideoRecordEvent.recordingStats.audioStats
@@ -607,7 +605,7 @@ private suspend fun startVideoRecordingInternal(
             }
 
             is VideoRecordEvent.Resume -> {
-                ctx.currentCameraState.update { old ->
+                currentCameraState.update { old ->
                     old.copy(
                         videoRecordingState = VideoRecordingState.Active.Recording(
                             audioAmplitude = onVideoRecordEvent.recordingStats.audioStats
@@ -621,7 +619,7 @@ private suspend fun startVideoRecordingInternal(
             }
 
             is VideoRecordEvent.Status -> {
-                ctx.currentCameraState.update { old ->
+                currentCameraState.update { old ->
                     // don't want to change state from paused to recording if status changes while paused
                     if (old.videoRecordingState is VideoRecordingState.Active.Paused) {
                         old.copy(
@@ -651,7 +649,7 @@ private suspend fun startVideoRecordingInternal(
                 when (onVideoRecordEvent.error) {
                     ERROR_NONE -> {
                         // update recording state to inactive with the final values of the recording.
-                        ctx.currentCameraState.update { old ->
+                        currentCameraState.update { old ->
                             old.copy(
                                 videoRecordingState = VideoRecordingState.Inactive(
                                     finalElapsedTimeNanos = onVideoRecordEvent.recordingStats
@@ -667,7 +665,7 @@ private suspend fun startVideoRecordingInternal(
                     }
 
                     ERROR_DURATION_LIMIT_REACHED -> {
-                        ctx.currentCameraState.update { old ->
+                        currentCameraState.update { old ->
                             old.copy(
                                 videoRecordingState = VideoRecordingState.Inactive(
                                     finalElapsedTimeNanos = maxDurationMillis.milliseconds
@@ -692,7 +690,7 @@ private suspend fun startVideoRecordingInternal(
                                 )
                             )
                         )
-                        ctx.currentCameraState.update { old ->
+                        currentCameraState.update { old ->
                             old.copy(
                                 videoRecordingState = VideoRecordingState.Inactive(
                                     finalElapsedTimeNanos = onVideoRecordEvent.recordingStats
@@ -709,8 +707,7 @@ private suspend fun startVideoRecordingInternal(
     }
 }
 
-context(CameraSessionContext)
-private suspend fun runVideoRecording(
+private suspend fun CameraSessionContext.runVideoRecording(
     videoCapture: VideoCapture<Recorder>,
     captureTypeSuffix: String,
     context: Context,
@@ -778,8 +775,7 @@ private suspend fun runVideoRecording(
     }
 }
 
-context(CameraSessionContext)
-internal suspend fun processVideoControlEvents(
+internal suspend fun CameraSessionContext.processVideoControlEvents(
     videoCapture: VideoCapture<Recorder>?,
     captureTypeSuffix: String
 ) = coroutineScope {
@@ -809,8 +805,7 @@ internal suspend fun processVideoControlEvents(
     }
 }
 
-context(CameraSessionContext)
-private fun setupLowLightBoostEffect(
+private fun CameraSessionContext.setupLowLightBoostEffect(
     currentTransientSettings: TransientSessionSettings,
     cameraConstraints: CameraConstraints?,
     cameraId: String,
@@ -859,9 +854,9 @@ private fun setupLowLightBoostEffect(
 /**
  * Applies a CaptureCallback to the provided image capture builder
  */
-context(CameraSessionContext)
 @OptIn(ExperimentalCamera2Interop::class)
 private fun Preview.Builder._unused_updateCameraStateWithCaptureResults(
+    ctx: CameraSessionContext,
     targetCameraInfo: CameraInfo,
     captureResults: MutableStateFlow<TotalCaptureResult?>? = null
 ): Preview.Builder {
@@ -889,7 +884,7 @@ private fun Preview.Builder._unused_updateCameraStateWithCaptureResults(
 
                         else -> LowLightBoostState.Inactive
                     }
-                    currentCameraState.update { old ->
+                    ctx.currentCameraState.update { old ->
                         if (old.lowLightBoostState != boostStrength) {
                             old.copy(lowLightBoostState = boostStrength)
                         } else {
@@ -905,7 +900,7 @@ private fun Preview.Builder._unused_updateCameraStateWithCaptureResults(
                 ) {
                     // update camerastate with zoom ratio
                     val newZoomRatio = result.get(CaptureResult.CONTROL_ZOOM_RATIO)
-                    currentCameraState.update { old ->
+                    ctx.currentCameraState.update { old ->
                         if (newZoomRatio != null &&
                             old.zoomRatios[targetCameraInfo.appLensFacing] != newZoomRatio
                         ) {
@@ -929,7 +924,7 @@ private fun Preview.Builder._unused_updateCameraStateWithCaptureResults(
                     } else {
                         null
                     }
-                    currentCameraState.update { old ->
+                    ctx.currentCameraState.update { old ->
                         if (old.debugInfo.logicalCameraId != logicalCameraId ||
                             old.debugInfo.physicalCameraId != physicalCameraId
                         ) {
@@ -941,7 +936,7 @@ private fun Preview.Builder._unused_updateCameraStateWithCaptureResults(
                         }
                     }
                     if (!isFirstFrameTimestampUpdated.value) {
-                        currentCameraState.update { old ->
+                        ctx.currentCameraState.update { old ->
                             old.copy(
                                 sessionFirstFrameTimestamp = SystemClock.elapsedRealtimeNanos()
                             )
@@ -949,7 +944,7 @@ private fun Preview.Builder._unused_updateCameraStateWithCaptureResults(
                         isFirstFrameTimestampUpdated.value = true
                     }
                     // Publish stabilization state
-                    _unused_publishStabilizationMode(result)
+                    ctx._unused_publishStabilizationMode(result)
                 } catch (_: Exception) {
                 }
             }
@@ -958,8 +953,7 @@ private fun Preview.Builder._unused_updateCameraStateWithCaptureResults(
     return this
 }
 
-context(CameraSessionContext)
-private fun _unused_publishStabilizationMode(result: TotalCaptureResult) {
+private fun CameraSessionContext._unused_publishStabilizationMode(result: TotalCaptureResult) {
     val nativeVideoStabilizationMode = result.get(CaptureResult.CONTROL_VIDEO_STABILIZATION_MODE)
     val stabilizationMode = when (nativeVideoStabilizationMode) {
         CaptureResult.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION ->
@@ -1004,7 +998,7 @@ private fun handleTorchState(
     }
 }
 
-private fun handleFlashMode(
+private fun CameraSessionContext.handleFlashMode(
     prevTransientSettings: TransientSessionSettings,
     newTransientSettings: TransientSessionSettings,
     useCaseGroup: UseCaseGroup,
@@ -1013,6 +1007,7 @@ private fun handleFlashMode(
     useCaseGroup.getImageCapture()?.let { imageCapture ->
         if (prevTransientSettings.flashMode != newTransientSettings.flashMode) {
             setFlashModeInternal(
+                this,
                 imageCapture = imageCapture,
                 flashMode = newTransientSettings.flashMode,
                 isFrontFacing = camera.cameraInfo.appLensFacing == LensFacing.FRONT
@@ -1050,7 +1045,7 @@ private fun handleZoomRatio(
     }
 }
 
-private suspend fun handleCamera2Options(
+private suspend fun CameraSessionContext.handleCamera2Options(
     camera: Camera,
     cameraConstraints: CameraConstraints?,
     prevTransientSettings: TransientSessionSettings,
@@ -1060,6 +1055,7 @@ private suspend fun handleCamera2Options(
 ) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         updateCamera2RequestOptions(
+            this,
             camera,
             cameraConstraints,
             prevTransientSettings,
