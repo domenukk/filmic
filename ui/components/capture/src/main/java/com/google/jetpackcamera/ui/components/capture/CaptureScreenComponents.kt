@@ -590,7 +590,6 @@ private fun ScaledPreviewContainer(
         )
     }
 }
-
 /**
  * A wrapper composable for the primary capture button.
  *

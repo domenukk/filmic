@@ -169,7 +169,6 @@ object RecipeLibrary {
         grainAmount = 0.8f,
         lightLeakIntensity = 0.0f
     )
-
     val ALL_RECIPES = listOf(
         STANDARD,
         CHROME_64,

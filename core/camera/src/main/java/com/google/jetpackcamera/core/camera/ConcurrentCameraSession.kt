@@ -40,11 +40,11 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "ConcurrentCameraSession"
 
-context(CameraSessionContext)
 internal suspend fun runConcurrentCameraSession(
+    ctx: CameraSessionContext,
     sessionSettings: PerpetualSessionSettings.ConcurrentCamera,
     cameraConstraints: CameraConstraints?
-) = coroutineScope {
+) = coroutineScope { with(ctx) {
     val primaryLensFacing = sessionSettings.primaryCameraInfo.appLensFacing
     val secondaryLensFacing = sessionSettings.secondaryCameraInfo.appLensFacing
     Log.d(
@@ -53,13 +53,13 @@ internal suspend fun runConcurrentCameraSession(
             "[primary: $primaryLensFacing, secondary: $secondaryLensFacing]"
     )
 
-    val initialTransientSettings = transientSettings
+    val initialTransientSettings = ctx.transientSettings
         .filterNotNull()
         .first()
 
     val videoCapture = if (sessionSettings.captureMode != CaptureMode.IMAGE_ONLY) {
         createVideoUseCase(
-            cameraProvider.getCameraInfo(
+            ctx.cameraProvider.getCameraInfo(
                 initialTransientSettings.primaryLensFacing.toCameraSelector()
             ),
             sessionSettings.aspectRatio,
@@ -67,13 +67,14 @@ internal suspend fun runConcurrentCameraSession(
             StabilizationMode.OFF,
             DynamicRange.SDR,
             VideoQuality.UNSPECIFIED,
-            backgroundDispatcher
+            ctx.backgroundDispatcher
         )
     } else {
         null
     }
 
     val useCaseGroup = createUseCaseGroup(
+        ctx,
         cameraInfo = sessionSettings.primaryCameraInfo,
         initialTransientSettings = initialTransientSettings,
         stabilizationMode = StabilizationMode.OFF,
@@ -104,7 +105,7 @@ internal suspend fun runConcurrentCameraSession(
     )
 
     @SuppressLint("RestrictedApi")
-    cameraProvider.runWithConcurrent(cameraConfigs, useCaseGroup) { concurrentCamera ->
+    ctx.cameraProvider.runWithConcurrent(cameraConfigs, useCaseGroup) { concurrentCamera ->
         Log.d(TAG, "Concurrent camera session started")
         // todo: concurrent camera only ever lists one camera
         val primaryCamera = concurrentCamera.cameras.first {
@@ -127,7 +128,7 @@ internal suspend fun runConcurrentCameraSession(
 
         launch {
             sessionSettings.primaryCameraInfo.torchState.asFlow().collectLatest { torchState ->
-                currentCameraState.update { old ->
+                ctx.currentCameraState.update { old ->
                     old.copy(isTorchEnabled = torchState == TorchState.ON)
                 }
             }
@@ -167,7 +168,7 @@ internal suspend fun runConcurrentCameraSession(
                             zoomState.zoomRatio ==
                             settings.zoomRatios[primaryCamera.cameraInfo.appLensFacing]
                         ) {
-                            currentCameraState.update { old ->
+                            ctx.currentCameraState.update { old ->
                                 old.copy(
                                     zoomRatios = old.zoomRatios.toMutableMap().apply {
                                         put(
@@ -175,7 +176,8 @@ internal suspend fun runConcurrentCameraSession(
                                             zoomState.zoomRatio
                                         )
                                     }.toMap(),
-                                    linearZoomScales = old.linearZoomScales.toMutableMap().apply {
+                                    linearZoomScales = old.linearZoomScales
+                                        .toMutableMap<com.google.jetpackcamera.model.LensFacing, Float>().apply {
                                         put(
                                             primaryCamera.cameraInfo.appLensFacing,
                                             zoomState.linearZoom
@@ -194,8 +196,9 @@ internal suspend fun runConcurrentCameraSession(
             cameraConstraints,
             useCaseGroup,
             initialTransientSettings,
-            transientSettings,
+            ctx.transientSettings,
             null
         )
+    }
     }
 }

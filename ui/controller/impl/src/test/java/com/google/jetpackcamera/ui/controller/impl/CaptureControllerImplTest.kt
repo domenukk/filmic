@@ -187,7 +187,6 @@ class CaptureControllerImplTest {
 
         unmockkAll()
     }
-
     @Test
     fun startVideoRecording_emitsVideoSavedEvent() = testScope.runTest {
         val cameraSystem: CameraSystem = mockk(relaxed = true)

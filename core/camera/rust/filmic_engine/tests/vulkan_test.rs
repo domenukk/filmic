@@ -103,16 +103,14 @@ fn test_gpu_image_3d_allocation() {
             .flags(ash::vk::CommandPoolCreateFlags::TRANSIENT);
         let command_pool = unsafe { device.create_command_pool(&pool_info, None).unwrap() };
 
-        let res = gpu_image.write_data_staged(
-            &engine.instance,
-            physical_device,
-            &device,
+        let upload_ctx = filmic_engine::vulkan::memory::UploadContext {
+            instance: &engine.instance,
+            p_device: physical_device,
+            device: &device,
             queue,
             command_pool,
-            &dummy_floats,
-            data_bytes,
-            size,
-        );
+        };
+        let res = gpu_image.write_data_staged(&upload_ctx, &dummy_floats, size);
 
         unsafe {
             device.destroy_command_pool(command_pool, None);

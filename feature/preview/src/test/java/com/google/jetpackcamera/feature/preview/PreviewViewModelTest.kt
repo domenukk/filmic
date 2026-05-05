@@ -60,7 +60,6 @@ class PreviewViewModelTest {
             System.setProperty("skip_native_lib_load", "true")
         }
     }
-
     @Before
     fun setup() = runTest(StandardTestDispatcher()) {
         Dispatchers.setMain(StandardTestDispatcher())
@@ -212,7 +211,6 @@ class PreviewViewModelTest {
             assertThat(it.showLevel).isTrue()
         }
     }
-
     private fun TestScope.startCameraUntilRunning() {
         previewViewModel.cameraController.startCamera()
         advanceUntilIdle()

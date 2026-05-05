@@ -90,8 +90,8 @@ internal fun applyDeviceRotation(deviceRotation: DeviceRotation, useCaseGroup: U
     }
 }
 
-context(CameraSessionContext)
 internal fun createUseCaseGroup(
+    ctx: CameraSessionContext,
     cameraInfo: CameraInfo,
     initialTransientSettings: TransientSessionSettings,
     stabilizationMode: StabilizationMode,
@@ -105,6 +105,7 @@ internal fun createUseCaseGroup(
 ): UseCaseGroup {
     val previewUseCase =
         createPreviewUseCase(
+            ctx,
             cameraInfo,
             aspectRatio,
             stabilizationMode,
@@ -119,6 +120,7 @@ internal fun createUseCaseGroup(
 
     imageCaptureUseCase?.let {
         setFlashModeInternal(
+            ctx,
             imageCapture = imageCaptureUseCase,
             flashMode = initialTransientSettings.flashMode,
             isFrontFacing = cameraInfo.appLensFacing == LensFacing.FRONT
@@ -144,13 +146,13 @@ internal fun createUseCaseGroup(
             }
         }
 
-        histogramData.value = histogram
+        ctx.histogramData.value = histogram
         imageProxy.close()
     }
     val imageAnalysisUseCase = androidx.camera.core.ImageAnalysis.Builder()
         .setBackpressureStrategy(androidx.camera.core.ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
         .build().apply {
-            setAnalyzer(backgroundDispatcher.asExecutor(), analyzer)
+            setAnalyzer(ctx.backgroundDispatcher.asExecutor(), analyzer)
         }
 
     return UseCaseGroup.Builder().apply {
@@ -267,14 +269,15 @@ private fun getAspectRatioForUseCase(sensorLandscapeRatio: Float, aspectRatio: A
         }
     }
 
-context(CameraSessionContext)
 private fun createPreviewUseCase(
+    ctx: CameraSessionContext,
     cameraInfo: CameraInfo,
     aspectRatio: AspectRatio,
     stabilizationMode: StabilizationMode,
     captureResults: MutableStateFlow<TotalCaptureResult?>? = null
 ): Preview = Preview.Builder().apply {
     updateCameraStateWithCaptureResults(
+        ctx,
         targetCameraInfo = cameraInfo,
         captureResults = captureResults
     )
@@ -299,7 +302,7 @@ private fun createPreviewUseCase(
 }.build()
     .apply {
         setSurfaceProvider { surfaceRequest ->
-            surfaceRequests.update { surfaceRequest }
+            ctx.surfaceRequests.update { surfaceRequest }
         }
     }
 
@@ -338,8 +341,8 @@ private fun getResolutionSelector(
     return ResolutionSelector.Builder().setAspectRatioStrategy(aspectRatioStrategy).build()
 }
 
-context(CameraSessionContext)
 internal fun setFlashModeInternal(
+    ctx: CameraSessionContext,
     imageCapture: ImageCapture,
     flashMode: FlashMode,
     isFrontFacing: Boolean
@@ -354,7 +357,7 @@ internal fun setFlashModeInternal(
                 listener: ImageCapture.ScreenFlashListener
             ) {
                 Log.d(TAG, "ImageCapture.ScreenFlash: apply")
-                screenFlashEvents.trySend(
+                ctx.screenFlashEvents.trySend(
                     CameraSystem.ScreenFlashEvent(CameraSystem.ScreenFlashEvent.Type.APPLY_UI) {
                         listener.onCompleted()
                     }
@@ -363,7 +366,7 @@ internal fun setFlashModeInternal(
 
             override fun clear() {
                 Log.d(TAG, "ImageCapture.ScreenFlash: clear")
-                screenFlashEvents.trySend(
+                ctx.screenFlashEvents.trySend(
                     CameraSystem.ScreenFlashEvent(CameraSystem.ScreenFlashEvent.Type.CLEAR_UI) {}
                 )
             }
@@ -387,9 +390,9 @@ internal fun setFlashModeInternal(
     Log.d(TAG, "Set flash mode to: ${imageCapture.flashMode}")
 }
 
-context(CameraSessionContext)
 @OptIn(ExperimentalCamera2Interop::class)
 private fun Preview.Builder.updateCameraStateWithCaptureResults(
+    ctx: CameraSessionContext,
     targetCameraInfo: CameraInfo,
     captureResults: MutableStateFlow<TotalCaptureResult?>? = null
 ): Preview.Builder {
@@ -417,7 +420,7 @@ private fun Preview.Builder.updateCameraStateWithCaptureResults(
 
                         else -> LowLightBoostState.Inactive
                     }
-                    currentCameraState.update { old ->
+                    ctx.currentCameraState.update { old ->
                         if (old.lowLightBoostState != boostStrength) {
                             old.copy(lowLightBoostState = boostStrength)
                         } else {
@@ -431,7 +434,7 @@ private fun Preview.Builder.updateCameraStateWithCaptureResults(
                     logicalCameraId == targetCameraLogicalId
                 ) {
                     val newZoomRatio = result.get(CaptureResult.CONTROL_ZOOM_RATIO)
-                    currentCameraState.update { old ->
+                    ctx.currentCameraState.update { old ->
                         if (newZoomRatio != null &&
                             old.zoomRatios[targetCameraInfo.appLensFacing] != newZoomRatio
                         ) {
@@ -455,7 +458,7 @@ private fun Preview.Builder.updateCameraStateWithCaptureResults(
                     } else {
                         null
                     }
-                    currentCameraState.update { old ->
+                    ctx.currentCameraState.update { old ->
                         if (old.debugInfo.logicalCameraId != logicalCameraId ||
                             old.debugInfo.physicalCameraId != physicalCameraId
                         ) {
@@ -467,14 +470,14 @@ private fun Preview.Builder.updateCameraStateWithCaptureResults(
                         }
                     }
                     if (!isFirstFrameTimestampUpdated.value) {
-                        currentCameraState.update { old ->
+                         ctx.currentCameraState.update { old ->
                             old.copy(
                                 sessionFirstFrameTimestamp = SystemClock.elapsedRealtimeNanos()
                             )
                         }
                         isFirstFrameTimestampUpdated.value = true
                     }
-                    publishStabilizationMode(result)
+                    publishStabilizationMode(ctx, result)
                 } catch (_: Exception) {
                 }
             }
@@ -483,8 +486,7 @@ private fun Preview.Builder.updateCameraStateWithCaptureResults(
     return this
 }
 
-context(CameraSessionContext)
-private fun publishStabilizationMode(result: TotalCaptureResult) {
+private fun publishStabilizationMode(ctx: CameraSessionContext, result: TotalCaptureResult) {
     val nativeVideoStabilizationMode = result.get(CaptureResult.CONTROL_VIDEO_STABILIZATION_MODE)
     val stabilizationMode = when (nativeVideoStabilizationMode) {
         CaptureResult.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION ->
@@ -502,7 +504,7 @@ private fun publishStabilizationMode(result: TotalCaptureResult) {
         }
     }
 
-    currentCameraState.update { old ->
+    ctx.currentCameraState.update { old ->
         if (old.stabilizationMode != stabilizationMode) {
             old.copy(stabilizationMode = stabilizationMode)
         } else {
