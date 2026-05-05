@@ -13,6 +13,7 @@ fn setup_vulkan() -> (VulkanEngine, ash::Device, vk::PhysicalDevice) {
         .queue_priorities(&[1.0])
         .build();
 
+    #[allow(unused_mut)]
     let mut extension_names = vec![];
     // MoltenVK on Apple platforms is a non-conformant Vulkan implementation.
     // We must enable the portability subset extension for device creation to satisfy the loader.

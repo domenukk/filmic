@@ -45,6 +45,11 @@ class PreviewScreenTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
+    @org.junit.Before
+    fun setup() {
+        System.setProperty("skip_native_lib_load", "true")
+    }
+
     @Test
     fun volumeDown_triggersImageCapture() {
         var captureCalled = false
@@ -54,10 +59,16 @@ class PreviewScreenTest {
             override fun captureImage(contentResolver: android.content.ContentResolver) {
                 captureCalled = true
             }
+            override fun captureZslImage(contentResolver: android.content.ContentResolver) {
+                captureCalled = true
+            }
+            override fun captureHiResBurst(count: Int, contentResolver: android.content.ContentResolver) {
+                captureCalled = true
+            }
             override fun startVideoRecording() {}
             override fun stopVideoRecording() {}
-            override fun setPaused(isPaused: Boolean) {}
-            override fun setAudioEnabled(isAudioEnabled: Boolean) {}
+            override fun setPaused(shouldBePaused: Boolean) {}
+            override fun setAudioEnabled(shouldEnableAudio: Boolean) {}
             override fun setLockedRecording(isLocked: Boolean) {}
         }
 
@@ -74,6 +85,7 @@ class PreviewScreenTest {
                 captureUiState = uiState,
                 screenFlashUiState = ScreenFlashUiState(),
                 surfaceRequest = null,
+                histogramData = null,
                 captureController = dummyCaptureController
             )
         }

@@ -114,6 +114,7 @@ dependencies {
     testImplementation(libs.truth)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
+    testImplementation("io.mockk:mockk:1.13.10")
     debugImplementation(libs.androidx.test.monitor)
     implementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.junit)

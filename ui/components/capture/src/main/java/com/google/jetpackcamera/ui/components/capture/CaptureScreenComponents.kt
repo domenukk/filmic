@@ -476,7 +476,7 @@ fun PreviewDisplay(
         }
     )
 
-    surfaceRequest?.let {
+    surfaceRequest?.let { request ->
         BoxWithConstraints(
             modifier
                 .testTag(PREVIEW_DISPLAY)
@@ -484,87 +484,110 @@ fun PreviewDisplay(
                 .background(Color.Black),
             contentAlignment = Alignment.TopCenter
         ) {
-            val aspectRatio = (
-                previewDisplayUiState.aspectRatioUiState as
-                    AspectRatioUiState.Available
-                ).selectedAspectRatio
-            val maxAspectRatio: Float = maxWidth / maxHeight
-            val aspectRatioFloat: Float = aspectRatio.toFloat()
-            val shouldUseMaxWidth = maxAspectRatio <= aspectRatioFloat
-            val width = if (shouldUseMaxWidth) maxWidth else maxHeight * aspectRatioFloat
-            val height = if (!shouldUseMaxWidth) maxHeight else maxWidth / aspectRatioFloat
-            var imageVisible by remember { mutableStateOf(true) }
-
-            val imageAlpha: Float by animateFloatAsState(
-                targetValue = if (imageVisible) 1f else 0f,
-                animationSpec = tween(
-                    durationMillis = (BLINK_TIME / 2).toInt(),
-                    easing = LinearEasing
-                ),
-                label = ""
+            ScaledPreviewContainer(
+                maxWidth = maxWidth,
+                maxHeight = maxHeight,
+                surfaceRequest = request,
+                previewDisplayUiState = previewDisplayUiState,
+                transformableState = transformableState,
+                onFlipCamera = onFlipCamera,
+                onTapToFocus = onTapToFocus,
+                onRequestWindowColorMode = onRequestWindowColorMode,
+                focusMeteringUiState = focusMeteringUiState
             )
-
-            LaunchedEffect(previewDisplayUiState.lastBlinkTimeStamp) {
-                if (previewDisplayUiState.lastBlinkTimeStamp != 0L) {
-                    imageVisible = false
-                    delay(BLINK_TIME)
-                    imageVisible = true
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .width(width)
-                    .height(height)
-                    .transformable(state = transformableState)
-                    .alpha(imageAlpha)
-                    .clip(RoundedCornerShape(16.dp))
-            ) {
-                val implementationMode = when {
-                    Build.VERSION.SDK_INT > 24 -> ImplementationMode.EXTERNAL
-                    else -> ImplementationMode.EMBEDDED
-                }
-
-                DetectWindowColorModeChanges(
-                    surfaceRequest = surfaceRequest,
-                    implementationMode = implementationMode,
-                    onRequestWindowColorMode = onRequestWindowColorMode
-                )
-
-                val coordinateTransformer = remember { MutableCoordinateTransformer() }
-                CameraXViewfinder(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .pointerInput(onFlipCamera) {
-                            detectTapGestures(
-                                onDoubleTap = { offset ->
-                                    // double tap to flip camera
-                                    Log.d(TAG, "onDoubleTap $offset")
-                                    onFlipCamera()
-                                },
-                                onTap = {
-                                    with(coordinateTransformer) {
-                                        val surfaceCoords = it.transform()
-                                        Log.d(
-                                            "TAG",
-                                            "onTapToFocus: " +
-                                                "input{$it} -> surface{$surfaceCoords}"
-                                        )
-                                        onTapToFocus(surfaceCoords.x, surfaceCoords.y)
-                                    }
-                                }
-                            )
-                        },
-                    surfaceRequest = it,
-                    implementationMode = implementationMode,
-                    coordinateTransformer = coordinateTransformer
-                )
-                FocusMeteringIndicator(
-                    focusMeteringUiState = focusMeteringUiState,
-                    coordinateTransformer = coordinateTransformer
-                )
-            }
         }
+    }
+}
+
+@Composable
+private fun ScaledPreviewContainer(
+    maxWidth: androidx.compose.ui.unit.Dp,
+    maxHeight: androidx.compose.ui.unit.Dp,
+    surfaceRequest: SurfaceRequest,
+    previewDisplayUiState: PreviewDisplayUiState,
+    transformableState: androidx.compose.foundation.gestures.TransformableState,
+    onFlipCamera: () -> Unit,
+    onTapToFocus: (Float, Float) -> Unit,
+    onRequestWindowColorMode: (Int) -> Unit,
+    focusMeteringUiState: FocusMeteringUiState
+) {
+    val aspectRatio = (
+        previewDisplayUiState.aspectRatioUiState as
+            AspectRatioUiState.Available
+        ).selectedAspectRatio
+    val maxAspectRatio: Float = maxWidth / maxHeight
+    val aspectRatioFloat: Float = aspectRatio.toFloat()
+    val shouldUseMaxWidth = maxAspectRatio <= aspectRatioFloat
+    val width = if (shouldUseMaxWidth) maxWidth else maxHeight * aspectRatioFloat
+    val height = if (!shouldUseMaxWidth) maxHeight else maxWidth / aspectRatioFloat
+    var imageVisible by remember { mutableStateOf(true) }
+
+    val imageAlpha: Float by animateFloatAsState(
+        targetValue = if (imageVisible) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = (BLINK_TIME / 2).toInt(),
+            easing = LinearEasing
+        ),
+        label = ""
+    )
+
+    LaunchedEffect(previewDisplayUiState.lastBlinkTimeStamp) {
+        if (previewDisplayUiState.lastBlinkTimeStamp != 0L) {
+            imageVisible = false
+            delay(BLINK_TIME)
+            imageVisible = true
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .width(width)
+            .height(height)
+            .transformable(state = transformableState)
+            .alpha(imageAlpha)
+            .clip(RoundedCornerShape(16.dp))
+    ) {
+        val implementationMode = when {
+            Build.VERSION.SDK_INT > 24 -> ImplementationMode.EXTERNAL
+            else -> ImplementationMode.EMBEDDED
+        }
+
+        DetectWindowColorModeChanges(
+            surfaceRequest = surfaceRequest,
+            implementationMode = implementationMode,
+            onRequestWindowColorMode = onRequestWindowColorMode
+        )
+
+        val coordinateTransformer = remember { MutableCoordinateTransformer() }
+        CameraXViewfinder(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(onFlipCamera) {
+                    detectTapGestures(
+                        onDoubleTap = { offset ->
+                            Log.d(TAG, "onDoubleTap $offset")
+                            onFlipCamera()
+                        },
+                        onTap = {
+                            with(coordinateTransformer) {
+                                val surfaceCoords = it.transform()
+                                Log.d(
+                                    "TAG",
+                                    "onTapToFocus: input{$it} -> surface{$surfaceCoords}"
+                                )
+                                onTapToFocus(surfaceCoords.x, surfaceCoords.y)
+                            }
+                        }
+                    )
+                },
+            surfaceRequest = surfaceRequest,
+            implementationMode = implementationMode,
+            coordinateTransformer = coordinateTransformer
+        )
+        FocusMeteringIndicator(
+            focusMeteringUiState = focusMeteringUiState,
+            coordinateTransformer = coordinateTransformer
+        )
     }
 }
 

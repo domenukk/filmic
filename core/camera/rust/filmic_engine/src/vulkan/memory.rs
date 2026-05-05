@@ -133,6 +133,13 @@ pub struct GpuImage3D {
     pub view: vk::ImageView,
 }
 
+pub struct UploadContext<'a> {
+    pub instance: &'a Instance,
+    pub p_device: vk::PhysicalDevice,
+    pub device: &'a Device,
+    pub queue: vk::Queue,
+    pub command_pool: vk::CommandPool,
+}
 impl GpuImage3D {
     pub fn new(
         instance: &Instance,
@@ -245,31 +252,27 @@ impl GpuImage3D {
 
     pub fn write_data_staged(
         &self,
-        instance: &Instance,
-        p_device: vk::PhysicalDevice,
-        device: &Device,
-        queue: vk::Queue,
-        command_pool: vk::CommandPool,
+        ctx: &UploadContext,
         data: &[f32],
-        data_size: u64,
         size: u32,
     ) -> Result<(), &'static str> {
+        let data_size = std::mem::size_of_val(data) as u64;
         let staging_buffer = GpuBuffer::new(
-            instance,
-            p_device,
-            device,
+            ctx.instance,
+            ctx.p_device,
+            ctx.device,
             data_size,
             vk::BufferUsageFlags::TRANSFER_SRC,
         )?;
 
-        staging_buffer.write_data(device, data)?;
+        staging_buffer.write_data(ctx.device, data)?;
 
         let alloc_info = vk::CommandBufferAllocateInfo::builder()
-            .command_pool(command_pool)
+            .command_pool(ctx.command_pool)
             .level(vk::CommandBufferLevel::PRIMARY)
             .command_buffer_count(1);
 
-        let command_buffers = unsafe { device.allocate_command_buffers(&alloc_info) }
+        let command_buffers = unsafe { ctx.device.allocate_command_buffers(&alloc_info) }
             .map_err(|_| "Failed to allocate command buffer")?;
         let command_buffer = command_buffers[0];
 
@@ -277,7 +280,7 @@ impl GpuImage3D {
             .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
 
         unsafe {
-            device
+            ctx.device
                 .begin_command_buffer(command_buffer, &begin_info)
                 .map_err(|_| "Failed to begin command buffer")?;
 
@@ -297,7 +300,7 @@ impl GpuImage3D {
                 .src_access_mask(vk::AccessFlags::empty())
                 .dst_access_mask(vk::AccessFlags::TRANSFER_WRITE);
 
-            device.cmd_pipeline_barrier(
+            ctx.device.cmd_pipeline_barrier(
                 command_buffer,
                 vk::PipelineStageFlags::TOP_OF_PIPE,
                 vk::PipelineStageFlags::TRANSFER,
@@ -324,7 +327,7 @@ impl GpuImage3D {
                     depth: size,
                 });
 
-            device.cmd_copy_buffer_to_image(
+            ctx.device.cmd_copy_buffer_to_image(
                 command_buffer,
                 staging_buffer.buffer,
                 self.image,
@@ -348,7 +351,7 @@ impl GpuImage3D {
                 .src_access_mask(vk::AccessFlags::TRANSFER_WRITE)
                 .dst_access_mask(vk::AccessFlags::SHADER_READ);
 
-            device.cmd_pipeline_barrier(
+            ctx.device.cmd_pipeline_barrier(
                 command_buffer,
                 vk::PipelineStageFlags::TRANSFER,
                 vk::PipelineStageFlags::COMPUTE_SHADER,
@@ -358,7 +361,7 @@ impl GpuImage3D {
                 std::slice::from_ref(&barrier2),
             );
 
-            device
+            ctx.device
                 .end_command_buffer(command_buffer)
                 .map_err(|_| "Failed to end command buffer")?;
         }
@@ -367,17 +370,22 @@ impl GpuImage3D {
             vk::SubmitInfo::builder().command_buffers(std::slice::from_ref(&command_buffer));
 
         unsafe {
-            device
-                .queue_submit(queue, std::slice::from_ref(&submit_info), vk::Fence::null())
+            ctx.device
+                .queue_submit(
+                    ctx.queue,
+                    std::slice::from_ref(&submit_info),
+                    vk::Fence::null(),
+                )
                 .map_err(|_| "Failed to submit queue")?;
-            device
-                .queue_wait_idle(queue)
+            ctx.device
+                .queue_wait_idle(ctx.queue)
                 .map_err(|_| "Failed to wait for queue idle")?;
 
-            device.free_command_buffers(command_pool, std::slice::from_ref(&command_buffer));
+            ctx.device
+                .free_command_buffers(ctx.command_pool, std::slice::from_ref(&command_buffer));
         }
 
-        staging_buffer.destroy(device);
+        staging_buffer.destroy(ctx.device);
 
         Ok(())
     }
