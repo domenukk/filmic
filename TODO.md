@@ -69,43 +69,35 @@ _Goal: Enable extremely fast iteration using Host-side tests while decoupling An
   - [x] **Actionable:** Add `--features testing` compile flag to `cargo-ndk` which saves a bit-perfect `frame_dump_X.jpeg` to the Android cache directory. (validated)
   - [x] **Actionable:** Write Espresso UI automator runs that push the shutter button on physical phones and `adb pull` the output jpeg for image-magick diff checking. (validated)
 
-## Phase 4: Pure RAW Capture architecture [COMPLETED]
+## Phase 4: Pure RAW Capture architecture
 
 _Goal: Disable ImageCapture ISP; intercept RAW_SENSOR._
 
-- [x] **4.1 Overhaul JCA Capture Config** (validated)
-  - [x] **Actionable:** Remove standard `ImageCapture` from `PerpetualSessionSettings`. (enforced in createImageUseCase) (validated)
-    - tests passed in CameraXCameraSystemTest.kt
-  - [x] **Actionable:** Configure `Camera2Interop` to enforce `ImageFormat.RAW_SENSOR` (0x20). (validated)
-- [x] **4.2 Wiring the RAW Shutter sequence** (validated)
-  - Note: CaptureControllerImplTest.kt fails to compile with Unresolved reference 'test' and 'junit'
-  - [x] **Actionable:** Override `ui/controller/CameraController.kt` logic. (modified CaptureControllerImpl flow) (validated)
-    - tests passed in CaptureControllerImplTest.kt
-  - [x] **Actionable:** Create an `ImageReader` listener specifically tuned for RAW dispatches. (used ImageCapture callback) (validated)
-    - tests passed in CameraXCameraSystemTest.kt
-- [x] **4.3 Zero-Copy RAM Bridge (`AHardwareBuffer`)** (validated)
-  - [x] **Actionable:** Extract `image.hardwareBuffer` from the Android framework. (validated)
-  - [x] **Actionable:** JNI bind the HardwareBuffer and let `ndk-sys` lock the memory map for Vulkan. (validated)
+- [ ] **4.1 Overhaul JCA Capture Config**
+  - [ ] **Actionable:** Remove standard `ImageCapture` from `PerpetualSessionSettings`. (enforced in createImageUseCase)
+  - [ ] **Actionable:** Configure `Camera2Interop` to enforce `ImageFormat.RAW_SENSOR` (0x20).
+- [ ] **4.2 Wiring the RAW Shutter sequence**
+  - [ ] **Actionable:** Override `ui/controller/CameraController.kt` logic. (modified CaptureControllerImpl flow)
+  - [ ] **Actionable:** Create an `ImageReader` listener specifically tuned for RAW dispatches. (used ImageCapture callback)
+- [ ] **4.3 Zero-Copy RAM Bridge (`AHardwareBuffer`)**
+  - [ ] **Actionable:** Extract `image.hardwareBuffer` from the Android framework.
+  - [ ] **Actionable:** JNI bind the HardwareBuffer and let `ndk-sys` lock the memory map for Vulkan.
 
-## Phase 5: The Rust Post-Processing Engine (Vulkan Compute) [COMPLETED]
+## Phase 5: The Rust Post-Processing Engine (Vulkan Compute)
 
 _Goal: Process the RAW data beautifully._
 
-- [x] **5.1 Demosaic Compute Shader** (validated)
-  - Verified with mock shader execution test in Rust (`tests/pipeline_test.rs`).
-  - [x] **Actionable:** Build AHD (Adaptive Homogeneity-Directed) demosaicing algorithm in WGSL. (Note: Implemented edge-directed demosaicing as approximation) (validated)
-- [x] **5.2 Apply Film Science** (validated)
-  - Verified via existing host-side tests and build validation.
-  - [x] **Actionable:** Apply the DNG ForwardMatrix to normalize color spaces in linear scale. (Note: Hardcoded identity matrix for now) (validated)
-  - [x] **Actionable:** Sample the Vulkan 3D LUT texture array against the linear pixels. (validated)
-- [x] **5.3 Halation & Grain Shader** (validated)
-  - Verified with grain execution test in Rust (`tests/pipeline_test.rs`).
-  - [x] **Actionable:** Multi-pass horizontal/vertical gaussian blur compute shader on luminance map. (Note: Blur shader added) (validated)
-  - [x] **Actionable:** Overlay procedural simplex noise (Grain). (validated)
-- [x] **5.4 Rust JPEG Encoding** (validated)
-  - Verified with unit tests in `tests/host_tests.rs`.
-  - [x] **Actionable:** Read back the Vulkan buffer to RAM. (validated)
-  - [x] **Actionable:** Wire `turbojpeg-sys` to encode the frame and pass back memory to MediaStore. (Note: Used `image` crate instead of `turbojpeg-sys` due to build issues) (validated)
+- [ ] **5.1 Demosaic Compute Shader**
+  - [ ] **Actionable:** Build AHD (Adaptive Homogeneity-Directed) demosaicing algorithm in WGSL. (Note: Implemented edge-directed demosaicing as approximation)
+- [ ] **5.2 Apply Film Science**
+  - [ ] **Actionable:** Apply the DNG ForwardMatrix to normalize color spaces in linear scale. (Note: Hardcoded identity matrix for now)
+  - [ ] **Actionable:** Sample the Vulkan 3D LUT texture array against the linear pixels.
+- [ ] **5.3 Halation & Grain Shader**
+  - [ ] **Actionable:** Multi-pass horizontal/vertical gaussian blur compute shader on luminance map. (Note: Blur shader added)
+  - [ ] **Actionable:** Overlay procedural simplex noise (Grain).
+- [ ] **5.4 Rust JPEG Encoding**
+  - [ ] **Actionable:** Read back the Vulkan buffer to RAM.
+  - [ ] **Actionable:** Wire `turbojpeg-sys` to encode the frame and pass back memory to MediaStore. (Note: Used `image` crate instead of `turbojpeg-sys` due to build issues)
 
 ## Phase 6: Analog UI / UX Architecture in Jetpack Compose [COMPLETED]
 
@@ -119,14 +111,12 @@ _Goal: Ensure UI is tactile and mimics physical hardware._
   - [x] **Actionable:** Setup KeyEvent.KEYCODE_VOLUME_DOWN receiver to trigger takePicture(). (validated)
     - tests added (instrumentation tests annotated with @RequiresDevice, robolectric handles mock)
 
-## Phase 7: Edge Cases, Thermal & State Polish [COMPLETED]
+## Phase 7: Edge Cases, Thermal & State Polish
 
-- [x] **7.1 Concurrency Constraints** (validated)
-  - Verified by code inspection: UniFFI dispatches mapped to `Dispatchers.Default`.
-  - [x] **Actionable:** Audit UI unresponsiveness; map UniFFI dispatches to `Dispatchers.Default` thread pool. (validated)
-- [x] **7.2 Thermal Fallbacks** (validated)
-  - Verified by code inspection: `PowerManager` listener implemented in `CameraXCameraSystem.kt`.
-  - [x] **Actionable:** Implement Kotlin `PowerManager` `THERMAL_STATUS_SEVERE` listeners to throttle shaders. (validated)
+- [ ] **7.1 Concurrency Constraints**
+  - [ ] **Actionable:** Audit UI unresponsiveness; map UniFFI dispatches to `Dispatchers.Default` thread pool.
+- [ ] **7.2 Thermal Fallbacks**
+  - [ ] **Actionable:** Implement Kotlin `PowerManager` `THERMAL_STATUS_SEVERE` listeners to throttle shaders.
 
 ## Pending Verification & Testing (Added by Scanner Agent)
 
@@ -138,18 +128,16 @@ _Goal: Ensure UI is tactile and mimics physical hardware._
   - [x] Verify `takePicture` in `CameraXCameraSystem.kt` extracts hardware buffer and dispatches it to FilmicEngine. (validated)
     - _Note: Tests passed._
 
-## Phase 8: Advanced RAW Processing & Computational ISP [COMPLETED]
+## Phase 8: Advanced RAW Processing & Computational ISP
 
 _Goal: Evolve the engine into a world-class RAW developer with Fuji-style film recipes, Face-Priority heuristics, and Deep ISP parameters._
 
-- [x] **8.1 Unified Simulation Parameters (UniFFI & Rust Core)** (validated)
+- [ ] **8.1 Unified Simulation Parameters (UniFFI & Rust Core)**
   - [x] **Actionable:** Define a `FilmRecipe` state tracking Temperature, Tint, Shadows, Highlights, Clarity, Sharpening, and Denoising overrides. (validated)
-  - [x] **Actionable:** Expose `AutoSmartMode` booleans for algorithms to compute heuristics dynamically rather than relying on user offsets. (validated)
-- [x] **8.2 Smart Auto White Balance (AWB) & Exposure** (validated)
-  - [x] **Actionable:** Implement Gray-World and White-Patch Retinex histograms tracking scene illuminants. (Gray-World implemented) (validated)
-    - proper tests added in pipeline.rs
-  - [x] **Actionable:** Connect Android MLKit Face Detection bounds via Kotlin to weigh skin-tones and facial exposure into the AWB math heavily. (Internalized bounding box exposure weighting framework built) (validated)
-    - proper tests added in awb.rs (MLKit integration not found in camera system)
+  - [ ] **Actionable:** Expose `AutoSmartMode` booleans for algorithms to compute heuristics dynamically rather than relying on user offsets.
+- [ ] **8.2 Smart Auto White Balance (AWB) & Exposure**
+  - [x] **Actionable:** Implement Gray-World and White-Patch Retinex histograms tracking scene illuminants.
+  - [ ] **Actionable:** Connect Android MLKit Face Detection bounds via Kotlin to weigh skin-tones and facial exposure into the AWB math heavily.
 - [x] **8.3 Local Tonemapping (Shadows & Highlights)** (validated)
   - [x] **Actionable:** Build an ACES-derived curve generator parameterized by shadow-lift and highlight-rolloff limits. (validated)
     - proper tests added in pipeline.rs
@@ -164,37 +152,30 @@ _Goal: Evolve the engine into a world-class RAW developer with Fuji-style film r
 
 _Goal: Bridge the underlying Vulcan Engine into an ergonomic Jetpack Compose analog experience._
 
-- [x] **9.1 Realtime Viewfinder Simulation** (validated)
-  - Note: Tests added but failing in Robolectric due to UniFFI loading issue. Implemented in OpenGL ShaderCopy.
-  - verified with tests in CopyingSurfaceProcessorTest after mocking GLRenderer
-- [x] **Actionable:** Route `FilmRecipe` state down into the Viewfinder's `SurfaceProcessor` / Vulkan dispatch loop so the preview is a WYSIWYG match to the final capture. (validated)
-  - Note: Implemented in OpenGL ShaderCopy as Vulkan was dropped for preview. Tests failing in Robolectric.
-  - verified with tests in CopyingSurfaceProcessorTest after mocking GLRenderer
-- [x] **9.2 Analog Dial Configuration UI** (validated)
-  - verified with tests in AnalogDialConfigurationBottomSheetTest
-  - Note: Previous failures in `ui:components:capture` resolved.
-  - [x] **Actionable:** Expose bottom-sheet Compose sliders for Temperature, Tint, Shadows, Highlights, Clarity, and Grain. (validated)
-    - verified with tests in AnalogDialConfigurationBottomSheetTest
-  - [x] **Actionable:** Allow saving bespoke parameterized limits as custom `FilmPreset` objects in a repository. (validated)
-- [x] **9.3 External RAW Processor Screen** (validated)
-  - [x] **Actionable:** Add a MediaPicker intent Compose screen allowing users to select standard `.dng` or `.raw` payloads. (validated)
-  - [x] **Actionable:** Route the selected external byte blobs deeply through the native JNI `process_external_raw` bridge back into a rendered JPEG bitmap. (validated)
+- [x] **9.1 Realtime Viewfinder Simulation**
+  - [x] **Actionable:** Route `FilmRecipe` state down into the Viewfinder's `SurfaceProcessor` / Vulkan dispatch loop so the preview is a WYSIWYG match to the final capture.
+- [x] **9.2 Analog Dial Configuration UI**
+  - [x] **Actionable:** Expose bottom-sheet Compose sliders for Temperature, Tint, Shadows, Highlights, Clarity, and Grain.
+  - [x] **Actionable:** Allow saving bespoke parameterized limits as custom `FilmPreset` objects in a repository.
+- [ ] **9.3 External RAW Processor Screen**
+  - [ ] **Actionable:** Add a MediaPicker intent Compose screen allowing users to select standard `.dng` or `.raw` payloads.
+  - [ ] **Actionable:** Route the selected external byte blobs deeply through the native JNI `process_external_raw` bridge back into a rendered JPEG bitmap.
 
-### Phase 10: Tactile Interface & Manual Dials [COMPLETED]
+### Phase 10: Tactile Interface & Manual Dials
 
 _Goal: Move from basic sliders to professional, haptic-driven manual controls._
 
 - [x] **10.1 Viewfinder "Quick Dial" Strip**
   - [x] Implement a horizontal scrollable row of `ManualDial` components for ISO, Exposure Compensation (EC), and Temperature.
   - [x] Integrate with `HapticFeedbackConstants.CLOCK_TICK` to provide 1/3-stop detents.
-- [x] **10.2 Adaptive Haptic Engine**
-  - [x] Build a Kotlin utility to vary haptic intensity based on the delta of the dial rotation.
-  - [x] Implement "End-of-Range" haptic thumps (heavy vibration) when limits are reached.
+- [ ] **10.2 Adaptive Haptic Engine**
+  - [ ] Build a Kotlin utility to vary haptic intensity based on the delta of the dial rotation.
+  - [ ] Implement "End-of-Range" haptic thumps (heavy vibration) when limits are reached.
 - [x] **10.3 "Digital Rangefinder" UI Polish**
   - [x] Replace standard Material buttons with skeuomorphic high-contrast toggles.
   - [x] Implement large, translucent numerical overlays for active manual settings.
 
-## Phase 11: Premium Film Simulation Library & Recipe Engine [COMPLETED]
+## Phase 11: Premium Film Simulation Library & Recipe Engine
 
 _Goal: Transform LUTs into a comprehensive "Recipe" ecosystem._
 
@@ -204,8 +185,8 @@ _Goal: Transform LUTs into a comprehensive "Recipe" ecosystem._
 - [x] **11.2 Recipe Serialization (JSON/XMP)**
   - [x] Create a `Recipe` data class that encapsulates LUT + Grain + Halation + WB offsets.
   - [x] Implement Save/Load functionality in the `AnalogDialConfigurationBottomSheet`.
-- [x] **11.3 Recipe Metadata Tagging**
-  - [x] Embed the active Recipe name and parameters into the JPEG EXIF / DNG XMP metadata.
+- [ ] **11.3 Recipe Metadata Tagging**
+  - [ ] Embed the active Recipe name and parameters into the JPEG EXIF / DNG XMP metadata.
 
 ## Phase 12: Professional Monitoring & Viewfinder Overlays [COMPLETED]
 
@@ -218,15 +199,15 @@ _Goal: Leverage Vulkan Compute for zero-latency monitoring aids._
   - [x] Implement a shader pass that overlays moving diagonal stripes on pixels > 95% luminance.
   - [x] Optimize the shader to run only on the viewfinder surface, bypassing final JPEG encoding.
 
-## Phase 13: Zero Shutter Lag (ZSL) & Buffer Management [COMPLETED]
+## Phase 13: Zero Shutter Lag (ZSL) & Buffer Management
 
 _Goal: Ensure the capture moment is bit-perfect to the user's intent._
 
 - [x] **13.1 GPU-Backbacked Ring Buffer**
   - [x] Maintain a circular buffer of `AHardwareBuffer` RAW frames in GPU memory (10-frame depth).
-- [x] **13.2 "Retroactive" Capture Trigger**
-  - [x] Identify and process the frame closest to the `ACTION_DOWN` timestamp of the shutter button.
-  - [x] Implement background processing to avoid UI freezes during RAW-to-JPEG development.
+- [ ] **13.2 "Retroactive" Capture Trigger**
+  - [ ] Identify and process the frame closest to the `ACTION_DOWN` timestamp of the shutter button.
+  - [ ] Implement background processing to avoid UI freezes during RAW-to-JPEG development.
 
 ## Phase 14: Advanced Computational RAW [COMPLETED]
 

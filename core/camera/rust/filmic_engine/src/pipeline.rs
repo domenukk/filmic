@@ -155,7 +155,14 @@ pub fn process_external_raw_bytes(
         apply_spatial_convolutions(&mut buffer.pixels, width, height, &recipe);
     }
 
-    encode_jpeg(&buffer).unwrap_or_default()
+    let jpeg_res = encode_jpeg(&buffer).unwrap_or_default();
+    
+    #[cfg(feature = "testing")]
+    {
+        let path = "/data/data/com.google.jetpackcamera/cache/frame_dump_0.jpeg";
+        let _ = std::fs::write(path, &jpeg_res);
+    }
+    jpeg_res
 }
 
 /// Merges multiple Bayer RAW frames into a single high-SNR frame.
