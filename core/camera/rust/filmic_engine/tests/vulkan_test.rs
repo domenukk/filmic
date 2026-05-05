@@ -110,11 +110,7 @@ fn test_gpu_image_3d_allocation() {
             queue,
             command_pool,
         };
-        let res = gpu_image.write_data_staged(
-            &upload_ctx,
-            &dummy_floats,
-            size,
-        );
+        let res = gpu_image.write_data_staged(&upload_ctx, &dummy_floats, size);
 
         unsafe {
             device.destroy_command_pool(command_pool, None);

@@ -69,7 +69,7 @@ lint-sh:
 
 # Build the camera app (Debug APK)
 build:
-    export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-21.jdk/Contents/Home && ./gradlew assembleDebug
+    export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-21.jdk/Contents/Home && export ANDROID_NDK_HOME=/Users/dmnk/Library/Android/sdk/ndk/27.0.12077973 && ./gradlew assembleDebug
 
 # Launch unit tests (Kotlin and Rust)
 test: test-kotlin test-rust

@@ -70,7 +70,6 @@ dependencies {
 // Rust Bridge: Cargo NDK & UniFFI Kotlin Code Generation
 val cargoBuild = tasks.register<Exec>("cargoBuild") {
     workingDir = file("rust/audio_to_midi")
-    environment("ANDROID_NDK_HOME", "/usr/local/google/home/dmnk/android-sdk/ndk/27.0.12077973")
     commandLine(
         "cargo", "ndk",
         "-t", "arm64-v8a",
