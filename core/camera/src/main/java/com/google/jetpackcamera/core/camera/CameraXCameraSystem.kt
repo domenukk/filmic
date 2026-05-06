@@ -19,7 +19,7 @@ import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.os.Build
-import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
 import android.util.Range
@@ -42,21 +42,28 @@ import android.util.Rational
 import android.util.Size
 import androidx.annotation.OptIn
 import androidx.camera.camera2.Camera2Config
+import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.CameraInfo
+import androidx.camera.core.CameraState as CXCameraState
 import androidx.camera.core.CameraXConfig
 import androidx.camera.core.DynamicRange as CXDynamicRange
 import androidx.camera.core.ImageCapture
-import androidx.camera.core.ImageCapture.OutputFileOptions
-import androidx.camera.core.ImageCaptureException
-import androidx.camera.core.ImageProxy
+import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceRequest
+import androidx.camera.core.TorchState
+import androidx.camera.core.UseCaseGroup
+import androidx.camera.core.ViewPort
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.lifecycle.ExperimentalCameraProviderConfiguration
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
+import androidx.camera.video.ExperimentalPersistentRecording
+import androidx.camera.video.QualitySelector
 import androidx.camera.video.Recorder
-import androidx.core.content.ContextCompat
-import androidx.core.net.toFile
 import com.google.jetpackcamera.core.camera.CameraCoreUtil.getAllCamerasPropertiesJSONArray
 import com.google.jetpackcamera.core.camera.CameraCoreUtil.writeFileExternalStorage
 import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostAvailabilityChecker
@@ -64,7 +71,6 @@ import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostEffectProvider
 import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostFeatureKey
 import com.google.jetpackcamera.core.camera.postprocess.ImagePostProcessor
 import com.google.jetpackcamera.core.camera.postprocess.ImagePostProcessorFeatureKey
-import com.google.jetpackcamera.core.camera.service.RawProcessingService
 import com.google.jetpackcamera.core.common.DefaultDispatcher
 import com.google.jetpackcamera.core.common.DefaultFilePathGenerator
 import com.google.jetpackcamera.core.common.FilePathGenerator
@@ -98,25 +104,18 @@ import com.google.jetpackcamera.settings.SettableConstraintsRepository
 import com.google.jetpackcamera.settings.model.CameraConstraints
 import com.google.jetpackcamera.settings.model.CameraSystemConstraints
 import com.google.jetpackcamera.settings.model.forCurrentLens
-import java.io.File
-import java.io.FileNotFoundException
 import javax.inject.Inject
 import javax.inject.Provider
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
+import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 private const val TAG = "CameraXCameraSystem"
@@ -609,21 +608,7 @@ constructor(
             throw RuntimeException("Attempted take picture with null imageCapture use case")
         }
         try {
-            val imageProxy = suspendCancellableCoroutine<ImageProxy> { continuation ->
-                imageCaptureUseCase!!.takePicture(
-                    ContextCompat.getMainExecutor(application),
-                    object : ImageCapture.OnImageCapturedCallback() {
-                        override fun onCaptureSuccess(image: ImageProxy) {
-                            onCaptureStarted()
-                            continuation.resume(image)
-                        }
-
-                        override fun onError(exception: ImageCaptureException) {
-                            continuation.resumeWithException(exception)
-                        }
-                    }
-                )
-            }
+            val imageProxy = imageCaptureUseCase!!.takePicture(onCaptureStarted)
             Log.d(TAG, "onCaptureSuccess")
 
             val width = imageProxy.width
@@ -731,28 +716,10 @@ constructor(
         }
 
         try {
-            kotlinx.coroutines.suspendCancellableCoroutine<
-                ImageCapture.OutputFileResults
-                > { continuation ->
-                imageCaptureUseCase.takePicture(
-                    outputFileOptions,
-                    ContextCompat.getMainExecutor(application),
-                    object : ImageCapture.OnImageSavedCallback {
-                        override fun onImageSaved(
-                            outputFileResults: ImageCapture.OutputFileResults
-                        ) {
-                            continuation.resume(outputFileResults)
-                        }
-
-                        override fun onError(
-                            exception: androidx.camera.core.ImageCaptureException
-                        ) {
-                            continuation.resumeWithException(exception)
-                        }
-                    }
-                )
-                onCaptureStarted()
-            }
+            imageCaptureUseCase.takePicture(
+                outputFileOptions,
+                onCaptureStarted
+            )
         } finally {
             closeable?.close()
         }.also { outputFileResults ->
@@ -1093,26 +1060,26 @@ constructor(
             imageCaptureUseCase?.screenFlash != null
 
     override suspend fun setAspectRatio(aspectRatio: AspectRatio) {
-        currentSettings.update { old: CameraAppSettings? ->
+        currentSettings.update { old ->
             old?.copy(aspectRatio = aspectRatio)
         }
     }
 
     override suspend fun setVideoQuality(videoQuality: VideoQuality) {
-        currentSettings.update { old: CameraAppSettings? ->
+        currentSettings.update { old ->
             old?.copy(videoQuality = videoQuality)
                 ?.tryApplyVideoQualityConstraints()
         }
     }
 
     override suspend fun setLowLightBoostPriority(lowLightBoostPriority: LowLightBoostPriority) {
-        currentSettings.update { old: CameraAppSettings? ->
+        currentSettings.update { old ->
             old?.copy(lowLightBoostPriority = lowLightBoostPriority)
         }
     }
 
     override suspend fun setStreamConfig(streamConfig: StreamConfig) {
-        currentSettings.update { old: CameraAppSettings? ->
+        currentSettings.update { old ->
             old?.copy(streamConfig = streamConfig)
                 ?.tryApplyImageFormatConstraints()
                 ?.tryApplyConcurrentCameraModeConstraints()
@@ -1122,7 +1089,7 @@ constructor(
     }
 
     override suspend fun setDynamicRange(dynamicRange: DynamicRange) {
-        currentSettings.update { old: CameraAppSettings? ->
+        currentSettings.update { old ->
             old?.copy(dynamicRange = dynamicRange)
                 ?.tryApplyDynamicRangeConstraints()
                 ?.tryApplyConcurrentCameraModeConstraints()
@@ -1131,13 +1098,13 @@ constructor(
     }
 
     override fun setDeviceRotation(deviceRotation: DeviceRotation) {
-        currentSettings.update { old: CameraAppSettings? ->
+        currentSettings.update { old ->
             old?.copy(deviceRotation = deviceRotation)
         }
     }
 
     override suspend fun setConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode) {
-        currentSettings.update { old: CameraAppSettings? ->
+        currentSettings.update { old ->
             old?.copy(concurrentCameraMode = concurrentCameraMode)
                 ?.tryApplyConcurrentCameraModeConstraints()
                 ?.tryApplyCaptureModeConstraints(CaptureMode.STANDARD)
@@ -1145,7 +1112,7 @@ constructor(
     }
 
     override suspend fun setImageFormat(imageFormat: ImageOutputFormat) {
-        currentSettings.update { old: CameraAppSettings? ->
+        currentSettings.update { old ->
             old?.copy(imageFormat = imageFormat)
                 ?.tryApplyImageFormatConstraints()
                 ?.tryApplyCaptureModeConstraints(CaptureMode.STANDARD)
@@ -1153,7 +1120,7 @@ constructor(
     }
 
     override suspend fun setMaxVideoDuration(durationInMillis: Long) {
-        currentSettings.update { old: CameraAppSettings? ->
+        currentSettings.update { old ->
             old?.copy(
                 maxVideoDurationMillis = durationInMillis
             )
@@ -1161,26 +1128,26 @@ constructor(
     }
 
     override suspend fun setStabilizationMode(stabilizationMode: StabilizationMode) {
-        currentSettings.update { old: CameraAppSettings? ->
+        currentSettings.update { old ->
             old?.copy(stabilizationMode = stabilizationMode)
         }
     }
 
     override suspend fun setTargetFrameRate(targetFrameRate: Int) {
-        currentSettings.update { old: CameraAppSettings? ->
+        currentSettings.update { old ->
             old?.copy(targetFrameRate = targetFrameRate)?.tryApplyFrameRateConstraints()
                 ?.tryApplyConcurrentCameraModeConstraints()
         }
     }
 
     override suspend fun setAudioEnabled(isAudioEnabled: Boolean) {
-        currentSettings.update { old: CameraAppSettings? ->
+        currentSettings.update { old ->
             old?.copy(audioEnabled = isAudioEnabled)
         }
     }
 
     override suspend fun setCaptureMode(captureMode: CaptureMode) {
-        currentSettings.update { old: CameraAppSettings? ->
+        currentSettings.update { old ->
             old?.copy(captureMode = captureMode)
         }
     }
