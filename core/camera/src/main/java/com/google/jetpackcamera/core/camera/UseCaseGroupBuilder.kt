@@ -470,7 +470,7 @@ private fun Preview.Builder.updateCameraStateWithCaptureResults(
                         }
                     }
                     if (!isFirstFrameTimestampUpdated.value) {
-                         ctx.currentCameraState.update { old ->
+                        ctx.currentCameraState.update { old ->
                             old.copy(
                                 sessionFirstFrameTimestamp = SystemClock.elapsedRealtimeNanos()
                             )
