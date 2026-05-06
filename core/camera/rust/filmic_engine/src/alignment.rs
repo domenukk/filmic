@@ -5,6 +5,7 @@ pub struct AlignmentOffset {
 
 /// Simple block-matching alignment for RAW Bayer frames.
 /// For performance, we downsample the structural green channel to find the best match.
+#[must_use]
 pub fn calculate_alignment(
     base_frame: &[u8],
     target_frame: &[u8],
@@ -32,8 +33,9 @@ pub fn calculate_alignment(
             let x = cx + bx;
             let base_idx = (y * width as usize + x) * 4;
             if base_idx + 1 < base_frame.len() && base_idx + 1 < target_frame.len() {
-                let diff =
-                    (base_frame[base_idx + 1] as i16 - target_frame[base_idx + 1] as i16).abs();
+                let diff = (i16::from(base_frame[base_idx + 1])
+                    - i16::from(target_frame[base_idx + 1]))
+                .abs();
                 sad0 += diff as u64;
                 valid0 += 1;
             }
@@ -74,9 +76,9 @@ pub fn calculate_alignment(
                             (target_y as usize * width as usize + target_x as usize) * 4;
 
                         if target_idx + 1 < target_frame.len() && base_idx + 1 < base_frame.len() {
-                            let diff = (base_frame[base_idx + 1] as i16
-                                - target_frame[target_idx + 1] as i16)
-                                .abs();
+                            let diff = (i16::from(base_frame[base_idx + 1])
+                                - i16::from(target_frame[target_idx + 1]))
+                            .abs();
                             sad += diff as u64;
                             valid_pixels += 1;
                         }

@@ -20,6 +20,7 @@ pub struct BoundingBox {
     pub y_max: u32,
 }
 
+#[must_use]
 pub fn calculate_awb_gains(
     raw_buffer: &[u8],
     width: u32,
@@ -51,15 +52,15 @@ pub fn calculate_awb_gains(
                         && y >= bbox.y_min
                         && y <= bbox.y_max;
                     let w = if is_inside_face {
-                        face_weight as f64
+                        f64::from(face_weight)
                     } else {
                         1.0f64
                     };
 
                     (
-                        pixel[0] as f64 * w,
-                        pixel[1] as f64 * w,
-                        pixel[2] as f64 * w,
+                        f64::from(pixel[0]) * w,
+                        f64::from(pixel[1]) * w,
+                        f64::from(pixel[2]) * w,
                         w,
                     )
                 })
@@ -99,7 +100,13 @@ pub fn calculate_awb_gains(
         AwbMethod::WhitePatch => {
             let (max_r, max_g, max_b) = raw_buffer
                 .par_chunks_exact(3)
-                .map(|pixel| (pixel[0] as f32, pixel[1] as f32, pixel[2] as f32))
+                .map(|pixel| {
+                    (
+                        f32::from(pixel[0]),
+                        f32::from(pixel[1]),
+                        f32::from(pixel[2]),
+                    )
+                })
                 .reduce(
                     || (1.0, 1.0, 1.0),
                     |a, b| (a.0.max(b.0), a.1.max(b.1), a.2.max(b.2)),

@@ -49,6 +49,7 @@ pub struct RgbBuffer {
 }
 
 impl RgbBuffer {
+    #[must_use]
     pub fn new(width: u32, height: u32) -> Self {
         Self {
             width,
@@ -79,8 +80,9 @@ pub fn encode_jpeg(buffer: &RgbBuffer) -> Result<Vec<u8>, String> {
     Ok(jpeg_bytes)
 }
 
-/// A simplified raw parser emulator that bypasses Android's BMP ImageDecoder.
+/// A simplified raw parser emulator that bypasses Android's BMP `ImageDecoder`.
 /// Accepts the physical .DNG or .RAW bytes from the filesystem directly.
+#[must_use]
 pub fn process_external_raw_bytes(
     file_bytes: Vec<u8>,
     recipe: FilmRecipe,
@@ -90,6 +92,7 @@ pub fn process_external_raw_bytes(
     process_external_raw_bytes_slice(&file_bytes, recipe, width, height)
 }
 
+#[must_use]
 pub fn process_external_raw_bytes_slice(
     file_bytes: &[u8],
     recipe: FilmRecipe,
@@ -219,7 +222,8 @@ pub fn process_external_raw_bytes_slice(
 }
 
 /// Merges multiple Bayer RAW frames into a single high-SNR frame.
-pub fn merge_burst_frames<'a>(burst: Vec<&'a [u8]>, width: u32, height: u32) -> Cow<'a, [u8]> {
+#[must_use]
+pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Cow<'_, [u8]> {
     if burst.is_empty() {
         return Cow::Owned(Vec::new());
     }
@@ -232,7 +236,7 @@ pub fn merge_burst_frames<'a>(burst: Vec<&'a [u8]>, width: u32, height: u32) -> 
 
     // Initialize accumulator with the base frame
     for (i, &val) in base_frame.iter().enumerate() {
-        accumulator[i] = val as u16;
+        accumulator[i] = u16::from(val);
     }
 
     // Align and accumulate subsequent frames
@@ -252,10 +256,10 @@ pub fn merge_burst_frames<'a>(burst: Vec<&'a [u8]>, width: u32, height: u32) -> 
                             let idx = x * 4;
                             let target_idx = (ty * width as usize + tx) * 4;
 
-                            row[idx] += target_frame[target_idx] as u16;
-                            row[idx + 1] += target_frame[target_idx + 1] as u16;
-                            row[idx + 2] += target_frame[target_idx + 2] as u16;
-                            row[idx + 3] += target_frame[target_idx + 3] as u16;
+                            row[idx] += u16::from(target_frame[target_idx]);
+                            row[idx + 1] += u16::from(target_frame[target_idx + 1]);
+                            row[idx + 2] += u16::from(target_frame[target_idx + 2]);
+                            row[idx + 3] += u16::from(target_frame[target_idx + 3]);
                         }
                     }
                 }
@@ -266,11 +270,12 @@ pub fn merge_burst_frames<'a>(burst: Vec<&'a [u8]>, width: u32, height: u32) -> 
     let count = burst.len() as f32;
     let merged: Vec<u8> = accumulator
         .into_par_iter()
-        .map(|sum| (sum as f32 / count).clamp(0.0, 255.0) as u8)
+        .map(|sum| (f32::from(sum) / count).clamp(0.0, 255.0) as u8)
         .collect();
     Cow::Owned(merged)
 }
 
+#[must_use]
 pub fn process_burst_internal(
     slices: Vec<&[u8]>,
     recipe: FilmRecipe,
@@ -281,7 +286,7 @@ pub fn process_burst_internal(
     process_external_raw_bytes(merged_raw.into_owned(), recipe, width, height)
 }
 
-#[inline(always)]
+#[inline]
 fn requires_spatial_pass(recipe: &FilmRecipe) -> bool {
     recipe.clarity > 0.0
         || recipe.sharpening > 0.0
@@ -335,9 +340,9 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
         .for_each(|(y, row)| {
             let uv_y = y as f32 - cy;
             for (x, pixel) in row.chunks_exact_mut(3).enumerate() {
-                let mut r = pixel[0] as f32;
-                let mut g = pixel[1] as f32;
-                let mut b = pixel[2] as f32;
+                let mut r = f32::from(pixel[0]);
+                let mut g = f32::from(pixel[1]);
+                let mut b = f32::from(pixel[2]);
                 // Apply Exposure Compensation
                 if ctx.recipe.exposure_compensation.abs() > 0.01 {
                     let ev_mult = 2.0f32.powf(ctx.recipe.exposure_compensation);
@@ -446,12 +451,10 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                     / (x_param * (ACES_C * x_param + ACES_D) + ACES_E))
                     .clamp(0.0, 1.0);
 
-                if ctx.recipe.highlight_rolloff > 0.0 {
-                    if aces > SHOULDER_START {
-                        let excess = aces - SHOULDER_START;
-                        let roll_off = 1.0 - (-excess * ctx.recipe.highlight_rolloff).exp();
-                        aces = SHOULDER_START + roll_off * (1.0 - SHOULDER_START);
-                    }
+                if ctx.recipe.highlight_rolloff > 0.0 && aces > SHOULDER_START {
+                    let excess = aces - SHOULDER_START;
+                    let roll_off = 1.0 - (-excess * ctx.recipe.highlight_rolloff).exp();
+                    aces = SHOULDER_START + roll_off * (1.0 - SHOULDER_START);
                 }
 
                 let new_luminance = aces * LUMINANCE_MAX;
@@ -482,9 +485,9 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 }
 
                 // Linear Tone Curve Pivot (LUT Cached 0-255 mapping)
-                r = ctx.gamma_lut[r.clamp(0.0, 255.0) as usize] as f32;
-                g = ctx.gamma_lut[g.clamp(0.0, 255.0) as usize] as f32;
-                b = ctx.gamma_lut[b.clamp(0.0, 255.0) as usize] as f32;
+                r = f32::from(ctx.gamma_lut[r.clamp(0.0, 255.0) as usize]);
+                g = f32::from(ctx.gamma_lut[g.clamp(0.0, 255.0) as usize]);
+                b = f32::from(ctx.gamma_lut[b.clamp(0.0, 255.0) as usize]);
 
                 // Physical Lens Vignetting (Inverse Square Radiometer Masking)
                 if ctx.recipe.vignette_amount > 0.0 {
@@ -564,9 +567,9 @@ fn compute_luminance(rgb_data: &[u8], width: usize, height: usize) -> Vec<f32> {
         .for_each(|(y, row)| {
             for (x, luma) in row.iter_mut().enumerate() {
                 let idx = (y * width + x) * 3;
-                let r = rgb_data[idx] as f32;
-                let g = rgb_data[idx + 1] as f32;
-                let b = rgb_data[idx + 2] as f32;
+                let r = f32::from(rgb_data[idx]);
+                let g = f32::from(rgb_data[idx + 1]);
+                let b = f32::from(rgb_data[idx + 2]);
 
                 *luma = LUMA_R * r + LUMA_G * g + LUMA_B * b;
             }
@@ -621,9 +624,9 @@ fn apply_spatial_effects(
                 let local_x = x * 3;
                 let global_idx = y * stride + local_x;
 
-                let mut c_r = rgb_data[global_idx] as f32;
-                let mut c_g = rgb_data[global_idx + 1] as f32;
-                let mut c_b = rgb_data[global_idx + 2] as f32;
+                let mut c_r = f32::from(rgb_data[global_idx]);
+                let mut c_g = f32::from(rgb_data[global_idx + 1]);
+                let mut c_b = f32::from(rgb_data[global_idx + 2]);
 
                 let luma_c = luma_orig[y * width + x];
                 let luma_b = luma_blur[y * width + x];
@@ -675,9 +678,9 @@ fn apply_spatial_effects(
                             let ny = (y as i32 + dy).clamp(0, (height - 1) as i32) as usize;
                             let n_idx = (ny * stride) + (nx * 3);
 
-                            let n_r = rgb_data[n_idx] as f32;
-                            let n_g = rgb_data[n_idx + 1] as f32;
-                            let n_b = rgb_data[n_idx + 2] as f32;
+                            let n_r = f32::from(rgb_data[n_idx]);
+                            let n_g = f32::from(rgb_data[n_idx + 1]);
+                            let n_b = f32::from(rgb_data[n_idx + 2]);
 
                             let n_luma = luma_orig[ny * width + nx];
 

@@ -1,6 +1,7 @@
 use ash::{vk, Device};
 
 /// Transpiles our WGSL string into SPIR-V bytes on the fly and creates a Vulkan Shader Module.
+#[must_use]
 pub fn create_compute_shader(device: &Device, wgsl_source: &str) -> vk::ShaderModule {
     let module = naga::front::wgsl::parse_str(wgsl_source).expect("WGSL parse error!");
     let mut validator = naga::valid::Validator::new(
@@ -197,7 +198,8 @@ impl ComputeDispatcher {
                 self.pipeline,
             );
 
-            let push_constants_ptr = push_constants as *const PushConstants as *const u8;
+            let push_constants_ptr =
+                std::ptr::from_ref::<PushConstants>(push_constants).cast::<u8>();
             let push_constants_slice = std::slice::from_raw_parts(
                 push_constants_ptr,
                 std::mem::size_of::<PushConstants>(),

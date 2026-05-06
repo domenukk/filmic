@@ -29,9 +29,16 @@ impl VulkanEngine {
 
         #[cfg(target_vendor = "apple")]
         {
-            extension_names
-                .push(c"VK_KHR_portability_enumeration".as_ptr() as *const std::ffi::c_char);
-            extension_names.push(c"VK_KHR_get_physical_device_properties2".as_ptr() as *const std::ffi::c_char);
+            extension_names.push(
+                c"VK_KHR_portability_enumeration"
+                    .as_ptr()
+                    .cast::<std::ffi::c_char>(),
+            );
+            extension_names.push(
+                c"VK_KHR_get_physical_device_properties2"
+                    .as_ptr()
+                    .cast::<std::ffi::c_char>(),
+            );
             flags |= vk::InstanceCreateFlags::ENUMERATE_PORTABILITY_KHR;
         }
 
@@ -66,10 +73,9 @@ impl VulkanEngine {
                 || props.device_type == vk::PhysicalDeviceType::OTHER
             {
                 return Ok((dev, name_str));
-            } else {
-                // If it's a Discrete/Integrated GPU we keep it as fallback (e.g. Android Tensor)
-                fallback = Some((dev, name_str));
             }
+            // If it's a Discrete/Integrated GPU we keep it as fallback (e.g. Android Tensor)
+            fallback = Some((dev, name_str));
         }
 
         fallback.ok_or("No Vulkan physical devices exist locally!")
