@@ -406,7 +406,11 @@ fun ContentScreen(
         screenFlashOverlay = {
             ScreenFlashOverlayContainer(
                 screenFlashUiState = screenFlashUiState,
-                onClearUiScreenBrightness = { screenFlashController?.setClearUiScreenBrightness(it) }
+                onClearUiScreenBrightness = {
+                    screenFlashController?.setClearUiScreenBrightness(
+                        it
+                    )
+                }
             )
         },
         snackBar = { modifier, snackbarHostState ->
