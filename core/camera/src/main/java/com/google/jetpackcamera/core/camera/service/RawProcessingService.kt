@@ -26,6 +26,9 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.google.jetpackcamera.core.camera.FilmicEngine
 import java.io.File
+import android.content.ContentValues
+import android.net.Uri
+import android.provider.MediaStore
 import java.io.FileOutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -87,10 +90,33 @@ class RawProcessingService : Service() {
             )
 
             if (jpegOut != null && jpegOut.isNotEmpty()) {
-                val filename = "FilmicCapture_${System.currentTimeMillis()}.jpg"
-                val outPath = File(application.cacheDir, filename).absolutePath
-                FileOutputStream(outPath).use { it.write(jpegOut) }
-                Log.d(TAG, "Successfully finalized processed jpeg at: $outPath")
+                val filename = "JCA-photo-${System.currentTimeMillis()}.jpg"
+                val contentResolver = contentResolver
+                val contentValues = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
+                    put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        put(MediaStore.MediaColumns.RELATIVE_PATH, "DCIM/Camera")
+                        put(MediaStore.MediaColumns.IS_PENDING, 1)
+                    }
+                }
+                val collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                val uri = contentResolver.insert(collection, contentValues)
+                
+                if (uri != null) {
+                    contentResolver.openOutputStream(uri)?.use { outputStream ->
+                        outputStream.write(jpegOut)
+                    }
+                    
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        contentValues.clear()
+                        contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                        contentResolver.update(uri, contentValues, null, null)
+                    }
+                    Log.d(TAG, "Successfully finalized processed jpeg to MediaStore: $uri")
+                } else {
+                    Log.e(TAG, "Failed to create MediaStore entry")
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Crash during background Raw Processing", e)
