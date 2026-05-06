@@ -28,7 +28,7 @@ pub fn encode_to_jpeg(width: u32, height: u32, rgba_pixels: &[u8]) -> Result<Vec
 
     encoder
         .encode(&rgb_pixels, width, height, ColorType::Rgb8.into())
-        .map_err(|e| format!("Failed to compress Vulkan Image to JPEG: {:?}", e))?;
+        .map_err(|e| format!("Failed to compress Vulkan Image to JPEG: {e:?}"))?;
 
     Ok(jpeg_data)
 }

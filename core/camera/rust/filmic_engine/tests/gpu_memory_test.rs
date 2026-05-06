@@ -19,7 +19,7 @@ fn setup_vulkan() -> (VulkanEngine, ash::Device, vk::PhysicalDevice) {
     // We must enable the portability subset extension for device creation to satisfy the loader.
     #[cfg(target_vendor = "apple")]
     {
-        extension_names.push(b"VK_KHR_portability_subset\0".as_ptr() as *const std::ffi::c_char);
+        extension_names.push(c"VK_KHR_portability_subset".as_ptr() as *const std::ffi::c_char);
     }
 
     let create_info = vk::DeviceCreateInfo::builder()

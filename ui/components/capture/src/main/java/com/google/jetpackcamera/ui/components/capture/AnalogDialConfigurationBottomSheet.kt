@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -128,8 +129,12 @@ fun AnalogDialConfigurationBottomSheet(
     onZebraStripesEnabledChange: (Boolean) -> Unit
 ) {
     var presetName by remember { mutableStateOf("Custom Preset") }
+    var isDraggingSlider by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = Color.Black.copy(alpha = if (isDraggingSlider) 0.2f else 0.8f)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -137,12 +142,16 @@ fun AnalogDialConfigurationBottomSheet(
                 .verticalScroll(rememberScrollState())
                 .testTag("ANALOG_DIAL_CONFIG_BOTTOM_SHEET")
         ) {
-            Text(text = "Film Engine Configuration", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                text = "Film Engine Configuration",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.alpha(if (isDraggingSlider) 0.1f else 1f)
+            )
             Spacer(modifier = Modifier.height(16.dp))
 
             // --- Stock Selection Group ---
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().alpha(if (isDraggingSlider) 0.1f else 1f),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -174,7 +183,7 @@ fun AnalogDialConfigurationBottomSheet(
 
             androidx.compose.foundation.lazy.LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().alpha(if (isDraggingSlider) 0.1f else 1f)
             ) {
                 items(
                     RecipeLibrary.ALL_RECIPES.size
@@ -247,7 +256,8 @@ fun AnalogDialConfigurationBottomSheet(
                 onValueChange = { onPeakingSensitivityChange(it.toFloat()) },
                 range = 0..100,
                 label = "Peaking Sensitivity",
-                modifier = Modifier.testTag("SLIDER_PEAKING")
+                modifier = Modifier.testTag("SLIDER_PEAKING"),
+                onDraggingChanged = { isDraggingSlider = it }
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -332,7 +342,8 @@ fun AnalogDialConfigurationBottomSheet(
                 onValueChange = { onBurstCountChange(it) },
                 range = 1..12,
                 label = "Burst Frame Count",
-                modifier = Modifier.testTag("SLIDER_BURST_COUNT")
+                modifier = Modifier.testTag("SLIDER_BURST_COUNT"),
+                onDraggingChanged = { isDraggingSlider = it }
             )
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -374,7 +385,8 @@ fun AnalogDialConfigurationBottomSheet(
                 onValueChange = { onTemperatureChange(it.toFloat()) },
                 range = 2000..10000,
                 label = "Temperature",
-                modifier = Modifier.testTag("SLIDER_TEMPERATURE")
+                modifier = Modifier.testTag("SLIDER_TEMPERATURE"),
+                onDraggingChanged = { isDraggingSlider = it }
             )
 
             ManualDial(
@@ -382,7 +394,8 @@ fun AnalogDialConfigurationBottomSheet(
                 onValueChange = { onTintChange(it.toFloat() / 100f) },
                 range = -100..100,
                 label = "Tint",
-                modifier = Modifier.testTag("SLIDER_TINT")
+                modifier = Modifier.testTag("SLIDER_TINT"),
+                onDraggingChanged = { isDraggingSlider = it }
             )
 
             ManualDial(
@@ -390,7 +403,8 @@ fun AnalogDialConfigurationBottomSheet(
                 onValueChange = { onSaturationChange(it.toFloat() / 100f) },
                 range = 0..200,
                 label = "Saturation",
-                modifier = Modifier.testTag("SLIDER_SATURATION")
+                modifier = Modifier.testTag("SLIDER_SATURATION"),
+                onDraggingChanged = { isDraggingSlider = it }
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -403,7 +417,8 @@ fun AnalogDialConfigurationBottomSheet(
                 onValueChange = { onShadowLiftChange(it.toFloat() / 100f) },
                 range = -100..300,
                 label = "Shadows",
-                modifier = Modifier.testTag("SLIDER_SHADOWS")
+                modifier = Modifier.testTag("SLIDER_SHADOWS"),
+                onDraggingChanged = { isDraggingSlider = it }
             )
 
             ManualDial(
@@ -411,7 +426,8 @@ fun AnalogDialConfigurationBottomSheet(
                 onValueChange = { onHighlightRolloffChange(it.toFloat() / 100f) },
                 range = -100..200,
                 label = "Highlights",
-                modifier = Modifier.testTag("SLIDER_HIGHLIGHTS")
+                modifier = Modifier.testTag("SLIDER_HIGHLIGHTS"),
+                onDraggingChanged = { isDraggingSlider = it }
             )
 
             ManualDial(
@@ -419,7 +435,8 @@ fun AnalogDialConfigurationBottomSheet(
                 onValueChange = { onContrastChange(it.toFloat() / 100f) },
                 range = 0..200,
                 label = "Contrast",
-                modifier = Modifier.testTag("SLIDER_CONTRAST")
+                modifier = Modifier.testTag("SLIDER_CONTRAST"),
+                onDraggingChanged = { isDraggingSlider = it }
             )
 
             ManualDial(
@@ -427,7 +444,8 @@ fun AnalogDialConfigurationBottomSheet(
                 onValueChange = { onCurvesMidpointChange(it.toFloat() / 100f) },
                 range = 10..90,
                 label = "Curves Midpoint",
-                modifier = Modifier.testTag("SLIDER_CURVES")
+                modifier = Modifier.testTag("SLIDER_CURVES"),
+                onDraggingChanged = { isDraggingSlider = it }
             )
 
             ManualDial(
@@ -435,7 +453,8 @@ fun AnalogDialConfigurationBottomSheet(
                 onValueChange = { onHdrIntensityChange(it.toFloat() / 100f) },
                 range = 0..300,
                 label = "HDR Intensity",
-                modifier = Modifier.testTag("SLIDER_HDR")
+                modifier = Modifier.testTag("SLIDER_HDR"),
+                onDraggingChanged = { isDraggingSlider = it }
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -448,7 +467,8 @@ fun AnalogDialConfigurationBottomSheet(
                 onValueChange = { onClarityChange(it.toFloat() / 100f) },
                 range = -100..300,
                 label = "Clarity",
-                modifier = Modifier.testTag("SLIDER_CLARITY")
+                modifier = Modifier.testTag("SLIDER_CLARITY"),
+                onDraggingChanged = { isDraggingSlider = it }
             )
 
             ManualDial(
@@ -456,7 +476,8 @@ fun AnalogDialConfigurationBottomSheet(
                 onValueChange = { onGrainChange(it.toFloat() / 100f) },
                 range = 0..200,
                 label = "Grain",
-                modifier = Modifier.testTag("SLIDER_GRAIN")
+                modifier = Modifier.testTag("SLIDER_GRAIN"),
+                onDraggingChanged = { isDraggingSlider = it }
             )
 
             ManualDial(
@@ -464,7 +485,8 @@ fun AnalogDialConfigurationBottomSheet(
                 onValueChange = { onVignetteAmountChange(it.toFloat() / 100f) },
                 range = 0..200,
                 label = "Vignette",
-                modifier = Modifier.testTag("SLIDER_VIGNETTE")
+                modifier = Modifier.testTag("SLIDER_VIGNETTE"),
+                onDraggingChanged = { isDraggingSlider = it }
             )
 
             ManualDial(
@@ -472,7 +494,8 @@ fun AnalogDialConfigurationBottomSheet(
                 onValueChange = { onLightLeakIntensityChange(it.toFloat() / 100f) },
                 range = 0..200,
                 label = "Light Leak",
-                modifier = Modifier.testTag("SLIDER_LIGHT_LEAK")
+                modifier = Modifier.testTag("SLIDER_LIGHT_LEAK"),
+                onDraggingChanged = { isDraggingSlider = it }
             )
 
             ManualDial(
@@ -480,7 +503,8 @@ fun AnalogDialConfigurationBottomSheet(
                 onValueChange = { onHalationAmountChange(it.toFloat() / 100f) },
                 range = 0..200,
                 label = "Halation",
-                modifier = Modifier.testTag("SLIDER_HALATION")
+                modifier = Modifier.testTag("SLIDER_HALATION"),
+                onDraggingChanged = { isDraggingSlider = it }
             )
 
             Spacer(modifier = Modifier.height(24.dp))

@@ -93,7 +93,6 @@ fn test_gpu_image_3d_allocation() {
     let gpu_image = result.unwrap();
 
     let dummy_floats = vec![1.0; (size * size * size * 4) as usize];
-    let data_bytes = (dummy_floats.len() * 4) as u64;
 
     #[cfg(target_vendor = "apple")]
     let write_result = {
@@ -119,7 +118,10 @@ fn test_gpu_image_3d_allocation() {
     };
 
     #[cfg(not(target_vendor = "apple"))]
-    let write_result = gpu_image.write_data(&device, &dummy_floats, data_bytes);
+    let write_result = {
+        let data_bytes = (dummy_floats.len() * 4) as u64;
+        gpu_image.write_data(&device, &dummy_floats, data_bytes)
+    };
 
     assert!(write_result.is_ok(), "Failed to write data to 3D Image");
 

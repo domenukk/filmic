@@ -103,13 +103,16 @@ internal fun createUseCaseGroup(
     effect: CameraEffect? = null,
     captureResults: MutableStateFlow<TotalCaptureResult?>? = null
 ): UseCaseGroup {
+    val shouldDisablePreviewStabilization = videoCaptureUseCase != null && captureMode != CaptureMode.VIDEO_ONLY
+    
     val previewUseCase =
         createPreviewUseCase(
             ctx,
             cameraInfo,
             aspectRatio,
             stabilizationMode,
-            captureResults
+            captureResults,
+            shouldDisablePreviewStabilization
         )
 
     val imageCaptureUseCase = if (captureMode != CaptureMode.VIDEO_ONLY) {
@@ -149,8 +152,18 @@ internal fun createUseCaseGroup(
         ctx.histogramData.value = histogram
         imageProxy.close()
     }
+    val resolutionSelector = androidx.camera.core.resolutionselector.ResolutionSelector.Builder()
+        .setResolutionStrategy(
+            androidx.camera.core.resolutionselector.ResolutionStrategy(
+                android.util.Size(640, 480),
+                androidx.camera.core.resolutionselector.ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER
+            )
+        )
+        .build()
+
     val imageAnalysisUseCase = androidx.camera.core.ImageAnalysis.Builder()
         .setBackpressureStrategy(androidx.camera.core.ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+        .setResolutionSelector(resolutionSelector)
         .build().apply {
             setAnalyzer(ctx.backgroundDispatcher.asExecutor(), analyzer)
         }
@@ -274,7 +287,8 @@ private fun createPreviewUseCase(
     cameraInfo: CameraInfo,
     aspectRatio: AspectRatio,
     stabilizationMode: StabilizationMode,
-    captureResults: MutableStateFlow<TotalCaptureResult?>? = null
+    captureResults: MutableStateFlow<TotalCaptureResult?>? = null,
+    shouldDisableStabilization: Boolean = false
 ): Preview = Preview.Builder().apply {
     updateCameraStateWithCaptureResults(
         ctx,
@@ -283,7 +297,7 @@ private fun createPreviewUseCase(
     )
 
     when (stabilizationMode) {
-        StabilizationMode.ON -> setPreviewStabilizationEnabled(true)
+        StabilizationMode.ON -> setPreviewStabilizationEnabled(!shouldDisableStabilization)
         StabilizationMode.OPTICAL -> setOpticalStabilizationModeEnabled(true)
         StabilizationMode.OFF -> {
             setOpticalStabilizationModeEnabled(false)
@@ -478,7 +492,8 @@ private fun Preview.Builder.updateCameraStateWithCaptureResults(
                         isFirstFrameTimestampUpdated.value = true
                     }
                     publishStabilizationMode(ctx, result)
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error processing capture result", e)
                 }
             }
         }

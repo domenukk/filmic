@@ -17,10 +17,11 @@ package com.google.jetpackcamera.ui.components.capture
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 @Composable
 fun ManualDial(
@@ -42,13 +44,18 @@ fun ManualDial(
     range: IntRange = 0..100,
     value: Int,
     onValueChange: (Int) -> Unit,
-    label: String
+    label: String,
+    onDraggingChanged: (Boolean) -> Unit = {}
 ) {
     val view = LocalView.current
-    var currentScroll by remember { mutableStateOf(0f) }
-    var dragStartValue by remember { mutableStateOf(value) }
-    val updatedValue by androidx.compose.runtime.rememberUpdatedState(value)
+    var floatValue by remember { mutableStateOf(value.toFloat()) }
     val updatedOnValueChange by androidx.compose.runtime.rememberUpdatedState(onValueChange)
+
+    LaunchedEffect(value) {
+        if (floatValue.toInt() != value) {
+            floatValue = value.toFloat()
+        }
+    }
 
     Canvas(
         modifier = modifier
@@ -60,33 +67,35 @@ fun ManualDial(
                     true
                 }
                 progressBarRangeInfo = ProgressBarRangeInfo(
-                    current = updatedValue.toFloat(),
+                    current = value.toFloat(),
                     range = range.first.toFloat()..range.last.toFloat()
                 )
             }
             .pointerInput(Unit) {
-                detectDragGestures(
+                detectHorizontalDragGestures(
                     onDragStart = {
-                        currentScroll = 0f
-                        dragStartValue = updatedValue
+                        onDraggingChanged(true)
                     },
-                    onDrag = { change, dragAmount ->
+                    onHorizontalDrag = { change, dragAmount ->
                         change.consume()
-                        currentScroll += dragAmount.x
-                        val stepPixels = 20f
-                        val valueDiff = (currentScroll / stepPixels).toInt()
-
-                        val newValue = (dragStartValue - valueDiff).coerceIn(range)
-                        if (newValue != updatedValue) {
-                            updatedOnValueChange(newValue)
+                        floatValue = (floatValue - dragAmount / 20f).coerceIn(
+                            range.first.toFloat(),
+                            range.last.toFloat()
+                        )
+                        val newIntValue = floatValue.roundToInt()
+                        if (newIntValue != value) {
+                            updatedOnValueChange(newIntValue)
                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                         }
                     },
                     onDragEnd = {
-                        // Keep currentScroll so the dial doesn't snap back immediately,
-                        // but normally we'd want to animate it to a snap point.
-                        // For now we just let it be.
-                        currentScroll %= 20f
+                        onDraggingChanged(false)
+                        // Snap to nearest integer value
+                        floatValue = value.toFloat()
+                    },
+                    onDragCancel = {
+                        onDraggingChanged(false)
+                        floatValue = value.toFloat()
                     }
                 )
             }
@@ -118,7 +127,7 @@ fun ManualDial(
         for (i in -visibleRange..visibleRange) {
             val tickValue = value + i
             if (tickValue in range) {
-                val x = center - i * step + currentScroll
+                val x = center + (tickValue - floatValue) * step
                 val isMajor = tickValue % 5 == 0
                 val tickHeight = if (isMajor) height * 0.6f else height * 0.3f
                 val startY = (height - tickHeight) / 2

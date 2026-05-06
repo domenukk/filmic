@@ -22,6 +22,7 @@ pub fn get_zsl_buffer() -> &'static Mutex<VecDeque<ZslFrame>> {
     ZSL_BUFFER.get_or_init(|| Mutex::new(VecDeque::with_capacity(10)))
 }
 
+#[must_use]
 pub fn pop_burst_frames(count: usize) -> Vec<ZslFrame> {
     if let Ok(mut buffer) = get_zsl_buffer().lock() {
         let actual_count = count.min(buffer.len());
@@ -55,6 +56,7 @@ pub fn set_film_stock(name: String) {
     }
 }
 
+#[must_use]
 pub fn get_active_film_stock() -> String {
     if let Ok(stock) = get_stock().lock() {
         stock.clone()
@@ -89,7 +91,9 @@ pub use recipe::FilmRecipe;
 
 #[allow(clippy::empty_line_after_doc_comments)]
 mod uniffi_generated {
-    use crate::*;
+    use crate::{
+        get_active_film_stock, load_lut, process_external_raw_bytes, set_film_stock, FilmRecipe,
+    };
     uniffi::include_scaffolding!("filmic_engine");
 }
 pub use uniffi_generated::*;

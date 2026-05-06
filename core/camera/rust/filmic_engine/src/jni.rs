@@ -8,7 +8,7 @@ use jni::{
 };
 use ndk::native_window::NativeWindow;
 
-use crate::{pipeline::encode_jpeg, recipe::get_active_recipe, vulkan};
+use crate::{recipe::get_active_recipe, vulkan};
 
 const AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN: u64 = 0x3;
 
@@ -16,6 +16,46 @@ static VULKAN_CONTEXT: OnceLock<Mutex<Option<vulkan::VulkanContext>>> = OnceLock
 
 pub fn get_vulkan_context() -> &'static Mutex<Option<vulkan::VulkanContext>> {
     VULKAN_CONTEXT.get_or_init(|| Mutex::new(None))
+}
+
+pub struct HardwareBufferGuard {
+    pub ptr: *mut ndk_sys::AHardwareBuffer,
+    locked: bool,
+}
+
+impl HardwareBufferGuard {
+    pub fn new(ptr: *mut ndk_sys::AHardwareBuffer) -> Self {
+        Self { ptr, locked: false }
+    }
+
+    pub fn lock(
+        &mut self,
+        usage: u64,
+        fence: i32,
+        rect: *const ndk_sys::ARect,
+    ) -> Result<*mut std::ffi::c_void, i32> {
+        let mut virtual_address: *mut std::ffi::c_void = std::ptr::null_mut();
+        let res = unsafe {
+            ndk_sys::AHardwareBuffer_lock(self.ptr, usage, fence, rect, &mut virtual_address)
+        };
+        if res == 0 {
+            self.locked = true;
+            Ok(virtual_address)
+        } else {
+            Err(res)
+        }
+    }
+}
+
+impl Drop for HardwareBufferGuard {
+    fn drop(&mut self) {
+        unsafe {
+            if self.locked {
+                ndk_sys::AHardwareBuffer_unlock(self.ptr, std::ptr::null_mut());
+            }
+            ndk_sys::AHardwareBuffer_release(self.ptr);
+        }
+    }
 }
 
 #[export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_bindSurface"]
@@ -269,25 +309,16 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
         return std::ptr::null_mut();
     }
 
+    let mut guards = Vec::with_capacity(frames.len());
     let mut slices = Vec::with_capacity(frames.len());
     let mut width = 0;
     let mut height = 0;
 
-    for frame in &frames {
-        let mut virtual_address: *mut std::ffi::c_void = std::ptr::null_mut();
+    for frame in frames {
+        let mut guard = HardwareBufferGuard::new(frame.ptr);
         let usage = 0x3u64;
 
-        let lock_result = unsafe {
-            ndk_sys::AHardwareBuffer_lock(
-                frame.ptr,
-                usage,
-                -1,
-                std::ptr::null(),
-                &mut virtual_address,
-            )
-        };
-
-        if lock_result == 0 && !virtual_address.is_null() {
+        if let Ok(virtual_address) = guard.lock(usage, -1, std::ptr::null()) {
             let mut description = ndk_sys::AHardwareBuffer_Desc {
                 width: 0,
                 height: 0,
@@ -299,42 +330,27 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
                 rfu1: 0,
             };
             unsafe {
-                ndk_sys::AHardwareBuffer_describe(frame.ptr, &mut description);
+                ndk_sys::AHardwareBuffer_describe(guard.ptr, &mut description);
             }
             width = description.width;
             height = description.height;
 
             let size = (description.stride * description.height * 4) as usize;
             let slice = unsafe { std::slice::from_raw_parts(virtual_address as *const u8, size) };
-            // SAFETY: We keep the buffer locked until after merge_burst_frames.
             slices.push(slice);
+            guards.push(guard);
         }
     }
 
     let mut result_ptr = std::ptr::null_mut();
 
     if !slices.is_empty() {
-        // Merge the burst! (Zero-copy slices)
-        let merged_raw = crate::pipeline::merge_burst_frames(slices, width, height);
-
         let recipe = get_active_recipe();
-        let jpeg_data = crate::pipeline::process_external_raw_bytes_slice(
-            &merged_raw,
-            recipe.clone(),
-            width,
-            height,
-        );
+        let jpeg_data =
+            crate::pipeline::process_burst_internal(slices, (*recipe).clone(), width, height);
 
         if let Ok(byte_array) = env.byte_array_from_slice(&jpeg_data) {
             result_ptr = byte_array.into_raw();
-        }
-    }
-
-    // Unlock and release all frames
-    for frame in frames {
-        unsafe {
-            ndk_sys::AHardwareBuffer_unlock(frame.ptr, std::ptr::null_mut());
-            ndk_sys::AHardwareBuffer_release(frame.ptr);
         }
     }
 

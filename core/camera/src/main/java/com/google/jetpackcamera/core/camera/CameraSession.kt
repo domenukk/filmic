@@ -317,7 +317,8 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
                         useCaseGroup,
                         currentTransientSettings,
                         transientSettings,
-                        sessionSettings
+                        sessionSettings,
+                        cameraEffect
                     )
                 }
             }
@@ -331,7 +332,8 @@ internal suspend fun CameraSessionContext.processTransientSettingEvents(
     useCaseGroup: UseCaseGroup,
     initialTransientSettings: TransientSessionSettings,
     transientSettings: StateFlow<TransientSessionSettings?>,
-    sessionSettings: PerpetualSessionSettings.SingleCamera?
+    sessionSettings: PerpetualSessionSettings.SingleCamera?,
+    cameraEffect: CameraEffect? = null
 ) {
     // Immediately Apply camera zoom from current settings when opening a new camera
     camera.cameraControl.setZoomRatio(
@@ -381,6 +383,10 @@ internal suspend fun CameraSessionContext.processTransientSettingEvents(
             sessionSettings,
             camera2OptionsBuilder
         )
+
+        if (prevTransientSettings.filmRecipe != newTransientSettings.filmRecipe) {
+            (cameraEffect as? SingleSurfaceForcingEffect)?.setFilmRecipe(newTransientSettings.filmRecipe)
+        }
 
         prevTransientSettings = newTransientSettings
     }
@@ -922,6 +928,9 @@ private fun Preview.Builder._unused_updateCameraStateWithCaptureResults(
                             old
                         }
                     }
+                    // Publish stabilization state
+                    ctx._unused_publishStabilizationMode(result)
+                } catch (e: Exception) {
                     if (!isFirstFrameTimestampUpdated.value) {
                         ctx.currentCameraState.update { old ->
                             old.copy(
@@ -930,9 +939,6 @@ private fun Preview.Builder._unused_updateCameraStateWithCaptureResults(
                         }
                         isFirstFrameTimestampUpdated.value = true
                     }
-                    // Publish stabilization state
-                    ctx._unused_publishStabilizationMode(result)
-                } catch (_: Exception) {
                 }
             }
         }

@@ -4,6 +4,44 @@ use bayer::{RasterDepth, RasterMut, CFA};
 use rayon::prelude::*;
 
 use crate::recipe::FilmRecipe;
+const LUMA_R: f32 = 0.299;
+const LUMA_G: f32 = 0.587;
+const LUMA_B: f32 = 0.114;
+const LUMINANCE_MAX: f32 = 255.0;
+
+const ACES_A: f32 = 2.51;
+const ACES_B: f32 = 0.03;
+const ACES_C: f32 = 2.43;
+const ACES_D: f32 = 0.59;
+const ACES_E: f32 = 0.14;
+
+const CHROME_SAT: f32 = 0.7;
+const CHROME_LUMA: f32 = 0.3;
+const SHADOW_LIFT_POW: f32 = 3.0;
+const CONTRAST_PIVOT: f32 = 128.0;
+const GRAIN_PRNG_PRIME_1: usize = 137;
+const GRAIN_PRNG_PRIME_2: usize = 149;
+const GRAIN_PRNG_MOD: usize = 255;
+const GRAIN_PRNG_NORM: f32 = 127.5;
+const GRAIN_SCALE: f32 = 40.0;
+const LEAK_R_INTENSITY: f32 = 250.0;
+const LEAK_G_INTENSITY: f32 = 80.0;
+const RGB_MAX: f32 = 255.0;
+
+const KERNEL_W1: f32 = 6.0 / 16.0;
+const KERNEL_W2: f32 = 4.0 / 16.0;
+const KERNEL_W3: f32 = 1.0 / 16.0;
+
+const HALATION_THRESHOLD: f32 = 160.0;
+const HALATION_SCALE: f32 = 0.7;
+const WARM_TINT_G: f32 = 0.25;
+const SIGMA_BASE: f32 = 20.0;
+const SIGMA_SCALE: f32 = 40.0;
+const SIGMA_MIN: f32 = 0.001;
+
+const MID_GRAY: f32 = 128.0;
+const SHOULDER_START: f32 = 0.8;
+
 pub struct RgbBuffer {
     pub width: u32,
     pub height: u32,
@@ -11,6 +49,7 @@ pub struct RgbBuffer {
 }
 
 impl RgbBuffer {
+    #[must_use]
     pub fn new(width: u32, height: u32) -> Self {
         Self {
             width,
@@ -41,8 +80,9 @@ pub fn encode_jpeg(buffer: &RgbBuffer) -> Result<Vec<u8>, String> {
     Ok(jpeg_bytes)
 }
 
-/// A simplified raw parser emulator that bypasses Android's BMP ImageDecoder.
+/// A simplified raw parser emulator that bypasses Android's BMP `ImageDecoder`.
 /// Accepts the physical .DNG or .RAW bytes from the filesystem directly.
+#[must_use]
 pub fn process_external_raw_bytes(
     file_bytes: Vec<u8>,
     recipe: FilmRecipe,
@@ -52,6 +92,7 @@ pub fn process_external_raw_bytes(
     process_external_raw_bytes_slice(&file_bytes, recipe, width, height)
 }
 
+#[must_use]
 pub fn process_external_raw_bytes_slice(
     file_bytes: &[u8],
     recipe: FilmRecipe,
@@ -168,18 +209,21 @@ pub fn process_external_raw_bytes_slice(
         apply_spatial_convolutions(&mut buffer.pixels, width, height, &recipe);
     }
 
-    let jpeg_res = encode_jpeg(&buffer).unwrap_or_default();
+    let jpeg_res = encode_jpeg(&buffer).expect("JPEG encoding failed");
 
     #[cfg(feature = "testing")]
     {
         let path = "/data/data/com.google.jetpackcamera/cache/frame_dump_0.jpeg";
-        let _ = std::fs::write(path, &jpeg_res);
+        if let Err(e) = std::fs::write(path, &jpeg_res) {
+            eprintln!("Failed to dump frame to {}: {}", path, e);
+        }
     }
     jpeg_res
 }
 
 /// Merges multiple Bayer RAW frames into a single high-SNR frame.
-pub fn merge_burst_frames<'a>(burst: Vec<&'a [u8]>, width: u32, height: u32) -> Cow<'a, [u8]> {
+#[must_use]
+pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Cow<'_, [u8]> {
     if burst.is_empty() {
         return Cow::Owned(Vec::new());
     }
@@ -188,11 +232,11 @@ pub fn merge_burst_frames<'a>(burst: Vec<&'a [u8]>, width: u32, height: u32) -> 
     }
 
     let base_frame = &burst[0];
-    let mut accumulator = vec![0.0f32; base_frame.len()];
+    let mut accumulator = vec![0u16; base_frame.len()];
 
     // Initialize accumulator with the base frame
     for (i, &val) in base_frame.iter().enumerate() {
-        accumulator[i] = val as f32;
+        accumulator[i] = u16::from(val);
     }
 
     // Align and accumulate subsequent frames
@@ -212,12 +256,10 @@ pub fn merge_burst_frames<'a>(burst: Vec<&'a [u8]>, width: u32, height: u32) -> 
                             let idx = x * 4;
                             let target_idx = (ty * width as usize + tx) * 4;
 
-                            // Average R, G, B channels
-                            row[idx] += target_frame[target_idx] as f32;
-                            row[idx + 1] += target_frame[target_idx + 1] as f32;
-                            row[idx + 2] += target_frame[target_idx + 2] as f32;
-                            // A channel preserved from base or also averaged
-                            row[idx + 3] += target_frame[target_idx + 3] as f32;
+                            row[idx] += u16::from(target_frame[target_idx]);
+                            row[idx + 1] += u16::from(target_frame[target_idx + 1]);
+                            row[idx + 2] += u16::from(target_frame[target_idx + 2]);
+                            row[idx + 3] += u16::from(target_frame[target_idx + 3]);
                         }
                     }
                 }
@@ -228,12 +270,23 @@ pub fn merge_burst_frames<'a>(burst: Vec<&'a [u8]>, width: u32, height: u32) -> 
     let count = burst.len() as f32;
     let merged: Vec<u8> = accumulator
         .into_par_iter()
-        .map(|sum| (sum / count).clamp(0.0, 255.0) as u8)
+        .map(|sum| (f32::from(sum) / count).clamp(0.0, 255.0) as u8)
         .collect();
     Cow::Owned(merged)
 }
 
-#[inline(always)]
+#[must_use]
+pub fn process_burst_internal(
+    slices: Vec<&[u8]>,
+    recipe: FilmRecipe,
+    width: u32,
+    height: u32,
+) -> Vec<u8> {
+    let merged_raw = merge_burst_frames(slices, width, height);
+    process_external_raw_bytes(merged_raw.into_owned(), recipe, width, height)
+}
+
+#[inline]
 fn requires_spatial_pass(recipe: &FilmRecipe) -> bool {
     recipe.clarity > 0.0
         || recipe.sharpening > 0.0
@@ -287,9 +340,9 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
         .for_each(|(y, row)| {
             let uv_y = y as f32 - cy;
             for (x, pixel) in row.chunks_exact_mut(3).enumerate() {
-                let mut r = pixel[0] as f32;
-                let mut g = pixel[1] as f32;
-                let mut b = pixel[2] as f32;
+                let mut r = f32::from(pixel[0]);
+                let mut g = f32::from(pixel[1]);
+                let mut b = f32::from(pixel[2]);
                 // Apply Exposure Compensation
                 if ctx.recipe.exposure_compensation.abs() > 0.01 {
                     let ev_mult = 2.0f32.powf(ctx.recipe.exposure_compensation);
@@ -307,13 +360,9 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 match ctx.recipe.film_stock.to_lowercase().as_str() {
                     "chrome 64" => {
                         // Classic Chrome simulation: Desaturated, higher contrast, slightly warm
-                        const LUMA_R: f32 = 0.299;
-                        const LUMA_G: f32 = 0.587;
-                        const LUMA_B: f32 = 0.114;
+
                         let luma = LUMA_R * r + LUMA_G * g + LUMA_B * b;
 
-                        const CHROME_SAT: f32 = 0.7;
-                        const CHROME_LUMA: f32 = 0.3;
                         r = r * CHROME_SAT + luma * CHROME_LUMA;
                         g = g * CHROME_SAT + luma * CHROME_LUMA;
                         b = b * CHROME_SAT + luma * CHROME_LUMA;
@@ -337,9 +386,7 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                     }
                     "m-monochrome" | "monochrome" | "b&w" => {
                         // True monochrome rendering
-                        const LUMA_R: f32 = 0.299;
-                        const LUMA_G: f32 = 0.587;
-                        const LUMA_B: f32 = 0.114;
+
                         let luma = LUMA_R * r + LUMA_G * g + LUMA_B * b;
                         r = luma;
                         g = luma;
@@ -368,19 +415,16 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 // ------------------------------------------------------
 
                 // Luminance mapping
-                const LUMA_R: f32 = 0.299;
-                const LUMA_G: f32 = 0.587;
-                const LUMA_B: f32 = 0.114;
+
                 let luminance = LUMA_R * r + LUMA_G * g + LUMA_B * b;
 
                 // High Dynamic Range Synthesis (HDR Tone Mapping)
                 // Compress highs and compress lows based on the intensity scale
                 if ctx.recipe.hdr_intensity > 0.0 {
                     let hdr_factor = ctx.recipe.hdr_intensity;
-                    let mid_gray = 128.0;
-                    let diff = luminance - mid_gray;
+                    let diff = luminance - MID_GRAY;
                     let compressed =
-                        mid_gray + (diff / (1.0 + diff.abs() * 0.01)) * (1.0 - hdr_factor * 0.5);
+                        MID_GRAY + (diff / (1.0 + diff.abs() * 0.01)) * (1.0 - hdr_factor * 0.5);
                     let ratio = compressed / (luminance.max(1.0));
 
                     r *= ratio;
@@ -389,13 +433,12 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 }
 
                 let luminance = LUMA_R * r + LUMA_G * g + LUMA_B * b;
-                const LUMINANCE_MAX: f32 = 255.0;
+
                 let luma_norm = luminance / LUMINANCE_MAX; // Normalize to [0, 1]
 
                 // Parameterized ACES curve
                 let mut x_param = luma_norm;
                 if ctx.recipe.shadow_lift > 0.0 {
-                    const SHADOW_LIFT_POW: f32 = 3.0;
                     x_param += ctx.recipe.shadow_lift * (1.0 - luma_norm).powf(SHADOW_LIFT_POW);
                 }
                 if ctx.recipe.highlight_rolloff > 0.0 {
@@ -404,22 +447,14 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                     x_param /= 1.0 + rolloff * luma_norm.powf(2.0);
                 }
 
-                const ACES_A: f32 = 2.51;
-                const ACES_B: f32 = 0.03;
-                const ACES_C: f32 = 2.43;
-                const ACES_D: f32 = 0.59;
-                const ACES_E: f32 = 0.14;
                 let mut aces = ((x_param * (ACES_A * x_param + ACES_B))
                     / (x_param * (ACES_C * x_param + ACES_D) + ACES_E))
                     .clamp(0.0, 1.0);
 
-                if ctx.recipe.highlight_rolloff > 0.0 {
-                    let shoulder_start = 0.8;
-                    if aces > shoulder_start {
-                        let excess = aces - shoulder_start;
-                        let roll_off = 1.0 - (-excess * ctx.recipe.highlight_rolloff).exp();
-                        aces = shoulder_start + roll_off * (1.0 - shoulder_start);
-                    }
+                if ctx.recipe.highlight_rolloff > 0.0 && aces > SHOULDER_START {
+                    let excess = aces - SHOULDER_START;
+                    let roll_off = 1.0 - (-excess * ctx.recipe.highlight_rolloff).exp();
+                    aces = SHOULDER_START + roll_off * (1.0 - SHOULDER_START);
                 }
 
                 let new_luminance = aces * LUMINANCE_MAX;
@@ -434,7 +469,7 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 b *= ratio;
 
                 // Contrast Adjustment (Pivot around 128.0)
-                const CONTRAST_PIVOT: f32 = 128.0;
+
                 if (ctx.recipe.contrast - 1.0).abs() > 0.01 {
                     r = (r - CONTRAST_PIVOT) * ctx.recipe.contrast + CONTRAST_PIVOT;
                     g = (g - CONTRAST_PIVOT) * ctx.recipe.contrast + CONTRAST_PIVOT;
@@ -450,9 +485,9 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 }
 
                 // Linear Tone Curve Pivot (LUT Cached 0-255 mapping)
-                r = ctx.gamma_lut[r.clamp(0.0, 255.0) as usize] as f32;
-                g = ctx.gamma_lut[g.clamp(0.0, 255.0) as usize] as f32;
-                b = ctx.gamma_lut[b.clamp(0.0, 255.0) as usize] as f32;
+                r = f32::from(ctx.gamma_lut[r.clamp(0.0, 255.0) as usize]);
+                g = f32::from(ctx.gamma_lut[g.clamp(0.0, 255.0) as usize]);
+                b = f32::from(ctx.gamma_lut[b.clamp(0.0, 255.0) as usize]);
 
                 // Physical Lens Vignetting (Inverse Square Radiometer Masking)
                 if ctx.recipe.vignette_amount > 0.0 {
@@ -470,16 +505,13 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 // Simulated Film Grain
                 if ctx.recipe.grain_amount > 0.0 {
                     // Deterministic pseudo-random distribution mapped [-1.0, 1.0]
-                    const GRAIN_PRNG_PRIME_1: usize = 137;
-                    const GRAIN_PRNG_PRIME_2: usize = 149;
-                    const GRAIN_PRNG_MOD: usize = 255;
-                    const GRAIN_PRNG_NORM: f32 = 127.5;
+
                     let noise = (((x * GRAIN_PRNG_PRIME_1 + y * GRAIN_PRNG_PRIME_2)
                         % GRAIN_PRNG_MOD) as f32
                         / GRAIN_PRNG_NORM)
                         - 1.0;
                     // High frequency luminance grain applied equally across all channels
-                    const GRAIN_SCALE: f32 = 40.0;
+
                     let grain = noise * GRAIN_SCALE * ctx.recipe.grain_amount;
                     r += grain;
                     g += grain;
@@ -489,13 +521,11 @@ fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 // Nostalgic Light Leaks (Anamorphic edge flare emulation mapped securely via pre-computed spatial logic)
                 if ctx.recipe.light_leak_intensity > 0.0 {
                     let leak_factor = ctx.leak_lut[x];
-                    const LEAK_R_INTENSITY: f32 = 250.0;
-                    const LEAK_G_INTENSITY: f32 = 80.0;
+
                     r += LEAK_R_INTENSITY * leak_factor * ctx.recipe.light_leak_intensity;
                     g += LEAK_G_INTENSITY * leak_factor * ctx.recipe.light_leak_intensity;
                 }
 
-                const RGB_MAX: f32 = 255.0;
                 pixel[0] = r.clamp(0.0, RGB_MAX) as u8;
                 pixel[1] = g.clamp(0.0, RGB_MAX) as u8;
                 pixel[2] = b.clamp(0.0, RGB_MAX) as u8;
@@ -537,12 +567,10 @@ fn compute_luminance(rgb_data: &[u8], width: usize, height: usize) -> Vec<f32> {
         .for_each(|(y, row)| {
             for (x, luma) in row.iter_mut().enumerate() {
                 let idx = (y * width + x) * 3;
-                let r = rgb_data[idx] as f32;
-                let g = rgb_data[idx + 1] as f32;
-                let b = rgb_data[idx + 2] as f32;
-                const LUMA_R: f32 = 0.299;
-                const LUMA_G: f32 = 0.587;
-                const LUMA_B: f32 = 0.114;
+                let r = f32::from(rgb_data[idx]);
+                let g = f32::from(rgb_data[idx + 1]);
+                let b = f32::from(rgb_data[idx + 2]);
+
                 *luma = LUMA_R * r + LUMA_G * g + LUMA_B * b;
             }
         });
@@ -551,9 +579,7 @@ fn compute_luminance(rgb_data: &[u8], width: usize, height: usize) -> Vec<f32> {
 
 fn apply_blur_passes(luma_orig: &[f32], width: usize, height: usize) -> Vec<f32> {
     // 5-tap Gaussian kernel (Linear-Phase FIR)
-    const KERNEL_W1: f32 = 6.0 / 16.0;
-    const KERNEL_W2: f32 = 4.0 / 16.0;
-    const KERNEL_W3: f32 = 1.0 / 16.0;
+
     let half_kernel = [KERNEL_W1, KERNEL_W2, KERNEL_W3];
 
     // Horizontal blur pass
@@ -598,9 +624,9 @@ fn apply_spatial_effects(
                 let local_x = x * 3;
                 let global_idx = y * stride + local_x;
 
-                let mut c_r = rgb_data[global_idx] as f32;
-                let mut c_g = rgb_data[global_idx + 1] as f32;
-                let mut c_b = rgb_data[global_idx + 2] as f32;
+                let mut c_r = f32::from(rgb_data[global_idx]);
+                let mut c_g = f32::from(rgb_data[global_idx + 1]);
+                let mut c_b = f32::from(rgb_data[global_idx + 2]);
 
                 let luma_c = luma_orig[y * width + x];
                 let luma_b = luma_blur[y * width + x];
@@ -615,23 +641,19 @@ fn apply_spatial_effects(
                 }
 
                 // Cinematic Film Halation: warm orange/red spread on extreme highlights
-                const HALATION_THRESHOLD: f32 = 160.0;
+
                 if recipe.halation_amount > 0.0 && luma_b > HALATION_THRESHOLD {
-                    const HALATION_SCALE: f32 = 0.7;
                     let bloom =
                         (luma_b - HALATION_THRESHOLD) * recipe.halation_amount * HALATION_SCALE;
                     c_r += bloom;
-                    const WARM_TINT_G: f32 = 0.25;
+
                     c_g += bloom * WARM_TINT_G; // Warm tint
                 }
 
                 // Denoise chroma & luma
                 if recipe.denoise_chroma > 0.0 || recipe.denoise_luma > 0.0 {
-                    const LUMA_R: f32 = 0.299;
-                    const LUMA_G: f32 = 0.587;
-                    const LUMA_B: f32 = 0.114;
                     let luma = LUMA_R * c_r + LUMA_G * c_g + LUMA_B * c_b;
-                    const LUMINANCE_MAX: f32 = 255.0;
+
                     let luma_norm = luma / LUMINANCE_MAX;
 
                     let mut total_weight_c = 0.0;
@@ -642,9 +664,6 @@ fn apply_spatial_effects(
                     let mut total_weight_l = 0.0;
                     let mut sum_l = 0.0;
 
-                    const SIGMA_BASE: f32 = 20.0;
-                    const SIGMA_SCALE: f32 = 40.0;
-                    const SIGMA_MIN: f32 = 0.001;
                     let sigma_c = (SIGMA_BASE + SIGMA_SCALE * (1.0 - luma_norm))
                         * recipe.denoise_chroma.max(SIGMA_MIN);
                     let sigma_c2 = sigma_c * sigma_c;
@@ -659,9 +678,9 @@ fn apply_spatial_effects(
                             let ny = (y as i32 + dy).clamp(0, (height - 1) as i32) as usize;
                             let n_idx = (ny * stride) + (nx * 3);
 
-                            let n_r = rgb_data[n_idx] as f32;
-                            let n_g = rgb_data[n_idx + 1] as f32;
-                            let n_b = rgb_data[n_idx + 2] as f32;
+                            let n_r = f32::from(rgb_data[n_idx]);
+                            let n_g = f32::from(rgb_data[n_idx + 1]);
+                            let n_b = f32::from(rgb_data[n_idx + 2]);
 
                             let n_luma = luma_orig[ny * width + nx];
 
@@ -735,6 +754,21 @@ fn apply_spatial_effects(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_process_burst_internal() {
+        let width = 2;
+        let height = 2;
+        let slice1 = vec![100u8; 16];
+        let slice2 = vec![200u8; 16];
+        let slices = vec![slice1.as_slice(), slice2.as_slice()];
+        let recipe = FilmRecipe::default();
+
+        let result = process_burst_internal(slices, recipe, width, height);
+
+        assert!(!result.is_empty());
+        assert!(result.starts_with(&[0xFF, 0xD8])); // JPEG SOI
+    }
 
     #[test]
     fn test_bilateral_chroma_denoise_preserves_edges() {
@@ -966,8 +1000,8 @@ mod tests {
 
 #[test]
 fn test_process_external_raw_bytes_pipeline() {
-    let width = 2;
-    let height = 2;
+    let width = 4;
+    let height = 4;
     let expected_bayer8_len = (width * height) as usize;
     let mut raw_bytes = vec![0u8; expected_bayer8_len];
     raw_bytes[0] = 100; // R
