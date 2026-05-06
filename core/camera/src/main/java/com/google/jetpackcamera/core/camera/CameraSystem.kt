@@ -34,6 +34,7 @@ import com.google.jetpackcamera.model.StreamConfig
 import com.google.jetpackcamera.model.TestPattern
 import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.settings.model.CameraAppSettings
+import com.google.jetpackcamera.settings.model.CameraSystemConstraints
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.StateFlow
 
@@ -93,6 +94,8 @@ interface CameraSystem {
     fun changeZoomRatio(newZoomState: CameraZoomRatio)
 
     fun setTestPattern(newTestPattern: TestPattern)
+
+    fun getSystemConstraints(): StateFlow<CameraSystemConstraints?>
 
     /**
      * Gets the [SurfaceRequest] required for the preview
