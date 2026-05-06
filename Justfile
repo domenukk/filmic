@@ -1,4 +1,4 @@
-set unstable := true
+set unstable
 
 # Default recipe to list all available tasks
 default:
@@ -29,7 +29,7 @@ fmt-justfile:
 
 # Format Kotlin and Java code using Spotless
 fmt-kotlin-java:
-    env JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew --no-configuration-cache --init-script gradle/init.gradle.kts spotlessApply
+    env JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-21.jdk/Contents/Home ./gradlew --no-configuration-cache --init-script gradle/init.gradle.kts spotlessApply
 
 # Format WGSL files (requires cargo install wgslfmt)
 fmt-wgsl:
@@ -53,7 +53,7 @@ lint-rust:
 
 # Lint Kotlin and Java code using Spotless
 lint-kotlin-java:
-    env JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew --no-configuration-cache --init-script gradle/init.gradle.kts spotlessCheck
+    env JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-21.jdk/Contents/Home ./gradlew --no-configuration-cache --init-script gradle/init.gradle.kts spotlessCheck
 
 # Lint TOML files
 lint-toml:
@@ -69,14 +69,14 @@ lint-sh:
 
 # Build the camera app (Debug APK)
 build:
-    env JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew assembleDebug
+    env JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-21.jdk/Contents/Home ./gradlew assembleDebug
 
 # Launch unit tests (Kotlin and Rust)
 test: test-kotlin test-rust
 
 # Run Kotlin unit tests
 test-kotlin:
-    env JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew test
+    env JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-21.jdk/Contents/Home ./gradlew test
 
 # Run Rust unit tests
 [linux]
@@ -92,7 +92,7 @@ test-rust:
 
 # Run instrumentation tests on a connected device
 adb-test:
-    env JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew connectedAndroidTest
+    env JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-21.jdk/Contents/Home ./gradlew connectedAndroidTest
 
 # Run specific frame dump test and pull results
 test-frame-dump:

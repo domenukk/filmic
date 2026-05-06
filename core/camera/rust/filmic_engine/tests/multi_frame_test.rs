@@ -46,7 +46,7 @@ fn test_merge_burst_frames_averaging() {
     frame1[(32 * width as usize + 32) * 4 + 1] = 255;
     frame2[(32 * width as usize + 32) * 4 + 1] = 255;
 
-    let burst = vec![frame1, frame2];
+    let burst = vec![frame1.as_slice(), frame2.as_slice()];
     let merged = merge_burst_frames(burst, width, height);
 
     // Average of 100 and 200 should be 150

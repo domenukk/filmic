@@ -30,10 +30,8 @@ impl VulkanEngine {
         #[cfg(target_vendor = "apple")]
         {
             extension_names
-                .push(b"VK_KHR_portability_enumeration\0".as_ptr() as *const std::ffi::c_char);
-            extension_names.push(
-                b"VK_KHR_get_physical_device_properties2\0".as_ptr() as *const std::ffi::c_char
-            );
+                .push(c"VK_KHR_portability_enumeration".as_ptr() as *const std::ffi::c_char);
+            extension_names.push(c"VK_KHR_get_physical_device_properties2".as_ptr() as *const std::ffi::c_char);
             flags |= vk::InstanceCreateFlags::ENUMERATE_PORTABILITY_KHR;
         }
 

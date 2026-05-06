@@ -71,7 +71,7 @@ pub fn process_external_raw_bytes(
             Demosaic::Cubic,
             &mut raster,
         )
-        .unwrap_or_default();
+        .expect("Demosaic failed");
         raw_bytes = buffer.pixels.clone();
     } else if raw_bytes.len() == expected_bayer16_len {
         use bayer::{BayerDepth, Demosaic, RasterDepth, RasterMut, CFA};
@@ -89,7 +89,7 @@ pub fn process_external_raw_bytes(
             Demosaic::Cubic,
             &mut raster,
         )
-        .unwrap_or_default();
+        .expect("Demosaic failed");
         raw_bytes = buffer.pixels.clone();
     } else {
         // Fallback: mock extraction for testing or non-raw inputs
@@ -148,19 +148,21 @@ pub fn process_external_raw_bytes(
         height,
     };
     // Stage 1: Fast multi-threaded per-pixel mapping logic
-    apply_per_pixel_transforms(&mut buffer.pixels, &raw_bytes, ctx);
+    apply_per_pixel_transforms(&mut buffer.pixels, ctx);
 
     // Stage 2: Heavy multi-threaded unsharp mask & bloom spatial logic
     if requires_spatial_pass(&recipe) {
         apply_spatial_convolutions(&mut buffer.pixels, width, height, &recipe);
     }
 
-    let jpeg_res = encode_jpeg(&buffer).unwrap_or_default();
+    let jpeg_res = encode_jpeg(&buffer).expect("JPEG encoding failed");
 
     #[cfg(feature = "testing")]
     {
         let path = "/data/data/com.google.jetpackcamera/cache/frame_dump_0.jpeg";
-        let _ = std::fs::write(path, &jpeg_res);
+        if let Err(e) = std::fs::write(path, &jpeg_res) {
+            eprintln!("Failed to dump frame to {}: {}", path, e);
+        }
     }
     jpeg_res
 }
@@ -175,11 +177,11 @@ pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Vec<u8>
     }
 
     let base_frame = &burst[0];
-    let mut accumulator = vec![0.0f32; base_frame.len()];
+    let mut accumulator = vec![0u16; base_frame.len()];
 
     // Initialize accumulator with the base frame
     for (i, &val) in base_frame.iter().enumerate() {
-        accumulator[i] = val as f32;
+        accumulator[i] = val as u16;
     }
 
     // Align and accumulate subsequent frames
@@ -199,12 +201,10 @@ pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Vec<u8>
                             let idx = x * 4;
                             let target_idx = (ty * width as usize + tx) * 4;
 
-                            // Average R, G, B channels
-                            row[idx] += target_frame[target_idx] as f32;
-                            row[idx + 1] += target_frame[target_idx + 1] as f32;
-                            row[idx + 2] += target_frame[target_idx + 2] as f32;
-                            // A channel preserved from base or also averaged
-                            row[idx + 3] += target_frame[target_idx + 3] as f32;
+                            row[idx] += target_frame[target_idx] as u16;
+                            row[idx + 1] += target_frame[target_idx + 1] as u16;
+                            row[idx + 2] += target_frame[target_idx + 2] as u16;
+                            row[idx + 3] += target_frame[target_idx + 3] as u16;
                         }
                     }
                 }
@@ -215,8 +215,18 @@ pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Vec<u8>
     let count = burst.len() as f32;
     accumulator
         .into_par_iter()
-        .map(|sum| (sum / count).clamp(0.0, 255.0) as u8)
+        .map(|sum| (sum as f32 / count).clamp(0.0, 255.0) as u8)
         .collect()
+}
+
+pub fn process_burst_internal(
+    slices: Vec<&[u8]>,
+    recipe: FilmRecipe,
+    width: u32,
+    height: u32,
+) -> Vec<u8> {
+    let merged_raw = merge_burst_frames(slices, width, height);
+    process_external_raw_bytes(merged_raw, recipe, width, height)
 }
 
 #[inline(always)]
@@ -262,7 +272,7 @@ pub struct TransformContext<'a> {
     pub height: u32,
 }
 
-fn apply_per_pixel_transforms(rgb_data: &mut [u8], raw_bytes: &[u8], ctx: TransformContext) {
+fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
     let cx = ctx.width as f32 / 2.0;
     let cy = ctx.height as f32 / 2.0;
     let max_dist = (cx * cx + cy * cy).sqrt();
@@ -723,6 +733,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn test_process_burst_internal() {
+        let width = 2;
+        let height = 2;
+        let slice1 = vec![100u8; 16];
+        let slice2 = vec![200u8; 16];
+        let slices = vec![slice1.as_slice(), slice2.as_slice()];
+        let recipe = FilmRecipe::default();
+
+        let result = process_burst_internal(slices, recipe, width, height);
+
+        assert!(!result.is_empty());
+        assert!(result.starts_with(&[0xFF, 0xD8])); // JPEG SOI
+    }
+
+    #[test]
     fn test_bilateral_chroma_denoise_preserves_edges() {
         let width = 5;
         let height = 5;
@@ -952,8 +977,8 @@ mod tests {
 
 #[test]
 fn test_process_external_raw_bytes_pipeline() {
-    let width = 2;
-    let height = 2;
+    let width = 4;
+    let height = 4;
     let expected_bayer8_len = (width * height) as usize;
     let mut raw_bytes = vec![0u8; expected_bayer8_len];
     raw_bytes[0] = 100; // R

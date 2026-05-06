@@ -34,7 +34,6 @@ import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
-import com.google.jetpackcamera.model.StabilizationMode
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraEffect
 import androidx.camera.core.CameraInfo
@@ -1054,4 +1053,3 @@ private suspend fun CameraSessionContext.handleCamera2Options(
         )
     }
 }
-

@@ -23,11 +23,6 @@ import android.os.PowerManager
 import android.provider.MediaStore
 import android.util.Log
 import android.util.Range
-import androidx.camera.core.ImageCapture.OutputFileOptions
-import androidx.camera.core.ImageProxy
-import com.google.jetpackcamera.core.camera.FilmRecipe
-import android.util.Rational
-import android.util.Size
 import androidx.annotation.OptIn
 import androidx.camera.camera2.Camera2Config
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
@@ -35,7 +30,7 @@ import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraXConfig
 import androidx.camera.core.DynamicRange as CXDynamicRange
 import androidx.camera.core.ImageCapture
-import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageCapture.OutputFileOptions
 import androidx.camera.core.SurfaceRequest
 import androidx.camera.lifecycle.ExperimentalCameraProviderConfiguration
 import androidx.camera.lifecycle.ProcessCameraProvider

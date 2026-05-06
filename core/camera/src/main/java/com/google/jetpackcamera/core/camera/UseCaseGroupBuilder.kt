@@ -478,7 +478,8 @@ private fun Preview.Builder.updateCameraStateWithCaptureResults(
                         isFirstFrameTimestampUpdated.value = true
                     }
                     publishStabilizationMode(ctx, result)
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error processing capture result", e)
                 }
             }
         }
