@@ -60,9 +60,7 @@ class FilmRecipeState {
     var processedBitmap by mutableStateOf<android.graphics.Bitmap?>(null)
 
     // Viewfinder overlays
-    var peakingSensitivity by mutableStateOf(0f)
-    var peakingColor by mutableStateOf(0)
-    var zebraStripesEnabled by mutableStateOf(false)
+
 }
 
 @Composable
@@ -77,6 +75,9 @@ fun FilmRecipeEffect(
     exposureBias: Int,
     isoValues: List<String>,
     cameraController: com.google.jetpackcamera.ui.controller.CameraController?,
+    peakingSensitivity: Float,
+    peakingColor: Int,
+    zebraStripesEnabled: Boolean,
     context: Context = LocalContext.current
 ) {
     // Handle Film Stock change (load corresponding LUT asset)
@@ -96,8 +97,8 @@ fun FilmRecipeEffect(
         state.saturation, state.contrast, state.clarity, state.grain,
         state.vignetteAmount, state.hdrIntensity, state.curvesMidpoint,
         state.lightLeakIntensity, state.halationAmount,
-        iso, exposureBias, state.filmStock, state.peakingSensitivity,
-        state.peakingColor, state.zebraStripesEnabled
+        iso, exposureBias, state.filmStock, peakingSensitivity,
+        peakingColor, zebraStripesEnabled
     ) {
         val recipe = FilmRecipe(
             temperature = state.temperature,
@@ -118,9 +119,9 @@ fun FilmRecipeEffect(
             iso = (isoValues.getOrNull(iso)?.toIntOrNull() ?: 400).toUInt(),
             exposureCompensation = exposureBias / 3f,
             filmStock = state.filmStock,
-            peakingSensitivity = state.peakingSensitivity,
-            peakingColor = state.peakingColor,
-            zebraStripesEnabled = state.zebraStripesEnabled
+            peakingSensitivity = peakingSensitivity,
+            peakingColor = peakingColor,
+            zebraStripesEnabled = zebraStripesEnabled
         )
         try {
             FilmicEngine.updateRecipe(recipe)

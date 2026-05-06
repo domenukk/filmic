@@ -105,7 +105,7 @@ impl Drop for HardwareBufferGuard {
     }
 }
 
-#[export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_bindSurface"]
+#[export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_bindSurfaceNative"]
 pub extern "system" fn java_bind_surface<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,

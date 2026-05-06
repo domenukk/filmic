@@ -166,6 +166,9 @@ fun ContentScreen(
         exposureBias = exposureBias,
         isoValues = isoValues,
         cameraController = cameraController,
+        peakingSensitivity = captureUiState.peakingSensitivity,
+        peakingColor = captureUiState.peakingColor,
+        zebraStripesEnabled = captureUiState.zebraStripesEnabled,
         context = context
     )
 
@@ -503,20 +506,7 @@ fun ContentScreen(
             },
             onExportRecipe = { exportLauncher.launch("my_recipe.json") },
             onImportRecipe = { importLauncher.launch(arrayOf("application/json")) },
-            peakingSensitivity = captureUiState.peakingSensitivity,
-            onPeakingSensitivityChange = { },
-            peakingColor = captureUiState.peakingColor,
-            onPeakingColorChange = { },
-            gridEnabled = captureUiState.gridLinesEnabled,
-            onGridEnabledChange = { },
-            zslEnabled = captureUiState.zslEnabled,
-            onZslEnabledChange = { },
-            hiResEnabled = captureUiState.hiResEnabled,
-            onHiResEnabledChange = { },
-            burstCount = captureUiState.burstCount,
-            onBurstCountChange = { },
-            zebraStripesEnabled = captureUiState.zebraStripesEnabled,
-            onZebraStripesEnabledChange = { }
+
         )
     }
 

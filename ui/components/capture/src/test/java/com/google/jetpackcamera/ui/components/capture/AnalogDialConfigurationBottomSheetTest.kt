@@ -76,20 +76,7 @@ class AnalogDialConfigurationBottomSheetTest {
                 onLaunchRawPicker = {},
                 onExportRecipe = {},
                 onImportRecipe = {},
-                peakingSensitivity = 0f,
-                onPeakingSensitivityChange = {},
-                peakingColor = 0,
-                onPeakingColorChange = {},
-                gridEnabled = false,
-                onGridEnabledChange = {},
-                zslEnabled = false,
-                onZslEnabledChange = {},
-                hiResEnabled = false,
-                onHiResEnabledChange = {},
-                burstCount = 8,
-                onBurstCountChange = {},
-                zebraStripesEnabled = false,
-                onZebraStripesEnabledChange = {}
+
             )
         }
 
@@ -150,20 +137,7 @@ class AnalogDialConfigurationBottomSheetTest {
                 onLaunchRawPicker = {},
                 onExportRecipe = {},
                 onImportRecipe = {},
-                peakingSensitivity = 0f,
-                onPeakingSensitivityChange = {},
-                peakingColor = 0,
-                onPeakingColorChange = {},
-                gridEnabled = false,
-                onGridEnabledChange = {},
-                zslEnabled = false,
-                onZslEnabledChange = {},
-                hiResEnabled = false,
-                onHiResEnabledChange = {},
-                burstCount = 8,
-                onBurstCountChange = {},
-                zebraStripesEnabled = false,
-                onZebraStripesEnabledChange = {}
+
             )
         }
 
