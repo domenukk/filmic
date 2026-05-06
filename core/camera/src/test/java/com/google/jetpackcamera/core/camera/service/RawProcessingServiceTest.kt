@@ -15,12 +15,62 @@
  */
 package com.google.jetpackcamera.core.camera.service
 
-import org.junit.Assert.assertTrue
+import android.net.Uri
+import android.provider.MediaStore
+import com.google.jetpackcamera.core.camera.FilmicEngine
+import io.mockk.every
+import io.mockk.mockkObject
+import io.mockk.unmockkAll
+import java.nio.ByteBuffer
+import org.junit.After
+import com.google.common.truth.Truth.assertThat
+import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowLog
 
+@RunWith(RobolectricTestRunner::class)
 class RawProcessingServiceTest {
+
+    @Before
+    fun setUp() {
+        ShadowLog.stream = System.out
+        mockkObject(FilmicEngine)
+    }
+
+    @After
+    fun tearDown() {
+        unmockkAll()
+    }
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun processRawMemoryBuffer_savesToMediaStore() {
+        // Arrange
+        val width = 100
+        val height = 100
+        val buffer = ByteBuffer.allocateDirect(width * height * 4) // RGBA
+        val frame = RawFrame(buffer, width, height)
+        
+        val expectedJpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0x00.toByte()) // Mock JPEG
+        every { FilmicEngine.processExternalRawBytesNative(any(), any(), any()) } returns expectedJpeg
+
+        val controller = Robolectric.buildService(RawProcessingService::class.java).create()
+        val service = controller.get()
+
+        // Act
+        service.processRawMemoryBuffer(frame)
+
+        // Assert
+        // Verify that a file was written to MediaStore
+        val resolver = service.contentResolver
+        val cursor = resolver.query(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            null, null, null, null
+        )
+        assertThat(cursor).isNotNull()
+        assertThat(cursor!!.count).isGreaterThan(0)
+        cursor.close()
     }
 }

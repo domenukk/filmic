@@ -77,7 +77,7 @@ class RawProcessingService : Service() {
         serviceJob.cancel()
     }
 
-    private fun processRawMemoryBuffer(frame: RawFrame) {
+    internal fun processRawMemoryBuffer(frame: RawFrame) {
         try {
             Log.d(
                 TAG,
