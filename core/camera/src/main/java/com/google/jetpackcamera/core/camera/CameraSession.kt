@@ -19,43 +19,26 @@ import android.Manifest
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.Rect
-import android.hardware.camera2.CameraCaptureSession
-import android.hardware.camera2.CameraMetadata
-import android.hardware.camera2.CaptureRequest
-import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
 import android.os.Build
-import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
 import android.util.Range
-import android.util.Rational
-import android.util.Size
 import androidx.annotation.OptIn
-import androidx.camera.camera2.interop.Camera2CameraControl
 import androidx.camera.camera2.interop.Camera2CameraInfo
-import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraEffect
-import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraState as CXCameraState
 import androidx.camera.core.ImageCapture
-import androidx.camera.core.Preview
 import androidx.camera.core.TorchState
 import androidx.camera.core.UseCaseGroup
-import androidx.camera.core.ViewPort
-import androidx.camera.core.resolutionselector.AspectRatioStrategy
-import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.video.ExperimentalPersistentRecording
-import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.FileDescriptorOutputOptions
 import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.MediaStoreOutputOptions
 import androidx.camera.video.PendingRecording
-import androidx.camera.video.QualitySelector
 import androidx.camera.video.Recorder
 import androidx.camera.video.Recording
 import androidx.camera.video.VideoCapture
@@ -68,21 +51,13 @@ import androidx.core.net.toFile
 import androidx.lifecycle.asFlow
 import com.google.jetpackcamera.core.camera.effects.SingleSurfaceForcingEffect
 import com.google.jetpackcamera.core.common.FilePathGenerator
-import com.google.jetpackcamera.model.AspectRatio
 import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.DeviceRotation
-import com.google.jetpackcamera.model.DynamicRange
 import com.google.jetpackcamera.model.FlashMode
 import com.google.jetpackcamera.model.Illuminant
-import com.google.jetpackcamera.model.ImageOutputFormat
 import com.google.jetpackcamera.model.LensFacing
 import com.google.jetpackcamera.model.LowLightBoostState
 import com.google.jetpackcamera.model.SaveLocation
-import com.google.jetpackcamera.model.StabilizationMode
 import com.google.jetpackcamera.model.StreamConfig
-import com.google.jetpackcamera.model.TARGET_FPS_AUTO
-import com.google.jetpackcamera.model.TestPattern
-import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.model.VideoQuality.FHD
 import com.google.jetpackcamera.model.VideoQuality.HD
 import com.google.jetpackcamera.model.VideoQuality.SD
@@ -92,9 +67,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.Executor
 import kotlin.coroutines.ContinuationInterceptor
-import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.channels.Channel
@@ -121,230 +94,122 @@ private val QUALITY_RANGE_MAP = mapOf(
     SD to Range.create(241, 719)
 )
 
-context(CameraSessionContext)
 @ExperimentalCamera2Interop
 internal suspend fun runSingleCameraSession(
+    ctx: CameraSessionContext,
     sessionSettings: PerpetualSessionSettings.SingleCamera,
     cameraConstraints: CameraConstraints?,
     // TODO(tm): ImageCapture should go through an event channel like VideoCapture
     onImageCaptureCreated: (ImageCapture) -> Unit = {}
 ) = coroutineScope {
-    Log.d(TAG, "Starting new single camera session")
-    val initialCameraSelector = transientSettings.filterNotNull().first()
-        .primaryLensFacing.toCameraSelector()
+    with(ctx) {
+        Log.d(TAG, "Starting new single camera session")
+        val initialCameraSelector = transientSettings.filterNotNull().first()
+            .primaryLensFacing.toCameraSelector()
 
-    // only create video use case in standard or video_only
-    val videoCaptureUseCase = when (sessionSettings.captureMode) {
-        CaptureMode.STANDARD, CaptureMode.VIDEO_ONLY ->
-            createVideoUseCase(
-                cameraProvider.getCameraInfo(initialCameraSelector),
-                sessionSettings.aspectRatio,
-                sessionSettings.targetFrameRate,
-                sessionSettings.stabilizationMode,
-                sessionSettings.dynamicRange,
-                sessionSettings.videoQuality,
-                backgroundDispatcher
+        // only create video use case in standard or video_only
+        val videoCaptureUseCase = when (sessionSettings.captureMode) {
+            CaptureMode.STANDARD, CaptureMode.VIDEO_ONLY ->
+                createVideoUseCase(
+                    cameraProvider.getCameraInfo(initialCameraSelector),
+                    sessionSettings.aspectRatio,
+                    sessionSettings.targetFrameRate,
+                    sessionSettings.stabilizationMode,
+                    sessionSettings.dynamicRange,
+                    sessionSettings.videoQuality,
+                    backgroundDispatcher
+                )
+
+            else -> {
+                null
+            }
+        }
+
+        launch {
+            processVideoControlEvents(
+                ctx,
+                videoCaptureUseCase,
+                captureTypeSuffix = when (sessionSettings.streamConfig) {
+                    StreamConfig.MULTI_STREAM -> "MultiStream"
+                    StreamConfig.SINGLE_STREAM -> "SingleStream"
+                }
             )
-
-        else -> {
-            null
         }
-    }
 
-    launch {
-        processVideoControlEvents(
-            videoCaptureUseCase,
-            captureTypeSuffix = when (sessionSettings.streamConfig) {
-                StreamConfig.MULTI_STREAM -> "MultiStream"
-                StreamConfig.SINGLE_STREAM -> "SingleStream"
-            }
-        )
-    }
-
-    transientSettings
-        .filterNotNull()
-        .distinctUntilChanged { old, new ->
-            (
-                old.primaryLensFacing == new.primaryLensFacing &&
-                    !(
-                        (old.flashMode == FlashMode.LOW_LIGHT_BOOST) xor
-                            (new.flashMode == FlashMode.LOW_LIGHT_BOOST)
-                        )
-                )
-        }
-        .collectLatest { currentTransientSettings ->
-            coroutineScope sessionScope@{
-                cameraProvider.unbindAll()
-                val currentCameraSelector = currentTransientSettings.primaryLensFacing
-                    .toCameraSelector()
-                val cameraInfo = cameraProvider.getCameraInfo(currentCameraSelector)
-                val camera2Info = Camera2CameraInfo.from(cameraInfo)
-                val cameraId = camera2Info.cameraId
-
-                val (effect, results) = setupLowLightBoostEffect(
-                    currentTransientSettings,
-                    cameraConstraints,
-                    cameraId,
-                    this@sessionScope
-                )
-                var cameraEffect = effect
-                var captureResults = results
-                if (cameraEffect == null &&
-                    sessionSettings.streamConfig == StreamConfig.SINGLE_STREAM
-                ) {
-                    cameraEffect = SingleSurfaceForcingEffect(this@sessionScope)
-                }
-                val useCaseGroup = createUseCaseGroup(
-                    cameraInfo = cameraProvider.getCameraInfo(currentCameraSelector),
-                    videoCaptureUseCase = videoCaptureUseCase,
-                    initialTransientSettings = currentTransientSettings,
-                    stabilizationMode = sessionSettings.stabilizationMode,
-                    aspectRatio = sessionSettings.aspectRatio,
-                    dynamicRange = sessionSettings.dynamicRange,
-                    imageFormat = sessionSettings.imageFormat,
-                    captureMode = sessionSettings.captureMode,
-                    effect = cameraEffect,
-                    captureResults = captureResults
-
-                ).apply {
-                    getImageCapture()?.let(onImageCaptureCreated)
-                }
-
-                cameraProvider.runWith(
-                    currentCameraSelector,
-                    useCaseGroup
-                ) { camera ->
-                    Log.d(TAG, "Camera session started")
-                    launch {
-                        processFocusMeteringEvents(
-                            camera.cameraInfo,
-                            camera.cameraControl
-                        )
-                    }
-
-                    launch {
-                        camera.cameraInfo.torchState.asFlow().collectLatest { torchState ->
-                            currentCameraState.update { old ->
-                                old.copy(isTorchEnabled = torchState == TorchState.ON)
-                            }
-                        }
-                    }
-
-                    if (videoCaptureUseCase != null) {
-                        val videoQuality = getVideoQualityFromResolution(
-                            videoCaptureUseCase.resolutionInfo?.resolution
-                        )
-                        if (videoQuality != sessionSettings.videoQuality) {
-                            Log.e(
-                                TAG,
-                                "Failed to select video quality: $sessionSettings.videoQuality. " +
-                                    "Fallback: $videoQuality"
+        ctx.transientSettings
+            .filterNotNull()
+            .distinctUntilChanged { old, new ->
+                (
+                    old.primaryLensFacing == new.primaryLensFacing &&
+                        !(
+                            (old.flashMode == FlashMode.LOW_LIGHT_BOOST) xor
+                                (new.flashMode == FlashMode.LOW_LIGHT_BOOST)
                             )
-                        }
-                        launch {
-                            currentCameraState.update { old ->
-                                old.copy(
-                                    videoQualityInfo = VideoQualityInfo(
-                                        videoQuality,
-                                        getWidthFromCropRect(
-                                            videoCaptureUseCase.resolutionInfo?.cropRect
-                                        ),
-                                        getHeightFromCropRect(
-                                            videoCaptureUseCase.resolutionInfo?.cropRect
-                                        )
-                                    )
-                                )
-                            }
-                        }
-                    }
-
-                    // Update CameraState to reflect when camera is running
-                    launch {
-                        camera.cameraInfo.cameraState
-                            .asFlow()
-                            .filterNotNull()
-                            .distinctUntilChanged()
-                            .onCompletion {
-                                currentCameraState.update { old ->
-                                    old.copy(
-                                        isCameraRunning = false
-                                    )
-                                }
-                            }
-                            .collectLatest { cameraState ->
-                                currentCameraState.update { old ->
-                                    old.copy(
-                                        isCameraRunning =
-                                        cameraState.type == CXCameraState.Type.OPEN
-                                    )
-                                }
-                            }
-                    }
-
-                    // Update CameraState to mirror current ZoomState
-                    launch {
-                        camera.cameraInfo.zoomState
-                            .asFlow()
-                            .filterNotNull()
-                            .distinctUntilChanged()
-                            .onCompletion {
-                                // reset current camera state when changing cameras.
-                                currentCameraState.update { old ->
-                                    old.copy(
-                                        zoomRatios = emptyMap(),
-                                        linearZoomScales = emptyMap()
-                                    )
-                                }
-                            }
-                            .collectLatest { zoomState ->
-                                // TODO(b/405987189): remove checks after buggy zoomState is fixed
-                                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-                                    if (zoomState.zoomRatio != 1.0f ||
-                                        zoomState.zoomRatio == currentTransientSettings
-                                            .zoomRatios[currentTransientSettings.primaryLensFacing]
-                                    ) {
-                                        currentCameraState.update { old ->
-                                            old.copy(
-                                                zoomRatios = old.zoomRatios
-                                                    .toMutableMap()
-                                                    .apply {
-                                                        put(
-                                                            camera.cameraInfo.appLensFacing,
-                                                            zoomState.zoomRatio
-                                                        )
-                                                    }.toMap(),
-                                                linearZoomScales = old.linearZoomScales
-                                                    .toMutableMap()
-                                                    .apply {
-                                                        put(
-                                                            camera.cameraInfo.appLensFacing,
-                                                            zoomState.linearZoom
-                                                        )
-                                                    }.toMap()
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                    }
-
-                    applyDeviceRotation(currentTransientSettings.deviceRotation, useCaseGroup)
-                    processTransientSettingEvents(
-                        camera,
-                        cameraConstraints,
-                        useCaseGroup,
-                        currentTransientSettings,
-                        transientSettings,
-                        sessionSettings
                     )
+            }
+            .collectLatest { currentTransientSettings ->
+                coroutineScope sessionScope@{
+                    cameraProvider.unbindAll()
+                    val currentCameraSelector = currentTransientSettings.primaryLensFacing
+                        .toCameraSelector()
+                    val cameraInfo = cameraProvider.getCameraInfo(currentCameraSelector)
+                    val camera2Info = Camera2CameraInfo.from(cameraInfo)
+                    val cameraId = camera2Info.cameraId
+
+                    val (effect, results) = setupLowLightBoostEffect(
+                        ctx,
+                        currentTransientSettings,
+                        cameraConstraints,
+                        cameraId,
+                        this@sessionScope
+                    )
+                    var cameraEffect = effect
+                    var captureResults = results
+                    if (cameraEffect == null &&
+                        sessionSettings.streamConfig == StreamConfig.SINGLE_STREAM
+                    ) {
+                        cameraEffect = SingleSurfaceForcingEffect(this@sessionScope)
+                    }
+                    val useCaseGroup = createUseCaseGroup(
+                        ctx,
+                        cameraInfo = cameraProvider.getCameraInfo(currentCameraSelector),
+                        videoCaptureUseCase = videoCaptureUseCase,
+                        initialTransientSettings = currentTransientSettings,
+                        stabilizationMode = sessionSettings.stabilizationMode,
+                        aspectRatio = sessionSettings.aspectRatio,
+                        dynamicRange = sessionSettings.dynamicRange,
+                        imageFormat = sessionSettings.imageFormat,
+                        captureMode = sessionSettings.captureMode,
+                        effect = cameraEffect,
+                        captureResults = captureResults
+
+                    ).apply {
+                        getImageCapture()?.let(onImageCaptureCreated)
+                    }
+
+                    cameraProvider.runWith(
+                        currentCameraSelector,
+                        useCaseGroup
+                    ) { camera ->
+                        handleRunningCameraSession(
+                            ctx,
+                            camera,
+                            cameraConstraints,
+                            useCaseGroup,
+                            currentTransientSettings,
+                            transientSettings,
+                            sessionSettings,
+                            videoCaptureUseCase
+                        )
+                    }
                 }
             }
-        }
+    }
 }
 
-context(CameraSessionContext)
 @OptIn(ExperimentalCamera2Interop::class)
 internal suspend fun processTransientSettingEvents(
+    ctx: CameraSessionContext,
     camera: Camera,
     cameraConstraints: CameraConstraints?,
     useCaseGroup: UseCaseGroup,
@@ -352,53 +217,61 @@ internal suspend fun processTransientSettingEvents(
     transientSettings: StateFlow<TransientSessionSettings?>,
     sessionSettings: PerpetualSessionSettings.SingleCamera?
 ) {
-    // Immediately Apply camera zoom from current settings when opening a new camera
-    camera.cameraControl.setZoomRatio(
-        initialTransientSettings.zoomRatios[camera.cameraInfo.appLensFacing] ?: 1f
-    )
-
-    val camera2OptionsBuilder = CaptureRequestOptions.Builder()
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        updateCamera2RequestOptions(
-            camera,
-            cameraConstraints,
-            null,
-            initialTransientSettings,
-            sessionSettings,
-            camera2OptionsBuilder
+    with(ctx) {
+        // Immediately Apply camera zoom from current settings when opening a new camera
+        camera.cameraControl.setZoomRatio(
+            initialTransientSettings.zoomRatios[camera.cameraInfo.appLensFacing] ?: 1f
         )
-    }
 
-    var prevTransientSettings = initialTransientSettings
-    val isFrontFacing = camera.cameraInfo.appLensFacing == LensFacing.FRONT
-    var torchOn = false
-    fun setTorch(newTorchOn: Boolean) {
-        if (newTorchOn != torchOn) {
-            camera.cameraControl.enableTorch(newTorchOn)
-            torchOn = newTorchOn
+        val camera2OptionsBuilder = CaptureRequestOptions.Builder()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            updateCamera2RequestOptions(
+                ctx,
+                camera,
+                cameraConstraints,
+                null,
+                initialTransientSettings,
+                sessionSettings,
+                camera2OptionsBuilder
+            )
+        }
+
+        var prevTransientSettings = initialTransientSettings
+        val isFrontFacing = camera.cameraInfo.appLensFacing == LensFacing.FRONT
+        var torchOn = false
+        fun setTorch(newTorchOn: Boolean) {
+            if (newTorchOn != torchOn) {
+                camera.cameraControl.enableTorch(newTorchOn)
+                torchOn = newTorchOn
+            }
+        }
+        combine(
+            transientSettings.filterNotNull(),
+            ctx.currentCameraState.asStateFlow().transform { emit(it.videoRecordingState) }
+        ) { newTransientSettings, videoRecordingState ->
+            return@combine Pair(newTransientSettings, videoRecordingState)
+        }.collect { transientPair ->
+            val newTransientSettings = transientPair.first
+            val videoRecordingState = transientPair.second
+
+            handleTorchState(videoRecordingState, newTransientSettings, isFrontFacing, ::setTorch)
+            handleFlashMode(ctx, prevTransientSettings, newTransientSettings, useCaseGroup, camera)
+            handleDeviceRotation(prevTransientSettings, newTransientSettings, useCaseGroup)
+            handleZoomRatio(prevTransientSettings, newTransientSettings, camera)
+            handleCamera2Options(
+                ctx,
+                camera,
+                cameraConstraints,
+                prevTransientSettings,
+                newTransientSettings,
+                sessionSettings,
+                camera2OptionsBuilder
+            )
+
+            prevTransientSettings = newTransientSettings
         }
     }
-    combine(
-        transientSettings.filterNotNull(),
-        currentCameraState.asStateFlow().transform { emit(it.videoRecordingState) }
-    ) { newTransientSettings, videoRecordingState ->
-        return@combine Pair(newTransientSettings, videoRecordingState)
-    }.collect { transientPair ->
-        val newTransientSettings = transientPair.first
-        val videoRecordingState = transientPair.second
-
-        handleTorchState(videoRecordingState, newTransientSettings, isFrontFacing, ::setTorch)
-        handleFlashMode(prevTransientSettings, newTransientSettings, useCaseGroup, camera)
-        handleDeviceRotation(prevTransientSettings, newTransientSettings, useCaseGroup)
-        handleZoomRatio(prevTransientSettings, newTransientSettings, camera)
-        handleCamera2Options(camera, cameraConstraints, prevTransientSettings, newTransientSettings, sessionSettings, camera2OptionsBuilder)
-
-        prevTransientSettings = newTransientSettings
-    }
 }
-
-
-
 
 private fun getPendingRecording(
     context: Context,
@@ -485,7 +358,8 @@ private fun getPendingRecording(
                         } else {
                             Log.d(
                                 TAG,
-                                "API 28- Fix: Could not determine volume path, cannot set _DATA column"
+                                "API 28- Fix: Could not determine volume path, " +
+                                    "cannot set _DATA column"
                             )
                         }
                     }
@@ -549,7 +423,7 @@ private suspend fun startVideoRecordingInternal(
     onVideoRecord: (OnVideoRecordEvent) -> Unit
 ): Recording {
     // set the camerastate to starting
-    currentCameraState.update { old ->
+    ctx.currentCameraState.update { old ->
         old.copy(videoRecordingState = VideoRecordingState.Starting(initialRecordingSettings))
     }
 
@@ -579,7 +453,7 @@ private suspend fun startVideoRecordingInternal(
         Log.d(TAG, onVideoRecordEvent.toString())
         when (onVideoRecordEvent) {
             is VideoRecordEvent.Start -> {
-                currentCameraState.update { old ->
+                ctx.currentCameraState.update { old ->
                     old.copy(
                         videoRecordingState = VideoRecordingState.Active.Recording(
                             audioAmplitude = onVideoRecordEvent.recordingStats.audioStats
@@ -622,7 +496,8 @@ private suspend fun startVideoRecordingInternal(
 
             is VideoRecordEvent.Status -> {
                 ctx.currentCameraState.update { old ->
-                    // don't want to change state from paused to recording if status changes while paused
+                    // don't want to change state from paused to recording
+                    // if status changes while paused
                     if (old.videoRecordingState is VideoRecordingState.Active.Paused) {
                         old.copy(
                             videoRecordingState = VideoRecordingState.Active.Paused(
@@ -650,7 +525,8 @@ private suspend fun startVideoRecordingInternal(
             is VideoRecordEvent.Finalize -> {
                 when (onVideoRecordEvent.error) {
                     ERROR_NONE -> {
-                        // update recording state to inactive with the final values of the recording.
+                        // update recording state to inactive with the final
+                        // values of the recording.
                         ctx.currentCameraState.update { old ->
                             old.copy(
                                 videoRecordingState = VideoRecordingState.Inactive(
@@ -709,8 +585,8 @@ private suspend fun startVideoRecordingInternal(
     }
 }
 
-context(CameraSessionContext)
 private suspend fun runVideoRecording(
+    ctx: CameraSessionContext,
     videoCapture: VideoCapture<Recorder>,
     captureTypeSuffix: String,
     context: Context,
@@ -733,6 +609,7 @@ private suspend fun runVideoRecording(
         onVideoRecord
     )?.let {
         startVideoRecordingInternal(
+            ctx,
             isInitialAudioEnabled = currentSettings.isAudioEnabled,
             context = context,
             pendingRecord = it,
@@ -778,211 +655,86 @@ private suspend fun runVideoRecording(
     }
 }
 
-context(CameraSessionContext)
 internal suspend fun processVideoControlEvents(
+    ctx: CameraSessionContext,
     videoCapture: VideoCapture<Recorder>?,
     captureTypeSuffix: String
-) = coroutineScope {
-    for (event in videoCaptureControlEvents) {
-        when (event) {
-            is VideoCaptureControlEvent.StartRecordingEvent -> {
-                if (videoCapture == null) {
-                    throw RuntimeException(
-                        "Attempted video recording with null videoCapture"
+) {
+    with(ctx) {
+        for (event in videoCaptureControlEvents) {
+            when (event) {
+                is VideoCaptureControlEvent.StartRecordingEvent -> {
+                    if (videoCapture == null) {
+                        throw RuntimeException(
+                            "Attempted video recording with null videoCapture"
+                        )
+                    }
+                    runVideoRecording(
+                        ctx,
+                        videoCapture,
+                        captureTypeSuffix,
+                        context,
+                        event.maxVideoDuration,
+                        transientSettings,
+                        event.saveLocation,
+                        videoCaptureControlEvents,
+                        event.onVideoRecord,
+                        filePathGenerator
                     )
                 }
-                runVideoRecording(
-                    videoCapture,
-                    captureTypeSuffix,
-                    context,
-                    event.maxVideoDuration,
-                    transientSettings,
-                    event.saveLocation,
-                    videoCaptureControlEvents,
-                    event.onVideoRecord,
-                    filePathGenerator
-                )
-            }
 
-            else -> {}
+                else -> {}
+            }
         }
     }
 }
 
-context(CameraSessionContext)
 private fun setupLowLightBoostEffect(
+    ctx: CameraSessionContext,
     currentTransientSettings: TransientSessionSettings,
     cameraConstraints: CameraConstraints?,
     cameraId: String,
     coroutineScope: kotlinx.coroutines.CoroutineScope
 ): Pair<CameraEffect?, MutableStateFlow<TotalCaptureResult?>?> {
-    var cameraEffect: CameraEffect? = null
-    var captureResults: MutableStateFlow<TotalCaptureResult?>? = null
-    if (currentTransientSettings.flashMode == FlashMode.LOW_LIGHT_BOOST) {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
-            cameraConstraints?.supportedIlluminants?.contains(
-                com.google.jetpackcamera.model.Illuminant.LOW_LIGHT_BOOST_CAMERA_EFFECT
-            ) == true && lowLightBoostEffectProvider != null
-        ) {
-            captureResults = MutableStateFlow(null)
-            cameraEffect = lowLightBoostEffectProvider.create(
-                cameraId = cameraId,
-                captureResults = captureResults,
-                coroutineScope = coroutineScope,
-                onSceneBrightnessChanged = { boostStrength ->
-                    val strength = com.google.jetpackcamera.model.LowLightBoostState.Active(
-                        strength = boostStrength
-                    )
-                    currentCameraState.update { old ->
-                        if (old.lowLightBoostState != strength) {
-                            old.copy(lowLightBoostState = strength)
-                        } else {
-                            old
-                        }
-                    }
-                },
-                onLowLightBoostError = { e ->
-                    android.util.Log.w("CameraSession", "Emitting LLB Error", e)
-                    currentCameraState.update { old ->
-                        old.copy(
-                            lowLightBoostState = com.google.jetpackcamera.model
-                                .LowLightBoostState.Error(e)
-                        )
-                    }
-                }
-            )
-        }
-    }
-    return Pair(cameraEffect, captureResults)
-}
-
-/**
- * Applies a CaptureCallback to the provided image capture builder
- */
-context(CameraSessionContext)
-@OptIn(ExperimentalCamera2Interop::class)
-private fun Preview.Builder._unused_updateCameraStateWithCaptureResults(
-    targetCameraInfo: CameraInfo,
-    captureResults: MutableStateFlow<TotalCaptureResult?>? = null
-): Preview.Builder {
-    val isFirstFrameTimestampUpdated = atomic(false)
-    val targetCameraLogicalId = Camera2CameraInfo.from(targetCameraInfo).cameraId
-    Camera2Interop.Extender(this).setSessionCaptureCallback(
-        object : CameraCaptureSession.CaptureCallback() {
-            override fun onCaptureCompleted(
-                session: CameraCaptureSession,
-                request: CaptureRequest,
-                result: TotalCaptureResult
+    with(ctx) {
+        var cameraEffect: CameraEffect? = null
+        var captureResults: MutableStateFlow<TotalCaptureResult?>? = null
+        if (currentTransientSettings.flashMode == FlashMode.LOW_LIGHT_BOOST) {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
+                cameraConstraints?.supportedIlluminants?.contains(
+                    com.google.jetpackcamera.model.Illuminant.LOW_LIGHT_BOOST_CAMERA_EFFECT
+                ) == true && lowLightBoostEffectProvider != null
             ) {
-                super.onCaptureCompleted(session, request, result)
-
-                captureResults?.update { result }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
-                    result.get(CaptureResult.CONTROL_AE_MODE) ==
-                    CameraMetadata.CONTROL_AE_MODE_ON_LOW_LIGHT_BOOST_BRIGHTNESS_PRIORITY
-                ) {
-                    val nativeBoostState = result.get(CaptureResult.CONTROL_LOW_LIGHT_BOOST_STATE)
-                    val boostStrength = when (nativeBoostState) {
-                        CameraMetadata.CONTROL_LOW_LIGHT_BOOST_STATE_ACTIVE ->
-                            LowLightBoostState.Active(LowLightBoostState.MAXIMUM_STRENGTH)
-
-                        else -> LowLightBoostState.Inactive
-                    }
-                    currentCameraState.update { old ->
-                        if (old.lowLightBoostState != boostStrength) {
-                            old.copy(lowLightBoostState = boostStrength)
-                        } else {
-                            old
+                captureResults = MutableStateFlow(null)
+                cameraEffect = lowLightBoostEffectProvider.create(
+                    cameraId = cameraId,
+                    captureResults = captureResults,
+                    coroutineScope = coroutineScope,
+                    onSceneBrightnessChanged = { boostStrength ->
+                        val strength = com.google.jetpackcamera.model.LowLightBoostState.Active(
+                            strength = boostStrength
+                        )
+                        currentCameraState.update { old ->
+                            if (old.lowLightBoostState != strength) {
+                                old.copy(lowLightBoostState = strength)
+                            } else {
+                                old
+                            }
                         }
-                    }
-                }
-                val logicalCameraId = session.device.id
-
-                // todo(b/405987189): remove completely after buggy zoomState is fixed
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                    logicalCameraId == targetCameraLogicalId
-                ) {
-                    // update camerastate with zoom ratio
-                    val newZoomRatio = result.get(CaptureResult.CONTROL_ZOOM_RATIO)
-                    currentCameraState.update { old ->
-                        if (newZoomRatio != null &&
-                            old.zoomRatios[targetCameraInfo.appLensFacing] != newZoomRatio
-                        ) {
-                            old.copy(
-                                zoomRatios = old.zoomRatios
-                                    .toMutableMap()
-                                    .apply {
-                                        put(targetCameraInfo.appLensFacing, newZoomRatio)
-                                    }.toMap()
-                            )
-                        } else {
-                            old
-                        }
-                    }
-                }
-
-                if (logicalCameraId != targetCameraLogicalId) return
-                try {
-                    val physicalCameraId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        result.get(CaptureResult.LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID)
-                    } else {
-                        null
-                    }
-                    currentCameraState.update { old ->
-                        if (old.debugInfo.logicalCameraId != logicalCameraId ||
-                            old.debugInfo.physicalCameraId != physicalCameraId
-                        ) {
-                            old.copy(
-                                debugInfo = DebugInfo(logicalCameraId, physicalCameraId)
-                            )
-                        } else {
-                            old
-                        }
-                    }
-                    if (!isFirstFrameTimestampUpdated.value) {
+                    },
+                    onLowLightBoostError = { e ->
+                        android.util.Log.w("CameraSession", "Emitting LLB Error", e)
                         currentCameraState.update { old ->
                             old.copy(
-                                sessionFirstFrameTimestamp = SystemClock.elapsedRealtimeNanos()
+                                lowLightBoostState = com.google.jetpackcamera.model
+                                    .LowLightBoostState.Error(e)
                             )
                         }
-                        isFirstFrameTimestampUpdated.value = true
                     }
-                    // Publish stabilization state
-                    _unused_publishStabilizationMode(result)
-                } catch (_: Exception) {
-                }
+                )
             }
         }
-    )
-    return this
-}
-
-context(CameraSessionContext)
-private fun _unused_publishStabilizationMode(result: TotalCaptureResult) {
-    val nativeVideoStabilizationMode = result.get(CaptureResult.CONTROL_VIDEO_STABILIZATION_MODE)
-    val stabilizationMode = when (nativeVideoStabilizationMode) {
-        CaptureResult.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION ->
-            StabilizationMode.ON
-
-        CaptureResult.CONTROL_VIDEO_STABILIZATION_MODE_ON -> StabilizationMode.HIGH_QUALITY
-        else -> {
-            result.get(CaptureResult.LENS_OPTICAL_STABILIZATION_MODE)?.let {
-                if (it == CaptureResult.LENS_OPTICAL_STABILIZATION_MODE_ON) {
-                    StabilizationMode.OPTICAL
-                } else {
-                    StabilizationMode.OFF
-                }
-            } ?: StabilizationMode.OFF
-        }
-    }
-
-    currentCameraState.update { old ->
-        if (old.stabilizationMode != stabilizationMode) {
-            old.copy(stabilizationMode = stabilizationMode)
-        } else {
-            old
-        }
+        return Pair(cameraEffect, captureResults)
     }
 }
 
@@ -1005,6 +757,7 @@ private fun handleTorchState(
 }
 
 private fun handleFlashMode(
+    ctx: CameraSessionContext,
     prevTransientSettings: TransientSessionSettings,
     newTransientSettings: TransientSessionSettings,
     useCaseGroup: UseCaseGroup,
@@ -1013,6 +766,7 @@ private fun handleFlashMode(
     useCaseGroup.getImageCapture()?.let { imageCapture ->
         if (prevTransientSettings.flashMode != newTransientSettings.flashMode) {
             setFlashModeInternal(
+                ctx,
                 imageCapture = imageCapture,
                 flashMode = newTransientSettings.flashMode,
                 isFrontFacing = camera.cameraInfo.appLensFacing == LensFacing.FRONT
@@ -1029,7 +783,8 @@ private fun handleDeviceRotation(
     if (prevTransientSettings.deviceRotation != newTransientSettings.deviceRotation) {
         Log.d(
             TAG,
-            "Updating device rotation from ${prevTransientSettings.deviceRotation} -> ${newTransientSettings.deviceRotation}"
+            "Updating device rotation from ${prevTransientSettings.deviceRotation} -> " +
+                "${newTransientSettings.deviceRotation}"
         )
         applyDeviceRotation(newTransientSettings.deviceRotation, useCaseGroup)
     }
@@ -1051,6 +806,7 @@ private fun handleZoomRatio(
 }
 
 private suspend fun handleCamera2Options(
+    ctx: CameraSessionContext,
     camera: Camera,
     cameraConstraints: CameraConstraints?,
     prevTransientSettings: TransientSessionSettings,
@@ -1060,12 +816,153 @@ private suspend fun handleCamera2Options(
 ) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         updateCamera2RequestOptions(
-            camera,
-            cameraConstraints,
-            prevTransientSettings,
-            newTransientSettings,
-            sessionSettings,
-            camera2OptionsBuilder
+            ctx = ctx,
+            camera = camera,
+            cameraConstraints = cameraConstraints,
+            prevTransientSettings = prevTransientSettings,
+            newTransientSettings = newTransientSettings,
+            sessionSettings = sessionSettings,
+            optionsBuilder = camera2OptionsBuilder
         )
+    }
+}
+
+private suspend fun handleRunningCameraSession(
+    ctx: CameraSessionContext,
+    camera: Camera,
+    cameraConstraints: CameraConstraints?,
+    useCaseGroup: UseCaseGroup,
+    currentTransientSettings: TransientSessionSettings,
+    transientSettings: StateFlow<TransientSessionSettings?>,
+    sessionSettings: PerpetualSessionSettings.SingleCamera,
+    videoCaptureUseCase: VideoCapture<Recorder>?
+) {
+    coroutineScope {
+        with(ctx) {
+            Log.d(TAG, "Camera session started")
+            launch {
+                processFocusMeteringEvents(
+                    camera.cameraInfo,
+                    camera.cameraControl
+                )
+            }
+
+            launch {
+                camera.cameraInfo.torchState.asFlow().collectLatest { torchState ->
+                    currentCameraState.update { old ->
+                        old.copy(isTorchEnabled = torchState == TorchState.ON)
+                    }
+                }
+            }
+
+            if (videoCaptureUseCase != null) {
+                val videoQuality = getVideoQualityFromResolution(
+                    videoCaptureUseCase.resolutionInfo?.resolution
+                )
+                if (videoQuality != sessionSettings.videoQuality) {
+                    Log.e(
+                        TAG,
+                        "Failed to select video quality: $sessionSettings.videoQuality. " +
+                            "Fallback: $videoQuality"
+                    )
+                }
+                launch {
+                    currentCameraState.update { old ->
+                        old.copy(
+                            videoQualityInfo = VideoQualityInfo(
+                                videoQuality,
+                                getWidthFromCropRect(
+                                    videoCaptureUseCase.resolutionInfo?.cropRect
+                                ),
+                                getHeightFromCropRect(
+                                    videoCaptureUseCase.resolutionInfo?.cropRect
+                                )
+                            )
+                        )
+                    }
+                }
+            }
+
+            // Update CameraState to reflect when camera is running
+            launch {
+                camera.cameraInfo.cameraState
+                    .asFlow()
+                    .filterNotNull()
+                    .distinctUntilChanged()
+                    .onCompletion {
+                        currentCameraState.update { old ->
+                            old.copy(
+                                isCameraRunning = false
+                            )
+                        }
+                    }
+                    .collectLatest { cameraState ->
+                        currentCameraState.update { old ->
+                            old.copy(
+                                isCameraRunning =
+                                cameraState.type == CXCameraState.Type.OPEN
+                            )
+                        }
+                    }
+            }
+
+            // Update CameraState to mirror current ZoomState
+            launch {
+                camera.cameraInfo.zoomState
+                    .asFlow()
+                    .filterNotNull()
+                    .distinctUntilChanged()
+                    .onCompletion {
+                        // reset current camera state when changing cameras.
+                        currentCameraState.update { old ->
+                            old.copy(
+                                zoomRatios = emptyMap(),
+                                linearZoomScales = emptyMap()
+                            )
+                        }
+                    }
+                    .collectLatest { zoomState ->
+                        // TODO(b/405987189): remove checks after buggy zoomState is fixed
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                            if (zoomState.zoomRatio != 1.0f ||
+                                zoomState.zoomRatio == currentTransientSettings
+                                    .zoomRatios[currentTransientSettings.primaryLensFacing]
+                            ) {
+                                currentCameraState.update { old ->
+                                    old.copy(
+                                        zoomRatios = old.zoomRatios
+                                            .toMutableMap()
+                                            .apply {
+                                                put(
+                                                    camera.cameraInfo.appLensFacing,
+                                                    zoomState.zoomRatio
+                                                )
+                                            }.toMap(),
+                                        linearZoomScales = old.linearZoomScales
+                                            .toMutableMap()
+                                            .apply {
+                                                put(
+                                                    camera.cameraInfo.appLensFacing,
+                                                    zoomState.linearZoom
+                                                )
+                                            }.toMap()
+                                    )
+                                }
+                            }
+                        }
+                    }
+            }
+
+            applyDeviceRotation(currentTransientSettings.deviceRotation, useCaseGroup)
+            processTransientSettingEvents(
+                ctx,
+                camera,
+                cameraConstraints,
+                useCaseGroup,
+                currentTransientSettings,
+                transientSettings,
+                sessionSettings
+            )
+        }
     }
 }

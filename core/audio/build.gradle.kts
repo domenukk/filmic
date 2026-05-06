@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
@@ -70,6 +72,24 @@ dependencies {
 // Rust Bridge: Cargo NDK & UniFFI Kotlin Code Generation
 val cargoBuild = tasks.register<Exec>("cargoBuild") {
     workingDir = file("rust/audio_to_midi")
+    val ndkHome = run {
+        val envHome = System.getenv("ANDROID_NDK_HOME")
+        if (envHome != null && file(envHome).exists()) {
+            envHome
+        } else {
+            val localProperties = Properties()
+            val localPropertiesFile = project.rootProject.file("local.properties")
+            if (localPropertiesFile.exists()) {
+                localProperties.load(localPropertiesFile.inputStream())
+            }
+            localProperties.getProperty("ndk.dir")
+        }
+    }
+    if (ndkHome != null) {
+        println("NDK Home for Cargo: $ndkHome")
+        environment("ANDROID_NDK_HOME", ndkHome)
+        environment("ANDROID_NDK_ROOT", ndkHome)
+    }
     commandLine(
         "cargo", "ndk",
         "-t", "arm64-v8a",
