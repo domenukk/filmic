@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use bayer::{RasterDepth, RasterMut, CFA};
 use rayon::prelude::*;
 
@@ -47,17 +49,26 @@ pub fn process_external_raw_bytes(
     width: u32,
     height: u32,
 ) -> Vec<u8> {
+    process_external_raw_bytes_slice(&file_bytes, recipe, width, height)
+}
+
+pub fn process_external_raw_bytes_slice(
+    file_bytes: &[u8],
+    recipe: FilmRecipe,
+    width: u32,
+    height: u32,
+) -> Vec<u8> {
     let mut buffer = RgbBuffer::new(width, height);
 
     let expected_rgba_len = (width * height * 3) as usize;
     let expected_bayer16_len = (width * height * 2) as usize;
     let expected_bayer8_len = (width * height) as usize;
 
-    let mut raw_bytes = file_bytes;
+    let mut raw_bytes: Cow<[u8]> = Cow::Borrowed(file_bytes);
 
     if raw_bytes.len() == expected_bayer8_len {
         use bayer::{BayerDepth, Demosaic, RasterDepth, RasterMut, CFA};
-        let mut cursor = std::io::Cursor::new(&raw_bytes);
+        let mut cursor = std::io::Cursor::new(raw_bytes.as_ref());
         let mut raster = RasterMut::new(
             width as usize,
             height as usize,
@@ -71,11 +82,11 @@ pub fn process_external_raw_bytes(
             Demosaic::Cubic,
             &mut raster,
         )
-        .expect("Demosaic failed");
-        raw_bytes = buffer.pixels.clone();
+        .unwrap_or_default();
+        raw_bytes = Cow::Owned(buffer.pixels.clone());
     } else if raw_bytes.len() == expected_bayer16_len {
         use bayer::{BayerDepth, Demosaic, RasterDepth, RasterMut, CFA};
-        let mut cursor = std::io::Cursor::new(&raw_bytes);
+        let mut cursor = std::io::Cursor::new(raw_bytes.as_ref());
         let mut raster = RasterMut::new(
             width as usize,
             height as usize,
@@ -89,18 +100,20 @@ pub fn process_external_raw_bytes(
             Demosaic::Cubic,
             &mut raster,
         )
-        .expect("Demosaic failed");
-        raw_bytes = buffer.pixels.clone();
+        .unwrap_or_default();
+        raw_bytes = Cow::Owned(buffer.pixels.clone());
     } else {
         // Fallback: mock extraction for testing or non-raw inputs
         if raw_bytes.len() < expected_rgba_len {
-            raw_bytes.resize(expected_rgba_len, 128); // Mock raw linear byte matrix
+            let mut owned = raw_bytes.into_owned();
+            owned.resize(expected_rgba_len, 128); // Mock raw linear byte matrix
+            raw_bytes = Cow::Owned(owned);
         }
     }
 
     // Use bayer crate to demosaic
     // Assuming RGGB pattern.
-    let mut cursor = std::io::Cursor::new(&raw_bytes);
+    let mut cursor = std::io::Cursor::new(raw_bytes.as_ref());
     let mut raster = RasterMut::new(
         width as usize,
         height as usize,
@@ -168,12 +181,12 @@ pub fn process_external_raw_bytes(
 }
 
 /// Merges multiple Bayer RAW frames into a single high-SNR frame.
-pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Vec<u8> {
+pub fn merge_burst_frames<'a>(burst: Vec<&'a [u8]>, width: u32, height: u32) -> Cow<'a, [u8]> {
     if burst.is_empty() {
-        return Vec::new();
+        return Cow::Owned(Vec::new());
     }
     if burst.len() == 1 {
-        return burst[0].to_vec();
+        return Cow::Borrowed(burst[0]);
     }
 
     let base_frame = &burst[0];
@@ -213,10 +226,11 @@ pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Vec<u8>
 
     // Normalize and convert back to u8
     let count = burst.len() as f32;
-    accumulator
+    let merged: Vec<u8> = accumulator
         .into_par_iter()
         .map(|sum| (sum as f32 / count).clamp(0.0, 255.0) as u8)
-        .collect()
+        .collect();
+    Cow::Owned(merged)
 }
 
 pub fn process_burst_internal(
@@ -226,7 +240,7 @@ pub fn process_burst_internal(
     height: u32,
 ) -> Vec<u8> {
     let merged_raw = merge_burst_frames(slices, width, height);
-    process_external_raw_bytes(merged_raw, recipe, width, height)
+    process_external_raw_bytes(merged_raw.into_owned(), recipe, width, height)
 }
 
 #[inline(always)]

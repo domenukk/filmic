@@ -214,8 +214,8 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
             // In a full implementation, we use `nef` or `dng` TIFF parsers to extract CFA Bayer bytes here.
             // For processing, we decode to rgb_data and run the pipeline.
 
-            let jpeg_data = crate::pipeline::process_external_raw_bytes(
-                slice.to_vec(),
+            let jpeg_data = crate::pipeline::process_external_raw_bytes_slice(
+                slice,
                 recipe.clone(),
                 width as u32,
                 height as u32,
@@ -273,8 +273,8 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
             let slice = unsafe { std::slice::from_raw_parts(virtual_address as *const u8, size) };
 
             let recipe = get_active_recipe();
-            let jpeg_data = crate::pipeline::process_external_raw_bytes(
-                slice.to_vec(),
+            let jpeg_data = crate::pipeline::process_external_raw_bytes_slice(
+                slice,
                 recipe.clone(),
                 description.width,
                 description.height,
