@@ -23,6 +23,23 @@ import android.os.PowerManager
 import android.provider.MediaStore
 import android.util.Log
 import android.util.Range
+import java.io.File
+import java.io.FileNotFoundException
+import androidx.camera.core.ImageCapture.OutputFileOptions
+import androidx.core.net.toFile
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.filterNotNull
+import androidx.camera.core.ImageProxy
+import com.google.jetpackcamera.core.camera.service.RawProcessingService
+import com.google.jetpackcamera.settings.model.CameraAppSettings
+import com.google.jetpackcamera.core.camera.FilmRecipe
+import android.os.PowerManager
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import android.util.Rational
+import android.util.Size
 import androidx.annotation.OptIn
 import androidx.camera.camera2.Camera2Config
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
@@ -78,7 +95,6 @@ import com.google.jetpackcamera.model.UNLIMITED_VIDEO_DURATION
 import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.model.ZoomStrategy
 import com.google.jetpackcamera.settings.SettableConstraintsRepository
-import com.google.jetpackcamera.settings.model.CameraAppSettings
 import com.google.jetpackcamera.settings.model.CameraConstraints
 import com.google.jetpackcamera.settings.model.CameraSystemConstraints
 import com.google.jetpackcamera.settings.model.forCurrentLens
@@ -527,7 +543,6 @@ constructor(
                         try {
                             when (sessionSettings) {
                                 is PerpetualSessionSettings.SingleCamera -> runSingleCameraSession(
-                                    this,
                                     sessionSettings,
                                     systemConstraints.forCurrentLens(currentSettings.value!!)
                                 )
