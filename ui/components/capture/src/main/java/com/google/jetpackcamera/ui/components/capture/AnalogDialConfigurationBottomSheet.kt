@@ -72,6 +72,37 @@ private fun RangefinderButton(
     }
 }
 
+@Composable
+private fun LabeledManualDial(
+    label: String,
+    value: Int,
+    onValueChange: (Int) -> Unit,
+    range: IntRange,
+    testTag: String,
+    onDraggingChanged: (Boolean) -> Unit,
+    formatValue: (Int) -> String = { String.format("%.2f", it / 100f) }
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "$label: ${formatValue(value)}",
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+        ManualDial(
+            value = value,
+            onValueChange = onValueChange,
+            range = range,
+            label = label,
+            modifier = Modifier.testTag(testTag),
+            onDraggingChanged = onDraggingChanged
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnalogDialConfigurationBottomSheet(
@@ -107,7 +138,21 @@ fun AnalogDialConfigurationBottomSheet(
     onSavePreset: (String) -> Unit,
     onLaunchRawPicker: () -> Unit,
     onExportRecipe: () -> Unit,
-    onImportRecipe: () -> Unit
+    onImportRecipe: () -> Unit,
+    peakingSensitivity: Float,
+    onPeakingSensitivityChange: (Float) -> Unit,
+    peakingColor: Int,
+    onPeakingColorChange: (Int) -> Unit,
+    gridEnabled: Boolean,
+    onGridEnabledChange: (Boolean) -> Unit,
+    zslEnabled: Boolean,
+    onZslEnabledChange: (Boolean) -> Unit,
+    hiResEnabled: Boolean,
+    onHiResEnabledChange: (Boolean) -> Unit,
+    burstCount: Int,
+    onBurstCountChange: (Int) -> Unit,
+    zebraStripesEnabled: Boolean,
+    onZebraStripesEnabledChange: (Boolean) -> Unit
 ) {
     var presetName by remember { mutableStateOf("Custom Preset") }
     var isDraggingSlider by remember { mutableStateOf(false) }
@@ -262,30 +307,31 @@ fun AnalogDialConfigurationBottomSheet(
             Text(text = "Color Settings", style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(8.dp))
 
-            ManualDial(
+            LabeledManualDial(
                 value = temperature.toInt(),
                 onValueChange = { onTemperatureChange(it.toFloat()) },
                 range = 2000..10000,
                 label = "Temperature",
-                modifier = Modifier.testTag("SLIDER_TEMPERATURE"),
-                onDraggingChanged = { isDraggingSlider = it }
+                testTag = "SLIDER_TEMPERATURE",
+                onDraggingChanged = { isDraggingSlider = it },
+                formatValue = { "${it}K" }
             )
 
-            ManualDial(
+            LabeledManualDial(
                 value = (tint * 100).toInt(),
                 onValueChange = { onTintChange(it.toFloat() / 100f) },
                 range = -100..100,
                 label = "Tint",
-                modifier = Modifier.testTag("SLIDER_TINT"),
+                testTag = "SLIDER_TINT",
                 onDraggingChanged = { isDraggingSlider = it }
             )
 
-            ManualDial(
+            LabeledManualDial(
                 value = (saturation * 100).toInt(),
                 onValueChange = { onSaturationChange(it.toFloat() / 100f) },
                 range = 0..200,
                 label = "Saturation",
-                modifier = Modifier.testTag("SLIDER_SATURATION"),
+                testTag = "SLIDER_SATURATION",
                 onDraggingChanged = { isDraggingSlider = it }
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -294,48 +340,48 @@ fun AnalogDialConfigurationBottomSheet(
             Text(text = "Tone Settings", style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(8.dp))
 
-            ManualDial(
+            LabeledManualDial(
                 value = (shadowLift * 100).toInt(),
                 onValueChange = { onShadowLiftChange(it.toFloat() / 100f) },
                 range = -100..300,
                 label = "Shadows",
-                modifier = Modifier.testTag("SLIDER_SHADOWS"),
+                testTag = "SLIDER_SHADOWS",
                 onDraggingChanged = { isDraggingSlider = it }
             )
 
-            ManualDial(
+            LabeledManualDial(
                 value = (highlightRolloff * 100).toInt(),
                 onValueChange = { onHighlightRolloffChange(it.toFloat() / 100f) },
                 range = -100..200,
                 label = "Highlights",
-                modifier = Modifier.testTag("SLIDER_HIGHLIGHTS"),
+                testTag = "SLIDER_HIGHLIGHTS",
                 onDraggingChanged = { isDraggingSlider = it }
             )
 
-            ManualDial(
+            LabeledManualDial(
                 value = (contrast * 100).toInt(),
                 onValueChange = { onContrastChange(it.toFloat() / 100f) },
                 range = 0..200,
                 label = "Contrast",
-                modifier = Modifier.testTag("SLIDER_CONTRAST"),
+                testTag = "SLIDER_CONTRAST",
                 onDraggingChanged = { isDraggingSlider = it }
             )
 
-            ManualDial(
+            LabeledManualDial(
                 value = (curvesMidpoint * 100).toInt(),
                 onValueChange = { onCurvesMidpointChange(it.toFloat() / 100f) },
                 range = 10..90,
                 label = "Curves Midpoint",
-                modifier = Modifier.testTag("SLIDER_CURVES"),
+                testTag = "SLIDER_CURVES",
                 onDraggingChanged = { isDraggingSlider = it }
             )
 
-            ManualDial(
+            LabeledManualDial(
                 value = (hdrIntensity * 100).toInt(),
                 onValueChange = { onHdrIntensityChange(it.toFloat() / 100f) },
                 range = 0..300,
                 label = "HDR Intensity",
-                modifier = Modifier.testTag("SLIDER_HDR"),
+                testTag = "SLIDER_HDR",
                 onDraggingChanged = { isDraggingSlider = it }
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -344,50 +390,135 @@ fun AnalogDialConfigurationBottomSheet(
             Text(text = "Effects Settings", style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(8.dp))
 
-            ManualDial(
+            LabeledManualDial(
                 value = (clarity * 100).toInt(),
                 onValueChange = { onClarityChange(it.toFloat() / 100f) },
                 range = -100..300,
                 label = "Clarity",
-                modifier = Modifier.testTag("SLIDER_CLARITY"),
+                testTag = "SLIDER_CLARITY",
                 onDraggingChanged = { isDraggingSlider = it }
             )
 
-            ManualDial(
+            LabeledManualDial(
                 value = (grain * 100).toInt(),
                 onValueChange = { onGrainChange(it.toFloat() / 100f) },
                 range = 0..200,
                 label = "Grain",
-                modifier = Modifier.testTag("SLIDER_GRAIN"),
+                testTag = "SLIDER_GRAIN",
                 onDraggingChanged = { isDraggingSlider = it }
             )
 
-            ManualDial(
+            LabeledManualDial(
                 value = (vignetteAmount * 100).toInt(),
                 onValueChange = { onVignetteAmountChange(it.toFloat() / 100f) },
                 range = 0..200,
                 label = "Vignette",
-                modifier = Modifier.testTag("SLIDER_VIGNETTE"),
+                testTag = "SLIDER_VIGNETTE",
                 onDraggingChanged = { isDraggingSlider = it }
             )
 
-            ManualDial(
+            LabeledManualDial(
                 value = (lightLeakIntensity * 100).toInt(),
                 onValueChange = { onLightLeakIntensityChange(it.toFloat() / 100f) },
                 range = 0..200,
                 label = "Light Leak",
-                modifier = Modifier.testTag("SLIDER_LIGHT_LEAK"),
+                testTag = "SLIDER_LIGHT_LEAK",
                 onDraggingChanged = { isDraggingSlider = it }
             )
 
-            ManualDial(
+            LabeledManualDial(
                 value = (halationAmount * 100).toInt(),
                 onValueChange = { onHalationAmountChange(it.toFloat() / 100f) },
                 range = 0..200,
                 label = "Halation",
-                modifier = Modifier.testTag("SLIDER_HALATION"),
+                testTag = "SLIDER_HALATION",
                 onDraggingChanged = { isDraggingSlider = it }
             )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // --- Monitoring Aids Group ---
+            Text(text = "Monitoring Aids", style = MaterialTheme.typography.titleMedium)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            LabeledManualDial(
+                value = (peakingSensitivity * 100).toInt(),
+                onValueChange = { onPeakingSensitivityChange(it.toFloat() / 100f) },
+                range = 0..100,
+                label = "Focus Peaking",
+                testTag = "SLIDER_PEAKING",
+                onDraggingChanged = { isDraggingSlider = it }
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "Zebra Stripes", style = MaterialTheme.typography.labelLarge)
+                androidx.compose.material3.Switch(
+                    checked = zebraStripesEnabled,
+                    onCheckedChange = onZebraStripesEnabledChange,
+                    modifier = Modifier.testTag("SWITCH_ZEBRAS")
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "Grid Lines", style = MaterialTheme.typography.labelLarge)
+                androidx.compose.material3.Switch(
+                    checked = gridEnabled,
+                    onCheckedChange = onGridEnabledChange,
+                    modifier = Modifier.testTag("SWITCH_GRID")
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // --- Capture Engine Group ---
+            Text(text = "Capture Engine", style = MaterialTheme.typography.titleMedium)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "Zero Shutter Lag (ZSL)", style = MaterialTheme.typography.labelLarge)
+                androidx.compose.material3.Switch(
+                    checked = zslEnabled,
+                    onCheckedChange = onZslEnabledChange,
+                    modifier = Modifier.testTag("SWITCH_ZSL")
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "Hi-Res Multi-frame", style = MaterialTheme.typography.labelLarge)
+                androidx.compose.material3.Switch(
+                    checked = hiResEnabled,
+                    onCheckedChange = onHiResEnabledChange,
+                    modifier = Modifier.testTag("SWITCH_HIRES")
+                )
+            }
+
+            if (hiResEnabled) {
+                LabeledManualDial(
+                    value = burstCount,
+                    onValueChange = onBurstCountChange,
+                    range = 2..24,
+                    label = "Burst Count",
+                    testTag = "SLIDER_BURST_COUNT",
+                    onDraggingChanged = { isDraggingSlider = it },
+                    formatValue = { it.toString() }
+                )
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
 

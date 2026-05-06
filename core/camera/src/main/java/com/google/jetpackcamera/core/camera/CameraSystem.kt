@@ -37,6 +37,7 @@ import com.google.jetpackcamera.settings.model.CameraAppSettings
 import com.google.jetpackcamera.settings.model.CameraSystemConstraints
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.StateFlow
+import uniffi.filmic_engine.FilmRecipe
 
 /**
  * Data layer for camera.

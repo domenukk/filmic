@@ -63,8 +63,10 @@ data class VideoQualityInfo(val quality: VideoQuality, val width: Int, val heigh
 sealed interface VideoRecordingState {
 
     /**
-     * Indicates that a [PendingRecording][androidx.camera.video.PendingRecording] is about to start.
-     * This state may be used as a signal to start processes just before the recording actually starts.
+     * Indicates that a [PendingRecording][androidx.camera.video.PendingRecording] is about to
+     * start.
+     * This state may be used as a signal to start processes just before the recording actually
+     * starts.
      */
     data class Starting(val initialRecordingSettings: InitialRecordingSettings? = null) :
         VideoRecordingState

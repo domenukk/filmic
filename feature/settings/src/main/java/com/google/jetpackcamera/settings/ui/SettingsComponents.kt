@@ -16,15 +16,21 @@
 package com.google.jetpackcamera.settings.ui
 
 import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +40,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -890,20 +897,96 @@ fun RecordingAudioSetting(
 
 @Composable
 fun VersionInfo(versionName: String, modifier: Modifier = Modifier, buildType: String = "") {
+    val versionString = versionName +
+        if (buildType.isNotEmpty()) {
+            "/${buildType.toUpperCase(Locale.current)}"
+        } else {
+            ""
+        }
     SettingUI(
         modifier = modifier,
         title = stringResource(id = R.string.version_info_title),
         leadingIcon = null,
-        enabled = true
-    ) {
-        val versionString = versionName +
-            if (buildType.isNotEmpty()) {
-                "/${buildType.toUpperCase(Locale.current)}"
-            } else {
-                ""
-            }
-        Text(text = versionString, modifier = Modifier.testTag(TEXT_SETTING_APP_VERSION_TAG))
+        enabled = true,
+        trailingContent = {
+            Text(text = versionString, modifier = Modifier.testTag(TEXT_SETTING_APP_VERSION_TAG))
+        }
+    )
+}
+
+@Composable
+fun SliderSettingUI(
+    title: String,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    range: ClosedFloatingPointRange<Float>,
+    modifier: Modifier = Modifier,
+    steps: Int = 0
+) {
+    Column {
+        SettingUI(
+            modifier = modifier,
+            title = title,
+            description = null,
+            leadingIcon = null,
+            enabled = true,
+            trailingContent = null
+        )
+        Slider(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 0.dp),
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = range,
+            steps = steps
+        )
     }
+}
+
+@Composable
+fun ColorSelectorSettingUI(
+    title: String,
+    colors: List<Color>,
+    currentColorIndex: Int,
+    onColorSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    ListItem(
+        modifier = modifier,
+        headlineContent = { Text(title) },
+        trailingContent = {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                colors.forEachIndexed { index, color ->
+                    val isSelected = currentColorIndex == index
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .border(
+                                width = if (isSelected) 3.dp else 1.dp,
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    Color.Gray
+                                },
+                                shape = CircleShape
+                            )
+                            .padding(4.dp)
+                            .background(color, CircleShape)
+                            .clickable { onColorSelected(index) }
+                            .testTag("PEAKING_COLOR_$index"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isSelected) {
+                            Text(
+                                text = "✓",
+                                color = if (color == Color.White) Color.Black else Color.White,
+                                fontSize = 16.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    )
 }
 
 /*

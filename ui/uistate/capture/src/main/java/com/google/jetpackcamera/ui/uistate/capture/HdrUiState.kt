@@ -34,7 +34,8 @@ sealed interface HdrUiState {
     /**
      * The HDR setting is available.
      *
-     * @param selectedImageFormat The currently selected image output format, which may be related to HDR.
+     * @param selectedImageFormat The currently selected image output format, which may be related
+     * to HDR.
      * @param selectedDynamicRange The currently selected [DynamicRange].
      */
     data class Available(

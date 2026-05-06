@@ -107,6 +107,7 @@ dependencies = [
  "log",
  "ndk",
  "ndk-sys",
+ "paste",
  "pitch-detection",
  "uniffi",
 ]

@@ -20,7 +20,12 @@ import org.junit.Test
 
 class ConstraintsRepositoryTest {
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verify_SettableConstraintsRepositoryImpl_updates() {
+        val repository = SettableConstraintsRepositoryImpl()
+        assertTrue(repository.systemConstraints.value == null)
+
+        val constraints = com.google.jetpackcamera.settings.model.TYPICAL_SYSTEM_CONSTRAINTS
+        repository.updateSystemConstraints(constraints)
+        assertTrue(repository.systemConstraints.value == constraints)
     }
 }

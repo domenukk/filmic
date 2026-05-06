@@ -22,6 +22,7 @@ const val TARGET_FPS_60 = 60
 
 /**
  * This constant is `0L` because the `DURATION_UNLIMITED`
- * constant in the `OutputOptions` API [documentation](https://developer.android.com/reference/androidx/camera/video/OutputOptions#DURATION_UNLIMITED()) is `0`.
+ * constant in the `OutputOptions` API [documentation](https://developer.android.com/reference/andr
+ * oidx/camera/video/OutputOptions#DURATION_UNLIMITED()) is `0`.
  */
 const val UNLIMITED_VIDEO_DURATION = 0L

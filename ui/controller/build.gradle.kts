@@ -61,11 +61,13 @@ android {
 
 dependencies {
     testImplementation(libs.junit)
+    testImplementation("io.mockk:mockk:1.13.10")
     implementation(libs.camera.compose)
 
     implementation(project(":data:media"))
     implementation(project(":ui:uistate"))
     implementation(project(":ui:uistate:capture"))
     implementation(project(":core:model"))
+    api(project(":core:camera"))
 }
 

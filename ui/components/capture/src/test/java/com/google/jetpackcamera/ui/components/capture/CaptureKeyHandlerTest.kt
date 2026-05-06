@@ -57,7 +57,8 @@ class CaptureKeyHandlerTest {
         composeView?.dispatchKeyEvent(upEvent)
         composeTestRule.waitForIdle()
 
-        // In Robolectric, UnhandledKeyEventListener might require explicit reflection if dispatchKeyEvent doesn't reach it
+        // In Robolectric, UnhandledKeyEventListener might require explicit reflection if
+        // dispatchKeyEvent doesn't reach it
         if (pressedSource == null) {
             try {
                 val method = View::class.java.getDeclaredMethod(

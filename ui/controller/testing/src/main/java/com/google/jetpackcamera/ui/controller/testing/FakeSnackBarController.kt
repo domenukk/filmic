@@ -21,10 +21,12 @@ import com.google.jetpackcamera.ui.uistate.SnackbarData
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * A fake implementation of [SnackBarController] that allows for configuring actions for its methods.
+ * A fake implementation of [SnackBarController] that allows for configuring actions for its
+ * methods.
  *
  * @param onSnackBarResultAction The action to perform when [onSnackBarResult] is called.
- * @param incrementAndGetSnackBarCountAction The action to perform when [incrementAndGetSnackBarCount] is called.
+ * @param incrementAndGetSnackBarCountAction The action to perform when
+ * [incrementAndGetSnackBarCount] is called.
  * @param addSnackBarDataAction The action to perform when [addSnackBarData] is called.
  */
 class FakeSnackBarController(

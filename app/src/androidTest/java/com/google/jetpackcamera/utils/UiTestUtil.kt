@@ -229,7 +229,8 @@ inline fun <reified T : Activity> runScenarioTestForResult(
 // Workaround for https://github.com/android/android-test/issues/676
 suspend inline fun <reified T : Activity> ActivityScenario<T>.pollResult(
     // Choose timeout to match
-    // https://github.com/android/android-test/blob/67fa7cb12b9a14dc790b75947f4241c3063e80dc/runner/monitor/java/androidx/test/internal/platform/app/ActivityLifecycleTimeout.java#L22
+    // https://github.com/android/android-test/blob/67fa7cb12b9a14dc790b75947f4241c3063e80dc/runner/
+    // monitor/java/androidx/test/internal/platform/app/ActivityLifecycleTimeout.java#L22
     timeout: Duration = 45.seconds
 ): Instrumentation.ActivityResult = withTimeoutOrNull(timeout) {
     // Poll for the state to be destroyed before we return the result

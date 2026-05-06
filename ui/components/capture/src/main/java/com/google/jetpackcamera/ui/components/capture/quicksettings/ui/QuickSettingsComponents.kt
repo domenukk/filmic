@@ -731,7 +731,8 @@ private fun QuickSettingsBottomSheetRow(
  * @param accessibilityText The content description for accessibility purposes.
  * @param painter The [Painter] for the icon displayed inside the button.
  * @param modifier The [Modifier] to be applied to this composable.
- * @param isHighlighted A boolean indicating whether the button is currently in a highlighted (selected) state.
+ * @param isHighlighted A boolean indicating whether the button is currently in a highlighted
+ * (selected) state.
  * @param enabled A boolean indicating whether the button is interactive.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

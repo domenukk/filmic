@@ -56,7 +56,8 @@ import androidx.compose.ui.unit.dp
  * @param captureModeToggle the capture mode toggle composable
  * @param quickSettingsOverlay the quick settings overlay composable
  * @param debugOverlay the debug overlay composable
- * @param debugVisibilityWrapper A wrapper that conditionally hides its contents based on debug settings
+ * @param debugVisibilityWrapper A wrapper that conditionally hides its contents based on debug
+ * settings
  * @param screenFlashOverlay the screen flash overlay composable
  * @param snackBar the snack bar composable for showing messages
  */

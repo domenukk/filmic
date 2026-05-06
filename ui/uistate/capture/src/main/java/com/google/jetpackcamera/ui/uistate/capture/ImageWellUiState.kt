@@ -18,7 +18,8 @@ package com.google.jetpackcamera.ui.uistate.capture
 import com.google.jetpackcamera.data.media.MediaDescriptor
 
 /**
- * Defines the UI state for the image well, a component used to display the thumbnail of a captured media.
+ * Defines the UI state for the image well, a component used to display the thumbnail of a captured
+ * media.
  */
 sealed interface ImageWellUiState {
     /**

@@ -160,15 +160,13 @@ dependencies {
     implementation("net.java.dev.jna:jna:5.13.0@aar")
 }
 
-// Allow references to generated code
-kapt {
-    correctErrorTypes = true
-}
+// Removed unresolved kapt reference
 
 // ---------------------------------------------------------
 // Rust Bridge: Cargo NDK & UniFFI Kotlin Code Generation
 // ---------------------------------------------------------
 val cargoBuild = tasks.register<Exec>("cargoBuild") {
+    dependsOn("generateUniffiBindings")
     // Navigate into the Rust workspace
     workingDir = file("rust/filmic_engine")
     // Use cargo-ndk to build the native libraries dynamically into the standard jniLibs directory
@@ -192,8 +190,8 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
     }
     commandLine(
         "cargo", "ndk",
-        "-t", "arm64-v8a", 
-        "-t", "x86_64", 
+        "-t", "arm64-v8a",
+        "-P", "35",
         "-o", file("src/main/jniLibs").absolutePath, 
         "build", "--release", "--features", "testing"
     )

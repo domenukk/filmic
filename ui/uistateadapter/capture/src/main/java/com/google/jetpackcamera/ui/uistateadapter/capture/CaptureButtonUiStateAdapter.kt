@@ -28,12 +28,14 @@ import com.google.jetpackcamera.ui.uistate.capture.CaptureButtonUiState
  *
  * @param cameraAppSettings The current application settings, used to determine the capture mode.
  * @param cameraState The current state of the camera, used to check video recording status.
- * @param lockedState A boolean indicating whether the video recording is currently in a locked state.
+ * @param lockedState A boolean indicating whether the video recording is currently in a locked
+ * state.
  *
  * @return A [CaptureButtonUiState] representing the current state of the capture button.
  *         - [CaptureButtonUiState.Enabled.Idle] if not recording.
- *         - [CaptureButtonUiState.Enabled.Recording.PressedRecording] if recording is active but not locked.
- *         - [CaptureButtonUiState.Enabled.Recording.LockedRecording] if recording is active and locked.
+ * - [CaptureButtonUiState.Enabled.Recording.PressedRecording] if recording is active but not
+ * locked.
+ * - [CaptureButtonUiState.Enabled.Recording.LockedRecording] if recording is active and locked.
  */
 fun CaptureButtonUiState.Companion.from(
     cameraAppSettings: CameraAppSettings,

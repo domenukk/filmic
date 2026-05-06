@@ -38,7 +38,8 @@ class FakeFilePathGenerator : FilePathGenerator {
     private fun createTimestamp() = Date().time
 
     /**
-     * constructs a filename based on the provided values in the following pattern: "$prefix-$timestamp-$suffixText$FileExtension"
+     * constructs a filename based on the provided values in the following pattern:
+     * "$prefix-$timestamp-$suffixText$FileExtension"
      *
      * @param prefix the first portion of the filename's text
      * @param timestamp a unique string to prevent subsequently created files from overwriting

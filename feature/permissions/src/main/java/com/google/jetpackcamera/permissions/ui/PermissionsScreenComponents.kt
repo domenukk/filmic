@@ -19,9 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -120,19 +118,22 @@ fun PermissionTemplate(
     requestButtonText: String
 ) {
     Column(
-        modifier = modifier.background(MaterialTheme.colorScheme.primary),
-        verticalArrangement = Arrangement.Bottom
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.primary)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.Center
     ) {
+        Spacer(modifier = Modifier.weight(1f))
         // permission image / top half
         PermissionImage(
             modifier = Modifier
-                .height(IntrinsicSize.Min)
                 .align(Alignment.CenterHorizontally)
                 .testTag(testTag),
             painter = painter,
             accessibilityText = iconAccessibilityText
         )
-        Spacer(modifier = Modifier.fillMaxHeight(.1f))
+        Spacer(modifier = Modifier.weight(1f))
         // bottom half
         Column(
             modifier = Modifier
@@ -140,19 +141,18 @@ fun PermissionTemplate(
         ) {
             // text section
             PermissionText(title = title, bodyText = bodyText)
-            Spacer(modifier = Modifier.fillMaxHeight(.1f))
+            Spacer(modifier = Modifier.height(32.dp))
             // permission button section
             PermissionButtonSection(
                 modifier = Modifier
                     .testTag(REQUEST_PERMISSION_BUTTON)
                     .fillMaxWidth()
-                    .align(Alignment.CenterHorizontally)
-                    .height(IntrinsicSize.Min),
+                    .align(Alignment.CenterHorizontally),
                 requestButtonText = requestButtonText,
                 onRequestPermission = onRequestPermission
             )
         }
-        Spacer(modifier = Modifier.fillMaxHeight(.2f))
+        Spacer(modifier = Modifier.weight(2f))
     }
 }
 
@@ -251,11 +251,10 @@ fun PermissionButton(
 fun PermissionText(modifier: Modifier = Modifier, title: String, bodyText: String) {
     Box(
         modifier = modifier
-            .height(IntrinsicSize.Min)
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .align(Alignment.Center)
         ) {
             // permission title

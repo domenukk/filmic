@@ -80,6 +80,9 @@ dependencies {
     // Hilt
     implementation(libs.dagger.hilt.android)
     kapt(libs.dagger.hilt.compiler)
+
+    // Testing
+    testImplementation(project(":core:common:testing"))
 }
 
 kapt {

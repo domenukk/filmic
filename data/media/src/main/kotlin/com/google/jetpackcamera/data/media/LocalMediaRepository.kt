@@ -131,7 +131,8 @@ class LocalMediaRepository
     /**
      * Returns the most recent captured media (image or video) from the MediaStore.
      *
-     * @return The [MediaDescriptor] of the last captured media, or [MediaDescriptor.None] if no media is found.
+     * @return The [MediaDescriptor] of the last captured media, or [MediaDescriptor.None] if no
+     * media is found.
      */
     override suspend fun getLastCapturedMedia(): MediaDescriptor {
         val imagePair =
@@ -172,7 +173,8 @@ class LocalMediaRepository
      *   cached file and deleted directly using [deleteCachedMedia].
      * - Otherwise, the media is deleted from the MediaStore using the [ContentResolver].
      *
-     * If the deleted media was the currently active media, [currentMedia] is reset to [MediaDescriptor.None].
+     * If the deleted media was the currently active media, [currentMedia] is reset to
+     * [MediaDescriptor.None].
      *
      * @param mediaDescriptor The [MediaDescriptor.Content] of the media to delete.
      * @return `true` if the media was successfully deleted, `false` otherwise.
@@ -196,7 +198,8 @@ class LocalMediaRepository
     /**
      * Deletes a cached media file.
      *
-     * This function is specifically for deleting files that are *not* managed by a [android.content.ContentProvider].
+     * This function is specifically for deleting files that are *not* managed by a
+     * [android.content.ContentProvider].
      * It directly uses [Uri.toFile] to get a [File] object and then calls [File.delete].
      *
      * @param cachedUri The [Uri] of the cached media to delete.
@@ -213,7 +216,8 @@ class LocalMediaRepository
     /**
      * Deletes media from its content uri.
      *
-     * This function is specifically for deleting [Uri] that are managed by a [android.content.ContentProvider].
+     * This function is specifically for deleting [Uri] that are managed by a
+     * [android.content.ContentProvider].
      *
      * @param contentUri The Content Uri to be deleted
      * @return `true` if the file was successfully deleted, `false` otherwise.
@@ -257,7 +261,8 @@ class LocalMediaRepository
     /**
      * Saves the specified media to the MediaStore.
      *
-     * @param outputFilename The desired filename for the media (including file extension e.g. ".mp4" or ".jpg").
+     * @param outputFilename The desired filename for the media (including file extension e.g.
+     * ".mp4" or ".jpg").
      *
      * @return The [Uri] of the saved media, or `null` if the save attempt fails.
      * @throws IOException if an I/O error occurs during the save operation.
@@ -301,9 +306,11 @@ class LocalMediaRepository
      * Copies content from a source URI to the MediaStore.
      *
      * @param sourceUri The [Uri] of the source content.
-     * @param outputFilename The desired filename for the new MediaStore entry (including file extension e.g. ".mp4" or ".jpg").
+     * @param outputFilename The desired filename for the new MediaStore entry (including file
+     * extension e.g. ".mp4" or ".jpg").
      * @param mimeType The MIME type of the content (e.g., "image/jpeg", "video/mp4").
-     * @param mediaUrl The base [Uri] for the MediaStore collection (e.g., [MediaStore.Images.Media.EXTERNAL_CONTENT_URI]).
+     * @param mediaUrl The base [Uri] for the MediaStore collection (e.g.,
+     * [MediaStore.Images.Media.EXTERNAL_CONTENT_URI]).
      *
      * @return The [Uri] of the newly created MediaStore entry, or `null` if the operation fails.
      */
@@ -425,7 +432,9 @@ class LocalMediaRepository
      * Retrieves a thumbnail for the given media URI.
      *
      * @param uri The [Uri] of the media.
-     * @param collectionUri The collection [Uri] (e.g., [MediaStore.Images.Media.EXTERNAL_CONTENT_URI] or [MediaStore.Video.Media.EXTERNAL_CONTENT_URI]).
+     * @param collectionUri The collection [Uri] (e.g.,
+     * [MediaStore.Images.Media.EXTERNAL_CONTENT_URI] or
+     * [MediaStore.Video.Media.EXTERNAL_CONTENT_URI]).
      * @return The [Bitmap] thumbnail, or `null` if retrieval fails.
      */
     private suspend fun getThumbnail(uri: Uri, collectionUri: Uri): Bitmap? =
@@ -466,8 +475,11 @@ class LocalMediaRepository
      * "JCA". It returns the URI and date added for the most recently added file.
      *
      * @param contentResolver The [ContentResolver] to query the MediaStore.
-     * @param collectionUri The [Uri] of the media collection to query (e.g., [MediaStore.Images.Media.EXTERNAL_CONTENT_URI] or [MediaStore.Video.Media.EXTERNAL_CONTENT_URI]).
-     * @return A [Pair] containing the [Uri] and date added (in milliseconds) of the last media item, or `null` if no media is found.
+     * @param collectionUri The [Uri] of the media collection to query (e.g.,
+     * [MediaStore.Images.Media.EXTERNAL_CONTENT_URI] or
+     * [MediaStore.Video.Media.EXTERNAL_CONTENT_URI]).
+     * @return A [Pair] containing the [Uri] and date added (in milliseconds) of the last media
+     * item, or `null` if no media is found.
      */
     private fun getLastSavedMediaUriWithDate(
         contentResolver: ContentResolver,

@@ -29,10 +29,10 @@ import androidx.camera.core.DynamicRange
 import androidx.graphics.opengl.egl.EGLConfigAttributes
 import androidx.graphics.opengl.egl.EGLManager
 import androidx.graphics.opengl.egl.EGLSpec
-import com.google.jetpackcamera.core.camera.FilmRecipe
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
+import uniffi.filmic_engine.FilmRecipe
 
 class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
 
@@ -59,10 +59,21 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
     private var zebraStripesEnabledLoc = -1
     private var resolutionLoc = -1
 
-    @Volatile
-    private var currentRecipe: FilmRecipe = FilmRecipe()
+    private val programCache = mutableMapOf<Int, Int>()
+    private var currentProgramKey = -1
 
-    fun setFilmRecipe(recipe: FilmRecipe) {
+    private val activeProgramKey: Int
+        get() {
+            var key = 0
+            if (currentRecipe.zebraStripesEnabled) key = key or 1
+            if (currentRecipe.peakingSensitivity > 0.0f) key = key or 2
+            return key
+        }
+
+    @Volatile
+    private var currentRecipe: uniffi.filmic_engine.FilmRecipe = uniffi.filmic_engine.FilmRecipe()
+
+    fun setFilmRecipe(recipe: uniffi.filmic_engine.FilmRecipe) {
         currentRecipe = recipe
     }
     private val glExtensions: Set<String> by lazy {
@@ -76,8 +87,8 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
     private val use10bitPipeline: Boolean
         get() = dynamicRange.bitDepth == DynamicRange.BIT_DEPTH_10_BIT
 
-    override val glThreadName: String
-        get() = TAG
+    val threadId = threadIdCounter++
+    override val glThreadName: String = "$GL_THREAD_NAME_PREFIX-$threadId"
 
     override val provideEGLSpec: () -> EGLSpec
         get() = { if (use10bitPipeline) EGLSpec.V14ES3 else EGLSpec.V14 }
@@ -115,21 +126,40 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
                 GLDebug.enableES3DebugErrorLogging()
             }
 
-            createProgram(
-                if (use10bitPipeline) {
-                    TEN_BIT_VERTEX_SHADER
-                } else {
-                    DEFAULT_VERTEX_SHADER
-                },
-                if (use10bitPipeline) {
-                    TEN_BIT_FRAGMENT_SHADER
-                } else {
-                    DEFAULT_FRAGMENT_SHADER
-                }
-            )
-            loadLocations()
             createTexture()
-            useAndConfigureProgram()
+
+            if (use10bitPipeline) {
+                val vaos = IntArray(1)
+                GLES30.glGenVertexArrays(1, vaos, 0)
+                GLES30.glBindVertexArray(vaos[0])
+                checkGlErrorOrThrow("glBindVertexArray")
+            }
+
+            val vbos = IntArray(2)
+            GLES20.glGenBuffers(2, vbos, 0)
+            checkGlErrorOrThrow("glGenBuffers")
+
+            // Connect vertexBuffer
+            GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vbos[0])
+            GLES20.glBufferData(
+                GLES20.GL_ARRAY_BUFFER,
+                VERTEX_BUF.capacity() * SIZEOF_FLOAT,
+                VERTEX_BUF,
+                GLES20.GL_STATIC_DRAW
+            )
+            GLES20.glEnableVertexAttribArray(0)
+            GLES20.glVertexAttribPointer(0, 2, GLES20.GL_FLOAT, false, 0, 0)
+
+            // Connect texBuffer
+            GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vbos[1])
+            GLES20.glBufferData(
+                GLES20.GL_ARRAY_BUFFER,
+                TEX_BUF.capacity() * SIZEOF_FLOAT,
+                TEX_BUF,
+                GLES20.GL_STATIC_DRAW
+            )
+            GLES20.glEnableVertexAttribArray(1)
+            GLES20.glVertexAttribPointer(1, 2, GLES20.GL_FLOAT, false, 0, 0)
         }
 
     override val createSurfaceTexture
@@ -174,6 +204,42 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
                 outputHeight
             )
 
+            val key = activeProgramKey
+            if (key != currentProgramKey) {
+                if (!programCache.containsKey(key)) {
+                    val enableZebra = (key and 1) != 0
+                    val enablePeaking = (key and 2) != 0
+                    val defines = buildString {
+                        if (enableZebra) append("#define ENABLE_ZEBRA\n")
+                        if (enablePeaking) append("#define ENABLE_PEAKING\n")
+                    }
+                    val vert = if (use10bitPipeline) {
+                        TEN_BIT_VERTEX_SHADER
+                    } else {
+                        DEFAULT_VERTEX_SHADER
+                    }
+                    val fragBase = if (use10bitPipeline) {
+                        TEN_BIT_FRAGMENT_SHADER
+                    } else {
+                        DEFAULT_FRAGMENT_SHADER
+                    }
+                    val frag = fragBase.replaceFirst(
+                        "precision mediump float;",
+                        "precision mediump float;\n$defines"
+                    )
+                    programCache[key] = createProgram(vert, frag)
+                }
+                programHandle = programCache[key]!!
+                currentProgramKey = key
+                GLES20.glUseProgram(programHandle)
+
+                // Set the texture.
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+                GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, externalTextureId)
+                loadLocations()
+                GLES20.glUniform1i(samplerLoc, 0)
+            }
+
             GLES20.glUniformMatrix4fv(
                 texMatrixLoc,
                 /*count=*/
@@ -194,7 +260,7 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
             GLES20.glUniform1f(shadowLiftLoc, recipe.shadowLift)
             GLES20.glUniform1f(highlightRolloffLoc, recipe.highlightRolloff)
             GLES20.glUniform1f(temperatureLoc, recipe.temperature)
-            
+
             GLES20.glUniform1f(exposureCompensationLoc, recipe.exposureCompensation)
             GLES20.glUniform1f(tintLoc, recipe.tint)
             GLES20.glUniform1f(saturationLoc, recipe.saturation)
@@ -254,88 +320,7 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
     }
 
     @WorkerThread
-    fun useAndConfigureProgram() {
-        checkGlThread()
-        // Select the program.
-        GLES20.glUseProgram(programHandle)
-        checkGlErrorOrThrow("glUseProgram")
-
-        // Set the texture.
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, externalTextureId)
-        GLES20.glUniform1i(samplerLoc, 0)
-
-        if (use10bitPipeline) {
-            val vaos = IntArray(1)
-            GLES30.glGenVertexArrays(1, vaos, 0)
-            GLES30.glBindVertexArray(vaos[0])
-            checkGlErrorOrThrow("glBindVertexArray")
-        }
-
-        val vbos = IntArray(2)
-        GLES20.glGenBuffers(2, vbos, 0)
-        checkGlErrorOrThrow("glGenBuffers")
-
-        // Connect vertexBuffer to "aPosition".
-        val coordsPerVertex = 2
-        val vertexStride = 0
-        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vbos[0])
-        checkGlErrorOrThrow("glBindBuffer")
-        GLES20.glBufferData(
-            GLES20.GL_ARRAY_BUFFER,
-            VERTEX_BUF.capacity() * SIZEOF_FLOAT,
-            VERTEX_BUF,
-            GLES20.GL_STATIC_DRAW
-        )
-        checkGlErrorOrThrow("glBufferData")
-
-        // Enable the "aPosition" vertex attribute.
-        GLES20.glEnableVertexAttribArray(positionLoc)
-        checkGlErrorOrThrow("glEnableVertexAttribArray")
-
-        GLES20.glVertexAttribPointer(
-            positionLoc,
-            coordsPerVertex,
-            GLES20.GL_FLOAT,
-            /*normalized=*/
-            false,
-            vertexStride,
-            0
-        )
-        checkGlErrorOrThrow("glVertexAttribPointer")
-
-        // Connect texBuffer to "aTextureCoord".
-        val coordsPerTex = 2
-        val texStride = 0
-        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vbos[1])
-        checkGlErrorOrThrow("glBindBuffer")
-
-        GLES20.glBufferData(
-            GLES20.GL_ARRAY_BUFFER,
-            TEX_BUF.capacity() * SIZEOF_FLOAT,
-            TEX_BUF,
-            GLES20.GL_STATIC_DRAW
-        )
-        checkGlErrorOrThrow("glBufferData")
-
-        // Enable the "aTextureCoord" vertex attribute.
-        GLES20.glEnableVertexAttribArray(texCoordLoc)
-        checkGlErrorOrThrow("glEnableVertexAttribArray")
-
-        GLES20.glVertexAttribPointer(
-            texCoordLoc,
-            coordsPerTex,
-            GLES20.GL_FLOAT,
-            /*normalized=*/
-            false,
-            texStride,
-            0
-        )
-        checkGlErrorOrThrow("glVertexAttribPointer")
-    }
-
-    @WorkerThread
-    private fun createProgram(vertShader: String, fragShader: String) {
+    private fun createProgram(vertShader: String, fragShader: String): Int {
         checkGlThread()
         var vertexShader = -1
         var fragmentShader = -1
@@ -355,6 +340,8 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
             checkGlErrorOrThrow("glAttachShader")
             GLES20.glAttachShader(program, fragmentShader)
             checkGlErrorOrThrow("glAttachShader")
+            GLES20.glBindAttribLocation(program, 0, "aPosition")
+            GLES20.glBindAttribLocation(program, 1, "aTextureCoord")
             GLES20.glLinkProgram(program)
             val linkStatus = IntArray(1)
             GLES20.glGetProgramiv(
@@ -369,7 +356,7 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
                     program
                 )
             }
-            programHandle = program
+            return program
         } catch (e: Exception) {
             if (vertexShader != -1) {
                 GLES20.glDeleteShader(vertexShader)
@@ -387,10 +374,8 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
     @WorkerThread
     private fun loadLocations() {
         checkGlThread()
-        positionLoc = GLES20.glGetAttribLocation(programHandle, "aPosition")
-        checkLocationOrThrow(positionLoc, "aPosition")
-        texCoordLoc = GLES20.glGetAttribLocation(programHandle, "aTextureCoord")
-        checkLocationOrThrow(texCoordLoc, "aTextureCoord")
+        positionLoc = 0
+        texCoordLoc = 1
         texMatrixLoc = GLES20.glGetUniformLocation(programHandle, "uTexMatrix")
         checkLocationOrThrow(texMatrixLoc, "uTexMatrix")
         samplerLoc = GLES20.glGetUniformLocation(programHandle, VAR_TEXTURE)
@@ -402,7 +387,10 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         shadowLiftLoc = GLES20.glGetUniformLocation(programHandle, "uShadowLift")
         highlightRolloffLoc = GLES20.glGetUniformLocation(programHandle, "uHighlightRolloff")
         temperatureLoc = GLES20.glGetUniformLocation(programHandle, "uTemperature")
-        exposureCompensationLoc = GLES20.glGetUniformLocation(programHandle, "uExposureCompensation")
+        exposureCompensationLoc = GLES20.glGetUniformLocation(
+            programHandle,
+            "uExposureCompensation"
+        )
         tintLoc = GLES20.glGetUniformLocation(programHandle, "uTint")
         saturationLoc = GLES20.glGetUniformLocation(programHandle, "uSaturation")
         contrastLoc = GLES20.glGetUniformLocation(programHandle, "uContrast")
@@ -484,7 +472,8 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         ).toBuffer()
 
         private const val TAG = "ShaderCopy"
-        private const val GL_THREAD_NAME = TAG
+        private val GL_THREAD_NAME_PREFIX = TAG
+        private var threadIdCounter = 0
 
         private const val VAR_TEXTURE_COORD = "vTextureCoord"
         private val DEFAULT_VERTEX_SHADER =
@@ -602,14 +591,17 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
             // Contrast
             color.rgb = (color.rgb - 0.5) * uContrast + 0.5;
             
-            if (uZebraStripesEnabled > 0 && luma > 0.95) {
+            #ifdef ENABLE_ZEBRA
+            if (luma > 0.95) {
                 float stripe = fract((gl_FragCoord.x + gl_FragCoord.y + uTime * 50.0) / 20.0);
                 if (stripe > 0.5) {
                     color.rgb = vec3(1.0, 0.0, 0.0); // Red zebra
                 }
             }
+            #endif
             
-            if (uPeakingSensitivity > 0.0) {
+            #ifdef ENABLE_PEAKING
+            {
                 vec2 texel = 1.0 / uResolution;
                 
                 float lumaL = texture2D(sTexture, vTextureCoord + vec2(-texel.x, 0.0)).g;
@@ -626,6 +618,7 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
                     else color.rgb = vec3(1.0, 1.0, 1.0);
                 }
             }
+            #endif
 
             gl_FragColor = color;
         }
@@ -731,20 +724,27 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
           // Contrast
           color.rgb = (color.rgb - 0.5) * uContrast + 0.5;
           
-            if (uZebraStripesEnabled > 0 && luma > 0.95) {
+            #ifdef ENABLE_ZEBRA
+            if (luma > 0.95) {
                 float stripe = fract((gl_FragCoord.x + gl_FragCoord.y + uTime * 50.0) / 20.0);
                 if (stripe > 0.5) {
                     color.rgb = vec3(1.0, 0.0, 0.0); // Red zebra
                 }
             }
+            #endif
             
-            if (uPeakingSensitivity > 0.0) {
+            #ifdef ENABLE_PEAKING
+            {
                 vec2 texel = 1.0 / uResolution;
                 
-                float lumaL = yuvToRgb(texture(sTexture, vTextureCoord + vec2(-texel.x, 0.0)).xyz).g;
-                float lumaR = yuvToRgb(texture(sTexture, vTextureCoord + vec2(texel.x, 0.0)).xyz).g;
-                float lumaU = yuvToRgb(texture(sTexture, vTextureCoord + vec2(0.0, -texel.y)).xyz).g;
-                float lumaD = yuvToRgb(texture(sTexture, vTextureCoord + vec2(0.0, texel.y)).xyz).g;
+                float lumaL = yuvToRgb(texture(
+                    sTexture, vTextureCoord + vec2(-texel.x, 0.0)).xyz).g;
+                float lumaR = yuvToRgb(texture(
+                    sTexture, vTextureCoord + vec2(texel.x, 0.0)).xyz).g;
+                float lumaU = yuvToRgb(texture(
+                    sTexture, vTextureCoord + vec2(0.0, -texel.y)).xyz).g;
+                float lumaD = yuvToRgb(texture(
+                    sTexture, vTextureCoord + vec2(0.0, texel.y)).xyz).g;
                 
                 float edgeX = lumaL - lumaR;
                 float edgeY = lumaU - lumaD;
@@ -755,6 +755,7 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
                     else color.rgb = vec3(1.0, 1.0, 1.0);
                 }
             }
+            #endif
 
           outColor = color;
         }
@@ -777,7 +778,7 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         }
 
         private fun checkGlThread() {
-            check(GL_THREAD_NAME == Thread.currentThread().name)
+            check(Thread.currentThread().name.startsWith(GL_THREAD_NAME_PREFIX))
         }
     }
 }

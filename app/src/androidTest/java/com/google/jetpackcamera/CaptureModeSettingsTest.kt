@@ -276,7 +276,8 @@ internal class CaptureModeSettingsTest {
 
                     setCaptureMode(CaptureMode.IMAGE_ONLY)
                     setHdrEnabled(true)
-                    // capture mode should remain as image only, since device supports ultrahdr image
+                    // capture mode should remain as image only, since device supports ultrahdr
+                    // image
                     checkCaptureModeSettingState(CaptureMode.IMAGE_ONLY)
                 }
                 // if both are supported, should keep the current, non-standard capture mode

@@ -3,11 +3,23 @@ use std::fs;
 use filmic_engine::{process_external_raw_bytes, FilmRecipe};
 
 fn main() {
-    let width = 1012;
-    let height = 759;
+    let mut width = 1012;
+    let mut height = 759;
 
     // Read raw RGBA buffer
-    let raw_bytes = fs::read("test_data/dngs/sample1.dng").expect("Failed to read dng file");
+    let file_bytes = fs::read("test_data/dngs/sample1.dng").expect("Failed to read dng file");
+
+    let mut raw_bytes = file_bytes.clone();
+    let mut cursor = std::io::Cursor::new(&file_bytes);
+    if let Ok(raw) = rawloader::decode(&mut cursor) {
+        width = raw.width as u32;
+        height = raw.height as u32;
+        if let rawloader::RawImageData::Integer(data) = raw.data {
+            let byte_slice =
+                unsafe { std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2) };
+            raw_bytes = byte_slice.to_vec();
+        }
+    }
 
     println!("Testing Default Recipe...");
     let default_recipe = FilmRecipe::default();

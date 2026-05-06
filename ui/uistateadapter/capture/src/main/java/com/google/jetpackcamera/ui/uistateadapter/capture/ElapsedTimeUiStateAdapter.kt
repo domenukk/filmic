@@ -27,11 +27,12 @@ import com.google.jetpackcamera.ui.uistate.capture.ElapsedTimeUiState
  * phases: active recording, the final time after recording stops, and the initial state when
  * a recording is starting.
  *
- * @param cameraState The real-time state from the camera, which includes the video recording status.
+ * @param cameraState The real-time state from the camera, which includes the video recording
+ * status.
  *
  * @return An [ElapsedTimeUiState.Enabled] state containing the elapsed time in nanoseconds.
  *         - For [VideoRecordingState.Active], it provides the ongoing elapsed time.
- *         - For [VideoRecordingState.Inactive], it provides the final duration of the last recording.
+ * - For [VideoRecordingState.Inactive], it provides the final duration of the last recording.
  *         - For [VideoRecordingState.Starting], it provides an initial value of 0.
  */
 fun ElapsedTimeUiState.Companion.from(cameraState: CameraState): ElapsedTimeUiState {

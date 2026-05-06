@@ -40,30 +40,8 @@ pub fn pop_burst_frames(count: usize) -> Vec<ZslFrame> {
 
 pub mod color_science;
 pub mod vulkan;
-// UniFFI scaffolding moved to bottom
 
 pub mod shaders;
-
-static ACTIVE_STOCK: OnceLock<Mutex<String>> = OnceLock::new();
-
-fn get_stock() -> &'static Mutex<String> {
-    ACTIVE_STOCK.get_or_init(|| Mutex::new("Classic Chrome".to_string()))
-}
-
-pub fn set_film_stock(name: String) {
-    if let Ok(mut stock) = get_stock().lock() {
-        *stock = name;
-    }
-}
-
-#[must_use]
-pub fn get_active_film_stock() -> String {
-    if let Ok(stock) = get_stock().lock() {
-        stock.clone()
-    } else {
-        "Unknown".to_string()
-    }
-}
 
 pub fn load_lut(data: Vec<u8>) {
     #[cfg(target_os = "android")]
@@ -89,24 +67,9 @@ pub mod recipe;
 pub use pipeline::{encode_jpeg, process_external_raw_bytes};
 pub use recipe::FilmRecipe;
 
-#[allow(clippy::empty_line_after_doc_comments)]
-mod uniffi_generated {
-    use crate::{
-        get_active_film_stock, load_lut, process_external_raw_bytes, set_film_stock, FilmRecipe,
-    };
-    uniffi::include_scaffolding!("filmic_engine");
-}
-pub use uniffi_generated::*;
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_film_stock_management() {
-        set_film_stock("Kodak Portra 400".to_string());
-        assert_eq!(get_active_film_stock(), "Kodak Portra 400");
-    }
 
     #[test]
     fn test_load_lut_mock() {

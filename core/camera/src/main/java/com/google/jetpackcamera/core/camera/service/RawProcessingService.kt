@@ -18,17 +18,15 @@ package com.google.jetpackcamera.core.camera.service
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.provider.MediaStore
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.google.jetpackcamera.core.camera.FilmicEngine
-import java.io.File
-import android.content.ContentValues
-import android.net.Uri
-import android.provider.MediaStore
 import java.io.FileOutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +58,9 @@ class RawProcessingService : Service() {
             while (true) {
                 // block until a photo enters the RAM queue
                 val frame = memoryQueue.take()
-                processRawMemoryBuffer(frame)
+                launch(Dispatchers.Default) {
+                    processRawMemoryBuffer(frame)
+                }
             }
         }
     }
@@ -83,7 +83,7 @@ class RawProcessingService : Service() {
                 TAG,
                 "Background processing true sensor bounds: ${frame.width}x${frame.height} native resolution."
             )
-            val jpegOut = FilmicEngine.processExternalRawBytesNative(
+            val jpegOut = FilmicEngine.processExternalRawBytes(
                 frame.data,
                 frame.width,
                 frame.height
@@ -102,12 +102,12 @@ class RawProcessingService : Service() {
                 }
                 val collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
                 val uri = contentResolver.insert(collection, contentValues)
-                
+
                 if (uri != null) {
                     contentResolver.openOutputStream(uri)?.use { outputStream ->
                         outputStream.write(jpegOut)
                     }
-                    
+
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         contentValues.clear()
                         contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
@@ -115,9 +115,43 @@ class RawProcessingService : Service() {
                     }
                     Log.d(TAG, "Successfully finalized processed jpeg to MediaStore: $uri")
                 } else {
-                    Log.e(TAG, "Failed to create MediaStore entry")
+                    Log.e(TAG, "Failed to create MediaStore entry for JPEG")
                 }
             }
+
+            // Also save the true .DNG file export containing raw sensor data
+            val dngFilename = "JCA-raw-${System.currentTimeMillis()}.dng"
+            val dngContentValues = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, dngFilename)
+                put(MediaStore.MediaColumns.MIME_TYPE, "image/x-adobe-dng")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, "DCIM/Camera")
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+            }
+            val dngUri = contentResolver.insert(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                dngContentValues
+            )
+            if (dngUri != null) {
+                contentResolver.openOutputStream(dngUri)?.use { outputStream ->
+                    frame.data.rewind()
+                    val channel = (outputStream as java.io.FileOutputStream).channel
+                    channel.write(frame.data)
+                    frame.data.rewind()
+                }
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    dngContentValues.clear()
+                    dngContentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                    contentResolver.update(dngUri, dngContentValues, null, null)
+                }
+                Log.d(TAG, "Successfully finalized raw DNG to MediaStore: $dngUri")
+            } else {
+                Log.e(TAG, "Failed to create MediaStore entry for DNG")
+            }
+
+            ByteBufferPool.release(frame.data)
         } catch (e: Exception) {
             Log.e(TAG, "Crash during background Raw Processing", e)
         }
@@ -156,3 +190,23 @@ data class RawFrame(
     val width: Int,
     val height: Int
 )
+
+object ByteBufferPool {
+    private const val MAX_POOL_SIZE = 5
+    private val pool = java.util.concurrent.ConcurrentLinkedQueue<java.nio.ByteBuffer>()
+
+    fun get(capacity: Int): java.nio.ByteBuffer {
+        val buffer = pool.poll()
+        if (buffer != null && buffer.capacity() == capacity) {
+            buffer.clear()
+            return buffer
+        }
+        return java.nio.ByteBuffer.allocateDirect(capacity)
+    }
+
+    fun release(buffer: java.nio.ByteBuffer) {
+        if (pool.size < MAX_POOL_SIZE) {
+            pool.offer(buffer)
+        }
+    }
+}

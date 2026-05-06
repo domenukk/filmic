@@ -20,6 +20,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,7 +46,11 @@ fun ManualDial(
     value: Int,
     onValueChange: (Int) -> Unit,
     label: String,
-    onDraggingChanged: (Boolean) -> Unit = {}
+    onDraggingChanged: (Boolean) -> Unit = {},
+    indicatorColor: Color = MaterialTheme.colorScheme.primary,
+    trackColor: Color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+    tickColorMajor: Color = MaterialTheme.colorScheme.onSurface,
+    tickColorMinor: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
     val view = LocalView.current
     var floatValue by remember { mutableStateOf(value.toFloat()) }
@@ -106,7 +111,7 @@ fun ManualDial(
 
         // Draw background line
         drawLine(
-            color = Color.Gray,
+            color = trackColor,
             start = Offset(0f, height / 2),
             end = Offset(width, height / 2),
             strokeWidth = 1f
@@ -114,7 +119,7 @@ fun ManualDial(
 
         // Draw center indicator
         drawLine(
-            color = Color.Red,
+            color = indicatorColor,
             start = Offset(center, 0f),
             end = Offset(center, height),
             strokeWidth = 3f
@@ -134,7 +139,7 @@ fun ManualDial(
                 val endY = startY + tickHeight
 
                 drawLine(
-                    color = if (isMajor) Color.White else Color.LightGray,
+                    color = if (isMajor) tickColorMajor else tickColorMinor,
                     start = Offset(x, startY),
                     end = Offset(x, endY),
                     strokeWidth = if (isMajor) 2f else 1f

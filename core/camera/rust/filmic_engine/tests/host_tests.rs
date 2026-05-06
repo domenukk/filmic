@@ -111,15 +111,69 @@ mod tests {
     }
 
     #[test]
-    fn test_process_external_raw_bytes() {
+    fn test_receive_raws_from_other_apps() {
+        // Test that we can process pure DNG bytes as if received via an Intent from a gallery
         use filmic_engine::{pipeline::process_external_raw_bytes, recipe::FilmRecipe};
 
+        let file_bytes = std::fs::read("test_data/dngs/sample1.dng").expect("Failed to read dng");
+
+        // Emulate the JNI logic that extracts CFA bytes using rawloader
+        let mut cursor = std::io::Cursor::new(&file_bytes);
+        let raw_opt = rawloader::decode(&mut cursor).ok();
+
+        let mut extracted_cfa = file_bytes.as_slice();
+        let mut width = 1012;
+        let mut height = 759;
+
+        if let Some(raw) = &raw_opt {
+            width = raw.width as u32;
+            height = raw.height as u32;
+            if let rawloader::RawImageData::Integer(data) = &raw.data {
+                extracted_cfa = unsafe {
+                    std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2)
+                };
+            }
+        }
+
         let recipe = FilmRecipe::default();
-        let empty_bytes = vec![0u8; 100]; // Shorter than expected, will be resized
-        let jpeg_bytes = process_external_raw_bytes(empty_bytes, recipe, 10, 10);
+        let jpeg_bytes = process_external_raw_bytes(extracted_cfa.to_vec(), recipe, width, height);
 
         assert!(!jpeg_bytes.is_empty());
-        // Verify JPEG magic bytes
+        assert_eq!(jpeg_bytes[0], 0xFF);
+        assert_eq!(jpeg_bytes[1], 0xD8);
+    }
+
+    #[test]
+    fn test_reload_raws_we_wrote_earlier() {
+        // Test that we can read back a DNG that we saved to MediaStore
+        use filmic_engine::{pipeline::process_external_raw_bytes, recipe::FilmRecipe};
+
+        // In RawProcessingService, we write "image/x-adobe-dng". We use sample1.dng as a proxy.
+        let file_bytes = std::fs::read("test_data/dngs/sample1.dng").expect("Failed to read dng");
+
+        // We must successfully extract the CFA format using rawloader
+        let mut cursor = std::io::Cursor::new(&file_bytes);
+        let raw = rawloader::decode(&mut cursor).expect("Failed to decode previously written DNG");
+
+        assert!(raw.width > 0);
+        assert!(raw.height > 0);
+
+        let extracted_cfa = match &raw.data {
+            rawloader::RawImageData::Integer(data) => unsafe {
+                std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2)
+            },
+            _ => panic!("Expected integer data for raw image"),
+        };
+
+        let recipe = FilmRecipe::default();
+        let jpeg_bytes = process_external_raw_bytes(
+            extracted_cfa.to_vec(),
+            recipe,
+            raw.width as u32,
+            raw.height as u32,
+        );
+
+        assert!(!jpeg_bytes.is_empty());
         assert_eq!(jpeg_bytes[0], 0xFF);
         assert_eq!(jpeg_bytes[1], 0xD8);
     }

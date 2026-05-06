@@ -1,17 +1,30 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.google.jetpackcamera.core.camera.effects.processors
 
-import android.media.ImageReader
 import android.graphics.PixelFormat
-import android.util.Log
+import android.media.ImageReader
 import android.os.Handler
 import android.os.HandlerThread
+import android.util.Log
 import androidx.camera.core.SurfaceOutput
 import androidx.camera.core.SurfaceProcessor
 import androidx.camera.core.SurfaceRequest
 import com.google.jetpackcamera.core.camera.FilmicEngine
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
 
 private const val TAG = "VulkanSurfaceProcessor"
 
@@ -23,13 +36,19 @@ class VulkanSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor 
 
     override fun onInputSurface(surfaceRequest: SurfaceRequest) {
         Log.d(TAG, "onInputSurface: ${surfaceRequest.resolution}")
-        
+
         // We request a lower resolution for the preview to ensure it's fast
         val width = surfaceRequest.resolution.width
         val height = surfaceRequest.resolution.height
-        
+
         // Use PRIVATE or YUV_420_888 format
-        imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2, android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE)
+        imageReader = ImageReader.newInstance(
+            width,
+            height,
+            PixelFormat.RGBA_8888,
+            2,
+            android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
+        )
         imageReader?.setOnImageAvailableListener({ reader ->
             val image = reader.acquireLatestImage()
             if (image != null) {

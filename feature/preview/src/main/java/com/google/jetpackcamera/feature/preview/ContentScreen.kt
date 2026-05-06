@@ -145,7 +145,8 @@ fun ContentScreen(
     var exposureBias by remember { mutableStateOf(0) }
     var iso by remember { mutableStateOf(0) } // Index in list
     var focus by remember { mutableStateOf(0) }
-    val isoValues = listOf("100", "200", "400", "800", "1600", "3200")
+    // Include Auto for Smart Exposure
+    val isoValues = listOf("Auto", "100", "200", "400", "800", "1600", "3200")
 
     val filmRecipeState = rememberFilmRecipeState()
 
@@ -501,7 +502,21 @@ fun ContentScreen(
                 filmRecipeState.showAnalogConfig = false
             },
             onExportRecipe = { exportLauncher.launch("my_recipe.json") },
-            onImportRecipe = { importLauncher.launch(arrayOf("application/json")) }
+            onImportRecipe = { importLauncher.launch(arrayOf("application/json")) },
+            peakingSensitivity = captureUiState.peakingSensitivity,
+            onPeakingSensitivityChange = { },
+            peakingColor = captureUiState.peakingColor,
+            onPeakingColorChange = { },
+            gridEnabled = captureUiState.gridLinesEnabled,
+            onGridEnabledChange = { },
+            zslEnabled = captureUiState.zslEnabled,
+            onZslEnabledChange = { },
+            hiResEnabled = captureUiState.hiResEnabled,
+            onHiResEnabledChange = { },
+            burstCount = captureUiState.burstCount,
+            onBurstCountChange = { },
+            zebraStripesEnabled = captureUiState.zebraStripesEnabled,
+            onZebraStripesEnabledChange = { }
         )
     }
 

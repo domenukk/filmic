@@ -25,5 +25,39 @@ class RecipeLibraryTest {
         assertTrue(recipes.contains("Chrome 64"))
         assertTrue(recipes.contains("Portra Soft"))
         assertTrue(recipes.contains("M-Monochrome"))
+        assertTrue(recipes.contains("Standard"))
+        assertTrue(recipes.contains("Nostalgic Sun"))
+        assertTrue(recipes.contains("Vivid 400"))
+        assertTrue(recipes.contains("Golden 200"))
+        assertTrue(recipes.contains("Classic B&W"))
+    }
+
+    @Test
+    fun getLutAssetPathReturnsCorrectPath() {
+        org.junit.Assert.assertEquals(
+            "luts/chrome_64.cube",
+            RecipeLibrary.getLutAssetPath("Chrome 64")
+        )
+        org.junit.Assert.assertEquals(
+            "luts/portra_soft.cube",
+            RecipeLibrary.getLutAssetPath("Portra Soft")
+        )
+        org.junit.Assert.assertEquals(
+            "luts/m_monochrome.cube",
+            RecipeLibrary.getLutAssetPath("M-Monochrome")
+        )
+        org.junit.Assert.assertEquals(
+            "luts/vivid_400.cube",
+            RecipeLibrary.getLutAssetPath("Vivid 400")
+        )
+        org.junit.Assert.assertEquals(
+            "luts/golden_200.cube",
+            RecipeLibrary.getLutAssetPath("Golden 200")
+        )
+        org.junit.Assert.assertEquals(
+            "luts/classic_bw.cube",
+            RecipeLibrary.getLutAssetPath("Classic B&W")
+        )
+        org.junit.Assert.assertEquals("sample.cube", RecipeLibrary.getLutAssetPath("Unknown"))
     }
 }

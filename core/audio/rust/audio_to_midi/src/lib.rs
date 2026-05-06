@@ -1,7 +1,12 @@
 use pitch_detection::detector::mcleod::McLeodDetector;
 use pitch_detection::detector::PitchDetector;
 
-uniffi::include_scaffolding!("audio_to_midi");
+#[allow(clippy::empty_line_after_doc_comments)]
+mod uniffi_generated {
+    use crate::{convert_audio_to_midi, MidiNote};
+    uniffi::include_scaffolding!("audio_to_midi");
+}
+pub use uniffi_generated::*;
 
 pub mod fir;
 

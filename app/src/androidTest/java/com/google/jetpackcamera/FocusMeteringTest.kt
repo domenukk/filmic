@@ -97,7 +97,8 @@ class FocusMeteringTest {
                                 displayBounds.top + displayBounds.height / 2
                             )
 
-                            // Calculate signum of the difference between the center of the indicator
+                            // Calculate signum of the difference between the center of the
+                            // indicator
                             // and the center of the display
                             val indicatorXSign = if (indicatorCenter.x > displayCenter.x) 1 else -1
                             val indicatorYSign = if (indicatorCenter.y > displayCenter.y) 1 else -1

@@ -15,15 +15,15 @@
  */
 package com.google.jetpackcamera.core.camera.service
 
-import android.net.Uri
 import android.provider.MediaStore
+import com.google.common.truth.Truth.assertThat
 import com.google.jetpackcamera.core.camera.FilmicEngine
 import io.mockk.every
 import io.mockk.mockkObject
+import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import java.nio.ByteBuffer
 import org.junit.After
-import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,6 +37,8 @@ class RawProcessingServiceTest {
     @Before
     fun setUp() {
         ShadowLog.stream = System.out
+        mockkStatic(System::class)
+        every { System.loadLibrary(any()) } returns Unit
         mockkObject(FilmicEngine)
     }
 
@@ -52,9 +54,9 @@ class RawProcessingServiceTest {
         val height = 100
         val buffer = ByteBuffer.allocateDirect(width * height * 4) // RGBA
         val frame = RawFrame(buffer, width, height)
-        
+
         val expectedJpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0x00.toByte()) // Mock JPEG
-        every { FilmicEngine.processExternalRawBytesNative(any(), any(), any()) } returns expectedJpeg
+        every { FilmicEngine.processExternalRawBytes(any(), any(), any()) } returns expectedJpeg
 
         val controller = Robolectric.buildService(RawProcessingService::class.java).create()
         val service = controller.get()
@@ -67,7 +69,10 @@ class RawProcessingServiceTest {
         val resolver = service.contentResolver
         val cursor = resolver.query(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-            null, null, null, null
+            null,
+            null,
+            null,
+            null
         )
         assertThat(cursor).isNotNull()
         assertThat(cursor!!.count).isGreaterThan(0)

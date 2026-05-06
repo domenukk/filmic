@@ -99,6 +99,72 @@ pub fn process_external_raw_bytes_slice(
     width: u32,
     height: u32,
 ) -> Vec<u8> {
+    // 0. Check for GPU acceleration
+    #[cfg(target_os = "android")]
+    {
+        if let Ok(engine) = crate::vulkan::engine::VulkanEngine::new() {
+            if let Ok((pdevice, _)) = engine.pick_physical_device() {
+                let queue_family_index = 0;
+                let queue_priorities = [1.0];
+                let queue_create_info = ash::vk::DeviceQueueCreateInfo::builder()
+                    .queue_family_index(queue_family_index)
+                    .queue_priorities(&queue_priorities);
+                let device_extension_names = [
+                    ash::extensions::khr::Swapchain::name().as_ptr(),
+                    ash::vk::AndroidExternalMemoryAndroidHardwareBufferFn::name().as_ptr(),
+                ];
+                let device_create_info = ash::vk::DeviceCreateInfo::builder()
+                    .queue_create_infos(std::slice::from_ref(&queue_create_info))
+                    .enabled_extension_names(&device_extension_names);
+
+                if let Ok(device) = unsafe {
+                    engine
+                        .instance
+                        .create_device(pdevice, &device_create_info, None)
+                } {
+                    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+                    let pool_info = ash::vk::CommandPoolCreateInfo::builder()
+                        .queue_family_index(queue_family_index)
+                        .flags(ash::vk::CommandPoolCreateFlags::TRANSIENT);
+                    if let Ok(command_pool) =
+                        unsafe { device.create_command_pool(&pool_info, None) }
+                    {
+                        if let Ok(pipeline) = crate::vulkan::gpu_pipeline::GpuPipeline::new(
+                            &engine.instance,
+                            pdevice,
+                            &device,
+                        ) {
+                            let ctx = crate::vulkan::memory::UploadContext {
+                                instance: &engine.instance,
+                                p_device: pdevice,
+                                device: &device,
+                                queue,
+                                command_pool,
+                            };
+                            if let Ok(result) =
+                                pipeline.process(&ctx, file_bytes, width, height, &recipe, None)
+                            {
+                                let buffer = RgbBuffer {
+                                    width,
+                                    height,
+                                    pixels: result,
+                                };
+                                if let Ok(jpeg) = encode_jpeg(&buffer) {
+                                    unsafe {
+                                        device.destroy_command_pool(command_pool, None);
+                                    }
+                                    return jpeg;
+                                }
+                            }
+                        }
+                        unsafe {
+                            device.destroy_command_pool(command_pool, None);
+                        }
+                    }
+                }
+            }
+        }
+    }
     let mut buffer = RgbBuffer::new(width, height);
 
     let expected_rgba_len = (width * height * 3) as usize;
@@ -283,7 +349,7 @@ pub fn process_burst_internal(
     height: u32,
 ) -> Vec<u8> {
     let merged_raw = merge_burst_frames(slices, width, height);
-    process_external_raw_bytes(merged_raw.into_owned(), recipe, width, height)
+    process_external_raw_bytes_slice(merged_raw.as_ref(), recipe, width, height)
 }
 
 #[inline]

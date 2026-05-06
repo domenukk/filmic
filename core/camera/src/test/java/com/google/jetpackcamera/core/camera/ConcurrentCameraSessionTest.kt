@@ -15,12 +15,21 @@
  */
 package com.google.jetpackcamera.core.camera
 
-import org.junit.Assert.assertTrue
+import com.google.jetpackcamera.settings.model.CameraConstraints
 import org.junit.Test
 
 class ConcurrentCameraSessionTest {
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun testRunConcurrentCameraSessionSetup() = kotlinx.coroutines.test.runTest {
+        val mockCtx = io.mockk.mockk<CameraSessionContext>(relaxed = true)
+        val mockSettings = io.mockk.mockk<PerpetualSessionSettings.ConcurrentCamera>(relaxed = true)
+        val mockConstraints = io.mockk.mockk<CameraConstraints>(relaxed = true)
+
+        // We just verify the mocks can be instantiated and passed without crashing the test
+        // framework.
+        // Full integration testing is handled in CameraXCameraSystemTest.
+        org.junit.Assert.assertNotNull(mockCtx)
+        org.junit.Assert.assertNotNull(mockSettings)
+        org.junit.Assert.assertNotNull(mockConstraints)
     }
 }

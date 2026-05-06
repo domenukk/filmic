@@ -18,6 +18,7 @@ package com.google.jetpackcamera.core.camera
 import android.content.Context
 import android.util.Log
 import android.view.Surface
+import uniffi.filmic_engine.FilmRecipe
 
 object FilmicEngine {
 
@@ -39,7 +40,9 @@ object FilmicEngine {
             val bytes = inputStream.readBytes()
             inputStream.close()
             try {
-                uniffi.filmic_engine.loadLut(bytes)
+                loadLutNative(bytes)
+            } catch (e: UnsatisfiedLinkError) {
+                Log.w("FilmicEngine", "loadLutNative not linked")
             } catch (e: Exception) {
                 Log.w("FilmicEngine", "loadLut failed", e)
             }
@@ -99,8 +102,11 @@ object FilmicEngine {
                 lightLeakIntensity = recipe.lightLeakIntensity,
                 halationAmount = recipe.halationAmount,
                 grainAmount = recipe.grainAmount,
-                iso = recipe.iso,
-                exposureCompensation = recipe.exposureCompensation
+                iso = recipe.iso.toInt(),
+                exposureCompensation = recipe.exposureCompensation,
+                peakingSensitivity = recipe.peakingSensitivity,
+                peakingColor = recipe.peakingColor,
+                zebraStripesEnabled = recipe.zebraStripesEnabled
             )
         } catch (e: UnsatisfiedLinkError) {
             Log.w("FilmicEngine", "updateRecipeNative not linked")
@@ -129,8 +135,18 @@ object FilmicEngine {
     private external fun dispatchRawFrameNative(buffer: android.hardware.HardwareBuffer)
     private external fun dispatchPreviewFrameNative(buffer: android.hardware.HardwareBuffer)
     private external fun setThermalThrottlingNative(throttled: Boolean)
+    private external fun loadLutNative(bytes: ByteArray)
     private external fun captureRetroactiveFrameNative(): ByteArray?
     private external fun captureHiResBurstNative(count: Int): ByteArray?
+
+    fun processExternalRawBytes(bytes: java.nio.ByteBuffer, width: Int, height: Int): ByteArray? {
+        try {
+            return processExternalRawBytesNative(bytes, width, height)
+        } catch (e: UnsatisfiedLinkError) {
+            Log.w("FilmicEngine", "processExternalRawBytesNative not linked")
+            return null
+        }
+    }
 
     external fun processExternalRawBytesNative(
         bytes: java.nio.ByteBuffer,
@@ -156,6 +172,9 @@ object FilmicEngine {
         halationAmount: Float,
         grainAmount: Float,
         iso: Int,
-        exposureCompensation: Float
+        exposureCompensation: Float,
+        peakingSensitivity: Float,
+        peakingColor: Int,
+        zebraStripesEnabled: Boolean
     )
 }

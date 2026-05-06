@@ -15,11 +15,13 @@
  */
 package com.google.jetpackcamera.core.camera
 
+import uniffi.filmic_engine.FilmRecipe
+
 /**
  * Static library of pre-bundled film simulations.
  */
 object RecipeLibrary {
-    val CHROME_64 = FilmRecipe(
+    val CHROME_64 = uniffi.filmic_engine.FilmRecipe(
         filmStock = "Chrome 64",
         description = "Inspired by classic Japanese rangefinder cameras. " +
             "Soft highlights, slightly lifted shadows, and muted tones for " +
@@ -41,7 +43,7 @@ object RecipeLibrary {
         lightLeakIntensity = 0.01f
     )
 
-    val PORTRA_SOFT = FilmRecipe(
+    val PORTRA_SOFT = uniffi.filmic_engine.FilmRecipe(
         filmStock = "Portra Soft",
         description = "Warm, inviting tones reminiscent of popular versatile " +
             "color negative films. Enhances yellows and reds with a moderate amount of grain.",
@@ -62,7 +64,7 @@ object RecipeLibrary {
         lightLeakIntensity = 0.05f
     )
 
-    val M_MONOCHROME = FilmRecipe(
+    val M_MONOCHROME = uniffi.filmic_engine.FilmRecipe(
         filmStock = "M-Monochrome",
         description = "A high-contrast monochrome look inspired by legendary " +
             "German engineering. Punchy shadows, sharp clarity, and smooth highlight rolloff.",
@@ -83,14 +85,14 @@ object RecipeLibrary {
         lightLeakIntensity = 0.0f
     )
 
-    val STANDARD = FilmRecipe(
+    val STANDARD = uniffi.filmic_engine.FilmRecipe(
         filmStock = "Standard",
         description = "Close to zero post processing. Neutral colors and standard digital curve.",
         denoiseChroma = 1.0f,
         facePriorityWeight = 1.0f
     )
 
-    val NOSTALGIC_SUN = FilmRecipe(
+    val NOSTALGIC_SUN = uniffi.filmic_engine.FilmRecipe(
         filmStock = "Nostalgic Sun",
         description = "Super filmic vibey look with heavy light leaks, " +
             "strong halation, and orange color shift.",
@@ -107,7 +109,7 @@ object RecipeLibrary {
         halationAmount = 1.5f
     )
 
-    val VIVID_400 = FilmRecipe(
+    val VIVID_400 = uniffi.filmic_engine.FilmRecipe(
         filmStock = "Vivid 400",
         description = "Highly digital, punchy colors and deep shadows. " +
             "Inspired by popular consumer color negative films.",
@@ -128,7 +130,7 @@ object RecipeLibrary {
         lightLeakIntensity = 0.0f
     )
 
-    val GOLDEN_200 = FilmRecipe(
+    val GOLDEN_200 = uniffi.filmic_engine.FilmRecipe(
         filmStock = "Golden 200",
         description = "Warm, vintage daylight colors with a slight green/yellow shift " +
             "in the shadows. Perfect for sunny days.",
@@ -149,7 +151,7 @@ object RecipeLibrary {
         lightLeakIntensity = 0.02f
     )
 
-    val CLASSIC_BW = FilmRecipe(
+    val CLASSIC_BW = uniffi.filmic_engine.FilmRecipe(
         filmStock = "Classic B&W",
         description = "Gritty, high-ISO black and white film look. " +
             "Pronounced grain and strong contrast for street photography.",

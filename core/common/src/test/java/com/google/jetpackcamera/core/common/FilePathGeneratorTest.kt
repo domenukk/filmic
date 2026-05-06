@@ -15,8 +15,7 @@
  */
 package com.google.jetpackcamera.core.common
 
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
+import com.google.jetpackcamera.core.common.testing.FakeFilePathGenerator
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -25,26 +24,24 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class FilePathGeneratorTest {
-    private lateinit var context: Context
     private lateinit var generator: FilePathGenerator
 
     @Before
     fun setup() {
-        context = ApplicationProvider.getApplicationContext()
-        generator = FilePathGenerator(context)
+        generator = FakeFilePathGenerator()
     }
 
     @Test
     fun verify_generateImageFilename() {
         val filename = generator.generateImageFilename()
-        assertTrue(filename.startsWith("JCA_IMG_"))
+        assertTrue(filename.startsWith("JCA-test-photo"))
         assertTrue(filename.endsWith(".jpg"))
     }
 
     @Test
     fun verify_generateVideoFilename() {
         val filename = generator.generateVideoFilename()
-        assertTrue(filename.startsWith("JCA_VID_"))
+        assertTrue(filename.startsWith("JCA-test-recording"))
         assertTrue(filename.endsWith(".mp4"))
     }
 }

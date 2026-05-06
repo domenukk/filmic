@@ -1,6 +1,5 @@
 use ash::{vk, Device, Instance};
 
-/// Represents a contiguous block of VRAM accessible by the GPU.
 pub struct GpuBuffer {
     pub buffer: vk::Buffer,
     pub memory: vk::DeviceMemory,
@@ -8,8 +7,6 @@ pub struct GpuBuffer {
 }
 
 impl GpuBuffer {
-    /// Allocates buffer memory on the graphics card and binds it.
-    /// We specifically request `HOST_VISIBLE | HOST_COHERENT` so our CPU can memory-read/write it without manual cache flushing.
     pub fn new(
         instance: &Instance,
         p_device: vk::PhysicalDevice,
@@ -31,7 +28,6 @@ impl GpuBuffer {
         let required_properties =
             vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT;
 
-        // Ensure the GPU has a memory heap that supports our required properties
         let memory_type_index = Self::find_memory_type(
             mem_requirements.memory_type_bits,
             required_properties,
@@ -72,7 +68,6 @@ impl GpuBuffer {
         })
     }
 
-    /// Safely pushes an arbitrary slice of data structures to the GPU.
     pub fn write_data<T: Copy>(&self, device: &Device, data: &[T]) -> Result<(), &'static str> {
         let data_size = std::mem::size_of_val(data) as u64;
         if data_size > self.size {
@@ -118,7 +113,6 @@ impl GpuBuffer {
         Ok(output)
     }
 
-    /// Freeing the underlying Vulkan memory allocations.
     pub fn destroy(&self, device: &Device) {
         unsafe {
             device.destroy_buffer(self.buffer, None);
@@ -140,6 +134,7 @@ pub struct UploadContext<'a> {
     pub queue: vk::Queue,
     pub command_pool: vk::CommandPool,
 }
+
 impl GpuImage3D {
     pub fn new(
         instance: &Instance,

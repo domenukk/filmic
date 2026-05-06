@@ -18,6 +18,7 @@ package com.google.jetpackcamera.core.camera.effects
 import androidx.camera.core.CameraEffect
 import com.google.jetpackcamera.core.camera.effects.processors.VulkanSurfaceProcessor
 import kotlinx.coroutines.CoroutineScope
+import uniffi.filmic_engine.FilmRecipe
 
 private const val TARGETS =
     CameraEffect.PREVIEW or CameraEffect.VIDEO_CAPTURE
@@ -39,7 +40,7 @@ class SingleSurfaceForcingEffect(
     processor,
     {}
 ) {
-    fun setFilmRecipe(recipe: com.google.jetpackcamera.core.camera.FilmRecipe) {
+    fun setFilmRecipe(recipe: FilmRecipe) {
         // FilmRecipe is passed to FilmicEngine instead of processor directly
     }
 }

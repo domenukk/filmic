@@ -72,9 +72,12 @@ fun ZoomButtonRow(
     if (zoomControlUiState is ZoomControlUiState.Enabled) {
         val currentZoomState by rememberUpdatedState(zoomControlUiState)
         val selectedOptionIndex: Int by remember(zoomControlUiState.primaryLensFacing) {
-            // todo(kc): checkValue will flash to 1.0 when flipping between camera lenses on API 30+.
-            // cameraState (cameraState's zoom value) should have an intermediate, "unknown", state when
-            // camera flip is in progress. Then we can ensure that the zoom controls don't flash to 1.0
+            // todo(kc): checkValue will flash to 1.0 when flipping between camera lenses on API
+            // 30+.
+            // cameraState (cameraState's zoom value) should have an intermediate, "unknown", state
+            // when
+            // camera flip is in progress. Then we can ensure that the zoom controls don't flash to
+            // 1.0
             // when cameraState is in this intermediate state.
 
             derivedStateOf {

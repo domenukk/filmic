@@ -537,7 +537,8 @@ class CameraXCameraSystemTest {
 
         // yield to allow runCamera coroutine to start and call loadLutFromAsset
         kotlinx.coroutines.yield()
-        // Adding a small delay to ensure runCamera reached the loadLutFromAsset call before we verify
+        // Adding a small delay to ensure runCamera reached the loadLutFromAsset call before we
+        // verify
         kotlinx.coroutines.delay(50)
 
         io.mockk.verify { FilmicEngine.loadLutFromAsset(any(), "luts/fuji_superia_400.cube") }

@@ -30,6 +30,7 @@ pub struct FilmRecipe {
     pub grain_amount: f32,
 
     pub iso: u32,
+    pub exposure_time_ns: u64,
     pub exposure_compensation: f32,
 
     pub film_stock: String,
@@ -37,6 +38,12 @@ pub struct FilmRecipe {
     // Metadata
     pub name: String,
     pub author: String,
+    pub description: String,
+
+    // Monitoring Aids
+    pub peaking_sensitivity: f32,
+    pub peaking_color: i32,
+    pub zebra_stripes_enabled: bool,
 }
 
 impl Default for FilmRecipe {
@@ -62,10 +69,15 @@ impl Default for FilmRecipe {
             halation_amount: 0.0,
             grain_amount: 0.0,
             iso: 400,
+            exposure_time_ns: 16_666_666,
             exposure_compensation: 0.0,
             film_stock: "Standard".to_string(),
             name: "Default Pro".to_string(),
             author: "Camera Zero".to_string(),
+            description: "".to_string(),
+            peaking_sensitivity: 0.0,
+            peaking_color: 0,
+            zebra_stripes_enabled: false,
         }
     }
 }

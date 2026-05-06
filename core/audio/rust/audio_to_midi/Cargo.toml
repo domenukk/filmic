@@ -8,7 +8,8 @@ crate-type = ["cdylib", "lib"]
 
 [dependencies]
 log = "0.4"
-uniffi = { version = "0.27", features = ["cli"] }
+uniffi = { version = "0.27.3", features = ["cli"] }
+paste = "1.0"
 jni = "0.21.1"
 pitch-detection = "0.3.0"
 

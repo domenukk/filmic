@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import uniffi.filmic_engine.FilmRecipe
 
 private const val TIMESTAMP_UNINITIALIZED = -1L
 
@@ -57,10 +58,10 @@ class CopyingSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor
     private val outputSurfaceFlow = MutableStateFlow<SurfaceOutputScope?>(null)
 
     @Volatile
-    private var currentRecipe: com.google.jetpackcamera.core.camera.FilmRecipe? = null
+    private var currentRecipe: FilmRecipe? = null
     private var currentShaderCopy: ShaderCopy? = null
 
-    fun setFilmRecipe(recipe: com.google.jetpackcamera.core.camera.FilmRecipe) {
+    fun setFilmRecipe(recipe: FilmRecipe) {
         currentRecipe = recipe
         currentShaderCopy?.setFilmRecipe(recipe)
     }

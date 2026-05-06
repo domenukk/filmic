@@ -43,7 +43,8 @@ sealed interface StabilizationUiState {
     /**
      * A specific, non-automatic stabilization mode is selected.
      *
-     * @param stabilizationMode The specific [StabilizationMode] that is selected. Must not be [StabilizationMode.AUTO].
+     * @param stabilizationMode The specific [StabilizationMode] that is selected. Must not be
+     * [StabilizationMode.AUTO].
      * @param active Indicates whether the stabilization is currently active.
      */
     data class Specific(
@@ -60,7 +61,8 @@ sealed interface StabilizationUiState {
     /**
      * The stabilization mode is set to automatic.
      *
-     * @param stabilizationMode The stabilization mode, which is expected to be [StabilizationMode.AUTO].
+     * @param stabilizationMode The stabilization mode, which is expected to be
+     * [StabilizationMode.AUTO].
      */
     data class Auto(override val stabilizationMode: StabilizationMode) : Enabled {
         override val active = true

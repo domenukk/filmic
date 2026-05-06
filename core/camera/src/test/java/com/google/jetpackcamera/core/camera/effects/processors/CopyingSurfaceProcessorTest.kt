@@ -18,7 +18,6 @@ import android.util.Size
 import androidx.camera.core.SurfaceRequest
 import androidx.graphics.opengl.GLRenderer
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.core.camera.FilmRecipe
 import com.google.jetpackcamera.core.camera.effects.ShaderCopy
 import com.google.jetpackcamera.core.camera.effects.SurfaceRequestScope
 import io.mockk.Runs
@@ -37,6 +36,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import uniffi.filmic_engine.FilmRecipe
 
 @RunWith(RobolectricTestRunner::class)
 class CopyingSurfaceProcessorTest {

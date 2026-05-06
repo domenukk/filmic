@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -69,7 +67,7 @@ fun PostCaptureLayout(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .safeContentPadding(),
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 // Top Bar Area
@@ -91,19 +89,17 @@ fun PostCaptureLayout(
                     // Negative/Edit actions on the left
                     Row(
                         modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.Start
+                        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.Start)
                     ) {
                         deleteButton(Modifier)
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(16.dp))
                         editButton(Modifier)
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(16.dp))
                         audioToMidiButton(Modifier)
                     }
 
                     // Positive actions on the right
                     Row(
                         modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.End
+                        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End)
                     ) {
                         saveButton(Modifier)
                         shareButton(Modifier)

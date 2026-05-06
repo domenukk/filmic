@@ -25,3 +25,29 @@ pub const GRAIN_SHADER_WGSL: &str = include_str!("grain.wgsl");
 pub const LUT_SHADER_WGSL: &str = include_str!("lut.wgsl");
 pub const DEMOSAIC_SHADER_WGSL: &str = include_str!("demosaic.wgsl");
 pub const BLUR_SHADER_WGSL: &str = include_str!("blur.wgsl");
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_static_shader_validation() {
+        let shaders = [
+            ("grain.wgsl", GRAIN_SHADER_WGSL),
+            ("lut.wgsl", LUT_SHADER_WGSL),
+            ("demosaic.wgsl", DEMOSAIC_SHADER_WGSL),
+            ("blur.wgsl", BLUR_SHADER_WGSL),
+            ("film_grade.wgsl", include_str!("../vulkan/film_grade.wgsl")),
+        ];
+
+        for (name, source) in shaders {
+            match compile_wgsl_to_spirv(source) {
+                Ok(_) => println!(
+                    "Shader {} statically validated and compiled to SPIR-V successfully.",
+                    name
+                ),
+                Err(e) => panic!("Static validation failed for shader {}: {}", name, e),
+            }
+        }
+    }
+}

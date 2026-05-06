@@ -39,7 +39,8 @@ sealed interface DebugUiState {
      *   can be different from the logical camera ID in a multi-camera system.
      * @property currentLogicalCameraId The ID of the currently active logical camera.
      * @property currentPrimaryZoomRatio The current zoom ratio of the primary camera.
-     * @property debugHidingComponents Indicates whether UI components are being hidden for debugging
+     * @property debugHidingComponents Indicates whether UI components are being hidden for
+     * debugging
      *   purposes, allowing an unobstructed view of the camera feed.
      */
     sealed interface Enabled : DebugUiState {

@@ -1,35 +1,42 @@
 dictionary FilmRecipe {
-    boolean smart_awb;
-    f32 temperature;
-    f32 tint;
+    boolean smart_awb = false;
+    f32 temperature = 5500.0;
+    f32 tint = 0.0;
     
-    boolean smart_exposure;
-    f32 shadow_lift;
-    f32 highlight_rolloff;
-    f32 saturation;
-    f32 contrast;
+    boolean smart_exposure = false;
+    f32 shadow_lift = 0.0;
+    f32 highlight_rolloff = 0.0;
+    f32 saturation = 1.0;
+    f32 contrast = 1.0;
 
-    f32 clarity;
-    f32 sharpening;
-    f32 denoise_chroma;
-    f32 denoise_luma;
-    f32 face_priority_weight;
+    f32 clarity = 0.0;
+    f32 sharpening = 0.0;
+    f32 denoise_chroma = 0.0;
+    f32 denoise_luma = 0.0;
+    f32 face_priority_weight = 0.0;
     
-    f32 vignette_amount;
-    f32 hdr_intensity;
-    f32 curves_midpoint;
+    f32 vignette_amount = 0.0;
+    f32 hdr_intensity = 0.0;
+    f32 curves_midpoint = 0.5;
     
-    f32 light_leak_intensity;
-    f32 halation_amount;
-    f32 grain_amount;
+    f32 light_leak_intensity = 0.0;
+    f32 halation_amount = 0.0;
+    f32 grain_amount = 0.0;
 
-    u32 iso;
-    f32 exposure_compensation;
+    u32 iso = 400;
+    u64 exposure_time_ns = 16666666;
+    f32 exposure_compensation = 0.0;
 
-    string film_stock;
+    string film_stock = "Standard";
 
-    string name;
-    string author;
+    string name = "Default";
+    string author = "Author";
+    string description = "";
+
+    // Monitoring Aids
+    f32 peaking_sensitivity = 0.0;
+    i32 peaking_color = 0;
+    boolean zebra_stripes_enabled = false;
 };
 
 namespace filmic_engine {

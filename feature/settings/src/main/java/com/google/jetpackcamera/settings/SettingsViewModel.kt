@@ -94,8 +94,12 @@ class SettingsViewModel @Inject constructor(
                 lowLightBoostPriorityUiState = LowLightBoostPriorityUiState.Enabled(
                     updatedSettings.lowLightBoostPriority
                 ),
-                zebraStripesUiState = ZebraStripesUiState.Enabled(updatedSettings.zebraStripesEnabled),
-                peakingSensitivityUiState = PeakingSensitivityUiState.Enabled(updatedSettings.peakingSensitivity),
+                zebraStripesUiState = ZebraStripesUiState.Enabled(
+                    updatedSettings.zebraStripesEnabled
+                ),
+                peakingSensitivityUiState = PeakingSensitivityUiState.Enabled(
+                    updatedSettings.peakingSensitivity
+                ),
                 peakingColorUiState = PeakingColorUiState.Enabled(updatedSettings.peakingColor),
                 gridLinesUiState = GridLinesUiState.Enabled(updatedSettings.gridLinesEnabled),
                 zslUiState = ZslUiState.Enabled(updatedSettings.zslEnabled),

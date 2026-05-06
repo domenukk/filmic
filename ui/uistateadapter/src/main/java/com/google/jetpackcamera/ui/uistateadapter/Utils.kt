@@ -20,9 +20,12 @@ import com.google.jetpackcamera.ui.uistate.SingleSelectableUiState
 object Utils {
 
     /**
-     *  @param supportedValues a [Set] of options that are selectable in the current device configuration
+     * @param supportedValues a [Set] of options that are selectable in the current device
+     * configuration
      *  @param sortedValues a [List] of sorted options that always contains [supportedValues].
-     *  @return a new List of [com.google.jetpackcamera.ui.uistate.SingleSelectableUiState.SelectableUi] that contains all [supportedValues] ordered in accordance to [sortedValues]
+     * @return a new List of
+     * [com.google.jetpackcamera.ui.uistate.SingleSelectableUiState.SelectableUi] that contains all
+     * [supportedValues] ordered in accordance to [sortedValues]
      *  */
     fun <T> getSelectableListFromValues(
         valueSet: Set<T>,

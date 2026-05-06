@@ -46,10 +46,11 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -100,7 +101,6 @@ fun ToggleSwitch(
         animationSpec = tween(durationMillis = if (dragOffset == 0f) 200 else 0),
         label = "thumbPosition"
     )
-    val initialThumbX = dims.startX + dims.dragRange * animatedPosition
 
     // --- 3. Color Animations ---
     val thumbAnimatedColor by animateColorAsState(
@@ -143,8 +143,9 @@ fun ToggleSwitch(
                     state = draggableState,
                     orientation = Orientation.Horizontal,
                     onDragStopped = {
-                        val finalThumbPos = initialThumbX - dims.startX
-                        val newCheckedState = finalThumbPos > (dims.dragRange / 2)
+                        val currentFraction = (targetPosition + (dragOffset / dims.dragRange))
+                            .coerceIn(0f, 1f)
+                        val newCheckedState = currentFraction > 0.5f
                         if (newCheckedState != checked) {
                             onCheckedChange(newCheckedState)
                             view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
@@ -158,8 +159,9 @@ fun ToggleSwitch(
             }
         }
         )
+        .testTag("TOGGLE_SWITCH")
         .semantics {
-            stateDescription = if (checked) rightIconDescription else leftIconDescription
+            this.contentDescription = if (checked) rightIconDescription else leftIconDescription
             onClick {
                 if (enabled) {
                     onCheckedChange(!checked)
@@ -178,6 +180,8 @@ fun ToggleSwitch(
             .size(dims.switchWidthDp, dims.switchHeightDp)
             .then(gestureModifier)
     ) {
+        val currentThumbX = dims.startX + dims.dragRange * animatedPosition
+
         // 1. Draw the Track
         drawSwitchTrack(
             color = trackAnimatedColor,
@@ -186,16 +190,16 @@ fun ToggleSwitch(
 
         // 2. Calculate Thumb Rect and Icon Padding
         val thumbRect = Rect(
-            left = initialThumbX - dims.thumbRadiusPx,
+            left = currentThumbX - dims.thumbRadiusPx,
             top = thumbY - dims.thumbRadiusPx,
-            right = initialThumbX + dims.thumbRadiusPx,
+            right = currentThumbX + dims.thumbRadiusPx,
             bottom = thumbY + dims.thumbRadiusPx
         )
         val iconPadding = (dims.switchHeightPx - dims.iconSizePx) / 2
 
         // 4. Draw the Thumb (under Icons)
         drawSwitchThumb(
-            center = Offset(initialThumbX, thumbY),
+            center = Offset(currentThumbX, thumbY),
             radius = dims.thumbRadiusPx,
             color = thumbAnimatedColor
         )

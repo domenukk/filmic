@@ -62,7 +62,8 @@ class FirstFrameBenchmark {
      * Note that the trace this benchmark tracks is the earliest point in which a frame is captured
      * and sent to a surface. This does not necessarily mean the frame is visible on screen.
      *
-     * @param startupMode the designated startup mode, either [StartupMode.COLD] or [StartupMode.HOT]
+     * @param startupMode the designated startup mode, either [StartupMode.COLD] or
+     * [StartupMode.HOT]
      * @param timeout option to change the default timeout length after clicking the Image Capture
      *  button.
      *

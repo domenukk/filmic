@@ -15,12 +15,30 @@
  */
 package com.google.jetpackcamera.core.camera
 
+import com.google.jetpackcamera.core.common.FilePathGenerator
+import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CameraSessionContextTest {
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verify_CameraSessionContext_initialization() {
+        val context = CameraSessionContext(
+            context = mockk(),
+            cameraProvider = mockk(),
+            backgroundDispatcher = kotlinx.coroutines.Dispatchers.Default,
+            screenFlashEvents = mockk(),
+            filePathGenerator = mockk<FilePathGenerator>(),
+            focusMeteringEvents = mockk(),
+            videoCaptureControlEvents = mockk(),
+            imageCaptureEvents = mockk(),
+            currentCameraState = MutableStateFlow(CameraState()),
+            surfaceRequests = MutableStateFlow(null),
+            transientSettings = MutableStateFlow(null),
+            histogramData = MutableStateFlow(null)
+        )
+        assertTrue(context.surfaceRequests.value == null)
+        assertTrue(context.histogramData.value == null)
     }
 }

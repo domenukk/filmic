@@ -33,7 +33,7 @@ class FakeCameraController(
     var tapToFocusAction: (x: Float, y: Float) -> Unit = { _, _ -> },
     var setDisplayRotationAction: (DeviceRotation) -> Unit = {},
     var setManualFocusAction: (Float?) -> Unit = {},
-    var setFilmRecipeAction: (com.google.jetpackcamera.core.camera.FilmRecipe) -> Unit = {}
+    var setFilmRecipeAction: (uniffi.filmic_engine.FilmRecipe) -> Unit = {}
 ) : CameraController {
     override fun startCamera() {
         startCameraAction()
@@ -55,7 +55,7 @@ class FakeCameraController(
         setManualFocusAction(focusDistance)
     }
 
-    override fun setFilmRecipe(recipe: com.google.jetpackcamera.core.camera.FilmRecipe) {
+    override fun setFilmRecipe(recipe: uniffi.filmic_engine.FilmRecipe) {
         setFilmRecipeAction(recipe)
     }
 }

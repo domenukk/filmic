@@ -29,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.google.jetpackcamera.core.camera.FilmRecipe
 import com.google.jetpackcamera.core.camera.FilmicEngine
 import com.google.jetpackcamera.core.camera.RecipeJsonSerializer
 import com.google.jetpackcamera.core.camera.RecipeLibrary
@@ -37,6 +36,7 @@ import com.google.jetpackcamera.settings.model.FilmPreset
 import java.nio.ByteBuffer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import uniffi.filmic_engine.FilmRecipe
 
 private const val TAG = "FilmRecipeControls"
 
@@ -58,6 +58,11 @@ class FilmRecipeState {
 
     var showAnalogConfig by mutableStateOf(false)
     var processedBitmap by mutableStateOf<android.graphics.Bitmap?>(null)
+
+    // Viewfinder overlays
+    var peakingSensitivity by mutableStateOf(0f)
+    var peakingColor by mutableStateOf(0)
+    var zebraStripesEnabled by mutableStateOf(false)
 }
 
 @Composable
@@ -109,7 +114,8 @@ fun FilmRecipeEffect(
             lightLeakIntensity = state.lightLeakIntensity,
             halationAmount = state.halationAmount,
             grainAmount = state.grain,
-            iso = isoValues.getOrNull(iso)?.toIntOrNull() ?: 400,
+            smartExposure = isoValues.getOrNull(iso) == "Auto",
+            iso = (isoValues.getOrNull(iso)?.toIntOrNull() ?: 400).toUInt(),
             exposureCompensation = exposureBias / 3f,
             filmStock = state.filmStock,
             peakingSensitivity = state.peakingSensitivity,

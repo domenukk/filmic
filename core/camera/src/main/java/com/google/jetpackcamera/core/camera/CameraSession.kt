@@ -383,7 +383,9 @@ internal suspend fun CameraSessionContext.processTransientSettingEvents(
         )
 
         if (prevTransientSettings.filmRecipe != newTransientSettings.filmRecipe) {
-            (cameraEffect as? SingleSurfaceForcingEffect)?.setFilmRecipe(newTransientSettings.filmRecipe)
+            (cameraEffect as? SingleSurfaceForcingEffect)?.setFilmRecipe(
+                newTransientSettings.filmRecipe
+            )
         }
 
         prevTransientSettings = newTransientSettings
@@ -611,7 +613,8 @@ private suspend fun CameraSessionContext.startVideoRecordingInternal(
 
             is VideoRecordEvent.Status -> {
                 currentCameraState.update { old ->
-                    // don't want to change state from paused to recording if status changes while paused
+                    // don't want to change state from paused to recording if status changes while
+                    // paused
                     if (old.videoRecordingState is VideoRecordingState.Active.Paused) {
                         old.copy(
                             videoRecordingState = VideoRecordingState.Active.Paused(
@@ -639,7 +642,8 @@ private suspend fun CameraSessionContext.startVideoRecordingInternal(
             is VideoRecordEvent.Finalize -> {
                 when (onVideoRecordEvent.error) {
                     ERROR_NONE -> {
-                        // update recording state to inactive with the final values of the recording.
+                        // update recording state to inactive with the final values of the
+                        // recording.
                         currentCameraState.update { old ->
                             old.copy(
                                 videoRecordingState = VideoRecordingState.Inactive(

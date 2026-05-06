@@ -21,7 +21,6 @@ import android.os.PowerManager
 import androidx.camera.core.ImageCapture
 import androidx.test.core.app.ApplicationProvider
 import com.google.jetpackcamera.core.common.testing.FakeFilePathGenerator
-import com.google.jetpackcamera.settings.SettableConstraintsRepositoryImpl
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -58,7 +57,6 @@ class ConcurrencyAndThermalTest {
             application = app,
             defaultDispatcher = testDispatcher,
             iODispatcher = testDispatcher,
-            constraintsRepository = SettableConstraintsRepositoryImpl(),
             availabilityCheckers = emptyMap(),
             effectProviders = emptyMap(),
             imagePostProcessors = emptyMap(),
@@ -97,7 +95,6 @@ class ConcurrencyAndThermalTest {
             application = app,
             defaultDispatcher = testDispatcher,
             iODispatcher = testDispatcher,
-            constraintsRepository = SettableConstraintsRepositoryImpl(),
             availabilityCheckers = emptyMap(),
             effectProviders = emptyMap(),
             imagePostProcessors = emptyMap(),

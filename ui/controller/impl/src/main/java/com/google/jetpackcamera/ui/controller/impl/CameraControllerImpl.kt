@@ -115,7 +115,7 @@ class CameraControllerImpl(
         }
     }
 
-    override fun setFilmRecipe(recipe: com.google.jetpackcamera.core.camera.FilmRecipe) {
+    override fun setFilmRecipe(recipe: uniffi.filmic_engine.FilmRecipe) {
         scope.launch {
             cameraSystem.setFilmRecipe(recipe)
         }

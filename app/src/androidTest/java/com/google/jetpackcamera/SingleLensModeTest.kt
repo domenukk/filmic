@@ -56,7 +56,8 @@ class SingleLensModeTest(private val lensFacing: String) {
     fun singleLensMode_flipCameraButtonDisabled() {
         val pm = InstrumentationRegistry.getInstrumentation().targetContext.packageManager
 
-        // The GMD API 28 and 34 emulators report having a front camera but don't actually work with it.
+        // The GMD API 28 and 34 emulators report having a front camera but don't actually work with
+        // it.
         // Skip this test on those specific device configurations if testing front camera.
         if (lensFacing == "front") {
             assume()

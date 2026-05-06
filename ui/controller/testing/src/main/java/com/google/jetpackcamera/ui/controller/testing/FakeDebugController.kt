@@ -21,7 +21,8 @@ import com.google.jetpackcamera.ui.controller.debug.DebugController
 /**
  * A fake implementation of [DebugController] that allows for configuring actions for its methods.
  *
- * @param toggleDebugHidingComponentsAction The action to perform when [toggleDebugHidingComponents] is called.
+ * @param toggleDebugHidingComponentsAction The action to perform when
+ * [toggleDebugHidingComponents] is called.
  * @param toggleDebugOverlayAction The action to perform when [toggleDebugOverlay] is called.
  * @param setTestPatternAction The action to perform when [setTestPattern] is called.
  */

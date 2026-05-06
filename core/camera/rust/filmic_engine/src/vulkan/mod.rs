@@ -5,3 +5,8 @@ pub mod memory;
 pub mod pipeline;
 #[cfg(target_os = "android")]
 pub use context::VulkanContext;
+pub mod gpu_pipeline;
+#[cfg(target_os = "android")]
+pub mod preview;
+pub mod shader;
+pub mod swapchain;

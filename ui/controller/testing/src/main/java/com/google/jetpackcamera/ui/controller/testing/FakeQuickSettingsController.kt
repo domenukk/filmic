@@ -27,7 +27,8 @@ import com.google.jetpackcamera.ui.controller.quicksettings.QuickSettingsControl
 import com.google.jetpackcamera.ui.uistate.capture.compound.FocusedQuickSetting
 
 /**
- * A fake implementation of [QuickSettingsController] that allows for configuring actions for its methods.
+ * A fake implementation of [QuickSettingsController] that allows for configuring actions for its
+ * methods.
  *
  * @param toggleQuickSettingsAction The action to perform when [toggleQuickSettings] is called.
  * @param setFocusedSettingAction The action to perform when [setFocusedSetting] is called.
@@ -37,7 +38,8 @@ import com.google.jetpackcamera.ui.uistate.capture.compound.FocusedQuickSetting
  * @param setStreamConfigAction The action to perform when [setStreamConfig] is called.
  * @param setDynamicRangeAction The action to perform when [setDynamicRange] is called.
  * @param setImageFormatAction The action to perform when [setImageFormat] is called.
- * @param setConcurrentCameraModeAction The action to perform when [setConcurrentCameraMode] is called.
+ * @param setConcurrentCameraModeAction The action to perform when [setConcurrentCameraMode] is
+ * called.
  * @param setCaptureModeAction The action to perform when [setCaptureMode] is called.
  * @param setShowHistogramAction The action to perform when [setShowHistogram] is called.
  * @param setShowLevelAction The action to perform when [setShowLevel] is called.

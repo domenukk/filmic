@@ -43,10 +43,12 @@ import kotlinx.coroutines.withContext
  * Provides a surface to the [SurfaceRequest] that automatically updates its texture image
  * when a frame is available.
  *
- * This function creates a [SurfaceTexture] attached to an OpenGL context and a [Surface] backed by it.
+ * This function creates a [SurfaceTexture] attached to an OpenGL context and a [Surface] backed by
+ * it.
  * It handles the lifecycle of the surface and ensures that frames are updated on a separate thread.
  *
- * This is useful for tests that require a valid surface provider but do not need to display the output.
+ * This is useful for tests that require a valid surface provider but do not need to display the
+ * output.
  */
 suspend fun SurfaceRequest.provideUpdatingSurface() {
     var isReleased = false

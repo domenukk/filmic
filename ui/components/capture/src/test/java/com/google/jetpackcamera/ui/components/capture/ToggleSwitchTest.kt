@@ -15,8 +15,11 @@
  */
 package com.google.jetpackcamera.ui.components.capture
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,7 +34,7 @@ class ToggleSwitchTest {
 
     @Test
     fun toggleSwitch_toggles() {
-        var checked = false
+        var checked by mutableStateOf(false)
         composeTestRule.setContent {
             ToggleSwitch(
                 checked = checked,
@@ -41,8 +44,8 @@ class ToggleSwitchTest {
             )
         }
 
-        composeTestRule.onNodeWithContentDescription("left").assertExists()
-        composeTestRule.onNodeWithContentDescription("left").performClick()
+        composeTestRule.onNodeWithTag("TOGGLE_SWITCH").assertExists()
+        composeTestRule.onNodeWithTag("TOGGLE_SWITCH").performClick()
         assertTrue(checked)
     }
 }

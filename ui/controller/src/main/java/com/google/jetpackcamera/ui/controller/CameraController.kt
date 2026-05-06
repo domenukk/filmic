@@ -54,5 +54,5 @@ interface CameraController {
     /**
      * Sets the film recipe.
      */
-    fun setFilmRecipe(recipe: com.google.jetpackcamera.core.camera.FilmRecipe)
+    fun setFilmRecipe(recipe: uniffi.filmic_engine.FilmRecipe)
 }

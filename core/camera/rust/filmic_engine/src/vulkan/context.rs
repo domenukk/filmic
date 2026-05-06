@@ -1,15 +1,21 @@
-#[cfg(target_os = "android")]
 use ash::vk;
 #[cfg(target_os = "android")]
 use ndk::native_window::NativeWindow;
 
 #[cfg(target_os = "android")]
 use crate::vulkan::engine::VulkanEngine;
+#[cfg(target_os = "android")]
+use crate::vulkan::preview::PreviewPipeline;
+
 pub struct VulkanContext {
     engine: VulkanEngine,
     surface: vk::SurfaceKHR,
     device: ash::Device,
     lut_image: Option<crate::vulkan::memory::GpuImage3D>,
+    preview_pipeline: Option<PreviewPipeline>,
+    gpu_pipeline: Option<crate::vulkan::gpu_pipeline::GpuPipeline>,
+    command_pool: vk::CommandPool,
+    queue: vk::Queue,
 }
 
 #[cfg(target_os = "android")]
@@ -28,14 +34,27 @@ impl VulkanContext {
 
         let (physical_device, _) = engine.pick_physical_device()?;
 
-        let queue_family_index = 0; // Simplified for this example
+        let queue_family_index = 0;
         let queue_priorities = [1.0];
         let queue_create_info = vk::DeviceQueueCreateInfo::builder()
             .queue_family_index(queue_family_index)
             .queue_priorities(&queue_priorities);
 
+        let device_extension_names = [
+            ash::extensions::khr::Swapchain::name().as_ptr(),
+            ash::vk::AndroidExternalMemoryAndroidHardwareBufferFn::name().as_ptr(),
+            c"VK_EXT_queue_family_foreign".as_ptr(),
+            c"VK_KHR_external_memory".as_ptr(),
+            c"VK_KHR_sampler_ycbcr_conversion".as_ptr(),
+        ];
+
+        let mut features11 =
+            vk::PhysicalDeviceVulkan11Features::builder().sampler_ycbcr_conversion(true);
+
         let device_create_info = vk::DeviceCreateInfo::builder()
-            .queue_create_infos(std::slice::from_ref(&queue_create_info));
+            .queue_create_infos(std::slice::from_ref(&queue_create_info))
+            .enabled_extension_names(&device_extension_names)
+            .push_next(&mut features11);
 
         let device = unsafe {
             engine
@@ -43,21 +62,78 @@ impl VulkanContext {
                 .create_device(physical_device, &device_create_info, None)?
         };
 
-        // Pass-through compute shader to prove Vulkan rendering to the surface works
-        let wgsl_source = "
-            @compute @workgroup_size(1, 1, 1)
-            fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
-                // Pass-through
-            }
-        ";
-        let _shader = crate::vulkan::pipeline::create_compute_shader(&device, wgsl_source);
+        let pool_info = vk::CommandPoolCreateInfo::builder()
+            .queue_family_index(queue_family_index)
+            .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER);
+        let command_pool = unsafe { device.create_command_pool(&pool_info, None)? };
+        let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+
+        let preview_pipeline = PreviewPipeline::new(
+            &engine.entry,
+            &engine.instance,
+            &device,
+            physical_device,
+            surface,
+        )
+        .ok();
+
+        let gpu_pipeline = crate::vulkan::gpu_pipeline::GpuPipeline::new(
+            &engine.instance,
+            physical_device,
+            &device,
+        )
+        .ok();
 
         Ok(Self {
             engine,
             surface,
             device,
             lut_image: None,
+            preview_pipeline,
+            gpu_pipeline,
+            command_pool,
+            queue,
         })
+    }
+
+    pub fn render_preview_frame(&mut self, ahb_ptr: *mut ndk_sys::AHardwareBuffer) {
+        if let Some(pipeline) = &mut self.preview_pipeline {
+            pipeline.render(ahb_ptr, self.lut_image.as_ref());
+        }
+    }
+
+    pub fn process_offline_capture(
+        &mut self,
+        raw_bytes: &[u8],
+        width: u32,
+        height: u32,
+        recipe: crate::recipe::FilmRecipe,
+    ) -> Option<Vec<u8>> {
+        if let Some(pipeline) = &self.gpu_pipeline {
+            let ctx = crate::vulkan::memory::UploadContext {
+                instance: &self.engine.instance,
+                p_device: self.engine.pick_physical_device().unwrap().0,
+                device: &self.device,
+                queue: self.queue,
+                command_pool: self.command_pool,
+            };
+            if let Ok(rgb_bytes) = pipeline.process(
+                &ctx,
+                raw_bytes,
+                width,
+                height,
+                &recipe,
+                self.lut_image.as_ref(),
+            ) {
+                let buffer = crate::pipeline::RgbBuffer {
+                    width,
+                    height,
+                    pixels: rgb_bytes,
+                };
+                return crate::pipeline::encode_jpeg(&buffer).ok();
+            }
+        }
+        None
     }
 
     pub fn set_thermal_throttling(&mut self, _throttled: bool) {}
@@ -98,6 +174,11 @@ impl VulkanContext {
 impl Drop for VulkanContext {
     fn drop(&mut self) {
         unsafe {
+            if let Some(pipeline) = self.gpu_pipeline.take() {
+                pipeline.destroy();
+            }
+            self.preview_pipeline.take();
+            self.device.destroy_command_pool(self.command_pool, None);
             self.device.destroy_device(None);
             let surface_loader =
                 ash::extensions::khr::Surface::new(&self.engine.entry, &self.engine.instance);

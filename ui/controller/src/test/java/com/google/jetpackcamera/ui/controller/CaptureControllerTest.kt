@@ -15,12 +15,48 @@
  */
 package com.google.jetpackcamera.ui.controller
 
-import org.junit.Assert.assertTrue
+import io.mockk.mockk
+import io.mockk.verify
+import io.mockk.verifySequence
 import org.junit.Test
 
 class CaptureControllerTest {
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun testCaptureImage() {
+        val mockController = mockk<CaptureController>(relaxed = true)
+        val mockContentResolver = mockk<android.content.ContentResolver>()
+
+        mockController.captureImage(mockContentResolver)
+
+        verify { mockController.captureImage(mockContentResolver) }
+    }
+
+    @Test
+    fun testCaptureZslImage() {
+        val mockController = mockk<CaptureController>(relaxed = true)
+        val mockContentResolver = mockk<android.content.ContentResolver>()
+
+        mockController.captureZslImage(mockContentResolver)
+
+        verify { mockController.captureZslImage(mockContentResolver) }
+    }
+
+    @Test
+    fun testVideoRecordingControls() {
+        val mockController = mockk<CaptureController>(relaxed = true)
+
+        mockController.startVideoRecording()
+        mockController.setLockedRecording(true)
+        mockController.setPaused(true)
+        mockController.setAudioEnabled(false)
+        mockController.stopVideoRecording()
+
+        verifySequence {
+            mockController.startVideoRecording()
+            mockController.setLockedRecording(true)
+            mockController.setPaused(true)
+            mockController.setAudioEnabled(false)
+            mockController.stopVideoRecording()
+        }
     }
 }

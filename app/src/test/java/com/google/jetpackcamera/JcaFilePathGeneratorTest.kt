@@ -16,11 +16,31 @@
 package com.google.jetpackcamera
 
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class JcaFilePathGeneratorTest {
+    private lateinit var generator: JcaFilePathGenerator
+
+    @Before
+    fun setup() {
+        generator = JcaFilePathGenerator()
+    }
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verify_generateImageFilename() {
+        val filename = generator.generateImageFilename()
+        assertTrue(filename.startsWith("JCA-photo-"))
+        assertTrue(filename.endsWith(".jpg"))
+    }
+
+    @Test
+    fun verify_generateVideoFilename() {
+        val filename = generator.generateVideoFilename()
+        assertTrue(filename.startsWith("JCA-recording-"))
+        assertTrue(filename.endsWith(".mp4"))
     }
 }

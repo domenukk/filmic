@@ -44,7 +44,8 @@ private const val TAG = "ScreenFlashComponents"
  * to its original brightness.
  *
  * @param screenFlashUiState The [ScreenFlashUiState] that controls the screen flash's state.
- * @param onInitialBrightnessCalculated Callback to provide the initial screen brightness before maximization.
+ * @param onInitialBrightnessCalculated Callback to provide the initial screen brightness before
+ * maximization.
  */
 @Composable
 fun ScreenFlashScreen(
@@ -68,7 +69,8 @@ fun ScreenFlashScreen(
 /**
  * A composable that displays a white overlay to simulate a screen flash.
  *
- * @param screenFlashUiState The [ScreenFlashUiState] that controls the overlay's visibility and behavior.
+ * @param screenFlashUiState The [ScreenFlashUiState] that controls the overlay's visibility and
+ * behavior.
  * @param modifier The modifier for this composable.
  */
 @Composable

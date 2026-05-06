@@ -27,6 +27,7 @@ import com.google.jetpackcamera.model.StabilizationMode
 import com.google.jetpackcamera.model.StreamConfig
 import com.google.jetpackcamera.model.TestPattern
 import com.google.jetpackcamera.model.VideoQuality
+import uniffi.filmic_engine.FilmRecipe
 
 /**
  * Camera settings that persist as long as a camera is running.
@@ -70,34 +71,6 @@ internal sealed interface PerpetualSessionSettings {
  * setter methods or to [androidx.camera.core.CameraControl].
  * The use cases typically will not need to be re-bound.
  */
-data class FilmRecipe(
-    val smartAwb: Boolean = false,
-    val temperature: Float = 5500f,
-    val tint: Float = 0f,
-    val smartExposure: Boolean = false,
-    val shadowLift: Float = 0f,
-    val highlightRolloff: Float = 0f,
-    val saturation: Float = 1.0f,
-    val contrast: Float = 1.0f,
-    val clarity: Float = 0f,
-    val sharpening: Float = 0f,
-    val denoiseChroma: Float = 0f,
-    val denoiseLuma: Float = 0f,
-    val facePriorityWeight: Float = 0f,
-    val vignetteAmount: Float = 0f,
-    val hdrIntensity: Float = 0f,
-    val curvesMidpoint: Float = 0.5f,
-    val lightLeakIntensity: Float = 0f,
-    val halationAmount: Float = 0f,
-    val grainAmount: Float = 0f,
-    val iso: Int = 400,
-    val exposureCompensation: Float = 0f,
-    val filmStock: String = "Standard",
-    val peakingSensitivity: Float = 0f,
-    val peakingColor: Int = 0,
-    val zebraStripesEnabled: Boolean = false,
-    val description: String = ""
-)
 
 internal data class TransientSessionSettings(
     val isAudioEnabled: Boolean,

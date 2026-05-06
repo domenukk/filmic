@@ -36,11 +36,13 @@ import com.google.jetpackcamera.model.VideoQuality
  * central point for querying what features and settings are supported by the device's
  * camera hardware and software stack.
  *
- * @property availableLenses A list of [com.google.jetpackcamera.model.LensFacing] values indicating which camera lenses
+ * @property availableLenses A list of [com.google.jetpackcamera.model.LensFacing] values
+ * indicating which camera lenses
  *                           (e.g., front, back) are available on the device.
  * @property concurrentCamerasSupported A boolean indicating whether the device supports
  *                                      operating multiple cameras concurrently.
- * @property perLensConstraints A map where each key is a [com.google.jetpackcamera.model.LensFacing] value and the
+ * @property perLensConstraints A map where each key is a
+ * [com.google.jetpackcamera.model.LensFacing] value and the
  *                              corresponding value is a [CameraConstraints] object
  *                              detailing the specific capabilities and limitations of that lens.
  */
@@ -61,7 +63,8 @@ inline fun <reified T> CameraSystemConstraints.forDevice(
  * to identify support for common media formats.
  *
  * Currently, it identifies:
- * - `"image/jpeg"`: If the lens supports [ImageOutputFormat.JPEG] in a [StreamConfig.SINGLE_STREAM] setup.
+ * - `"image/jpeg"`: If the lens supports [ImageOutputFormat.JPEG] in a
+ * [StreamConfig.SINGLE_STREAM] setup.
  * - `"video/mp4"`: If the lens supports at least one [DynamicRange] for video recording.
  *
  * @return A [Map] where each key is a [LensFacing] and the value is a [Set] of MIME type strings
@@ -95,15 +98,23 @@ fun CameraSystemConstraints.getSupportedMimeTypes(): Map<LensFacing, Set<String>
  * frame rates, dynamic ranges, formats, flash, zoom, and test patterns.
  *
  * @property supportedStabilizationModes Set of [StabilizationMode] values supported by this lens.
- * @property supportedFixedFrameRates A set of integers representing fixed frame rates supported for video recording with this lens.
- * @property supportedDynamicRanges Set of [DynamicRange] values (e.g., SDR, HLG10) this lens can capture.
- * @property supportedVideoQualitiesMap Map of [DynamicRange] to a list of supported [VideoQuality] settings.
- * @property supportedImageFormatsMap Map of [StreamConfig] to a set of supported [ImageOutputFormat]s.
+ * @property supportedFixedFrameRates A set of integers representing fixed frame rates supported
+ * for video recording with this lens.
+ * @property supportedDynamicRanges Set of [DynamicRange] values (e.g., SDR, HLG10) this lens can
+ * capture.
+ * @property supportedVideoQualitiesMap Map of [DynamicRange] to a list of supported [VideoQuality]
+ * settings.
+ * @property supportedImageFormatsMap Map of [StreamConfig] to a set of supported
+ * [ImageOutputFormat]s.
  * @property supportedIlluminants Set of supported [Illuminant] types (e.g., flash unit).
- * @property supportedFlashModes Set of [FlashMode] values (e.g., ON, OFF, AUTO) supported by this lens.
- * @property supportedZoomRange Optional [Range] of floats for zoom ratios. Null if zoom is not supported.
- * @property unsupportedStabilizationFpsMap Map of [StabilizationMode] to a set of frame rates (FPS) that are unsupported with that mode.
- * @property supportedTestPatterns Set of [TestPattern] values supported by this lens, used for debugging.
+ * @property supportedFlashModes Set of [FlashMode] values (e.g., ON, OFF, AUTO) supported by this
+ * lens.
+ * @property supportedZoomRange Optional [Range] of floats for zoom ratios. Null if zoom is not
+ * supported.
+ * @property unsupportedStabilizationFpsMap Map of [StabilizationMode] to a set of frame rates
+ * (FPS) that are unsupported with that mode.
+ * @property supportedTestPatterns Set of [TestPattern] values supported by this lens, used for
+ * debugging.
  */
 data class CameraConstraints(
     val supportedStabilizationModes: Set<StabilizationMode>,

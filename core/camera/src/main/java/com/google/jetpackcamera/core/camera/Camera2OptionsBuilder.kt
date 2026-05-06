@@ -164,6 +164,75 @@ internal suspend fun updateCamera2RequestOptions(
         needsUpdate = true
     }
 
+    val prevRecipe = prevTransientSettings?.filmRecipe
+    val newRecipe = newTransientSettings.filmRecipe
+    if (prevRecipe != newRecipe) {
+        if (!newRecipe.smartExposure) {
+            optionsBuilder.setCaptureRequestOption(
+                CaptureRequest.CONTROL_AE_MODE,
+                CaptureRequest.CONTROL_AE_MODE_OFF
+            )
+            optionsBuilder.setCaptureRequestOption(
+                CaptureRequest.SENSOR_EXPOSURE_TIME,
+                newRecipe.exposureTimeNs.toLong()
+            )
+            optionsBuilder.setCaptureRequestOption(
+                CaptureRequest.SENSOR_SENSITIVITY,
+                newRecipe.iso.toInt()
+            )
+        } else {
+            optionsBuilder.setCaptureRequestOption(
+                CaptureRequest.CONTROL_AE_MODE,
+                CaptureRequest.CONTROL_AE_MODE_ON
+            )
+            val evSteps = Math.round(newRecipe.exposureCompensation * 3f).toInt()
+            optionsBuilder.setCaptureRequestOption(
+                CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION,
+                evSteps
+            )
+            optionsBuilder.clearCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME)
+            optionsBuilder.clearCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY)
+        }
+
+        if (!newRecipe.smartAwb) {
+            optionsBuilder.setCaptureRequestOption(
+                CaptureRequest.CONTROL_AWB_MODE,
+                CaptureRequest.CONTROL_AWB_MODE_OFF
+            )
+            optionsBuilder.setCaptureRequestOption(
+                CaptureRequest.COLOR_CORRECTION_MODE,
+                CaptureRequest.COLOR_CORRECTION_MODE_TRANSFORM_MATRIX
+            )
+            // Simple mapping for temp/tint to ColorSpaceTransform
+            val temp = newRecipe.temperature
+            val tint = newRecipe.tint
+
+            // Map Kelvin to simple RGB gains (dummy transform for now)
+            val r = (temp / 5000f).coerceIn(0.5f, 2.0f)
+            val b = (5000f / temp).coerceIn(0.5f, 2.0f)
+            val g = 1.0f + tint / 100f
+
+            val transform = android.hardware.camera2.params.ColorSpaceTransform(
+                intArrayOf(
+                    (r * 128).toInt(), 128, 0, 128, 0, 128,
+                    0, 128, (g * 128).toInt(), 128, 0, 128,
+                    0, 128, 0, 128, (b * 128).toInt(), 128
+                )
+            )
+            optionsBuilder.setCaptureRequestOption(
+                CaptureRequest.COLOR_CORRECTION_TRANSFORM,
+                transform
+            )
+        } else {
+            optionsBuilder.setCaptureRequestOption(
+                CaptureRequest.CONTROL_AWB_MODE,
+                CaptureRequest.CONTROL_AWB_MODE_AUTO
+            )
+            optionsBuilder.clearCaptureRequestOption(CaptureRequest.COLOR_CORRECTION_TRANSFORM)
+        }
+        needsUpdate = true
+    }
+
     if (needsUpdate) {
         Camera2CameraControl.from(camera.cameraControl)
             .setCaptureRequestOptions(optionsBuilder.build())

@@ -278,11 +278,17 @@ sealed interface VideoQualityUiState {
 }
 
 sealed interface ZebraStripesUiState {
-    data class Enabled(val isEnabled: Boolean, val additionalContext: String = "") : ZebraStripesUiState
+    data class Enabled(
+        val isEnabled: Boolean,
+        val additionalContext: String = ""
+    ) : ZebraStripesUiState
 }
 
 sealed interface PeakingSensitivityUiState {
-    data class Enabled(val sensitivity: Float, val additionalContext: String = "") : PeakingSensitivityUiState
+    data class Enabled(
+        val sensitivity: Float,
+        val additionalContext: String = ""
+    ) : PeakingSensitivityUiState
 }
 
 sealed interface PeakingColorUiState {
@@ -290,7 +296,10 @@ sealed interface PeakingColorUiState {
 }
 
 sealed interface GridLinesUiState {
-    data class Enabled(val isEnabled: Boolean, val additionalContext: String = "") : GridLinesUiState
+    data class Enabled(
+        val isEnabled: Boolean,
+        val additionalContext: String = ""
+    ) : GridLinesUiState
 }
 
 sealed interface ZslUiState {

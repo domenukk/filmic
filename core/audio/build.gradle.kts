@@ -93,7 +93,7 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
     commandLine(
         "cargo", "ndk",
         "-t", "arm64-v8a",
-        "-t", "x86_64",
+        "-P", "35",
         "-o", file("src/main/jniLibs").absolutePath,
         "build", "--release"
     )

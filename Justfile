@@ -72,7 +72,7 @@ build:
     ./gradlew assembleDebug
 
 # Launch unit tests (Kotlin and Rust)
-test: test-kotlin test-rust
+test: test-kotlin test-rust test-shaders
 
 # Run Kotlin unit tests
 test-kotlin:
@@ -83,6 +83,10 @@ test-kotlin:
 test-rust:
     cargo test --manifest-path core/camera/rust/filmic_engine/Cargo.toml
     cargo test --manifest-path core/audio/rust/audio_to_midi/Cargo.toml || echo "Audio crate tests failed or not found."
+
+# Run static shader validation
+test-shaders:
+    cargo test test_static_shader_validation --lib --manifest-path core/camera/rust/filmic_engine/Cargo.toml
 
 # Run Rust unit tests
 [macos]

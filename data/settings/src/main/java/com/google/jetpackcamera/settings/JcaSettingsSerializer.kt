@@ -47,6 +47,13 @@ object JcaSettingsSerializer : Serializer<JcaSettings> {
         .setDynamicColorStatus(true)
         .setShowHistogram(false)
         .setShowLevel(false)
+        .setZebraStripesEnabled(false)
+        .setPeakingSensitivity(0f)
+        .setPeakingColor(0)
+        .setGridLinesEnabled(false)
+        .setZslEnabled(false)
+        .setHiResEnabled(false)
+        .setBurstCount(1)
         .build()
 
     override suspend fun readFrom(input: InputStream): JcaSettings {

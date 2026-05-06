@@ -44,6 +44,20 @@ pub struct PushConstants {
     pub highlight_rolloff: f32,
     pub width: f32,
     pub height: f32,
+    pub peaking_sensitivity: f32,
+    pub peaking_color: i32,
+    pub zebra_stripes_enabled: i32,
+    pub time: f32,
+    pub exposure_compensation: f32,
+    pub temperature: f32,
+    pub tint: f32,
+    pub saturation: f32,
+    pub contrast: f32,
+    pub clarity: f32,
+    pub sharpening: f32,
+    pub denoise_chroma: f32,
+    pub denoise_luma: f32,
+    pub halation_amount: f32,
 }
 
 pub struct DispatchWorkgroups {

@@ -32,7 +32,8 @@ import kotlinx.coroutines.launch
  * Implementation of [ScreenFlashController] that handles screen flash actions.
  *
  * @param cameraSystem The [CameraSystem] for accessing camera events.
- * @param trackedCaptureUiState The [MutableStateFlow] of [TrackedCaptureUiState] to update the flash state.
+ * @param trackedCaptureUiState The [MutableStateFlow] of [TrackedCaptureUiState] to update the
+ * flash state.
  * @param coroutineContext The [CoroutineContext] for launching coroutines.
  */
 class ScreenFlashControllerImpl(

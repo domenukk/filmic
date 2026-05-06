@@ -23,12 +23,14 @@ package com.google.jetpackcamera.ui.controller
  */
 interface ScreenFlashController {
     /**
-     * Sets the original screen brightness level to be restored after the screen flash effect completes.
+     * Sets the original screen brightness level to be restored after the screen flash effect
+     * completes.
      *
      * This brightness value is stored and subsequently used by the system's clear overlay actions
      * to revert the screen back to its user-configured brightness state.
      *
-     * @param brightness The original screen brightness level before the flash sequence was initiated.
+     * @param brightness The original screen brightness level before the flash sequence was
+     * initiated.
      */
     fun setClearUiScreenBrightness(brightness: Float)
 }

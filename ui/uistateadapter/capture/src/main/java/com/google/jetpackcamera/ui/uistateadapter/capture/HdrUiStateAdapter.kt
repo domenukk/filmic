@@ -27,7 +27,8 @@ import com.google.jetpackcamera.settings.model.forCurrentLens
 import com.google.jetpackcamera.ui.uistate.capture.HdrUiState
 
 /**
- * Creates an [HdrUiState] based on the current camera settings, system constraints, and capture mode.
+ * Creates an [HdrUiState] based on the current camera settings, system constraints, and capture
+ * mode.
  *
  * This function determines whether the High Dynamic Range (HDR) feature is available for the user
  * to interact with. The availability depends on a combination of hardware support for specific

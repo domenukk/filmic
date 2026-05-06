@@ -230,7 +230,8 @@ class LocalMediaRepositoryTest {
         assertThat(tempFile.exists()).isTrue()
 
         // 2. Create the descriptor pointing to this real file
-        // Uri.fromFile() creates a "file://" URI, which is what your app likely uses for cached media
+        // Uri.fromFile() creates a "file://" URI, which is what your app likely uses for cached
+        // media
         val cachedUri = Uri.fromFile(tempFile)
         val mediaToDelete = MediaDescriptor.Content.Video(
             cachedUri,

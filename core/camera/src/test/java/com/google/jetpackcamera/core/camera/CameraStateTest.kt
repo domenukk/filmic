@@ -20,7 +20,19 @@ import org.junit.Test
 
 class CameraStateTest {
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verify_CameraState_defaults() {
+        val state = CameraState()
+        assertTrue(state.videoRecordingState is VideoRecordingState.Inactive)
+        assertTrue(state.zoomRatios.isEmpty())
+        assertTrue(!state.isTorchEnabled)
+        assertTrue(!state.isCameraRunning)
+    }
+
+    @Test
+    fun verify_CameraState_copy() {
+        val state = CameraState(isTorchEnabled = true)
+        val nextState = state.copy(isCameraRunning = true)
+        assertTrue(nextState.isTorchEnabled)
+        assertTrue(nextState.isCameraRunning)
     }
 }

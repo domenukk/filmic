@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 package com.google.jetpackcamera.core.camera
+
 import android.app.Application
 import android.content.ContentResolver
 import android.content.ContentValues
@@ -94,6 +95,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import uniffi.filmic_engine.FilmRecipe
 
 private const val TAG = "CameraXCameraSystem"
 
@@ -592,7 +594,9 @@ class CameraXCameraSystem(
             val width = imageProxy.width
             val height = imageProxy.height
             val byteBuffer = imageProxy.planes[0].buffer
-            val directBuffer = java.nio.ByteBuffer.allocateDirect(byteBuffer.capacity())
+            val directBuffer = com.google.jetpackcamera.core.camera.service.ByteBufferPool.get(
+                byteBuffer.capacity()
+            )
             directBuffer.put(byteBuffer)
             directBuffer.rewind()
 

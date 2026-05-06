@@ -48,7 +48,6 @@ import com.google.jetpackcamera.model.DeviceRotation
 import com.google.jetpackcamera.model.DynamicRange
 import com.google.jetpackcamera.model.FlashMode
 import com.google.jetpackcamera.model.ImageOutputFormat
-import com.google.jetpackcamera.model.LensFacing
 import com.google.jetpackcamera.model.LowLightBoostState
 import com.google.jetpackcamera.model.StabilizationMode
 import com.google.jetpackcamera.model.TARGET_FPS_AUTO
@@ -103,8 +102,9 @@ internal fun createUseCaseGroup(
     effect: CameraEffect? = null,
     captureResults: MutableStateFlow<TotalCaptureResult?>? = null
 ): UseCaseGroup {
-    val shouldDisablePreviewStabilization = videoCaptureUseCase != null && captureMode != CaptureMode.VIDEO_ONLY
-    
+    val shouldDisablePreviewStabilization =
+        videoCaptureUseCase != null && captureMode != CaptureMode.VIDEO_ONLY
+
     val previewUseCase =
         createPreviewUseCase(
             ctx,
@@ -126,7 +126,8 @@ internal fun createUseCaseGroup(
             ctx,
             imageCapture = imageCaptureUseCase,
             flashMode = initialTransientSettings.flashMode,
-            isFrontFacing = cameraInfo.appLensFacing == LensFacing.FRONT
+            isFrontFacing = cameraInfo.lensFacing ==
+                androidx.camera.core.CameraSelector.LENS_FACING_FRONT
         )
     }
 
@@ -156,7 +157,8 @@ internal fun createUseCaseGroup(
         .setResolutionStrategy(
             androidx.camera.core.resolutionselector.ResolutionStrategy(
                 android.util.Size(640, 480),
-                androidx.camera.core.resolutionselector.ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER
+                androidx.camera.core.resolutionselector.ResolutionStrategy
+                    .FALLBACK_RULE_CLOSEST_HIGHER
             )
         )
         .build()
@@ -189,21 +191,20 @@ internal fun createUseCaseGroup(
     }.build()
 }
 
-internal fun getVideoQualityFromResolution(resolution: Size?): VideoQuality =
-    resolution?.let { res ->
-        QUALITY_RANGE_MAP.firstNotNullOfOrNull {
-            if (it.value.contains(res.height)) it.key else null
-        }
-    } ?: VideoQuality.UNSPECIFIED
+fun getVideoQualityFromResolution(resolution: Size?): VideoQuality = resolution?.let { res ->
+    QUALITY_RANGE_MAP.firstNotNullOfOrNull {
+        if (it.value.contains(res.height)) it.key else null
+    }
+} ?: VideoQuality.UNSPECIFIED
 
-internal fun getWidthFromCropRect(cropRect: Rect?): Int {
+fun getWidthFromCropRect(cropRect: Rect?): Int {
     if (cropRect == null) {
         return 0
     }
     return abs(cropRect.top - cropRect.bottom)
 }
 
-internal fun getHeightFromCropRect(cropRect: Rect?): Int {
+fun getHeightFromCropRect(cropRect: Rect?): Int {
     if (cropRect == null) {
         return 0
     }

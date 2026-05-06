@@ -59,7 +59,8 @@ fun FocusMeteringUiState.updateFrom(cameraState: CameraState): FocusMeteringUiSt
  *
  * This factory function translates the low-level [FocusState] from the core camera layer into its
  * corresponding UI representation. It maps the coordinates and status (e.g., RUNNING, SUCCESS)
- * to the appropriate [FocusMeteringUiState] subtype, which can be either [FocusMeteringUiState.Unspecified]
+ * to the appropriate [FocusMeteringUiState] subtype, which can be either
+ * [FocusMeteringUiState.Unspecified]
  * or [FocusMeteringUiState.Specified].
  *
  * @param cameraState The real-time state from the camera containing the focus information.

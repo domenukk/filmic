@@ -82,8 +82,9 @@ fun MediaViewer(
 
 @Composable
 fun ImageFromBitmap(modifier: Modifier, bitmap: Bitmap) {
+    val imageBitmap = androidx.compose.runtime.remember(bitmap) { bitmap.asImageBitmap() }
     Image(
-        bitmap = bitmap.asImageBitmap(),
+        bitmap = imageBitmap,
         contentDescription = stringResource(R.string.post_capture_image_description),
         modifier = modifier.testTag(VIEWER_POST_CAPTURE_IMAGE)
     )

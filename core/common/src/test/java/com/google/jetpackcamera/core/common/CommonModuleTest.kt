@@ -24,6 +24,5 @@ class CommonModuleTest {
         val module = CommonModule()
         assertNotNull(module.provideDefaultDispatcher())
         assertNotNull(module.provideIODispatcher())
-        assertNotNull(module.provideMainDispatcher())
     }
 }

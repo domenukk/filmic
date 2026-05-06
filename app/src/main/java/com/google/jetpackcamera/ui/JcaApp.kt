@@ -154,7 +154,21 @@ private fun JetpackCameraNavHost(
         }
 
         composable(
-            POST_CAPTURE_ROUTE
+            route = POST_CAPTURE_ROUTE,
+            enterTransition = {
+                fadeIn(
+                    animationSpec = tween(easing = LinearEasing)
+                ) + slideIntoContainer(
+                    animationSpec = tween(easing = EaseIn),
+                    towards = AnimatedContentTransitionScope.SlideDirection.Start
+                )
+            },
+            exitTransition = {
+                slideOutOfContainer(
+                    animationSpec = tween(easing = EaseOut),
+                    towards = AnimatedContentTransitionScope.SlideDirection.End
+                )
+            }
         ) {
             PostCaptureScreen(onNavigateBack = { navController.popBackStack() })
         }

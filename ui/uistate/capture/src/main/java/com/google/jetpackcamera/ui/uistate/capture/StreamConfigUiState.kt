@@ -36,7 +36,8 @@ sealed interface StreamConfigUiState {
      * @param selectedStreamConfig The currently selected stream configuration.
      * @param availableStreamConfigs A list of all available stream configurations, each represented
      * by a [SingleSelectableUiState] to indicate its current selection and interaction status.
-     * @param isActive Indicates whether the stream configuration UI is currently active (e.g., visible).
+     * @param isActive Indicates whether the stream configuration UI is currently active (e.g.,
+     * visible).
      */
     data class Available(
         val selectedStreamConfig: StreamConfig,

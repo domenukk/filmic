@@ -43,7 +43,8 @@ enum class CaptureMode {
      * Image use case will be bound. Video use case will not be bound.
      *
      * Tap the Capture Button to capture an Image.
-     * Holding the Capture Button will do nothing. Subsequent release of the Capture button will also do nothing.
+     * Holding the Capture Button will do nothing. Subsequent release of the Capture button will
+     * also do nothing.
      */
     IMAGE_ONLY
 }

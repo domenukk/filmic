@@ -37,7 +37,8 @@ import com.google.jetpackcamera.ui.controller.ZoomController
  * @param initialZoomLevel The starting zoom level when the camera is initialized.
  * @param zoomRange The supported zoom range of the current camera lens.
  * @param onChangeZoomLevel A callback function that is invoked when the zoom level changes.
- * @param onAnimateStateChanged A callback function to indicate whether a zoom animation is in progress.
+ * @param onAnimateStateChanged A callback function to indicate whether a zoom animation is in
+ * progress.
  */
 class ZoomStateManager(
     initialZoomLevel: Float,
@@ -71,7 +72,8 @@ class ZoomStateManager(
      * Immediately sets the zoom level to a specified value.
      *
      * This function will ignore any ongoing animations and instantly update the zoom.
-     * The provided [targetZoomLevel] will be coerced to stay within the valid [functionalZoomRange].
+     * The provided [targetZoomLevel] will be coerced to stay within the valid
+     * [functionalZoomRange].
      *
      * @param targetZoomLevel The absolute zoom level to set.
      * @param lensToZoom Specifies which lens's zoom to modify (primary or secondary).

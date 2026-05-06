@@ -118,7 +118,9 @@ class MediaSharingTest {
         val intentFilter = android.content.IntentFilter(Intent.ACTION_EDIT).apply {
             try {
                 addDataType("image/jpeg")
-            } catch (e: android.content.IntentFilter.MalformedMimeTypeException) { }
+            } catch (e: android.content.IntentFilter.MalformedMimeTypeException) {
+                throw RuntimeException(e)
+            }
         }
 
         val editActivityInfo = android.content.pm.ActivityInfo().apply {

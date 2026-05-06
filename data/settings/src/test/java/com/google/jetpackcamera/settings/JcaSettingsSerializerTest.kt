@@ -20,7 +20,12 @@ import org.junit.Test
 
 class JcaSettingsSerializerTest {
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verify_JcaSettingsSerializer_defaults() {
+        val defaultSettings = JcaSettingsSerializer.defaultValue
+        assertTrue(defaultSettings.dynamicColorStatus)
+        assertTrue(defaultSettings.audioEnabledStatus)
+        assertTrue(!defaultSettings.showHistogram)
+        assertTrue(!defaultSettings.showLevel)
+        assertTrue(defaultSettings.burstCount == 1)
     }
 }

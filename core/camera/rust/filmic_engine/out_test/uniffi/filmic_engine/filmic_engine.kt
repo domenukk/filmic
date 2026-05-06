@@ -241,7 +241,8 @@ internal open class UniffiRustCallStatus : Structure() {
 
 class InternalException(message: String) : Exception(message)
 
-// Each top-level error class has a companion object that can lift the error from the call status's rust buffer
+// Each top-level error class has a companion object that can lift the error from the call status's
+// rust buffer
 interface UniffiRustCallStatusErrorHandler<E> {
     fun lift(error_buf: RustBuffer.ByValue): E
 }
@@ -250,7 +251,8 @@ interface UniffiRustCallStatusErrorHandler<E> {
 // In practice we usually need to be synchronized to call this safely, so it doesn't
 // synchronize itself
 
-// Call a rust function that returns a Result<>.  Pass in the Error class companion that corresponds to the Err
+// Call a rust function that returns a Result<>.  Pass in the Error class companion that corresponds
+// to the Err
 private inline fun <U, E : Exception> uniffiRustCallWithError(
     errorHandler: UniffiRustCallStatusErrorHandler<E>,
     callback: (UniffiRustCallStatus) -> U
@@ -987,8 +989,10 @@ public object FfiConverterString : FfiConverter<String, RustBuffer.ByValue> {
 
     override fun lower(value: String): RustBuffer.ByValue {
         val byteBuf = toUtf8(value)
-        // Ideally we'd pass these bytes to `ffi_bytebuffer_from_bytes`, but doing so would require us
-        // to copy them into a JNA `Memory`. So we might as well directly copy them into a `RustBuffer`.
+        // Ideally we'd pass these bytes to `ffi_bytebuffer_from_bytes`, but doing so would require
+        // us
+        // to copy them into a JNA `Memory`. So we might as well directly copy them into a
+        // `RustBuffer`.
         val rbuf = RustBuffer.alloc(byteBuf.limit().toULong())
         rbuf.asByteBuffer()!!.put(byteBuf)
         return rbuf
