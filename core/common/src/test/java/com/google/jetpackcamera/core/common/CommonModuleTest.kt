@@ -20,7 +20,10 @@ import org.junit.Test
 
 class CommonModuleTest {
     @Test
-    fun testCommonModule() {
-        assertNotNull(CommonModule::class.java)
+    fun verify_CommonModule_provides() {
+        val module = CommonModule()
+        assertNotNull(module.provideDefaultDispatcher())
+        assertNotNull(module.provideIODispatcher())
+        assertNotNull(module.provideMainDispatcher())
     }
 }

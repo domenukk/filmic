@@ -148,7 +148,7 @@ pub fn process_external_raw_bytes(
         height,
     };
     // Stage 1: Fast multi-threaded per-pixel mapping logic
-    apply_per_pixel_transforms(&mut buffer.pixels, ctx);
+    apply_per_pixel_transforms(&mut buffer.pixels, &raw_bytes, ctx);
 
     // Stage 2: Heavy multi-threaded unsharp mask & bloom spatial logic
     if requires_spatial_pass(&recipe) {
@@ -166,12 +166,12 @@ pub fn process_external_raw_bytes(
 }
 
 /// Merges multiple Bayer RAW frames into a single high-SNR frame.
-pub fn merge_burst_frames(burst: Vec<Vec<u8>>, width: u32, height: u32) -> Vec<u8> {
+pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Vec<u8> {
     if burst.is_empty() {
         return Vec::new();
     }
     if burst.len() == 1 {
-        return burst[0].clone();
+        return burst[0].to_vec();
     }
 
     let base_frame = &burst[0];
@@ -262,7 +262,7 @@ pub struct TransformContext<'a> {
     pub height: u32,
 }
 
-fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
+fn apply_per_pixel_transforms(rgb_data: &mut [u8], raw_bytes: &[u8], ctx: TransformContext) {
     let cx = ctx.width as f32 / 2.0;
     let cy = ctx.height as f32 / 2.0;
     let max_dist = (cx * cx + cy * cy).sqrt();

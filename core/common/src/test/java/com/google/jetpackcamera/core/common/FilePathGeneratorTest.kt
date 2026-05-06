@@ -15,12 +15,36 @@
  */
 package com.google.jetpackcamera.core.common
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class FilePathGeneratorTest {
+    private lateinit var context: Context
+    private lateinit var generator: FilePathGenerator
+
+    @Before
+    fun setup() {
+        context = ApplicationProvider.getApplicationContext()
+        generator = FilePathGenerator(context)
+    }
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verify_generateImageFilename() {
+        val filename = generator.generateImageFilename()
+        assertTrue(filename.startsWith("JCA_IMG_"))
+        assertTrue(filename.endsWith(".jpg"))
+    }
+
+    @Test
+    fun verify_generateVideoFilename() {
+        val filename = generator.generateVideoFilename()
+        assertTrue(filename.startsWith("JCA_VID_"))
+        assertTrue(filename.endsWith(".mp4"))
     }
 }

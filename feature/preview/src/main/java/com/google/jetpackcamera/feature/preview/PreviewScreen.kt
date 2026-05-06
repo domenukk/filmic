@@ -79,8 +79,8 @@ fun PreviewScreen(
     val debugUiState: DebugUiState by viewModel.debugUiState.collectAsState()
     val snackBarUiState: SnackBarUiState by viewModel.snackBarUiState.collectAsState()
 
-    val screenFlashUiState: ScreenFlashUiState
-        by viewModel.screenFlash.screenFlashUiState.collectAsState()
+    val screenFlashUiState =
+        (captureUiState as? CaptureUiState.Ready)?.screenFlashUiState ?: ScreenFlashUiState()
 
     val surfaceRequest: SurfaceRequest?
         by viewModel.surfaceRequest.collectAsState()
@@ -223,7 +223,6 @@ fun PreviewScreen(
                 surfaceRequest = surfaceRequest,
                 histogramData = histogramData,
                 onNavigateToSettings = onNavigateToSettings,
-                onClearUiScreenBrightness = viewModel.screenFlash::setClearUiScreenBrightness,
                 onSaveFilmPreset = viewModel::saveFilmPreset,
                 onAbsoluteZoom = { zoomRatio: Float, lensToZoom: LensToZoom ->
                     scope.launch {
@@ -267,7 +266,8 @@ fun PreviewScreen(
                 captureController = viewModel.captureController,
                 imageWellController = viewModel.imageWellController,
                 cameraController = viewModel.cameraController,
-                externalUris = viewModel.externalUris
+                externalUris = viewModel.externalUris,
+                screenFlashController = viewModel.screenFlashController
             )
             val readStoragePermission: PermissionState = rememberPermissionState(
                 Manifest.permission.READ_EXTERNAL_STORAGE
