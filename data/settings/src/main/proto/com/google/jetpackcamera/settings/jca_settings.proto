@@ -72,4 +72,11 @@ message JcaSettings {
   repeated FilmPreset film_presets = 15;
   bool show_histogram = 17;
   bool show_level = 18;
+  bool zebra_stripes_enabled = 19;
+  float peaking_sensitivity = 20;
+  int32 peaking_color = 21;
+  bool grid_lines_enabled = 22;
+  bool zsl_enabled = 23;
+  bool hi_res_enabled = 24;
+  int32 burst_count = 25;
 }

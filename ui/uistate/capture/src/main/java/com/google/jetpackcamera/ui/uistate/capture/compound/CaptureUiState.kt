@@ -96,6 +96,13 @@ sealed interface CaptureUiState {
         val focusMeteringUiState: FocusMeteringUiState = FocusMeteringUiState.Unspecified,
         val showHistogram: Boolean = false,
         val showLevel: Boolean = false,
+        val zebraStripesEnabled: Boolean = false,
+        val peakingSensitivity: Float = 0f,
+        val peakingColor: Int = 0,
+        val gridLinesEnabled: Boolean = false,
+        val zslEnabled: Boolean = false,
+        val hiResEnabled: Boolean = false,
+        val burstCount: Int = 1,
         val screenFlashUiState: ScreenFlashUiState = ScreenFlashUiState()
     ) : CaptureUiState
 

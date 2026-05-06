@@ -159,7 +159,16 @@ fun ContentScreen(
     val importLauncher = filmRecipeImportLauncher(filmRecipeState, context)
     val launcher = rawPickerLauncher(filmRecipeState, context)
 
-    FilmRecipeEffect(filmRecipeState, iso, exposureBias, isoValues, context)
+    FilmRecipeEffect(
+        filmRecipeState,
+        iso,
+        exposureBias,
+        isoValues,
+        peakingSensitivity = captureUiState.peakingSensitivity,
+        peakingColor = captureUiState.peakingColor,
+        zebraStripesEnabled = captureUiState.zebraStripesEnabled,
+        context = context
+    )
 
     // Handle external intent EditMedia raw loading
     LaunchedEffect(captureUiState.externalCaptureMode) {
@@ -238,7 +247,7 @@ fun ContentScreen(
             .focusRequester(focusRequester)
             .focusable(),
         gridOverlay = {
-            if (filmRecipeState.gridEnabled) {
+            if (captureUiState.gridLinesEnabled) {
                 com.google.jetpackcamera.ui.components.capture.GridOverlay(it)
             }
         },
@@ -277,10 +286,10 @@ fun ContentScreen(
                 NumericalOverlay(draggedLabel, draggedValue)
 
                 MonitoringToolStatusIndicators(
-                    peakingSensitivity = filmRecipeState.peakingSensitivity,
-                    zebraStripesEnabled = filmRecipeState.zebraStripesEnabled,
-                    zslEnabled = filmRecipeState.zslEnabled,
-                    hiResEnabled = filmRecipeState.hiResEnabled,
+                    peakingSensitivity = captureUiState.peakingSensitivity,
+                    zebraStripesEnabled = captureUiState.zebraStripesEnabled,
+                    zslEnabled = captureUiState.zslEnabled,
+                    hiResEnabled = captureUiState.hiResEnabled,
                     modifier = Modifier
                 )
 
@@ -305,9 +314,9 @@ fun ContentScreen(
                 quickSettingsController = quickSettingsController,
                 captureController = captureController,
                 onIncrementZoom = onIncrementZoom,
-                zslEnabled = filmRecipeState.zslEnabled,
-                hiResEnabled = filmRecipeState.hiResEnabled,
-                burstCount = filmRecipeState.burstCount
+                zslEnabled = captureUiState.zslEnabled,
+                hiResEnabled = captureUiState.hiResEnabled,
+                burstCount = captureUiState.burstCount
             )
         },
         flipCameraButton = {
@@ -490,21 +499,7 @@ fun ContentScreen(
                 filmRecipeState.showAnalogConfig = false
             },
             onExportRecipe = { exportLauncher.launch("my_recipe.json") },
-            onImportRecipe = { importLauncher.launch(arrayOf("application/json")) },
-            gridEnabled = filmRecipeState.gridEnabled,
-            onGridEnabledChange = { filmRecipeState.gridEnabled = it },
-            zslEnabled = filmRecipeState.zslEnabled,
-            onZslEnabledChange = { filmRecipeState.zslEnabled = it },
-            hiResEnabled = filmRecipeState.hiResEnabled,
-            onHiResEnabledChange = { filmRecipeState.hiResEnabled = it },
-            burstCount = filmRecipeState.burstCount,
-            onBurstCountChange = { filmRecipeState.burstCount = it },
-            peakingSensitivity = filmRecipeState.peakingSensitivity,
-            onPeakingSensitivityChange = { filmRecipeState.peakingSensitivity = it },
-            peakingColor = filmRecipeState.peakingColor,
-            onPeakingColorChange = { filmRecipeState.peakingColor = it },
-            zebraStripesEnabled = filmRecipeState.zebraStripesEnabled,
-            onZebraStripesEnabledChange = { filmRecipeState.zebraStripesEnabled = it }
+            onImportRecipe = { importLauncher.launch(arrayOf("application/json")) }
         )
     }
 

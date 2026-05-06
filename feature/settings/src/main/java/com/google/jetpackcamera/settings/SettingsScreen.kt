@@ -63,6 +63,21 @@ import com.google.jetpackcamera.settings.ui.TargetFpsSetting
 import com.google.jetpackcamera.settings.ui.VersionInfo
 import com.google.jetpackcamera.settings.ui.VideoQualitySetting
 import com.google.jetpackcamera.settings.ui.theme.SettingsPreviewTheme
+import com.google.jetpackcamera.ui.components.capture.ManualDial
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
+import com.google.jetpackcamera.settings.ui.SwitchSettingUI
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.clickable
 
 /**
  * Screen used for the Settings feature.
@@ -92,7 +107,14 @@ fun SettingsScreen(
         setDarkMode = viewModel::setDarkMode,
         setVideoQuality = viewModel::setVideoQuality,
         setLowLightBoostPriority = viewModel::setLowLightBoostPriority,
-        setDynamicColor = viewModel::setDynamicColor
+        setDynamicColor = viewModel::setDynamicColor,
+        setZebraStripesEnabled = viewModel::setZebraStripesEnabled,
+        setPeakingSensitivity = viewModel::setPeakingSensitivity,
+        setPeakingColor = viewModel::setPeakingColor,
+        setGridLinesEnabled = viewModel::setGridLinesEnabled,
+        setZslEnabled = viewModel::setZslEnabled,
+        setHiResEnabled = viewModel::setHiResEnabled,
+        setBurstCount = viewModel::setBurstCount
     )
     val permissionStates = rememberMultiplePermissionsState(
         permissions =
@@ -123,7 +145,14 @@ private fun SettingsScreen(
     setDarkMode: (DarkMode) -> Unit = {},
     setVideoQuality: (VideoQuality) -> Unit = {},
     setLowLightBoostPriority: (LowLightBoostPriority) -> Unit = {},
-    setDynamicColor: (Boolean) -> Unit = {}
+    setDynamicColor: (Boolean) -> Unit = {},
+    setZebraStripesEnabled: (Boolean) -> Unit = {},
+    setPeakingSensitivity: (Float) -> Unit = {},
+    setPeakingColor: (Int) -> Unit = {},
+    setGridLinesEnabled: (Boolean) -> Unit = {},
+    setZslEnabled: (Boolean) -> Unit = {},
+    setHiResEnabled: (Boolean) -> Unit = {},
+    setBurstCount: (Int) -> Unit = {}
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(
         rememberTopAppBarState()
@@ -161,7 +190,14 @@ private fun SettingsScreen(
                     setDarkMode = setDarkMode,
                     setVideoQuality = setVideoQuality,
                     setLowLightBoostPriority = setLowLightBoostPriority,
-                    setDynamicColor = setDynamicColor
+                    setDynamicColor = setDynamicColor,
+                    setZebraStripesEnabled = setZebraStripesEnabled,
+                    setPeakingSensitivity = setPeakingSensitivity,
+                    setPeakingColor = setPeakingColor,
+                    setGridLinesEnabled = setGridLinesEnabled,
+                    setZslEnabled = setZslEnabled,
+                    setHiResEnabled = setHiResEnabled,
+                    setBurstCount = setBurstCount
                 )
             }
         }
@@ -183,7 +219,14 @@ fun SettingsList(
     setVideoQuality: (VideoQuality) -> Unit = {},
     setMaxVideoDuration: (Long) -> Unit = {},
     setDarkMode: (DarkMode) -> Unit = {},
-    setDynamicColor: (Boolean) -> Unit = {}
+    setDynamicColor: (Boolean) -> Unit = {},
+    setZebraStripesEnabled: (Boolean) -> Unit = {},
+    setPeakingSensitivity: (Float) -> Unit = {},
+    setPeakingColor: (Int) -> Unit = {},
+    setGridLinesEnabled: (Boolean) -> Unit = {},
+    setZslEnabled: (Boolean) -> Unit = {},
+    setHiResEnabled: (Boolean) -> Unit = {},
+    setBurstCount: (Int) -> Unit = {}
 ) {
     SectionHeader(title = stringResource(id = R.string.section_title_camera_settings))
 
@@ -238,6 +281,99 @@ fun SettingsList(
         videQualityUiState = uiState.videoQualityUiState,
         setVideoQuality = setVideoQuality
     )
+
+    SectionHeader(title = stringResource(id = R.string.section_title_monitoring_settings))
+
+    SwitchSettingUI(
+        title = stringResource(id = R.string.zebra_stripes_title),
+        settingValue = (uiState.zebraStripesUiState as ZebraStripesUiState.Enabled).isEnabled,
+        onSwitchChanged = setZebraStripesEnabled,
+        enabled = true,
+        description = null,
+        leadingIcon = null
+    )
+
+    SwitchSettingUI(
+        title = stringResource(id = R.string.grid_lines_title),
+        settingValue = (uiState.gridLinesUiState as GridLinesUiState.Enabled).isEnabled,
+        onSwitchChanged = setGridLinesEnabled,
+        enabled = true,
+        description = null,
+        leadingIcon = null
+    )
+
+    SwitchSettingUI(
+        title = stringResource(id = R.string.zsl_title),
+        settingValue = (uiState.zslUiState as ZslUiState.Enabled).isEnabled,
+        onSwitchChanged = setZslEnabled,
+        enabled = true,
+        description = null,
+        leadingIcon = null
+    )
+
+    SwitchSettingUI(
+        title = stringResource(id = R.string.hi_res_title),
+        settingValue = (uiState.hiResUiState as HiResUiState.Enabled).isEnabled,
+        onSwitchChanged = setHiResEnabled,
+        enabled = true,
+        description = null,
+        leadingIcon = null
+    )
+
+    ManualDial(
+        value = (uiState.peakingSensitivityUiState as PeakingSensitivityUiState.Enabled).sensitivity.toInt(),
+        onValueChange = { setPeakingSensitivity(it.toFloat()) },
+        range = 0..100,
+        label = stringResource(id = R.string.peaking_sensitivity_title),
+        modifier = Modifier.testTag("SLIDER_PEAKING"),
+        onDraggingChanged = { /* no-op */ }
+    )
+
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
+        Text(text = stringResource(id = R.string.peaking_color_title), style = MaterialTheme.typography.bodyLarge)
+        Spacer(modifier = Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val colors = listOf(Color(0xFFE53935), Color.Green, Color.White)
+            val currentColor = (uiState.peakingColorUiState as PeakingColorUiState.Enabled).color
+
+            colors.forEachIndexed { index, color ->
+                val isSelected = currentColor == index
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .border(
+                            width = if (isSelected) 3.dp else 1.dp,
+                            color = if (isSelected) Color.White else Color.Gray,
+                            shape = androidx.compose.foundation.shape.CircleShape
+                        )
+                        .padding(4.dp)
+                        .background(color, androidx.compose.foundation.shape.CircleShape)
+                        .clickable { setPeakingColor(index) }
+                        .testTag("PEAKING_COLOR_$index"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isSelected) {
+                        Text(
+                            text = "✓",
+                            color = if (color == Color.White) Color.Black else Color.White,
+                            fontSize = 16.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    ManualDial(
+        value = (uiState.burstCountUiState as BurstCountUiState.Enabled).count,
+        onValueChange = { setBurstCount(it) },
+        range = 1..12,
+        label = stringResource(id = R.string.burst_count_title),
+        modifier = Modifier.testTag("SLIDER_BURST_COUNT"),
+        onDraggingChanged = { /* no-op */ }
+    )
+
+    Spacer(modifier = Modifier.height(16.dp))
 
     SectionHeader(title = stringResource(id = R.string.section_title_app_settings))
 

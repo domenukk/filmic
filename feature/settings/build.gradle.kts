@@ -117,6 +117,7 @@ dependencies {
 
     implementation(project(":data:settings"))
     implementation(project(":core:model"))
+    implementation(project(":ui:components:capture"))
 }
 
 // Allow references to generated code

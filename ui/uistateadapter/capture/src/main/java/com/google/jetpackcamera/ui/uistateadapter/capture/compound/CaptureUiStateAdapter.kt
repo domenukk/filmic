@@ -171,6 +171,13 @@ fun captureUiState(
             ),
             showHistogram = cameraAppSettings.showHistogram,
             showLevel = cameraAppSettings.showLevel,
+            zebraStripesEnabled = cameraAppSettings.zebraStripesEnabled,
+            peakingSensitivity = cameraAppSettings.peakingSensitivity,
+            peakingColor = cameraAppSettings.peakingColor,
+            gridLinesEnabled = cameraAppSettings.gridLinesEnabled,
+            zslEnabled = cameraAppSettings.zslEnabled,
+            hiResEnabled = cameraAppSettings.hiResEnabled,
+            burstCount = cameraAppSettings.burstCount,
             screenFlashUiState = ScreenFlashUiState.from(trackedUiState)
         )
     }

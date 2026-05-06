@@ -57,14 +57,6 @@ class FilmRecipeState {
     var halationAmount by mutableStateOf(0f)
 
     var showAnalogConfig by mutableStateOf(false)
-    var gridEnabled by mutableStateOf(true)
-    var peakingSensitivity by mutableStateOf(0f)
-    var peakingColor by mutableStateOf(0)
-    var zebraStripesEnabled by mutableStateOf(false)
-    var zslEnabled by mutableStateOf(true)
-    var hiResEnabled by mutableStateOf(false)
-    var burstCount by mutableStateOf(8)
-
     var processedBitmap by mutableStateOf<android.graphics.Bitmap?>(null)
 }
 
@@ -79,12 +71,15 @@ fun FilmRecipeEffect(
     iso: Int,
     exposureBias: Int,
     isoValues: List<String>,
+    peakingSensitivity: Float,
+    peakingColor: Int,
+    zebraStripesEnabled: Boolean,
     context: Context = LocalContext.current
 ) {
     // Handle Film Stock change (load corresponding LUT asset)
     LaunchedEffect(state.filmStock) {
         val assetPath = RecipeLibrary.getLutAssetPath(state.filmStock)
-        Log.d(TAG, "Loading LUT for stock: \${state.filmStock} from \$assetPath")
+        Log.d(TAG, "Loading LUT for stock: ${state.filmStock} from $assetPath")
         try {
             FilmicEngine.loadLutFromAsset(context, assetPath)
         } catch (e: UnsatisfiedLinkError) {
@@ -98,8 +93,8 @@ fun FilmRecipeEffect(
         state.saturation, state.contrast, state.clarity, state.grain,
         state.vignetteAmount, state.hdrIntensity, state.curvesMidpoint,
         state.lightLeakIntensity, state.halationAmount,
-        iso, exposureBias, state.filmStock, state.peakingSensitivity,
-        state.peakingColor, state.zebraStripesEnabled
+        iso, exposureBias, state.filmStock, peakingSensitivity,
+        peakingColor, zebraStripesEnabled
     ) {
         try {
             FilmicEngine.updateRecipe(
@@ -121,9 +116,9 @@ fun FilmRecipeEffect(
                     iso = isoValues.getOrNull(iso)?.toIntOrNull() ?: 400,
                     exposureCompensation = exposureBias / 3f,
                     filmStock = state.filmStock,
-                    peakingSensitivity = state.peakingSensitivity,
-                    peakingColor = state.peakingColor,
-                    zebraStripesEnabled = state.zebraStripesEnabled
+                    peakingSensitivity = peakingSensitivity,
+                    peakingColor = peakingColor,
+                    zebraStripesEnabled = zebraStripesEnabled
                 )
             )
         } catch (e: UnsatisfiedLinkError) {

@@ -112,21 +112,7 @@ fun AnalogDialConfigurationBottomSheet(
     onSavePreset: (String) -> Unit,
     onLaunchRawPicker: () -> Unit,
     onExportRecipe: () -> Unit,
-    onImportRecipe: () -> Unit,
-    gridEnabled: Boolean,
-    onGridEnabledChange: (Boolean) -> Unit,
-    zslEnabled: Boolean,
-    onZslEnabledChange: (Boolean) -> Unit,
-    hiResEnabled: Boolean,
-    onHiResEnabledChange: (Boolean) -> Unit,
-    burstCount: Int,
-    onBurstCountChange: (Int) -> Unit,
-    peakingSensitivity: Float,
-    onPeakingSensitivityChange: (Float) -> Unit,
-    peakingColor: Int,
-    onPeakingColorChange: (Int) -> Unit,
-    zebraStripesEnabled: Boolean,
-    onZebraStripesEnabledChange: (Boolean) -> Unit
+    onImportRecipe: () -> Unit
 ) {
     var presetName by remember { mutableStateOf("Custom Preset") }
     var isDraggingSlider by remember { mutableStateOf(false) }
@@ -246,105 +232,6 @@ fun AnalogDialConfigurationBottomSheet(
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Professional Monitor Tools
-            Text(text = "Monitoring Aids", style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(8.dp))
-            ManualDial(
-                value = peakingSensitivity.toInt(),
-                onValueChange = { onPeakingSensitivityChange(it.toFloat()) },
-                range = 0..100,
-                label = "Peaking Sensitivity",
-                modifier = Modifier.testTag("SLIDER_PEAKING"),
-                onDraggingChanged = { isDraggingSlider = it }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "Peaking Color", style = MaterialTheme.typography.bodyLarge)
-                Spacer(modifier = Modifier.weight(1f))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val colors = listOf(AnalogRed, Color.Green, Color.White)
-                    val labels = listOf("Red", "Green", "White")
-
-                    colors.forEachIndexed { index, color ->
-                        val isSelected = peakingColor == index
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .border(
-                                    width = if (isSelected) 3.dp else 1.dp,
-                                    color = if (isSelected) Color.White else Color.Gray,
-                                    shape = CircleShape
-                                )
-                                .padding(4.dp)
-                                .background(color, CircleShape)
-                                .clickable { onPeakingColorChange(index) }
-                                .testTag("PEAKING_COLOR_$index"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (isSelected) {
-                                Text(
-                                    text = "✓",
-                                    color = if (color == Color.White) Color.Black else Color.White,
-                                    fontSize = 16.sp
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "Zebra Stripes", style = MaterialTheme.typography.bodyLarge)
-                Spacer(modifier = Modifier.weight(1f))
-                androidx.compose.material3.Switch(
-                    checked = zebraStripesEnabled,
-                    onCheckedChange = onZebraStripesEnabledChange
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "Composition Grid", style = MaterialTheme.typography.bodyLarge)
-                Spacer(modifier = Modifier.weight(1f))
-                androidx.compose.material3.Switch(
-                    checked = gridEnabled,
-                    onCheckedChange = onGridEnabledChange
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "Zero Shutter Lag (ZSL)", style = MaterialTheme.typography.bodyLarge)
-                Spacer(modifier = Modifier.weight(1f))
-                androidx.compose.material3.Switch(
-                    checked = zslEnabled,
-                    onCheckedChange = onZslEnabledChange
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "High-Resolution Mode", style = MaterialTheme.typography.bodyLarge)
-                Spacer(modifier = Modifier.weight(1f))
-                androidx.compose.material3.Switch(
-                    checked = hiResEnabled,
-                    onCheckedChange = onHiResEnabledChange
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-
-            ManualDial(
-                value = burstCount,
-                onValueChange = { onBurstCountChange(it) },
-                range = 1..12,
-                label = "Burst Frame Count",
-                modifier = Modifier.testTag("SLIDER_BURST_COUNT"),
-                onDraggingChanged = { isDraggingSlider = it }
-            )
             Spacer(modifier = Modifier.height(24.dp))
 
             // External image import pipeline trigger

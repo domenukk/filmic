@@ -60,7 +60,14 @@ data class CameraAppSettings(
     val dynamicColor: Boolean = true,
     val showHistogram: Boolean = false,
     val showLevel: Boolean = false,
-    val manualFocusDistance: Float? = null
+    val manualFocusDistance: Float? = null,
+    val zebraStripesEnabled: Boolean = false,
+    val peakingSensitivity: Float = 0f,
+    val peakingColor: Int = 0,
+    val gridLinesEnabled: Boolean = false,
+    val zslEnabled: Boolean = false,
+    val hiResEnabled: Boolean = false,
+    val burstCount: Int = 1
 )
 
 fun CameraSystemConstraints.forCurrentLens(

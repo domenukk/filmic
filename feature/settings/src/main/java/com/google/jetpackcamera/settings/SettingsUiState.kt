@@ -55,7 +55,14 @@ sealed interface SettingsUiState {
         val maxVideoDurationUiState: MaxVideoDurationUiState.Enabled,
         val videoQualityUiState: VideoQualityUiState,
         val audioUiState: AudioUiState,
-        val lowLightBoostPriorityUiState: LowLightBoostPriorityUiState
+        val lowLightBoostPriorityUiState: LowLightBoostPriorityUiState,
+        val zebraStripesUiState: ZebraStripesUiState,
+        val peakingSensitivityUiState: PeakingSensitivityUiState,
+        val peakingColorUiState: PeakingColorUiState,
+        val gridLinesUiState: GridLinesUiState,
+        val zslUiState: ZslUiState,
+        val hiResUiState: HiResUiState,
+        val burstCountUiState: BurstCountUiState
     ) : SettingsUiState
 }
 
@@ -270,6 +277,34 @@ sealed interface VideoQualityUiState {
     data class Disabled(val disabledRationale: DisabledRationale) : VideoQualityUiState
 }
 
+sealed interface ZebraStripesUiState {
+    data class Enabled(val isEnabled: Boolean, val additionalContext: String = "") : ZebraStripesUiState
+}
+
+sealed interface PeakingSensitivityUiState {
+    data class Enabled(val sensitivity: Float, val additionalContext: String = "") : PeakingSensitivityUiState
+}
+
+sealed interface PeakingColorUiState {
+    data class Enabled(val color: Int, val additionalContext: String = "") : PeakingColorUiState
+}
+
+sealed interface GridLinesUiState {
+    data class Enabled(val isEnabled: Boolean, val additionalContext: String = "") : GridLinesUiState
+}
+
+sealed interface ZslUiState {
+    data class Enabled(val isEnabled: Boolean, val additionalContext: String = "") : ZslUiState
+}
+
+sealed interface HiResUiState {
+    data class Enabled(val isEnabled: Boolean, val additionalContext: String = "") : HiResUiState
+}
+
+sealed interface BurstCountUiState {
+    data class Enabled(val count: Int, val additionalContext: String = "") : BurstCountUiState
+}
+
 /**
  * Settings Ui State for testing, based on Typical System Constraints.
  * @see[com.google.jetpackcamera.settings.model.CameraSystemConstraints]
@@ -313,5 +348,12 @@ val TYPICAL_SETTINGS_UISTATE = SettingsUiState.Enabled(
     ),
     lowLightBoostPriorityUiState = LowLightBoostPriorityUiState.Enabled(
         DEFAULT_CAMERA_APP_SETTINGS.lowLightBoostPriority
-    )
+    ),
+    zebraStripesUiState = ZebraStripesUiState.Enabled(false),
+    peakingSensitivityUiState = PeakingSensitivityUiState.Enabled(0f),
+    peakingColorUiState = PeakingColorUiState.Enabled(0),
+    gridLinesUiState = GridLinesUiState.Enabled(false),
+    zslUiState = ZslUiState.Enabled(false),
+    hiResUiState = HiResUiState.Enabled(false),
+    burstCountUiState = BurstCountUiState.Enabled(1)
 )

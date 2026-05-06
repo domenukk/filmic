@@ -186,4 +186,14 @@
 
     <!-- Version info strings -->
     <string name="version_info_title">Version</string>
+
+    <!-- Monitoring & Advanced Tools strings -->
+    <string name="section_title_monitoring_settings">Monitoring &amp; Advanced Tools</string>
+    <string name="zebra_stripes_title">Zebra Stripes</string>
+    <string name="peaking_sensitivity_title">Peaking Sensitivity</string>
+    <string name="peaking_color_title">Peaking Color</string>
+    <string name="grid_lines_title">Composition Grid</string>
+    <string name="zsl_title">Zero Shutter Lag (ZSL)</string>
+    <string name="hi_res_title">High-Resolution Mode</string>
+    <string name="burst_count_title">Burst Frame Count</string>
 </resources>

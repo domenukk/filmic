@@ -71,4 +71,18 @@ interface SettingsRepository {
     suspend fun updateShowHistogram(showHistogram: Boolean)
 
     suspend fun updateShowLevel(showLevel: Boolean)
+
+    suspend fun updateZebraStripesEnabled(zebraStripesEnabled: Boolean)
+
+    suspend fun updatePeakingSensitivity(peakingSensitivity: Float)
+
+    suspend fun updatePeakingColor(peakingColor: Int)
+
+    suspend fun updateGridLinesEnabled(gridLinesEnabled: Boolean)
+
+    suspend fun updateZslEnabled(zslEnabled: Boolean)
+
+    suspend fun updateHiResEnabled(hiResEnabled: Boolean)
+
+    suspend fun updateBurstCount(burstCount: Int)
 }

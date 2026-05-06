@@ -117,4 +117,34 @@ object FakeSettingsRepository : SettingsRepository {
     override suspend fun updateShowLevel(showLevel: Boolean) {
         currentCameraSettings = currentCameraSettings.copy(showLevel = showLevel)
     }
+
+    override suspend fun updateZebraStripesEnabled(zebraStripesEnabled: Boolean) {
+        currentCameraSettings = currentCameraSettings.copy(
+            zebraStripesEnabled = zebraStripesEnabled
+        )
+    }
+
+    override suspend fun updatePeakingSensitivity(peakingSensitivity: Float) {
+        currentCameraSettings = currentCameraSettings.copy(peakingSensitivity = peakingSensitivity)
+    }
+
+    override suspend fun updatePeakingColor(peakingColor: Int) {
+        currentCameraSettings = currentCameraSettings.copy(peakingColor = peakingColor)
+    }
+
+    override suspend fun updateGridLinesEnabled(gridLinesEnabled: Boolean) {
+        currentCameraSettings = currentCameraSettings.copy(gridLinesEnabled = gridLinesEnabled)
+    }
+
+    override suspend fun updateZslEnabled(zslEnabled: Boolean) {
+        currentCameraSettings = currentCameraSettings.copy(zslEnabled = zslEnabled)
+    }
+
+    override suspend fun updateHiResEnabled(hiResEnabled: Boolean) {
+        currentCameraSettings = currentCameraSettings.copy(hiResEnabled = hiResEnabled)
+    }
+
+    override suspend fun updateBurstCount(burstCount: Int) {
+        currentCameraSettings = currentCameraSettings.copy(burstCount = burstCount)
+    }
 }

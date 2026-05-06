@@ -108,7 +108,14 @@ class LocalSettingsRepository @Inject constructor(
                     )
                 },
                 showHistogram = it.showHistogram,
-                showLevel = it.showLevel
+                showLevel = it.showLevel,
+                zebraStripesEnabled = it.zebraStripesEnabled,
+                peakingSensitivity = it.peakingSensitivity,
+                peakingColor = it.peakingColor,
+                gridLinesEnabled = it.gridLinesEnabled,
+                zslEnabled = it.zslEnabled,
+                hiResEnabled = it.hiResEnabled,
+                burstCount = it.burstCount
             )
         }
 
@@ -291,6 +298,62 @@ class LocalSettingsRepository @Inject constructor(
         jcaSettings.updateData { currentSettings ->
             currentSettings.toBuilder()
                 .setShowLevel(showLevel)
+                .build()
+        }
+    }
+
+    override suspend fun updateZebraStripesEnabled(zebraStripesEnabled: Boolean) {
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setZebraStripesEnabled(zebraStripesEnabled)
+                .build()
+        }
+    }
+
+    override suspend fun updatePeakingSensitivity(peakingSensitivity: Float) {
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setPeakingSensitivity(peakingSensitivity)
+                .build()
+        }
+    }
+
+    override suspend fun updatePeakingColor(peakingColor: Int) {
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setPeakingColor(peakingColor)
+                .build()
+        }
+    }
+
+    override suspend fun updateGridLinesEnabled(gridLinesEnabled: Boolean) {
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setGridLinesEnabled(gridLinesEnabled)
+                .build()
+        }
+    }
+
+    override suspend fun updateZslEnabled(zslEnabled: Boolean) {
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setZslEnabled(zslEnabled)
+                .build()
+        }
+    }
+
+    override suspend fun updateHiResEnabled(hiResEnabled: Boolean) {
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setHiResEnabled(hiResEnabled)
+                .build()
+        }
+    }
+
+    override suspend fun updateBurstCount(burstCount: Int) {
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setBurstCount(burstCount)
                 .build()
         }
     }

@@ -93,7 +93,14 @@ class SettingsViewModel @Inject constructor(
                 videoQualityUiState = getVideoQualityUiState(constraints, updatedSettings),
                 lowLightBoostPriorityUiState = LowLightBoostPriorityUiState.Enabled(
                     updatedSettings.lowLightBoostPriority
-                )
+                ),
+                zebraStripesUiState = ZebraStripesUiState.Enabled(updatedSettings.zebraStripesEnabled),
+                peakingSensitivityUiState = PeakingSensitivityUiState.Enabled(updatedSettings.peakingSensitivity),
+                peakingColorUiState = PeakingColorUiState.Enabled(updatedSettings.peakingColor),
+                gridLinesUiState = GridLinesUiState.Enabled(updatedSettings.gridLinesEnabled),
+                zslUiState = ZslUiState.Enabled(updatedSettings.zslEnabled),
+                hiResUiState = HiResUiState.Enabled(updatedSettings.hiResEnabled),
+                burstCountUiState = BurstCountUiState.Enabled(updatedSettings.burstCount)
             )
         }.stateIn(
             scope = viewModelScope,
@@ -703,6 +710,55 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             settingsRepository.updateShowLevel(showLevel)
             Log.d(TAG, "set show level: $showLevel")
+        }
+    }
+
+    fun setZebraStripesEnabled(zebraStripesEnabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateZebraStripesEnabled(zebraStripesEnabled)
+            Log.d(TAG, "set zebra stripes enabled: $zebraStripesEnabled")
+        }
+    }
+
+    fun setPeakingSensitivity(peakingSensitivity: Float) {
+        viewModelScope.launch {
+            settingsRepository.updatePeakingSensitivity(peakingSensitivity)
+            Log.d(TAG, "set peaking sensitivity: $peakingSensitivity")
+        }
+    }
+
+    fun setPeakingColor(peakingColor: Int) {
+        viewModelScope.launch {
+            settingsRepository.updatePeakingColor(peakingColor)
+            Log.d(TAG, "set peaking color: $peakingColor")
+        }
+    }
+
+    fun setGridLinesEnabled(gridLinesEnabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateGridLinesEnabled(gridLinesEnabled)
+            Log.d(TAG, "set grid lines enabled: $gridLinesEnabled")
+        }
+    }
+
+    fun setZslEnabled(zslEnabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateZslEnabled(zslEnabled)
+            Log.d(TAG, "set zsl enabled: $zslEnabled")
+        }
+    }
+
+    fun setHiResEnabled(hiResEnabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateHiResEnabled(hiResEnabled)
+            Log.d(TAG, "set hi-res enabled: $hiResEnabled")
+        }
+    }
+
+    fun setBurstCount(burstCount: Int) {
+        viewModelScope.launch {
+            settingsRepository.updateBurstCount(burstCount)
+            Log.d(TAG, "set burst count: $burstCount")
         }
     }
 }
