@@ -269,7 +269,7 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
         return std::ptr::null_mut();
     }
 
-    let mut frame_data = Vec::with_capacity(frames.len());
+    let mut slices = Vec::with_capacity(frames.len());
     let mut width = 0;
     let mut height = 0;
 
@@ -306,19 +306,16 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
 
             let size = (description.stride * description.height * 4) as usize;
             let slice = unsafe { std::slice::from_raw_parts(virtual_address as *const u8, size) };
-            frame_data.push(slice.to_vec());
-
-            unsafe {
-                ndk_sys::AHardwareBuffer_unlock(frame.ptr, std::ptr::null_mut());
-            }
+            // SAFETY: We keep the buffer locked until after merge_burst_frames.
+            slices.push(slice);
         }
     }
 
     let mut result_ptr = std::ptr::null_mut();
 
-    if !frame_data.is_empty() {
-        // Merge the burst!
-        let merged_raw = crate::pipeline::merge_burst_frames(frame_data, width, height);
+    if !slices.is_empty() {
+        // Merge the burst! (Zero-copy slices)
+        let merged_raw = crate::pipeline::merge_burst_frames(slices, width, height);
 
         let recipe = get_active_recipe();
         let jpeg_data =
@@ -329,9 +326,10 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
         }
     }
 
-    // Release all frames in the burst
+    // Unlock and release all frames
     for frame in frames {
         unsafe {
+            ndk_sys::AHardwareBuffer_unlock(frame.ptr, std::ptr::null_mut());
             ndk_sys::AHardwareBuffer_release(frame.ptr);
         }
     }

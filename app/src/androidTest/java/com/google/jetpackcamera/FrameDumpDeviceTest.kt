@@ -51,7 +51,7 @@ internal class FrameDumpDeviceTest {
 
         // Wait a little bit for the rust engine to encode the jpeg
         Thread.sleep(2000)
-        
+
         val dumpFile = java.io.File("/data/data/com.google.jetpackcamera/cache/frame_dump_0.jpeg")
         assert(dumpFile.exists()) { "Frame dump was not created" }
     }

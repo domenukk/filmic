@@ -30,6 +30,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -50,6 +54,16 @@ fun ManualDial(
         modifier = modifier
             .fillMaxWidth()
             .height(60.dp)
+            .semantics {
+                setProgress {
+                    updatedOnValueChange(it.toInt())
+                    true
+                }
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = updatedValue.toFloat(),
+                    range = range.first.toFloat()..range.last.toFloat()
+                )
+            }
             .pointerInput(Unit) {
                 detectDragGestures(
                     onDragStart = {

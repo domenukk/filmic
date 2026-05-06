@@ -49,6 +49,7 @@ import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.settings.ui.AspectRatioSetting
 import com.google.jetpackcamera.settings.ui.DarkModeSetting
 import com.google.jetpackcamera.settings.ui.DefaultCameraFacing
+import com.google.jetpackcamera.settings.ui.DynamicColorSetting
 import com.google.jetpackcamera.settings.ui.FlashModeSetting
 import com.google.jetpackcamera.settings.ui.LowLightBoostPrioritySetting
 import com.google.jetpackcamera.settings.ui.MaxVideoDurationSetting
@@ -90,7 +91,8 @@ fun SettingsScreen(
         setMaxVideoDuration = viewModel::setMaxVideoDuration,
         setDarkMode = viewModel::setDarkMode,
         setVideoQuality = viewModel::setVideoQuality,
-        setLowLightBoostPriority = viewModel::setLowLightBoostPriority
+        setLowLightBoostPriority = viewModel::setLowLightBoostPriority,
+        setDynamicColor = viewModel::setDynamicColor
     )
     val permissionStates = rememberMultiplePermissionsState(
         permissions =
@@ -120,7 +122,8 @@ private fun SettingsScreen(
     setMaxVideoDuration: (Long) -> Unit = {},
     setDarkMode: (DarkMode) -> Unit = {},
     setVideoQuality: (VideoQuality) -> Unit = {},
-    setLowLightBoostPriority: (LowLightBoostPriority) -> Unit = {}
+    setLowLightBoostPriority: (LowLightBoostPriority) -> Unit = {},
+    setDynamicColor: (Boolean) -> Unit = {}
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(
         rememberTopAppBarState()
@@ -157,7 +160,8 @@ private fun SettingsScreen(
                     setMaxVideoDuration = setMaxVideoDuration,
                     setDarkMode = setDarkMode,
                     setVideoQuality = setVideoQuality,
-                    setLowLightBoostPriority = setLowLightBoostPriority
+                    setLowLightBoostPriority = setLowLightBoostPriority,
+                    setDynamicColor = setDynamicColor
                 )
             }
         }
@@ -240,6 +244,11 @@ fun SettingsList(
     DarkModeSetting(
         darkModeUiState = uiState.darkModeUiState,
         setDarkMode = setDarkMode
+    )
+
+    DynamicColorSetting(
+        dynamicColorUiState = uiState.dynamicColorUiState,
+        setDynamicColor = setDynamicColor
     )
 
     SectionHeader(title = stringResource(id = R.string.section_title_software_info))

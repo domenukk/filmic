@@ -95,6 +95,7 @@ import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.ToggleQui
 import com.google.jetpackcamera.ui.controller.CameraController
 import com.google.jetpackcamera.ui.controller.CaptureController
 import com.google.jetpackcamera.ui.controller.ImageWellController
+import com.google.jetpackcamera.ui.controller.ScreenFlashController
 import com.google.jetpackcamera.ui.controller.SnackBarController
 import com.google.jetpackcamera.ui.controller.debug.DebugController
 import com.google.jetpackcamera.ui.controller.quicksettings.QuickSettingsController
@@ -123,7 +124,7 @@ fun ContentScreen(
     histogramData: FloatArray?,
     modifier: Modifier = Modifier,
     onNavigateToSettings: () -> Unit = {},
-    onClearUiScreenBrightness: (Float) -> Unit = {},
+    screenFlashController: ScreenFlashController? = null,
     onAbsoluteZoom: (Float, LensToZoom) -> Unit = { _, _ -> },
     onScaleZoom: (Float, LensToZoom) -> Unit = { _, _ -> },
     onIncrementZoom: (Float, LensToZoom) -> Unit = { _, _ -> },
@@ -405,7 +406,7 @@ fun ContentScreen(
         screenFlashOverlay = {
             ScreenFlashOverlayContainer(
                 screenFlashUiState = screenFlashUiState,
-                onClearUiScreenBrightness = onClearUiScreenBrightness
+                onClearUiScreenBrightness = { screenFlashController?.setClearUiScreenBrightness(it) }
             )
         },
         snackBar = { modifier, snackbarHostState ->

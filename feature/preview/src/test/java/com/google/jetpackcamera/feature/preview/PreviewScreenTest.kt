@@ -49,6 +49,7 @@ class PreviewScreenTest {
     fun setup() {
         System.setProperty("skip_native_lib_load", "true")
     }
+
     @Test
     fun volumeDown_triggersImageCapture() {
         var captureCalled = false

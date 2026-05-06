@@ -63,4 +63,4 @@ include(":core:camera:postprocess")
 include(":ui:controller")
 include(":ui:controller:impl")
 include(":core:audio")
-
+include(":ui:controller:testing")

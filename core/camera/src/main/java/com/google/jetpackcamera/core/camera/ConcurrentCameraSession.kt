@@ -122,7 +122,6 @@ internal suspend fun runConcurrentCameraSession(
 
             launch {
                 processVideoControlEvents(
-                    ctx,
                     useCaseGroup.getVideoCapture(),
                     captureTypeSuffix = "DualCam"
                 )
@@ -197,7 +196,6 @@ internal suspend fun runConcurrentCameraSession(
 
             applyDeviceRotation(initialTransientSettings.deviceRotation, useCaseGroup)
             processTransientSettingEvents(
-                ctx,
                 primaryCamera,
                 cameraConstraints,
                 useCaseGroup,

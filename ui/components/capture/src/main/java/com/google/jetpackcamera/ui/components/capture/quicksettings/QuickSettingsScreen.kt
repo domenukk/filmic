@@ -47,6 +47,8 @@ import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickNavS
 import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickSetConcurrentCamera
 import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickSetFlash
 import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickSetHdr
+import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickSetHistogram
+import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickSetLevel
 import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickSetStreamConfig
 import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickSettingsBottomSheet as BottomSheetComponent
 import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.ToggleFocusedQuickSetCaptureMode
@@ -178,6 +180,24 @@ fun QuickSettingsBottomSheet(
                                 },
                                 concurrentCameraUiState = quickSettingsUiState
                                     .concurrentCameraUiState
+                            )
+                        }
+
+                        add {
+                            QuickSetHistogram(
+                                setShowHistogram = { b: Boolean ->
+                                    quickSettingsController.setShowHistogram(b)
+                                },
+                                showHistogram = quickSettingsUiState.showHistogram
+                            )
+                        }
+
+                        add {
+                            QuickSetLevel(
+                                setShowLevel = { b: Boolean ->
+                                    quickSettingsController.setShowLevel(b)
+                                },
+                                showLevel = quickSettingsUiState.showLevel
                             )
                         }
 

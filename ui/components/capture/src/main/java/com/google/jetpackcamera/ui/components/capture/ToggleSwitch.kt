@@ -47,6 +47,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
@@ -157,7 +158,19 @@ fun ToggleSwitch(
             }
         }
         )
-        .semantics { stateDescription = if (checked) rightIconDescription else leftIconDescription }
+        .semantics {
+            stateDescription = if (checked) rightIconDescription else leftIconDescription
+            onClick {
+                if (enabled) {
+                    onCheckedChange(!checked)
+                    view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                    dragOffset = 0f
+                } else {
+                    onToggleWhenDisabled()
+                }
+                true
+            }
+        }
 
     // --- 6. Canvas Drawing ---
     Canvas(
