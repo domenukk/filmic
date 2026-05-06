@@ -28,6 +28,7 @@ import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import com.google.jetpackcamera.model.StabilizationMode
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraEffect
 import androidx.camera.core.CameraState as CXCameraState
@@ -811,6 +812,9 @@ private fun Preview.Builder._unused_updateCameraStateWithCaptureResults(
                             old
                         }
                     }
+                    // Publish stabilization state
+                    ctx._unused_publishStabilizationMode(result)
+                } catch (e: Exception) {
                     if (!isFirstFrameTimestampUpdated.value) {
                         ctx.currentCameraState.update { old ->
                             old.copy(
@@ -819,9 +823,6 @@ private fun Preview.Builder._unused_updateCameraStateWithCaptureResults(
                             )
                         }
                     }
-                    // Publish stabilization state
-                    ctx._unused_publishStabilizationMode(result)
-                } catch (_: Exception) {
                 }
             }
         }
@@ -1081,5 +1082,7 @@ private suspend fun handleRunningCameraSession(
             )
         }
     }
+}
+}
 }
 }

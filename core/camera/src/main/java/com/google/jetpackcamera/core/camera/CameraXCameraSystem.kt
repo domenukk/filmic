@@ -34,7 +34,6 @@ import androidx.camera.core.ImageProxy
 import com.google.jetpackcamera.core.camera.service.RawProcessingService
 import com.google.jetpackcamera.settings.model.CameraAppSettings
 import com.google.jetpackcamera.core.camera.FilmRecipe
-import android.os.PowerManager
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -47,7 +46,6 @@ import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraXConfig
 import androidx.camera.core.DynamicRange as CXDynamicRange
 import androidx.camera.core.ImageCapture
-import androidx.camera.core.ImageCapture.OutputFileOptions
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.SurfaceRequest
