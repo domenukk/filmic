@@ -160,13 +160,11 @@ fun ContentScreen(
     val launcher = rawPickerLauncher(filmRecipeState, context)
 
     FilmRecipeEffect(
-        filmRecipeState,
-        iso,
-        exposureBias,
-        isoValues,
-        peakingSensitivity = captureUiState.peakingSensitivity,
-        peakingColor = captureUiState.peakingColor,
-        zebraStripesEnabled = captureUiState.zebraStripesEnabled,
+        state = filmRecipeState,
+        iso = iso,
+        exposureBias = exposureBias,
+        isoValues = isoValues,
+        cameraController = cameraController,
         context = context
     )
 

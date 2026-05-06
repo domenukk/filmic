@@ -115,6 +115,12 @@ class CameraControllerImpl(
         }
     }
 
+    override fun setFilmRecipe(recipe: com.google.jetpackcamera.core.camera.FilmRecipe) {
+        scope.launch {
+            cameraSystem.setFilmRecipe(recipe)
+        }
+    }
+
     /**
      * Initiates the cancellation of this controller's scope and returns its Job.
      * To wait for cancellation to complete, call .join() on the returned Job.

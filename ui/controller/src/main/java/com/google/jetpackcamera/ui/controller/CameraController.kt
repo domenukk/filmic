@@ -50,4 +50,9 @@ interface CameraController {
      * Sets the manual focus distance, or null for auto focus.
      */
     fun setManualFocus(focusDistance: Float?)
+
+    /**
+     * Sets the film recipe.
+     */
+    fun setFilmRecipe(recipe: com.google.jetpackcamera.core.camera.FilmRecipe)
 }

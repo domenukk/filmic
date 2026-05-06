@@ -64,6 +64,14 @@ object FilmicEngine {
         }
     }
 
+    fun dispatchPreviewFrame(buffer: android.hardware.HardwareBuffer) {
+        try {
+            dispatchPreviewFrameNative(buffer)
+        } catch (e: UnsatisfiedLinkError) {
+            Log.w("FilmicEngine", "dispatchPreviewFrameNative not linked")
+        }
+    }
+
     fun setThermalThrottling(throttled: Boolean) {
         try {
             setThermalThrottlingNative(throttled)
@@ -119,6 +127,7 @@ object FilmicEngine {
 
     private external fun bindSurfaceNative(surface: Surface)
     private external fun dispatchRawFrameNative(buffer: android.hardware.HardwareBuffer)
+    private external fun dispatchPreviewFrameNative(buffer: android.hardware.HardwareBuffer)
     private external fun setThermalThrottlingNative(throttled: Boolean)
     private external fun captureRetroactiveFrameNative(): ByteArray?
     private external fun captureHiResBurstNative(count: Int): ByteArray?

@@ -152,11 +152,14 @@ _Goal: Evolve the engine into a world-class RAW developer with Fuji-style film r
 
 _Goal: Bridge the underlying Vulcan Engine into an ergonomic Jetpack Compose analog experience._
 
-- [x] **9.1 Realtime Viewfinder Simulation**
-  - [x] **Actionable:** Route `FilmRecipe` state down into the Viewfinder's `SurfaceProcessor` / Vulkan dispatch loop so the preview is a WYSIWYG match to the final capture.
-- [x] **9.2 Analog Dial Configuration UI**
-  - [x] **Actionable:** Expose bottom-sheet Compose sliders for Temperature, Tint, Shadows, Highlights, Clarity, and Grain.
-  - [x] **Actionable:** Allow saving bespoke parameterized limits as custom `FilmPreset` objects in a repository.
+- [ ] **9.1 Realtime Viewfinder Simulation**
+  - [ ] **Actionable:** Route `FilmRecipe` state down into the Viewfinder's `SurfaceProcessor` / Vulkan dispatch loop so the preview is a WYSIWYG match to the final capture.
+    - gradle tests fail
+- [ ] **9.2 Analog Dial Configuration UI**
+  - [ ] **Actionable:** Expose bottom-sheet Compose sliders for Temperature, Tint, Shadows, Highlights, Clarity, and Grain.
+    - gradle tests fail
+  - [ ] **Actionable:** Allow saving bespoke parameterized limits as custom `FilmPreset` objects in a repository.
+    - gradle tests fail
 - [ ] **9.3 External RAW Processor Screen**
   - [ ] **Actionable:** Add a MediaPicker intent Compose screen allowing users to select standard `.dng` or `.raw` payloads.
   - [ ] **Actionable:** Route the selected external byte blobs deeply through the native JNI `process_external_raw` bridge back into a rendered JPEG bitmap.
@@ -179,12 +182,16 @@ _Goal: Move from basic sliders to professional, haptic-driven manual controls._
 
 _Goal: Transform LUTs into a comprehensive "Recipe" ecosystem._
 
-- [x] **11.1 Authentic Pre-bundled Presets**
-  - [x] Integrate "Chrome 64", "Portra Soft", and "M-Monochrome" `.cube` assets.
-  - [x] Tune Halation and Grain parameters per-preset to match classic film characteristics.
-- [x] **11.2 Recipe Serialization (JSON/XMP)**
-  - [x] Create a `Recipe` data class that encapsulates LUT + Grain + Halation + WB offsets.
-  - [x] Implement Save/Load functionality in the `AnalogDialConfigurationBottomSheet`.
+- [ ] **11.1 Authentic Pre-bundled Presets**
+  - [ ] Integrate "Chrome 64", "Portra Soft", and "M-Monochrome" `.cube` assets.
+    - gradle tests fail
+  - [ ] Tune Halation and Grain parameters per-preset to match classic film characteristics.
+    - gradle tests fail
+- [ ] **11.2 Recipe Serialization (JSON/XMP)**
+  - [ ] Create a `Recipe` data class that encapsulates LUT + Grain + Halation + WB offsets.
+    - gradle tests fail
+  - [ ] Implement Save/Load functionality in the `AnalogDialConfigurationBottomSheet`.
+    - gradle tests fail
 - [ ] **11.3 Recipe Metadata Tagging**
   - [ ] Embed the active Recipe name and parameters into the JPEG EXIF / DNG XMP metadata.
 
@@ -213,12 +220,12 @@ _Goal: Ensure the capture moment is bit-perfect to the user's intent._
 
 _Goal: Push the hardware limits of the RP2350/Android sensor combination._
 
-- [x] **14.1 Multi-frame Pixel-Shift (High-Res Mode)**
-  - [x] Implement sub-pixel alignment algorithms for merging multiple RAW frames.
-  - [x] Create high-bit-depth Bayer accumulator and averaging engine in Rust.
-- [x] **14.2 Intelligent Shadow Recovery**
-  - [x] Leverage multi-frame averaging to dramatically reduce noise in deep shadows.
-  - [x] Enhance SNR at the RAW level before the Film Simulation pass.
+- [x] **14.1 Multi-frame Pixel-Shift (High-Res Mode)** (validated)
+  - [x] Implement sub-pixel alignment algorithms for merging multiple RAW frames. (validated)
+  - [x] Create high-bit-depth Bayer accumulator and averaging engine in Rust. (validated)
+- [x] **14.2 Intelligent Shadow Recovery** (validated)
+  - [x] Leverage multi-frame averaging to dramatically reduce noise in deep shadows. (validated)
+  - [x] Enhance SNR at the RAW level before the Film Simulation pass. (validated)
 
 ## Phase 15: Pro Sensor & Advanced Performance Overhaul
 
@@ -241,3 +248,4 @@ _Goal: Bring the camera app up to par with top photo stacks (Halide, ProCamera) 
   - [ ] Expose the existing `QuickSetHistogram` and `QuickSetLevel` composables by adding them to the `displayedQuickSettings` list in `QuickSettingsBottomSheet.kt`.
   - [ ] Expose the `DynamicColorSetting` composable by calling it inside the `SettingsList` in `SettingsScreen.kt`.
   - [ ] Implement remaining missing critical tests, particularly `ConcurrentCameraSessionTest`, `RecipeLibraryTest`, `CaptureControllerTest`, and `SettingsViewModelTest`.
+SettingsViewModelTest`.

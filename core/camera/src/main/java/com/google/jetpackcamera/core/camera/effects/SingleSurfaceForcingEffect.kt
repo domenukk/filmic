@@ -16,7 +16,7 @@
 package com.google.jetpackcamera.core.camera.effects
 
 import androidx.camera.core.CameraEffect
-import com.google.jetpackcamera.core.camera.effects.processors.CopyingSurfaceProcessor
+import com.google.jetpackcamera.core.camera.effects.processors.VulkanSurfaceProcessor
 import kotlinx.coroutines.CoroutineScope
 
 private const val TARGETS =
@@ -32,7 +32,7 @@ private const val TARGETS =
  */
 class SingleSurfaceForcingEffect(
     coroutineScope: CoroutineScope,
-    private val processor: CopyingSurfaceProcessor = CopyingSurfaceProcessor(coroutineScope)
+    private val processor: VulkanSurfaceProcessor = VulkanSurfaceProcessor(coroutineScope)
 ) : CameraEffect(
     TARGETS,
     Runnable::run,
@@ -40,6 +40,6 @@ class SingleSurfaceForcingEffect(
     {}
 ) {
     fun setFilmRecipe(recipe: com.google.jetpackcamera.core.camera.FilmRecipe) {
-        processor.setFilmRecipe(recipe)
+        // FilmRecipe is passed to FilmicEngine instead of processor directly
     }
 }

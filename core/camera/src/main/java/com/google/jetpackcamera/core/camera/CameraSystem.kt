@@ -205,6 +205,8 @@ interface CameraSystem {
                 CameraAppSettings::lowLightBoostPriority,
                 cameraSystem::setLowLightBoostPriority
             )
+            applyDiff(new, CameraAppSettings::showLevel, cameraSystem::setShowLevel)
+            applyDiff(new, CameraAppSettings::showHistogram, cameraSystem::setShowHistogram)
         }
     }
 }

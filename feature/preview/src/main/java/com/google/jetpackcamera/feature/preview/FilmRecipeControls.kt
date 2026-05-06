@@ -71,9 +71,7 @@ fun FilmRecipeEffect(
     iso: Int,
     exposureBias: Int,
     isoValues: List<String>,
-    peakingSensitivity: Float,
-    peakingColor: Int,
-    zebraStripesEnabled: Boolean,
+    cameraController: com.google.jetpackcamera.ui.controller.CameraController?,
     context: Context = LocalContext.current
 ) {
     // Handle Film Stock change (load corresponding LUT asset)
@@ -93,37 +91,37 @@ fun FilmRecipeEffect(
         state.saturation, state.contrast, state.clarity, state.grain,
         state.vignetteAmount, state.hdrIntensity, state.curvesMidpoint,
         state.lightLeakIntensity, state.halationAmount,
-        iso, exposureBias, state.filmStock, peakingSensitivity,
-        peakingColor, zebraStripesEnabled
+        iso, exposureBias, state.filmStock, state.peakingSensitivity,
+        state.peakingColor, state.zebraStripesEnabled
     ) {
+        val recipe = FilmRecipe(
+            temperature = state.temperature,
+            tint = state.tint,
+            shadowLift = state.shadowLift,
+            highlightRolloff = state.highlightRolloff,
+            saturation = state.saturation,
+            contrast = state.contrast,
+            clarity = state.clarity,
+            denoiseChroma = 1.0f,
+            vignetteAmount = state.vignetteAmount,
+            hdrIntensity = state.hdrIntensity,
+            curvesMidpoint = state.curvesMidpoint,
+            lightLeakIntensity = state.lightLeakIntensity,
+            halationAmount = state.halationAmount,
+            grainAmount = state.grain,
+            iso = isoValues.getOrNull(iso)?.toIntOrNull() ?: 400,
+            exposureCompensation = exposureBias / 3f,
+            filmStock = state.filmStock,
+            peakingSensitivity = state.peakingSensitivity,
+            peakingColor = state.peakingColor,
+            zebraStripesEnabled = state.zebraStripesEnabled
+        )
         try {
-            FilmicEngine.updateRecipe(
-                FilmRecipe(
-                    temperature = state.temperature,
-                    tint = state.tint,
-                    shadowLift = state.shadowLift,
-                    highlightRolloff = state.highlightRolloff,
-                    saturation = state.saturation,
-                    contrast = state.contrast,
-                    clarity = state.clarity,
-                    denoiseChroma = 1.0f,
-                    vignetteAmount = state.vignetteAmount,
-                    hdrIntensity = state.hdrIntensity,
-                    curvesMidpoint = state.curvesMidpoint,
-                    lightLeakIntensity = state.lightLeakIntensity,
-                    halationAmount = state.halationAmount,
-                    grainAmount = state.grain,
-                    iso = isoValues.getOrNull(iso)?.toIntOrNull() ?: 400,
-                    exposureCompensation = exposureBias / 3f,
-                    filmStock = state.filmStock,
-                    peakingSensitivity = peakingSensitivity,
-                    peakingColor = peakingColor,
-                    zebraStripesEnabled = zebraStripesEnabled
-                )
-            )
+            FilmicEngine.updateRecipe(recipe)
         } catch (e: UnsatisfiedLinkError) {
             Log.w(TAG, "Native updateRecipe failed: not linked")
         }
+        cameraController?.setFilmRecipe(recipe)
     }
 }
 

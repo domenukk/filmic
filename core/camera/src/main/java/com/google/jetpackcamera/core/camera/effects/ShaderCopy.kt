@@ -50,6 +50,10 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
     private var highlightRolloffLoc = -1
     private var temperatureLoc = -1
     private var timeLoc = -1
+    private var exposureCompensationLoc = -1
+    private var tintLoc = -1
+    private var saturationLoc = -1
+    private var contrastLoc = -1
     private var peakingSensitivityLoc = -1
     private var peakingColorLoc = -1
     private var zebraStripesEnabledLoc = -1
@@ -190,6 +194,11 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
             GLES20.glUniform1f(shadowLiftLoc, recipe.shadowLift)
             GLES20.glUniform1f(highlightRolloffLoc, recipe.highlightRolloff)
             GLES20.glUniform1f(temperatureLoc, recipe.temperature)
+            
+            GLES20.glUniform1f(exposureCompensationLoc, recipe.exposureCompensation)
+            GLES20.glUniform1f(tintLoc, recipe.tint)
+            GLES20.glUniform1f(saturationLoc, recipe.saturation)
+            GLES20.glUniform1f(contrastLoc, recipe.contrast)
 
             // Monitor Aids
             GLES20.glUniform1f(timeLoc, (android.os.SystemClock.elapsedRealtime() % 100000) / 1000f)
@@ -393,6 +402,10 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         shadowLiftLoc = GLES20.glGetUniformLocation(programHandle, "uShadowLift")
         highlightRolloffLoc = GLES20.glGetUniformLocation(programHandle, "uHighlightRolloff")
         temperatureLoc = GLES20.glGetUniformLocation(programHandle, "uTemperature")
+        exposureCompensationLoc = GLES20.glGetUniformLocation(programHandle, "uExposureCompensation")
+        tintLoc = GLES20.glGetUniformLocation(programHandle, "uTint")
+        saturationLoc = GLES20.glGetUniformLocation(programHandle, "uSaturation")
+        contrastLoc = GLES20.glGetUniformLocation(programHandle, "uContrast")
         timeLoc = GLES20.glGetUniformLocation(programHandle, "uTime")
         peakingSensitivityLoc = GLES20.glGetUniformLocation(programHandle, "uPeakingSensitivity")
         peakingColorLoc = GLES20.glGetUniformLocation(programHandle, "uPeakingColor")
@@ -515,6 +528,10 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         
         
         uniform float uTemperature;
+        uniform float uExposureCompensation;
+        uniform float uTint;
+        uniform float uSaturation;
+        uniform float uContrast;
         uniform float uTime;
         uniform float uPeakingSensitivity;
         uniform int uPeakingColor;
@@ -527,9 +544,12 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         void main() {
             vec4 color = texture2D($VAR_TEXTURE, $VAR_TEXTURE_COORD);
             
+            color.rgb *= pow(2.0, uExposureCompensation);
+            
             // Apply white balance (simplified)
             float offset_factor = uTemperature / 5500.0;
             color.r *= clamp(1.0 / offset_factor, 0.5, 2.0);
+            color.g *= clamp(1.0 + uTint / 100.0, 0.5, 2.0);
             color.b *= clamp(offset_factor, 0.5, 2.0);
             
             // Apply curves (ACES)
@@ -576,6 +596,11 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
                 color.rgb += (noise - 0.5) * uGrainAmount * 0.1; // Scale down grain
             }
             
+            // Saturation
+            float finalLuma = 0.299 * color.r + 0.587 * color.g + 0.114 * color.b;
+            color.rgb = mix(vec3(finalLuma), color.rgb, uSaturation);
+            // Contrast
+            color.rgb = (color.rgb - 0.5) * uContrast + 0.5;
             
             if (uZebraStripesEnabled > 0 && luma > 0.95) {
                 float stripe = fract((gl_FragCoord.x + gl_FragCoord.y + uTime * 50.0) / 20.0);
@@ -623,6 +648,10 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         
         
         uniform float uTemperature;
+        uniform float uExposureCompensation;
+        uniform float uTint;
+        uniform float uSaturation;
+        uniform float uContrast;
         uniform float uTime;
         uniform float uPeakingSensitivity;
         uniform int uPeakingColor;
@@ -645,9 +674,12 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         void main() {
           vec3 color = yuvToRgb(texture($VAR_TEXTURE, $VAR_TEXTURE_COORD).xyz);
           
+          color.rgb *= pow(2.0, uExposureCompensation);
+          
           // Apply white balance (simplified)
           float offset_factor = uTemperature / 5500.0;
           color.r *= clamp(1.0 / offset_factor, 0.5, 2.0);
+          color.g *= clamp(1.0 + uTint / 100.0, 0.5, 2.0);
           color.b *= clamp(offset_factor, 0.5, 2.0);
           
           // Apply curves (ACES)
@@ -693,6 +725,11 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
               color.rgb += (noise - 0.5) * uGrainAmount * 0.1;
           }
           
+          // Saturation
+          float finalLuma = 0.299 * color.r + 0.587 * color.g + 0.114 * color.b;
+          color.rgb = mix(vec3(finalLuma), color.rgb, uSaturation);
+          // Contrast
+          color.rgb = (color.rgb - 0.5) * uContrast + 0.5;
           
             if (uZebraStripesEnabled > 0 && luma > 0.95) {
                 float stripe = fract((gl_FragCoord.x + gl_FragCoord.y + uTime * 50.0) / 20.0);

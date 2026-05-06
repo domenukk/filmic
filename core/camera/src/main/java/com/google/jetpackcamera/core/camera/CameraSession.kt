@@ -171,9 +171,7 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
                 )
                 var cameraEffect = effect
                 var captureResults = results
-                if (cameraEffect == null &&
-                    sessionSettings.streamConfig == StreamConfig.SINGLE_STREAM
-                ) {
+                if (cameraEffect == null) {
                     cameraEffect = SingleSurfaceForcingEffect(this@sessionScope)
                 }
                 val useCaseGroup = createUseCaseGroup(
