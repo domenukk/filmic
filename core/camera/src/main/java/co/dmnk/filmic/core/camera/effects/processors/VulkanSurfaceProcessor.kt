@@ -51,7 +51,7 @@ class VulkanSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor 
                 imageReader = ImageReader.newInstance(
                     width,
                     height,
-                    android.graphics.ImageFormat.RAW_SENSOR,
+                    android.graphics.ImageFormat.YUV_420_888,
                     4,
                     android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
                 )

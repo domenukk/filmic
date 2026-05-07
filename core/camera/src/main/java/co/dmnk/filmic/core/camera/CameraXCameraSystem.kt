@@ -593,6 +593,7 @@ class CameraXCameraSystem(
         try {
             val imageProxy = imageCaptureUseCase!!.takePicture(onCaptureStarted)
             Log.d(TAG, "onCaptureSuccess")
+            Log.d(TAG, "imageProxy format: ${imageProxy.format}")
 
             val width = imageProxy.width
             val height = imageProxy.height

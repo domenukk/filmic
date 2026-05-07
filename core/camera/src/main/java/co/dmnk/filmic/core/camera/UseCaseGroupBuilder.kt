@@ -218,11 +218,14 @@ internal fun createImageUseCase(
     imageFormat: ImageOutputFormat
 ): ImageCapture {
     val builder = ImageCapture.Builder()
-    builder.setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+    builder.setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
     builder.setResolutionSelector(
         getResolutionSelector(cameraInfo.sensorLandscapeRatio, aspectRatio)
     )
-    builder.setOutputFormat(ImageCapture.OUTPUT_FORMAT_RAW)
+    when (imageFormat) {
+        ImageOutputFormat.JPEG -> builder.setOutputFormat(ImageCapture.OUTPUT_FORMAT_JPEG)
+        ImageOutputFormat.JPEG_ULTRA_HDR -> builder.setOutputFormat(ImageCapture.OUTPUT_FORMAT_JPEG_ULTRA_HDR)
+    }
     return builder.build()
 }
 

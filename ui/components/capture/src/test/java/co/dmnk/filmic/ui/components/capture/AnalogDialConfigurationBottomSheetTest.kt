@@ -23,6 +23,9 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -91,7 +94,9 @@ class AnalogDialConfigurationBottomSheetTest {
                 onSavePreset = { name -> savedPresetName = name },
                 onLaunchRawPicker = {},
                 onExportRecipe = {},
-                onImportRecipe = {}
+                onImportRecipe = {},
+                logMode = false,
+                onLogModeChange = {}
 
             )
         }
@@ -168,7 +173,9 @@ class AnalogDialConfigurationBottomSheetTest {
                 onSavePreset = { name -> savedPresetName = name },
                 onLaunchRawPicker = {},
                 onExportRecipe = {},
-                onImportRecipe = {}
+                onImportRecipe = {},
+                logMode = false,
+                onLogModeChange = {}
 
             )
         }
@@ -256,7 +263,7 @@ class AnalogDialConfigurationBottomSheetTest {
 
         // Set progress on temperature to 6000
         composeTestRule.onNodeWithTag("SLIDER_TEMPERATURE").performSemanticsAction(SemanticsActions.SetProgress) {
-            this.action?.invoke(6000f)
+            it(6000f)
         }
 
         composeTestRule.waitForIdle()
@@ -264,7 +271,7 @@ class AnalogDialConfigurationBottomSheetTest {
 
         // Set progress on tint to 20 (which maps to 0.2f)
         composeTestRule.onNodeWithTag("SLIDER_TINT").performSemanticsAction(SemanticsActions.SetProgress) {
-            this.action?.invoke(20f)
+            it(20f)
         }
 
         composeTestRule.waitForIdle()

@@ -67,6 +67,7 @@ import co.dmnk.filmic.model.LowLightBoostState
 import co.dmnk.filmic.model.SaveLocation
 import co.dmnk.filmic.model.StabilizationMode
 import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.VideoQuality.FHD
 import co.dmnk.filmic.model.VideoQuality.HD
 import co.dmnk.filmic.model.VideoQuality.SD
@@ -174,8 +175,14 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
                 } else {
                     CameraEffect.PREVIEW or CameraEffect.VIDEO_CAPTURE
                 }
+                Log.d(TAG, "Image format in session: ${sessionSettings.imageFormat}")
                 var cameraEffect: CameraEffect? =
-                    SingleSurfaceForcingEffect(this@sessionScope, targets = targets)
+                    if (sessionSettings.imageFormat == ImageOutputFormat.JPEG_ULTRA_HDR) {
+                        Log.d(TAG, "Disabling CameraEffect for Ultra HDR to prevent crash")
+                        null
+                    } else {
+                        SingleSurfaceForcingEffect(this@sessionScope, targets = targets)
+                    }
                 var captureResults = results
                 val useCaseGroup = createUseCaseGroup(
                     this@runSingleCameraSession,

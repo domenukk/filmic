@@ -51,8 +51,8 @@ fun LevelOverlay(modifier: Modifier = Modifier) {
                 val x = event.values[0]
                 val y = event.values[1]
 
-                // Calculate roll in degrees
-                val newRoll = atan2(x.toDouble(), y.toDouble()) * 180 / Math.PI
+                // Calculate roll in degrees. Use -x and -y so 0 degrees is upright.
+                val newRoll = atan2(-x.toDouble(), -y.toDouble()) * 180 / Math.PI
                 roll = newRoll.toFloat()
             }
 
@@ -89,9 +89,9 @@ fun LevelOverlay(modifier: Modifier = Modifier) {
 
         // Draw the rotating level line
         val rotationAngle = if (size.width < size.height) {
-            -animatedRoll
+            animatedRoll
         } else {
-            if (animatedRoll > 0) 90 - animatedRoll else -90 - animatedRoll
+            if (animatedRoll > 0) animatedRoll - 90 else animatedRoll + 90
         }
 
         with(drawContext.canvas) {

@@ -383,8 +383,8 @@ impl PreviewPipeline {
             if external_format != 0 {
                 let mut conversion_info = vk::SamplerYcbcrConversionCreateInfo::builder()
                     .format(vk::Format::UNDEFINED)
-                    .ycbcr_model(vk::SamplerYcbcrModelConversion::YCBCR_709)
-                    .ycbcr_range(vk::SamplerYcbcrRange::ITU_FULL)
+                    .ycbcr_model(vk::SamplerYcbcrModelConversion::YCBCR_601)
+                    .ycbcr_range(vk::SamplerYcbcrRange::ITU_NARROW)
                     .chroma_filter(vk::Filter::LINEAR)
                     .x_chroma_offset(vk::ChromaLocation::MIDPOINT)
                     .y_chroma_offset(vk::ChromaLocation::MIDPOINT)

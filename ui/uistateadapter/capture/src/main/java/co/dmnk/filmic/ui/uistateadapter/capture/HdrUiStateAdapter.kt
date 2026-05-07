@@ -16,6 +16,7 @@
 package co.dmnk.filmic.ui.uistateadapter.capture
 
 import co.dmnk.filmic.model.ConcurrentCameraMode
+import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.ExternalCaptureMode
 import co.dmnk.filmic.model.FlashMode
@@ -86,12 +87,11 @@ fun HdrUiState.Companion.from(
         }
 
         ExternalCaptureMode.Standard -> if ((
-                cameraConstraints?.supportedDynamicRanges?.contains(DynamicRange.HLG10) ==
-                    true ||
-                    cameraConstraints?.supportedImageFormatsMap?.get(
+                (cameraAppSettings.captureMode != CaptureMode.IMAGE_ONLY && cameraConstraints?.supportedDynamicRanges?.contains(DynamicRange.HLG10) == true) ||
+                (cameraAppSettings.captureMode != CaptureMode.VIDEO_ONLY && cameraConstraints?.supportedImageFormatsMap?.get(
                         cameraAppSettings.streamConfig
                     )
-                        ?.contains(ImageOutputFormat.JPEG_ULTRA_HDR) ?: false
+                        ?.contains(ImageOutputFormat.JPEG_ULTRA_HDR) ?: false)
                 ) &&
             cameraAppSettings.concurrentCameraMode != ConcurrentCameraMode.DUAL &&
             cameraAppSettings.flashMode != FlashMode.LOW_LIGHT_BOOST

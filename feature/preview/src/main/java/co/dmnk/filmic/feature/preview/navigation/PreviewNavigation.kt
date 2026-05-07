@@ -85,13 +85,13 @@ fun NavController.navigateToPreview(
     captureUris?.let {
         queryParams.add(
             "${ARG_CAPTURE_URIS}=${
-                NavType.StringListType.serializeAsValue(it.map(Uri::toString))}"
+                Uri.encode(NavType.StringListType.serializeAsValue(it.map(Uri::toString)))}"
         )
     }
     debugSettings?.let {
         queryParams.add(
             "${ARG_DEBUG_SETTINGS}=${
-                DebugSettingsNavType.serializeAsValue(it)}"
+                Uri.encode(DebugSettingsNavType.serializeAsValue(it))}"
         )
     }
 
