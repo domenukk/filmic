@@ -79,6 +79,7 @@ android {
         unitTests.all {
             it.systemProperty("jna.library.path", file("rust/filmic_engine/target/debug/deps").absolutePath)
             it.systemProperty("java.library.path", file("rust/filmic_engine/target/debug/deps").absolutePath)
+            it.reports.junitXml.required.set(false)
         }
         unitTests.isIncludeAndroidResources = true
         managedDevices {
@@ -107,6 +108,7 @@ android {
 
 dependencies {
     testImplementation("io.mockk:mockk:1.13.10")
+    testImplementation("io.mockk:mockk-agent:1.13.10")
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.truth)
@@ -117,8 +119,6 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.rules)
     testImplementation(libs.androidx.rules)
-    testImplementation("io.mockk:mockk:1.13.8")
-    testImplementation("io.mockk:mockk-agent:1.13.8")
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.truth)
     androidTestImplementation(project(":core:common:testing"))
@@ -197,7 +197,7 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
         environment("ANDROID_NDK_ROOT", ndkHome)
     }
     commandLine(
-        "/Users/dmnk/.cargo/bin/cargo", "ndk",
+        "cargo", "ndk",
         "-t", "arm64-v8a",
         "-P", "35",
         "-o", file("src/main/jniLibs").absolutePath, 
@@ -208,7 +208,7 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
 val generateUniffiBindings = tasks.register<Exec>("generateUniffiBindings") {
     workingDir = file("rust/filmic_engine")
     commandLine(listOf(
-        "/Users/dmnk/.cargo/bin/cargo",
+        "cargo",
         "run",
         "--bin",
         "uniffi-bindgen",

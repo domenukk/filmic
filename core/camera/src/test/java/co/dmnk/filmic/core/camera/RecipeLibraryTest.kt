@@ -58,6 +58,17 @@ class RecipeLibraryTest {
             "luts/classic_bw.cube",
             RecipeLibrary.getLutAssetPath("Classic B&W")
         )
-        org.junit.Assert.assertEquals("sample.cube", RecipeLibrary.getLutAssetPath("Unknown"))
+        org.junit.Assert.assertEquals("", RecipeLibrary.getLutAssetPath("Standard"))
+        org.junit.Assert.assertEquals("", RecipeLibrary.getLutAssetPath("Unknown"))
+    }
+
+    @Test
+    fun allRecipesHaveValidProperties() {
+        RecipeLibrary.ALL_RECIPES.forEach { recipe ->
+            org.junit.Assert.assertNotNull(recipe.filmStock)
+            org.junit.Assert.assertNotNull(recipe.description)
+            assertTrue(recipe.saturation >= 0.0f)
+            assertTrue(recipe.contrast >= 0.0f)
+        }
     }
 }

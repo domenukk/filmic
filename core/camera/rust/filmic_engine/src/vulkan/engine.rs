@@ -26,7 +26,11 @@ impl VulkanEngine {
             // Request Vulkan 1.1 for standard Compute features
             .api_version(API_VERSION);
 
+        #[cfg(any(target_vendor = "apple", target_os = "android"))]
+        #[allow(unused_mut)]
         let mut extension_names = vec![];
+        #[cfg(not(any(target_vendor = "apple", target_os = "android")))]
+        let extension_names = vec![];
         #[cfg(target_vendor = "apple")]
         let mut flags = vk::InstanceCreateFlags::empty();
         #[cfg(not(target_vendor = "apple"))]

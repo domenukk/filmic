@@ -51,7 +51,7 @@ class VulkanSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor 
                 imageReader = ImageReader.newInstance(
                     width,
                     height,
-                    android.graphics.ImageFormat.YUV_420_888,
+                    android.graphics.ImageFormat.RAW_SENSOR,
                     4,
                     android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
                 )
@@ -72,12 +72,7 @@ class VulkanSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor 
                 Log.e(TAG, "onImageAvailable format: ${image.format}")
                 val hardwareBuffer = image.hardwareBuffer
                 if (hardwareBuffer != null) {
-                    val cropRect = image.cropRect
-                    FilmicEngine.dispatchPreviewFrame(
-                        hardwareBuffer,
-                        cropRect.width(),
-                        cropRect.height()
-                    )
+                    FilmicEngine.dispatchRawFrame(hardwareBuffer)
                     hardwareBuffer.close()
                 }
                 image.close()

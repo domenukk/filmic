@@ -42,12 +42,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import co.dmnk.filmic.permissions.PermissionEnum
+import co.dmnk.filmic.permissions.R
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.google.accompanist.permissions.shouldShowRationale
-import co.dmnk.filmic.permissions.PermissionEnum
-import co.dmnk.filmic.permissions.R
 
 /**
  * Template for a single page for the permissions Screen
@@ -163,7 +163,7 @@ Permission UI Previews
 @Composable
 private fun Preview_Camera_Permission_Page() {
     PermissionTemplate(
-        onRequestPermission = { /*TODO*/ },
+        onRequestPermission = { },
         testTag = "",
         painter = PermissionEnum.CAMERA.getPainter(),
         iconAccessibilityText = "",
@@ -177,7 +177,7 @@ private fun Preview_Camera_Permission_Page() {
 @Composable
 private fun Preview_Audio_Permission_Page() {
     PermissionTemplate(
-        onRequestPermission = { /*TODO*/ },
+        onRequestPermission = { },
         testTag = "",
         painter = PermissionEnum.RECORD_AUDIO.getPainter(),
         iconAccessibilityText = "",

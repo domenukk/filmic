@@ -273,6 +273,30 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
         }
     }
 
+    let timestamp = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+        Ok(d) => d.as_nanos() as u64,
+        Err(_) => 0,
+    };
+
+    match crate::get_zsl_buffer().lock() {
+        Ok(mut buffer) => {
+            unsafe { ndk_sys::AHardwareBuffer_acquire(ahb_ptr) };
+            buffer.push_back(crate::ZslFrame {
+                ptr: ahb_ptr,
+                timestamp_ns: timestamp,
+            });
+
+            if buffer.len() > MAX_ZSL_FRAMES
+                && let Some(old_frame) = buffer.pop_front()
+            {
+                unsafe {
+                    ndk_sys::AHardwareBuffer_release(old_frame.ptr);
+                }
+            }
+        }
+        Err(_) => {}
+    }
+
     // SAFETY: We are releasing the acquire reference we just created above.
     unsafe {
         ndk_sys::AHardwareBuffer_release(ahb_ptr);
