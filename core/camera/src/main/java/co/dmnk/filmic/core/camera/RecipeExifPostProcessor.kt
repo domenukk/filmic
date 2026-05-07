@@ -28,7 +28,7 @@ import javax.inject.Inject
 object RecipeExifPostProcessorFeatureKey : ImagePostProcessorFeatureKey
 
 class RecipeExifPostProcessor @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val settingsRepository: SettingsRepository
 ) : ImagePostProcessor {
     override suspend fun postProcessImage(uri: Uri) {
