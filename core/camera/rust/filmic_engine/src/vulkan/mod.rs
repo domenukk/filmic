@@ -1,3 +1,4 @@
+pub mod common;
 #[cfg(target_os = "android")]
 pub mod context;
 pub mod engine;
@@ -8,7 +9,7 @@ pub use context::VulkanContext;
 pub mod gpu_pipeline;
 #[cfg(target_os = "android")]
 pub mod preview;
-pub mod shader;
+
 pub mod shader_bindings {
     include!(concat!(env!("OUT_DIR"), "/shader_bindings.rs"));
 }

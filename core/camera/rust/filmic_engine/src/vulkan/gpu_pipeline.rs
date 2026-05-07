@@ -9,11 +9,6 @@ use crate::{
     },
 };
 
-const DESCRIPTOR_POOL_STORAGE_BUFFER_COUNT: u32 = 20;
-const DESCRIPTOR_POOL_SAMPLED_IMAGE_COUNT: u32 = 10;
-const DESCRIPTOR_POOL_SAMPLER_COUNT: u32 = 10;
-const DESCRIPTOR_POOL_MAX_SETS: u32 = 10;
-
 const WORKGROUP_SIZE_DEMOSAIC: u32 = 16;
 const WORKGROUP_SIZE_MAIN: u32 = 8;
 
@@ -228,8 +223,7 @@ impl Drop for ProcessResources {
 }
 
 pub struct GpuPipeline {
-    device: Device,
-    descriptor_pool: vk::DescriptorPool,
+    pub common: crate::vulkan::common::VulkanCommon,
 
     demosaic_layout: vk::DescriptorSetLayout,
     demosaic_pipeline_layout: vk::PipelineLayout,
@@ -238,56 +232,23 @@ pub struct GpuPipeline {
     main_layout: vk::DescriptorSetLayout,
     main_pipeline_layout: vk::PipelineLayout,
     main_pipeline: vk::Pipeline,
-
-    dummy_lut: GpuImage3D,
-    lut_sampler: vk::Sampler,
 }
 
 impl std::fmt::Debug for GpuPipeline {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("GpuPipeline")
-            .field("descriptor_pool", &self.descriptor_pool)
+            .field("common", &self.common)
             .field("demosaic_layout", &self.demosaic_layout)
             .field("demosaic_pipeline_layout", &self.demosaic_pipeline_layout)
             .field("demosaic_pipeline", &self.demosaic_pipeline)
             .field("main_layout", &self.main_layout)
             .field("main_pipeline_layout", &self.main_pipeline_layout)
             .field("main_pipeline", &self.main_pipeline)
-            .field("dummy_lut", &self.dummy_lut)
-            .field("lut_sampler", &self.lut_sampler)
             .finish_non_exhaustive()
     }
 }
 
 impl GpuPipeline {
-    fn create_descriptor_pool(device: &Device) -> Result<vk::DescriptorPool, String> {
-        let pool_sizes = [
-            vk::DescriptorPoolSize::builder()
-                .ty(vk::DescriptorType::STORAGE_BUFFER)
-                .descriptor_count(DESCRIPTOR_POOL_STORAGE_BUFFER_COUNT)
-                .build(),
-            vk::DescriptorPoolSize::builder()
-                .ty(vk::DescriptorType::SAMPLED_IMAGE)
-                .descriptor_count(DESCRIPTOR_POOL_SAMPLED_IMAGE_COUNT)
-                .build(),
-            vk::DescriptorPoolSize::builder()
-                .ty(vk::DescriptorType::SAMPLER)
-                .descriptor_count(DESCRIPTOR_POOL_SAMPLER_COUNT)
-                .build(),
-        ];
-        let pool_info = vk::DescriptorPoolCreateInfo::builder()
-            .pool_sizes(&pool_sizes)
-            .max_sets(DESCRIPTOR_POOL_MAX_SETS)
-            .flags(vk::DescriptorPoolCreateFlags::FREE_DESCRIPTOR_SET);
-
-        // SAFETY: The parameters are valid and we handle the error returned by Vulkan.
-        unsafe {
-            device
-                .create_descriptor_pool(&pool_info, None)
-                .map_err(|e| format!("Failed to create descriptor pool: {:?}", e))
-        }
-    }
-
     fn create_demosaic_pipeline(
         device: &Device,
         push_constant_ranges: &[vk::PushConstantRange],
@@ -400,36 +361,18 @@ impl GpuPipeline {
         Ok((main_layout, main_pipeline_layout, main_pipeline))
     }
 
-    fn create_lut_sampler(device: &Device) -> Result<vk::Sampler, String> {
-        let sampler_info = vk::SamplerCreateInfo::builder()
-            .mag_filter(vk::Filter::LINEAR)
-            .min_filter(vk::Filter::LINEAR)
-            .address_mode_u(vk::SamplerAddressMode::CLAMP_TO_EDGE)
-            .address_mode_v(vk::SamplerAddressMode::CLAMP_TO_EDGE)
-            .address_mode_w(vk::SamplerAddressMode::CLAMP_TO_EDGE)
-            .anisotropy_enable(false)
-            .mipmap_mode(vk::SamplerMipmapMode::LINEAR);
-
-        // SAFETY: The parameters are valid and we handle the error returned by Vulkan.
-        unsafe {
-            device
-                .create_sampler(&sampler_info, None)
-                .map_err(|e| format!("Failed to create LUT sampler: {:?}", e))
-        }
-    }
-
     pub fn new(
         instance: &Instance,
         pdevice: vk::PhysicalDevice,
         device: &Device,
     ) -> Result<Self, String> {
+        let common = crate::vulkan::common::VulkanCommon::new(instance, pdevice, device)?;
+
         let push_constant_ranges = [vk::PushConstantRange::builder()
             .stage_flags(vk::ShaderStageFlags::COMPUTE)
             .offset(0)
             .size(std::mem::size_of::<PushConstants>() as u32)
             .build()];
-
-        let descriptor_pool = Self::create_descriptor_pool(device)?;
 
         let (demosaic_layout, demosaic_pipeline_layout, demosaic_pipeline) =
             Self::create_demosaic_pipeline(device, &push_constant_ranges)?;
@@ -437,22 +380,14 @@ impl GpuPipeline {
         let (main_layout, main_pipeline_layout, main_pipeline) =
             Self::create_main_pipeline(device, &push_constant_ranges)?;
 
-        let dummy_lut = GpuImage3D::new(instance, pdevice, device, 1)
-            .map_err(|e| format!("Failed to create dummy LUT: {}", e))?;
-
-        let lut_sampler = Self::create_lut_sampler(device)?;
-
         Ok(Self {
-            device: device.clone(),
-            descriptor_pool,
+            common,
             demosaic_layout,
             demosaic_pipeline_layout,
             demosaic_pipeline,
             main_layout,
             main_pipeline_layout,
             main_pipeline,
-            dummy_lut,
-            lut_sampler,
         })
     }
 
@@ -503,10 +438,11 @@ impl GpuPipeline {
     ) -> Result<vk::DescriptorSet, String> {
         unsafe {
             let alloc_info = vk::DescriptorSetAllocateInfo::builder()
-                .descriptor_pool(self.descriptor_pool)
+                .descriptor_pool(self.common.descriptor_pool)
                 .set_layouts(std::slice::from_ref(&self.demosaic_layout));
 
             let demosaic_set = self
+                .common
                 .device
                 .allocate_descriptor_sets(&alloc_info)
                 .map_err(|e| format!("Failed to allocate descriptor sets: {:?}", e))?[0];
@@ -536,14 +472,14 @@ impl GpuPipeline {
                     .buffer_info(&out_buffer_info)
                     .build(),
             ];
-            self.device.update_descriptor_sets(&writes, &[]);
+            self.common.device.update_descriptor_sets(&writes, &[]);
 
-            self.device.cmd_bind_pipeline(
+            self.common.device.cmd_bind_pipeline(
                 command_buffer,
                 vk::PipelineBindPoint::COMPUTE,
                 self.demosaic_pipeline,
             );
-            self.device.cmd_bind_descriptor_sets(
+            self.common.device.cmd_bind_descriptor_sets(
                 command_buffer,
                 vk::PipelineBindPoint::COMPUTE,
                 self.demosaic_pipeline_layout,
@@ -551,14 +487,14 @@ impl GpuPipeline {
                 &[demosaic_set],
                 &[],
             );
-            self.device.cmd_push_constants(
+            self.common.device.cmd_push_constants(
                 command_buffer,
                 self.demosaic_pipeline_layout,
                 vk::ShaderStageFlags::COMPUTE,
                 0,
                 pc_slice,
             );
-            self.device.cmd_dispatch(
+            self.common.device.cmd_dispatch(
                 command_buffer,
                 width.div_ceil(WORKGROUP_SIZE_DEMOSAIC),
                 height.div_ceil(WORKGROUP_SIZE_DEMOSAIC),
@@ -580,9 +516,10 @@ impl GpuPipeline {
     ) -> Result<vk::DescriptorSet, String> {
         unsafe {
             let alloc_info = vk::DescriptorSetAllocateInfo::builder()
-                .descriptor_pool(self.descriptor_pool)
+                .descriptor_pool(self.common.descriptor_pool)
                 .set_layouts(std::slice::from_ref(&self.main_layout));
             let main_set = self
+                .common
                 .device
                 .allocate_descriptor_sets(&alloc_info)
                 .map_err(|e| format!("Failed to allocate descriptor sets: {:?}", e))?[0];
@@ -601,14 +538,14 @@ impl GpuPipeline {
             let lut_view = if let Some(l) = lut {
                 l.view
             } else {
-                self.dummy_lut.view
+                self.common.dummy_lut.view
             };
             let lut_info = [vk::DescriptorImageInfo::builder()
                 .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
                 .image_view(lut_view)
                 .build()];
             let samp_info = [vk::DescriptorImageInfo::builder()
-                .sampler(self.lut_sampler)
+                .sampler(self.common.lut_sampler)
                 .build()];
 
             let writes2 = [
@@ -637,14 +574,14 @@ impl GpuPipeline {
                     .image_info(&samp_info)
                     .build(),
             ];
-            self.device.update_descriptor_sets(&writes2, &[]);
+            self.common.device.update_descriptor_sets(&writes2, &[]);
 
-            self.device.cmd_bind_pipeline(
+            self.common.device.cmd_bind_pipeline(
                 command_buffer,
                 vk::PipelineBindPoint::COMPUTE,
                 self.main_pipeline,
             );
-            self.device.cmd_bind_descriptor_sets(
+            self.common.device.cmd_bind_descriptor_sets(
                 command_buffer,
                 vk::PipelineBindPoint::COMPUTE,
                 self.main_pipeline_layout,
@@ -652,14 +589,14 @@ impl GpuPipeline {
                 &[main_set],
                 &[],
             );
-            self.device.cmd_push_constants(
+            self.common.device.cmd_push_constants(
                 command_buffer,
                 self.main_pipeline_layout,
                 vk::ShaderStageFlags::COMPUTE,
                 0,
                 pc_slice,
             );
-            self.device.cmd_dispatch(
+            self.common.device.cmd_dispatch(
                 command_buffer,
                 width.div_ceil(WORKGROUP_SIZE_MAIN),
                 height.div_ceil(WORKGROUP_SIZE_MAIN),
@@ -684,15 +621,16 @@ impl GpuPipeline {
         let resources = ProcessResources::new(
             ctx.instance,
             ctx.p_device,
-            &self.device,
+            &self.common.device,
             raw_floats.len() as u64,
             width,
             height,
         )?;
+        println!("Buffers created successfully");
 
         resources
             .staging_buffer
-            .write_data(&self.device, &raw_floats)
+            .write_data(&self.common.device, &raw_floats)
             .map_err(|e| e.to_string())?;
 
         unsafe {
@@ -701,12 +639,14 @@ impl GpuPipeline {
                 .level(vk::CommandBufferLevel::PRIMARY)
                 .command_buffer_count(1);
             let command_buffer = self
+                .common
                 .device
                 .allocate_command_buffers(&alloc_info)
                 .map_err(|e| format!("Failed to allocate command buffers: {:?}", e))?[0];
             let begin_info = vk::CommandBufferBeginInfo::builder()
                 .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
-            self.device
+            self.common
+                .device
                 .begin_command_buffer(command_buffer, &begin_info)
                 .map_err(|e| format!("Failed to begin command buffer: {:?}", e))?;
 
@@ -715,7 +655,7 @@ impl GpuPipeline {
                 .src_offset(0)
                 .dst_offset(0)
                 .size((raw_floats.len() * 4) as u64);
-            self.device.cmd_copy_buffer(
+            self.common.device.cmd_copy_buffer(
                 command_buffer,
                 resources.staging_buffer.buffer,
                 resources.input_bayer_buffer.buffer,
@@ -726,7 +666,7 @@ impl GpuPipeline {
             let barrier = vk::MemoryBarrier::builder()
                 .src_access_mask(vk::AccessFlags::TRANSFER_WRITE)
                 .dst_access_mask(vk::AccessFlags::SHADER_READ);
-            self.device.cmd_pipeline_barrier(
+            self.common.device.cmd_pipeline_barrier(
                 command_buffer,
                 vk::PipelineStageFlags::TRANSFER,
                 vk::PipelineStageFlags::COMPUTE_SHADER,
@@ -739,8 +679,9 @@ impl GpuPipeline {
             let time = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_err(|e| format!("Failed to get system time: {}", e))?
-                .as_secs_f32();
-            let pc = Self::create_push_constants(width, height, recipe, time);
+                .as_secs_f32()
+                % 1000.0;
+            let pc = Self::create_push_constants(width, height, recipe, time % 1000.0);
             let pc_slice = std::slice::from_raw_parts(
                 std::ptr::from_ref(&pc).cast::<u8>(),
                 std::mem::size_of::<PushConstants>(),
@@ -759,7 +700,7 @@ impl GpuPipeline {
             let barrier = vk::MemoryBarrier::builder()
                 .src_access_mask(vk::AccessFlags::SHADER_WRITE)
                 .dst_access_mask(vk::AccessFlags::SHADER_READ);
-            self.device.cmd_pipeline_barrier(
+            self.common.device.cmd_pipeline_barrier(
                 command_buffer,
                 vk::PipelineStageFlags::COMPUTE_SHADER,
                 vk::PipelineStageFlags::COMPUTE_SHADER,
@@ -772,34 +713,42 @@ impl GpuPipeline {
             let main_set =
                 self.record_main_pass(command_buffer, &resources, lut, pc_slice, width, height)?;
 
-            self.device
+            self.common
+                .device
                 .end_command_buffer(command_buffer)
                 .map_err(|e| format!("Failed to end command buffer: {:?}", e))?;
 
             let submit_info =
                 vk::SubmitInfo::builder().command_buffers(std::slice::from_ref(&command_buffer));
             let fence = self
+                .common
                 .device
                 .create_fence(&vk::FenceCreateInfo::default(), None)
                 .map_err(|e| format!("Failed to create fence: {:?}", e))?;
-            self.device
+            self.common
+                .device
                 .queue_submit(ctx.queue, std::slice::from_ref(&submit_info), fence)
                 .map_err(|e| format!("Failed to submit queue: {:?}", e))?;
-            self.device
+            self.common
+                .device
                 .wait_for_fences(&[fence], true, u64::MAX)
                 .map_err(|e| format!("Failed to wait for fences: {:?}", e))?;
+            println!("Processing commands submitted and waited for");
 
-            self.device.destroy_fence(fence, None);
-            self.device
-                .free_descriptor_sets(self.descriptor_pool, &[demosaic_set, main_set])
+            self.common.device.destroy_fence(fence, None);
+            self.common
+                .device
+                .free_descriptor_sets(self.common.descriptor_pool, &[demosaic_set, main_set])
                 .map_err(|e| format!("Failed to free descriptor sets: {:?}", e))?;
-            self.device
+            self.common
+                .device
                 .free_command_buffers(ctx.command_pool, std::slice::from_ref(&command_buffer));
         }
 
         let mut out_data = vec![0u8; (width * height * 4) as usize];
         unsafe {
             let data_ptr = self
+                .common
                 .device
                 .map_memory(
                     resources.output_rgb_buffer.memory,
@@ -811,10 +760,17 @@ impl GpuPipeline {
                 as *const f32;
 
             let slice = std::slice::from_raw_parts(data_ptr, (width * height * 4) as usize);
+            println!(
+                "First 10 floats from GPU: {:?}",
+                &slice[..10.min(slice.len())]
+            );
             for (i, &f) in slice.iter().enumerate() {
                 out_data[i] = (f.clamp(0.0, 1.0) * 255.0) as u8;
             }
-            self.device.unmap_memory(resources.output_rgb_buffer.memory);
+            self.common
+                .device
+                .unmap_memory(resources.output_rgb_buffer.memory);
+            println!("Data read back from GPU, out_data len: {}", out_data.len());
         }
 
         Ok(out_data)
@@ -822,20 +778,26 @@ impl GpuPipeline {
 
     pub fn destroy(&self) {
         unsafe {
-            self.device.destroy_pipeline(self.demosaic_pipeline, None);
-            self.device
+            self.common
+                .device
+                .destroy_pipeline(self.demosaic_pipeline, None);
+            self.common
+                .device
                 .destroy_pipeline_layout(self.demosaic_pipeline_layout, None);
-            self.device
+            self.common
+                .device
                 .destroy_descriptor_set_layout(self.demosaic_layout, None);
-            self.device.destroy_pipeline(self.main_pipeline, None);
-            self.device
+            self.common
+                .device
+                .destroy_pipeline(self.main_pipeline, None);
+            self.common
+                .device
                 .destroy_pipeline_layout(self.main_pipeline_layout, None);
-            self.device
+            self.common
+                .device
                 .destroy_descriptor_set_layout(self.main_layout, None);
-            self.dummy_lut.destroy(&self.device);
-            self.device.destroy_sampler(self.lut_sampler, None);
-            self.device
-                .destroy_descriptor_pool(self.descriptor_pool, None);
+
+            self.common.destroy();
         }
     }
 }

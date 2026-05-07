@@ -98,7 +98,7 @@ mod tests {
                 BLUR_SHADER_WGSL, DEMOSAIC_SHADER_WGSL, GRAIN_SHADER_WGSL, LUT_SHADER_WGSL,
                 compile_wgsl_to_spirv,
             },
-            vulkan::shader::preprocess_shader,
+            vulkan::shader_bindings::preprocess_shader,
         };
 
         // 5.1 Demosaic Compute Shader test

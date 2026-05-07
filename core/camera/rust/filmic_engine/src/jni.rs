@@ -115,8 +115,14 @@ pub extern "system" fn java_bind_surface<'local>(
         // Prepare Vulkan (Ash) context around the native HardwareBuffer window.
         let matrix_array = jni::objects::JFloatArray::from(matrix);
         let mut matrix_floats = vec![0.0f32; 16];
-        env.get_float_array_region(&matrix_array, 0, &mut matrix_floats)
+        if let Err(e) = env.get_float_array_region(&matrix_array, 0, &mut matrix_floats) {
+            env.throw_new(
+                RUNTIME_EXCEPTION,
+                format!("Failed to get float array region: {:?}", e),
+            )
             .unwrap();
+            return;
+        }
 
         match vulkan::VulkanContext::new(&mut env, win_ptr, matrix_floats) {
             Ok(context) => match get_vulkan_context().lock() {
@@ -191,16 +197,17 @@ pub extern "system" fn java_dispatch_raw_frame<'local>(
                 timestamp_ns: timestamp,
             });
 
-            if buffer.len() > MAX_ZSL_FRAMES {
-                if let Some(old_frame) = buffer.pop_front() {
-                    // SAFETY: `old_frame.ptr` is a valid acquired AHardwareBuffer.
-                    unsafe {
-                        ndk_sys::AHardwareBuffer_release(old_frame.ptr);
-                    }
+            if buffer.len() > MAX_ZSL_FRAMES
+                && let Some(old_frame) = buffer.pop_front()
+            {
+                // SAFETY: `old_frame.ptr` is a valid acquired AHardwareBuffer.
+                unsafe {
+                    ndk_sys::AHardwareBuffer_release(old_frame.ptr);
                 }
             }
         }
         Err(e) => {
+            // SAFETY: Release the acquired reference on failure.
             unsafe {
                 ndk_sys::AHardwareBuffer_release(ahb_ptr);
             }
@@ -244,14 +251,15 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
 
     match get_vulkan_context().lock() {
         Ok(mut guard) => {
-            if let Some(ctx) = guard.as_mut() {
-                if let Err(e) = ctx.render_preview_frame(ahb_ptr, width as u32, height as u32) {
-                    env.throw_new(
-                        RUNTIME_EXCEPTION,
-                        format!("Failed to render preview frame: {}", e),
-                    )
-                    .unwrap();
-                }
+            if let Some(ctx) = guard.as_mut()
+                && let Err(e) =
+                    unsafe { ctx.render_preview_frame(ahb_ptr, width as u32, height as u32) }
+            {
+                env.throw_new(
+                    RUNTIME_EXCEPTION,
+                    format!("Failed to render preview frame: {}", e),
+                )
+                .unwrap();
             }
         }
         Err(e) => {
@@ -420,8 +428,7 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
             env.throw_new(
                 RUNTIME_EXCEPTION,
                 format!("Failed to get direct buffer capacity: {}", e),
-            )
-            .unwrap();
+            ).unwrap();
             return std::ptr::null_mut();
         }
     };
@@ -460,8 +467,7 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
             env.throw_new(
                 RUNTIME_EXCEPTION,
                 format!("Failed to process raw bytes: {}", e),
-            )
-            .unwrap();
+            ).unwrap();
             return std::ptr::null_mut();
         }
     };
@@ -472,8 +478,7 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
             env.throw_new(
                 RUNTIME_EXCEPTION,
                 format!("Failed to create byte array: {}", e),
-            )
-            .unwrap();
+            ).unwrap();
             std::ptr::null_mut()
         }
     }
@@ -490,8 +495,7 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
             env.throw_new(
                 RUNTIME_EXCEPTION,
                 format!("Failed to lock ZSL buffer: {:?}", e),
-            )
-            .unwrap();
+            ).unwrap();
             return std::ptr::null_mut();
         }
     };
@@ -548,8 +552,7 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
                     env.throw_new(
                         RUNTIME_EXCEPTION,
                         format!("Failed to process raw bytes: {}", e),
-                    )
-                    .unwrap();
+                    ).unwrap();
                     return std::ptr::null_mut();
                 }
             };
@@ -568,8 +571,7 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
                     env.throw_new(
                         RUNTIME_EXCEPTION,
                         format!("Failed to create byte array: {}", e),
-                    )
-                    .unwrap();
+                    ).unwrap();
                     return std::ptr::null_mut();
                 }
             }
@@ -578,8 +580,7 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
             unsafe {
                 ndk_sys::AHardwareBuffer_release(zsl_frame.ptr);
             }
-            env.throw_new(RUNTIME_EXCEPTION, "Failed to lock HardwareBuffer")
-                .unwrap();
+            env.throw_new(RUNTIME_EXCEPTION, "Failed to lock HardwareBuffer").unwrap();
         }
     }
 
@@ -596,8 +597,7 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
         env.throw_new(
             ILLEGAL_ARGUMENT_EXCEPTION,
             "Burst count must be strictly positive",
-        )
-        .unwrap();
+        ).unwrap();
         return std::ptr::null_mut();
     }
 
@@ -647,8 +647,7 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
                 env.throw_new(
                     RUNTIME_EXCEPTION,
                     format!("Failed to lock HardwareBuffer: {}", e),
-                )
-                .unwrap();
+                ).unwrap();
                 return std::ptr::null_mut();
             }
         }
@@ -663,8 +662,7 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
             {
                 Ok(data) => data,
                 Err(e) => {
-                    env.throw_new(RUNTIME_EXCEPTION, format!("Failed to process burst: {}", e))
-                        .unwrap();
+                    env.throw_new(RUNTIME_EXCEPTION, format!("Failed to process burst: {}", e)).unwrap();
                     return std::ptr::null_mut();
                 }
             };
@@ -677,8 +675,7 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
                 env.throw_new(
                     RUNTIME_EXCEPTION,
                     format!("Failed to create byte array: {}", e),
-                )
-                .unwrap();
+                ).unwrap();
             }
         }
     }

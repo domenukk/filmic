@@ -25,10 +25,10 @@ plugins {
 android {
     compileSdk = libs.versions.compileSdk.get().toInt()
 
-    namespace = "com.google.jetpackcamera"
+    namespace = "com.google.jetpackcamera.manual"
 
     defaultConfig {
-        applicationId = "com.google.jetpackcamera"
+        applicationId = "com.google.jetpackcamera.manual"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1

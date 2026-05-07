@@ -82,12 +82,25 @@ fn generate_bindings() {
         generated_code.push_str("    }\n");
     }
 
-    let out_dir = std::env::var("OUT_DIR").unwrap();
-    let out_path = Path::new(&out_dir).join("shader_bindings.rs");
+    // Generate preprocess_shader function
+    generated_code.push_str("\npub fn preprocess_shader(source: &str) -> String {\n");
+    generated_code.push_str("    let mut result = source.to_string();\n");
+    for (ph, val) in &global_bindings {
+        generated_code.push_str(&format!(
+            "    result = result.replace(\"{}\", \"{}\");\n",
+            ph, val
+        ));
+    }
+    generated_code.push_str("    result\n");
+    generated_code.push_str("}\n");
 
+    let out_dir = std::env::var("OUT_DIR").expect("OUT_DIR not set");
+    let out_path = std::path::Path::new(&out_dir).join("shader_bindings.rs");
+
+    // Only write if content changed to avoid build loops
     let current_content = std::fs::read_to_string(&out_path).unwrap_or_default();
     if current_content != generated_code {
-        let mut file = File::create(out_path).expect("Failed to create file");
+        let mut file = File::create(&out_path).expect("Failed to create file");
         file.write_all(generated_code.as_bytes())
             .expect("Failed to write file");
     }

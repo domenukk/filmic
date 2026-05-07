@@ -15,7 +15,6 @@
  */
 package com.google.jetpackcamera.core.camera.effects.processors
 
-import android.graphics.PixelFormat
 import android.media.ImageReader
 import android.os.Handler
 import android.os.HandlerThread
@@ -47,13 +46,19 @@ class VulkanSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor 
 
         // Use PRIVATE or YUV_420_888 format
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-            imageReader = ImageReader.newInstance(
-                width,
-                height,
-                PixelFormat.RGBA_8888,
-                2,
-                android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
-            )
+            try {
+                imageReader = ImageReader.newInstance(
+                    width,
+                    height,
+                    android.graphics.ImageFormat.YUV_420_888,
+                    2,
+                    android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to create ImageReader", e)
+                surfaceRequest.willNotProvideSurface()
+                return
+            }
         } else {
             Log.e(TAG, "VulkanSurfaceProcessor requires API level 29+")
             surfaceRequest.willNotProvideSurface()

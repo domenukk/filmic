@@ -27,7 +27,10 @@ impl VulkanEngine {
             .api_version(API_VERSION);
 
         let mut extension_names = vec![];
+        #[cfg(target_vendor = "apple")]
         let mut flags = vk::InstanceCreateFlags::empty();
+        #[cfg(not(target_vendor = "apple"))]
+        let flags = vk::InstanceCreateFlags::empty();
 
         #[cfg(target_vendor = "apple")]
         {

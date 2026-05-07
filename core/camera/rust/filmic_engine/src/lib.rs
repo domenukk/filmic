@@ -48,10 +48,10 @@ pub mod shaders;
 pub fn load_lut(data: Vec<u8>) {
     #[cfg(target_os = "android")]
     {
-        if let Ok(mut guard) = crate::jni::get_vulkan_context().lock() {
-            if let Some(ctx) = guard.as_mut() {
-                ctx.load_lut(data);
-            }
+        if let Ok(mut guard) = crate::jni::get_vulkan_context().lock()
+            && let Some(ctx) = guard.as_mut()
+        {
+            ctx.load_lut(data);
         }
     }
     #[cfg(not(target_os = "android"))]

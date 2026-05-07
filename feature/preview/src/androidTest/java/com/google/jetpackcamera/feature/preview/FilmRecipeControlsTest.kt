@@ -50,13 +50,11 @@ class FilmRecipeControlsTest {
         composeTestRule.runOnIdle {
             state!!.temperature = 6000f
             state!!.filmStock = "Vintage"
-            state!!.gridEnabled = false
         }
 
         composeTestRule.runOnIdle {
             assertEquals(6000f, state!!.temperature)
             assertEquals("Vintage", state!!.filmStock)
-            assertEquals(false, state!!.gridEnabled)
         }
     }
 }

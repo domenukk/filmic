@@ -52,7 +52,7 @@ mod tests {
         ];
 
         for (name, source) in shaders {
-            let processed_source = crate::vulkan::shader::preprocess_shader(source);
+            let processed_source = crate::vulkan::shader_bindings::preprocess_shader(source);
             match compile_wgsl_to_spirv(&processed_source) {
                 Ok(_) => println!(
                     "Shader {} statically validated and compiled to SPIR-V successfully.",

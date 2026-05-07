@@ -439,15 +439,19 @@ fn test_gpu_pipeline_ignores_preview_features() {
 
     let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
-    let mut recipe_enabled = FilmRecipe::default();
-    recipe_enabled.peaking_sensitivity = 0.5;
-    recipe_enabled.peaking_color = 1;
-    recipe_enabled.zebra_stripes_enabled = true;
+    let recipe_enabled = FilmRecipe {
+        peaking_sensitivity: 0.5,
+        peaking_color: 1,
+        zebra_stripes_enabled: true,
+        ..FilmRecipe::default()
+    };
 
-    let mut recipe_disabled = FilmRecipe::default();
-    recipe_disabled.peaking_sensitivity = 0.0;
-    recipe_disabled.peaking_color = 0;
-    recipe_disabled.zebra_stripes_enabled = false;
+    let recipe_disabled = FilmRecipe {
+        peaking_sensitivity: 0.0,
+        peaking_color: 0,
+        zebra_stripes_enabled: false,
+        ..FilmRecipe::default()
+    };
 
     let width = TEST_WIDTH;
     let height = TEST_HEIGHT;
@@ -502,17 +506,21 @@ fn test_grain_effect_adds_noise() {
 
     let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
-    let mut recipe_grain = FilmRecipe::default();
-    recipe_grain.grain_amount = 0.1;
-    recipe_grain.grain_roughness = 1.0;
-    recipe_grain.denoise_chroma = 0.0;
-    recipe_grain.smart_awb = false;
-    recipe_grain.smart_exposure = false;
+    let recipe_grain = FilmRecipe {
+        grain_amount: 0.1,
+        grain_roughness: 1.0,
+        denoise_chroma: 0.0,
+        smart_awb: false,
+        smart_exposure: false,
+        ..FilmRecipe::default()
+    };
 
-    let mut recipe_no_grain = FilmRecipe::default();
-    recipe_no_grain.denoise_chroma = 0.0;
-    recipe_no_grain.smart_awb = false;
-    recipe_no_grain.smart_exposure = false;
+    let recipe_no_grain = FilmRecipe {
+        denoise_chroma: 0.0,
+        smart_awb: false,
+        smart_exposure: false,
+        ..FilmRecipe::default()
+    };
 
     let width = TEST_WIDTH;
     let height = TEST_HEIGHT;
@@ -606,14 +614,18 @@ fn test_vignette_darkens_corners() {
 
     let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
-    let mut recipe_vignette = FilmRecipe::default();
-    recipe_vignette.vignette_amount = 1.0; // Max vignette
-    recipe_vignette.denoise_chroma = 0.0;
-    recipe_vignette.smart_awb = false;
+    let recipe_vignette = FilmRecipe {
+        vignette_amount: 1.0,
+        denoise_chroma: 0.0,
+        smart_awb: false,
+        ..FilmRecipe::default()
+    };
 
-    let mut recipe_no_vignette = FilmRecipe::default();
-    recipe_no_vignette.denoise_chroma = 0.0;
-    recipe_no_vignette.smart_awb = false;
+    let recipe_no_vignette = FilmRecipe {
+        denoise_chroma: 0.0,
+        smart_awb: false,
+        ..FilmRecipe::default()
+    };
 
     let width = TEST_WIDTH;
     let height = TEST_HEIGHT;
@@ -687,10 +699,12 @@ fn test_light_leak_brightens_left_edge() {
 
     let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
-    let mut recipe_leak = FilmRecipe::default();
-    recipe_leak.light_leak_intensity = 1.0;
-    recipe_leak.denoise_chroma = 0.0;
-    recipe_leak.smart_awb = false;
+    let recipe_leak = FilmRecipe {
+        light_leak_intensity: 1.0,
+        denoise_chroma: 0.0,
+        smart_awb: false,
+        ..FilmRecipe::default()
+    };
 
     let width = TEST_WIDTH;
     let height = TEST_HEIGHT;
@@ -750,14 +764,18 @@ fn test_exposure_compensation_scales_brightness() {
 
     let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
-    let mut recipe_exp = FilmRecipe::default();
-    recipe_exp.exposure_compensation = 1.0; // +1 EV
-    recipe_exp.denoise_chroma = 0.0;
-    recipe_exp.smart_awb = false;
+    let recipe_exp = FilmRecipe {
+        exposure_compensation: 1.0,
+        denoise_chroma: 0.0,
+        smart_awb: false,
+        ..FilmRecipe::default()
+    };
 
-    let mut recipe_no_exp = FilmRecipe::default();
-    recipe_no_exp.denoise_chroma = 0.0;
-    recipe_no_exp.smart_awb = false;
+    let recipe_no_exp = FilmRecipe {
+        denoise_chroma: 0.0,
+        smart_awb: false,
+        ..FilmRecipe::default()
+    };
 
     let width = TEST_WIDTH;
     let height = TEST_HEIGHT;
@@ -817,14 +835,18 @@ fn test_saturation_increases_color_variance() {
 
     let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
-    let mut recipe_sat = FilmRecipe::default();
-    recipe_sat.saturation = 2.0; // High saturation
-    recipe_sat.denoise_chroma = 0.0;
-    recipe_sat.smart_awb = false;
+    let recipe_sat = FilmRecipe {
+        saturation: 2.0,
+        denoise_chroma: 0.0,
+        smart_awb: false,
+        ..FilmRecipe::default()
+    };
 
-    let mut recipe_no_sat = FilmRecipe::default();
-    recipe_no_sat.denoise_chroma = 0.0;
-    recipe_no_sat.smart_awb = false;
+    let recipe_no_sat = FilmRecipe {
+        denoise_chroma: 0.0,
+        smart_awb: false,
+        ..FilmRecipe::default()
+    };
 
     let width = TEST_WIDTH;
     let height = TEST_HEIGHT;
@@ -833,8 +855,8 @@ fn test_saturation_increases_color_variance() {
     // We need a pattern that produces non-gray colors after demosaic.
     // A simple pattern of alternating values in Bayer grid should work.
     let mut raw_data = vec![0u8; (width * height) as usize];
-    for i in 0..raw_data.len() {
-        raw_data[i] = if i % 2 == 0 { 200 } else { 50 };
+    for (i, val) in raw_data.iter_mut().enumerate() {
+        *val = if i % 2 == 0 { 200 } else { 50 };
     }
 
     let result_sat = pipeline
@@ -916,22 +938,26 @@ fn test_contrast_increases_luminance_variance() {
 
     let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
-    let mut recipe_contrast = FilmRecipe::default();
-    recipe_contrast.contrast = 2.0; // High contrast
-    recipe_contrast.denoise_chroma = 0.0;
-    recipe_contrast.smart_awb = false;
+    let recipe_contrast = FilmRecipe {
+        contrast: 2.0,
+        denoise_chroma: 0.0,
+        smart_awb: false,
+        ..FilmRecipe::default()
+    };
 
-    let mut recipe_no_contrast = FilmRecipe::default();
-    recipe_no_contrast.denoise_chroma = 0.0;
-    recipe_no_contrast.smart_awb = false;
+    let recipe_no_contrast = FilmRecipe {
+        denoise_chroma: 0.0,
+        smart_awb: false,
+        ..FilmRecipe::default()
+    };
 
     let width = TEST_WIDTH;
     let height = TEST_HEIGHT;
 
     // Create a pattern with varying brightness
     let mut raw_data = vec![0u8; (width * height) as usize];
-    for i in 0..raw_data.len() {
-        raw_data[i] = (i % 256) as u8;
+    for (i, val) in raw_data.iter_mut().enumerate() {
+        *val = (i % 256) as u8;
     }
 
     let result_contrast = pipeline

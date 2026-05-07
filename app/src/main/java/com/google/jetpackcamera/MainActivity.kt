@@ -75,6 +75,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import com.google.jetpackcamera.manual.R
 
 private const val TAG = "MainActivity"
 

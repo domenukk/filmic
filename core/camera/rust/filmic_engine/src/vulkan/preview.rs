@@ -1,4 +1,4 @@
-use ash::vk;
+use ash::{Device, vk};
 
 const MAX_FRAMES_IN_FLIGHT: usize = 2;
 
@@ -9,10 +9,29 @@ struct FrameData {
     ahb_memory: vk::DeviceMemory,
 }
 
+pub struct SwapchainBundle {
+    pub swapchain: vk::SwapchainKHR,
+    pub loader: ash::extensions::khr::Swapchain,
+    pub surface_format: vk::SurfaceFormatKHR,
+    pub extent: vk::Extent2D,
+    pub ahb_fn: vk::AndroidExternalMemoryAndroidHardwareBufferFn,
+}
+
+impl std::fmt::Debug for SwapchainBundle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SwapchainBundle")
+            .field("swapchain", &self.swapchain)
+            .field("surface_format", &self.surface_format)
+            .field("extent", &self.extent)
+            .finish()
+    }
+}
+
 pub struct PreviewPipeline {
-    device: ash::Device,
+    pub common: crate::vulkan::common::VulkanCommon,
     instance: ash::Instance,
     pdevice: vk::PhysicalDevice,
+
     swapchain_loader: ash::extensions::khr::Swapchain,
     swapchain: vk::SwapchainKHR,
     swapchain_images: Vec<vk::Image>,
@@ -21,7 +40,6 @@ pub struct PreviewPipeline {
     pipeline_layout: vk::PipelineLayout,
     pipeline: vk::Pipeline,
     descriptor_set_layout: vk::DescriptorSetLayout,
-    descriptor_pool: vk::DescriptorPool,
     command_pool: vk::CommandPool,
     command_buffers: Vec<vk::CommandBuffer>,
     image_available_semaphores: Vec<vk::Semaphore>,
@@ -32,8 +50,6 @@ pub struct PreviewPipeline {
     ahb_fn: vk::AndroidExternalMemoryAndroidHardwareBufferFn,
 
     intermediate_image: crate::vulkan::gpu_pipeline::GpuImage2D,
-    dummy_lut: crate::vulkan::memory::GpuImage3D,
-    lut_sampler: vk::Sampler,
     frame_data: [Option<FrameData>; MAX_FRAMES_IN_FLIGHT],
     transform_matrix: Vec<f32>,
     current_external_format: u64,
@@ -54,14 +70,13 @@ impl std::fmt::Debug for PreviewPipeline {
 use crate::vulkan::pipeline::PushConstants;
 
 impl PreviewPipeline {
-    pub fn new(
+    fn create_swapchain(
         entry: &ash::Entry,
         instance: &ash::Instance,
         device: &ash::Device,
         pdevice: vk::PhysicalDevice,
         surface: vk::SurfaceKHR,
-        matrix: Vec<f32>,
-    ) -> Result<Self, String> {
+    ) -> Result<SwapchainBundle, String> {
         let surface_loader = ash::extensions::khr::Surface::new(entry, instance);
         let swapchain_support =
             crate::vulkan::swapchain::query_swapchain_support(&surface_loader, surface, pdevice)?;
@@ -75,9 +90,6 @@ impl PreviewPipeline {
         let extent = swapchain_support.capabilities.current_extent;
 
         let swapchain_loader = ash::extensions::khr::Swapchain::new(instance, device);
-        let ahb_fn = vk::AndroidExternalMemoryAndroidHardwareBufferFn::load(|name| unsafe {
-            std::mem::transmute(entry.get_instance_proc_addr(instance.handle(), name.as_ptr()))
-        });
 
         let swapchain_create_info = vk::SwapchainCreateInfoKHR::builder()
             .surface(surface)
@@ -92,12 +104,32 @@ impl PreviewPipeline {
             .present_mode(vk::PresentModeKHR::FIFO)
             .clipped(true);
 
+        // SAFETY: The parameters are valid and we handle the error returned by Vulkan.
         let swapchain = unsafe {
             swapchain_loader
                 .create_swapchain(&swapchain_create_info, None)
                 .map_err(|e| format!("Failed to create swapchain: {:?}", e))?
         };
 
+        let ahb_fn = vk::AndroidExternalMemoryAndroidHardwareBufferFn::load(|name| unsafe {
+            std::mem::transmute(entry.get_instance_proc_addr(instance.handle(), name.as_ptr()))
+        });
+
+        Ok(SwapchainBundle {
+            swapchain,
+            loader: swapchain_loader,
+            surface_format,
+            extent,
+            ahb_fn,
+        })
+    }
+
+    fn create_image_views(
+        device: &Device,
+        swapchain_loader: &ash::extensions::khr::Swapchain,
+        swapchain: vk::SwapchainKHR,
+        surface_format: vk::SurfaceFormatKHR,
+    ) -> Result<(Vec<vk::Image>, Vec<vk::ImageView>), String> {
         let swapchain_images = unsafe {
             swapchain_loader
                 .get_swapchain_images(swapchain)
@@ -118,11 +150,36 @@ impl PreviewPipeline {
                         base_array_layer: 0,
                         layer_count: 1,
                     });
+                // SAFETY: The parameters are valid and we handle the error returned by Vulkan.
                 unsafe { device.create_image_view(&view_info, None) }
                     .map_err(|e| format!("Failed to create image view: {:?}", e))
             })
             .collect();
         let swapchain_image_views = swapchain_image_views?;
+
+        Ok((swapchain_images, swapchain_image_views))
+    }
+
+    pub fn new(
+        entry: &ash::Entry,
+        instance: &ash::Instance,
+        device: &ash::Device,
+        pdevice: vk::PhysicalDevice,
+        surface: vk::SurfaceKHR,
+        matrix: Vec<f32>,
+    ) -> Result<Self, String> {
+        let common = crate::vulkan::common::VulkanCommon::new(instance, pdevice, device)?;
+
+        let SwapchainBundle {
+            swapchain,
+            loader: swapchain_loader,
+            surface_format,
+            extent,
+            ahb_fn,
+        } = Self::create_swapchain(entry, instance, device, pdevice, surface)?;
+
+        let (swapchain_images, swapchain_image_views) =
+            Self::create_image_views(device, &swapchain_loader, swapchain, surface_format)?;
 
         let intermediate_image = crate::vulkan::gpu_pipeline::GpuImage2D::new(
             instance,
@@ -169,33 +226,9 @@ impl PreviewPipeline {
                 .map_err(|e| format!("Failed to create descriptor set layout: {:?}", e))?
         };
 
-        let pool_sizes = [
-            vk::DescriptorPoolSize::builder()
-                .ty(vk::DescriptorType::SAMPLED_IMAGE)
-                .descriptor_count(MAX_FRAMES_IN_FLIGHT as u32 * 2)
-                .build(),
-            vk::DescriptorPoolSize::builder()
-                .ty(vk::DescriptorType::STORAGE_IMAGE)
-                .descriptor_count(MAX_FRAMES_IN_FLIGHT as u32)
-                .build(),
-            vk::DescriptorPoolSize::builder()
-                .ty(vk::DescriptorType::SAMPLER)
-                .descriptor_count(MAX_FRAMES_IN_FLIGHT as u32)
-                .build(),
-        ];
-
-        let pool_info = vk::DescriptorPoolCreateInfo::builder()
-            .pool_sizes(&pool_sizes)
-            .max_sets(MAX_FRAMES_IN_FLIGHT as u32);
-        let descriptor_pool = unsafe {
-            device
-                .create_descriptor_pool(&pool_info, None)
-                .map_err(|e| format!("Failed to create descriptor pool: {:?}", e))?
-        };
-
         let shader_source = crate::vulkan::shader_bindings::film_grade_image::SOURCE;
 
-        let shader_module = crate::vulkan::pipeline::create_compute_shader(device, &shader_source)
+        let shader_module = crate::vulkan::pipeline::create_compute_shader(device, shader_source)
             .map_err(|e| format!("Failed to create compute shader: {:?}", e))?;
 
         let push_constant_ranges = [vk::PushConstantRange::builder()
@@ -277,24 +310,8 @@ impl PreviewPipeline {
             });
         }
 
-        let dummy_lut = crate::vulkan::memory::GpuImage3D::new(instance, pdevice, device, 1)
-            .map_err(|e| format!("Failed to create dummy LUT: {:?}", e))?;
-        let sampler_info = vk::SamplerCreateInfo::builder()
-            .mag_filter(vk::Filter::LINEAR)
-            .min_filter(vk::Filter::LINEAR)
-            .address_mode_u(vk::SamplerAddressMode::CLAMP_TO_EDGE)
-            .address_mode_v(vk::SamplerAddressMode::CLAMP_TO_EDGE)
-            .address_mode_w(vk::SamplerAddressMode::CLAMP_TO_EDGE)
-            .anisotropy_enable(false)
-            .mipmap_mode(vk::SamplerMipmapMode::LINEAR);
-        let lut_sampler = unsafe {
-            device
-                .create_sampler(&sampler_info, None)
-                .map_err(|e| format!("Failed to create sampler: {:?}", e))?
-        };
-
         Ok(Self {
-            device: device.clone(),
+            common,
             instance: instance.clone(),
             pdevice,
             swapchain_loader,
@@ -305,7 +322,6 @@ impl PreviewPipeline {
             pipeline_layout,
             pipeline,
             descriptor_set_layout,
-            descriptor_pool,
             command_pool,
             command_buffers,
             image_available_semaphores,
@@ -316,51 +332,51 @@ impl PreviewPipeline {
             ahb_fn,
 
             intermediate_image,
-            dummy_lut,
             transform_matrix: matrix,
             current_external_format: 0,
             ycbcr_conversion: vk::SamplerYcbcrConversion::null(),
             ycbcr_sampler: vk::Sampler::null(),
-            lut_sampler,
             frame_data: std::array::from_fn(|_| None),
         })
     }
 
     fn recreate_pipeline(&mut self, external_format: u64) -> Result<(), String> {
         unsafe {
-            self.device
+            self.common
+                .device
                 .device_wait_idle()
                 .map_err(|e| format!("Failed to wait for device idle: {:?}", e))?;
 
             // Destroy old resources
             if self.pipeline != vk::Pipeline::null() {
-                self.device.destroy_pipeline(self.pipeline, None);
+                self.common.device.destroy_pipeline(self.pipeline, None);
             }
             if self.pipeline_layout != vk::PipelineLayout::null() {
-                self.device
+                self.common
+                    .device
                     .destroy_pipeline_layout(self.pipeline_layout, None);
             }
             if self.descriptor_set_layout != vk::DescriptorSetLayout::null() {
-                self.device
+                self.common
+                    .device
                     .destroy_descriptor_set_layout(self.descriptor_set_layout, None);
             }
-            if self.descriptor_pool != vk::DescriptorPool::null() {
-                self.device
-                    .destroy_descriptor_pool(self.descriptor_pool, None);
-            }
             if self.ycbcr_sampler != vk::Sampler::null() {
-                self.device.destroy_sampler(self.ycbcr_sampler, None);
+                self.common.device.destroy_sampler(self.ycbcr_sampler, None);
             }
             if self.ycbcr_conversion != vk::SamplerYcbcrConversion::null() {
-                self.device
+                self.common
+                    .device
                     .destroy_sampler_ycbcr_conversion(self.ycbcr_conversion, None);
             }
 
             // Clear cached frame data
             for old_data in self.frame_data.iter_mut().filter_map(|d| d.take()) {
-                self.device.destroy_image_view(old_data.ahb_view, None);
-                self.device.destroy_image(old_data.ahb_image, None);
-                self.device.free_memory(old_data.ahb_memory, None);
+                self.common
+                    .device
+                    .destroy_image_view(old_data.ahb_view, None);
+                self.common.device.destroy_image(old_data.ahb_image, None);
+                self.common.device.free_memory(old_data.ahb_memory, None);
             }
 
             // Create new resources if needed
@@ -379,6 +395,7 @@ impl PreviewPipeline {
                 conversion_info = conversion_info.push_next(&mut external_format_info);
 
                 self.ycbcr_conversion = self
+                    .common
                     .device
                     .create_sampler_ycbcr_conversion(&conversion_info, None)
                     .map_err(|e| format!("Failed to create YCbCr conversion: {:?}", e))?;
@@ -395,47 +412,11 @@ impl PreviewPipeline {
                 sampler_info = sampler_info.push_next(&mut conversion_holder);
 
                 self.ycbcr_sampler = self
+                    .common
                     .device
                     .create_sampler(&sampler_info, None)
                     .map_err(|e| format!("Failed to create YCbCr sampler: {:?}", e))?;
             }
-
-            // Recreate DescriptorPool
-            let mut pool_sizes = vec![
-                vk::DescriptorPoolSize::builder()
-                    .ty(vk::DescriptorType::SAMPLED_IMAGE)
-                    .descriptor_count(MAX_FRAMES_IN_FLIGHT as u32)
-                    .build(),
-                vk::DescriptorPoolSize::builder()
-                    .ty(vk::DescriptorType::STORAGE_IMAGE)
-                    .descriptor_count(MAX_FRAMES_IN_FLIGHT as u32)
-                    .build(),
-                vk::DescriptorPoolSize::builder()
-                    .ty(vk::DescriptorType::SAMPLED_IMAGE)
-                    .descriptor_count(MAX_FRAMES_IN_FLIGHT as u32)
-                    .build(),
-                vk::DescriptorPoolSize::builder()
-                    .ty(vk::DescriptorType::SAMPLER)
-                    .descriptor_count(MAX_FRAMES_IN_FLIGHT as u32)
-                    .build(),
-            ];
-
-            if external_format != 0 {
-                pool_sizes.push(
-                    vk::DescriptorPoolSize::builder()
-                        .ty(vk::DescriptorType::SAMPLER)
-                        .descriptor_count(MAX_FRAMES_IN_FLIGHT as u32)
-                        .build(),
-                );
-            }
-
-            let pool_info = vk::DescriptorPoolCreateInfo::builder()
-                .pool_sizes(&pool_sizes)
-                .max_sets(MAX_FRAMES_IN_FLIGHT as u32);
-            self.descriptor_pool = self
-                .device
-                .create_descriptor_pool(&pool_info, None)
-                .map_err(|e| format!("Failed to create descriptor pool: {:?}", e))?;
 
             // Recreate DescriptorSetLayout
             let immutable_samplers = [self.ycbcr_sampler];
@@ -479,6 +460,7 @@ impl PreviewPipeline {
 
             let layout_info = vk::DescriptorSetLayoutCreateInfo::builder().bindings(&bindings);
             self.descriptor_set_layout = self
+                .common
                 .device
                 .create_descriptor_set_layout(&layout_info, None)
                 .map_err(|e| format!("Failed to create descriptor set layout: {:?}", e))?;
@@ -495,17 +477,17 @@ impl PreviewPipeline {
                 .set_layouts(&layouts)
                 .push_constant_ranges(&push_constant_ranges);
             self.pipeline_layout = self
+                .common
                 .device
                 .create_pipeline_layout(&pipeline_layout_info, None)
                 .map_err(|e| format!("Failed to create pipeline layout: {:?}", e))?;
 
             // Recreate Pipeline
-            let shader_source =
-                crate::vulkan::shader::preprocess_shader(crate::vulkan::shader::WGSL_SOURCE_IMAGE);
-
-            let shader_module =
-                crate::vulkan::pipeline::create_compute_shader(&self.device, &shader_source)
-                    .map_err(|e| format!("Failed to create shader module: {:?}", e))?;
+            let shader_module = crate::vulkan::pipeline::create_compute_shader(
+                &self.common.device,
+                crate::vulkan::shader_bindings::film_grade_image::SOURCE,
+            )
+            .map_err(|e| format!("Failed to create shader module: {:?}", e))?;
 
             let main_name = std::ffi::CString::new("main").unwrap();
             let shader_stage_info = vk::PipelineShaderStageCreateInfo::builder()
@@ -518,34 +500,43 @@ impl PreviewPipeline {
                 .layout(self.pipeline_layout);
 
             self.pipeline = self
+                .common
                 .device
                 .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info.build()], None)
-                .map_err(|(_, err)| format!("Failed to create Compute Pipeline: {:?}", err))?[0];
+                .map_err(|e| format!("Failed to create Compute Pipeline: {:?}", e))?[0];
 
             self.current_external_format = external_format;
         }
         Ok(())
     }
 
-    pub fn render(
+    /// Renders a preview frame.
+    ///
+    /// # Safety
+    /// `ahb_ptr` must be a valid pointer to an AHardwareBuffer.
+    pub unsafe fn render(
         &mut self,
         ahb_ptr: *mut ndk_sys::AHardwareBuffer,
         lut: Option<&crate::vulkan::memory::GpuImage3D>,
-        width: u32,
-        height: u32,
+        _width: u32,
+        _height: u32,
     ) -> Result<(), String> {
         unsafe {
-            self.device
+            self.common
+                .device
                 .wait_for_fences(&[self.in_flight_fences[self.current_frame]], true, u64::MAX)
                 .map_err(|e| format!("Failed to wait for fences: {:?}", e))?;
 
             if let Some(old_data) = self.frame_data[self.current_frame].take() {
-                self.device
-                    .free_descriptor_sets(self.descriptor_pool, &[old_data.descriptor_set])
+                self.common
+                    .device
+                    .free_descriptor_sets(self.common.descriptor_pool, &[old_data.descriptor_set])
                     .map_err(|e| format!("Failed to free descriptor sets: {:?}", e))?;
-                self.device.destroy_image_view(old_data.ahb_view, None);
-                self.device.destroy_image(old_data.ahb_image, None);
-                self.device.free_memory(old_data.ahb_memory, None);
+                self.common
+                    .device
+                    .destroy_image_view(old_data.ahb_view, None);
+                self.common.device.destroy_image(old_data.ahb_image, None);
+                self.common.device.free_memory(old_data.ahb_memory, None);
             }
 
             let (image_index, _is_suboptimal) = match self.swapchain_loader.acquire_next_image(
@@ -564,7 +555,8 @@ impl PreviewPipeline {
                 }
             };
 
-            self.device
+            self.common
+                .device
                 .reset_fences(&[self.in_flight_fences[self.current_frame]])
                 .map_err(|e| format!("Failed to reset fences: {:?}", e))?;
 
@@ -572,8 +564,16 @@ impl PreviewPipeline {
             let mut ahb_props = vk::AndroidHardwareBufferPropertiesANDROID::builder()
                 .push_next(&mut format_props)
                 .build();
+
+            let fn_ptr = self.ahb_fn.get_android_hardware_buffer_properties_android as *const ();
+            if fn_ptr.is_null() {
+                return Err(
+                    "Vulkan: get_android_hardware_buffer_properties_android is null".to_string(),
+                );
+            }
+
             let result = (self.ahb_fn.get_android_hardware_buffer_properties_android)(
-                self.device.handle(),
+                self.common.device.handle(),
                 ahb_ptr as *const _,
                 &mut ahb_props as *mut _,
             );
@@ -617,6 +617,7 @@ impl PreviewPipeline {
                 .push_next(&mut external_memory_info);
 
             let ahb_image = self
+                .common
                 .device
                 .create_image(&image_create_info, None)
                 .map_err(|e| format!("Failed to create image: {:?}", e))?;
@@ -641,10 +642,12 @@ impl PreviewPipeline {
                 .push_next(&mut import_info);
 
             let ahb_memory = self
+                .common
                 .device
                 .allocate_memory(&alloc_info, None)
                 .map_err(|e| format!("Failed to allocate memory: {:?}", e))?;
-            self.device
+            self.common
+                .device
                 .bind_image_memory(ahb_image, ahb_memory, 0)
                 .map_err(|e| format!("Failed to bind image memory: {:?}", e))?;
 
@@ -660,15 +663,17 @@ impl PreviewPipeline {
                     layer_count: 1,
                 });
             let ahb_view = self
+                .common
                 .device
                 .create_image_view(&view_info, None)
                 .map_err(|e| format!("Failed to create image view: {:?}", e))?;
 
             let layouts = [self.descriptor_set_layout];
             let alloc_info = vk::DescriptorSetAllocateInfo::builder()
-                .descriptor_pool(self.descriptor_pool)
+                .descriptor_pool(self.common.descriptor_pool)
                 .set_layouts(&layouts);
             let descriptor_set = self
+                .common
                 .device
                 .allocate_descriptor_sets(&alloc_info)
                 .map_err(|e| format!("Failed to allocate descriptor sets: {:?}", e))?[0];
@@ -691,18 +696,17 @@ impl PreviewPipeline {
             let lut_view = if let Some(l) = lut {
                 l.view
             } else {
-                self.dummy_lut.view
+                self.common.dummy_lut.view
             };
-            let lut_image_info = [vk::DescriptorImageInfo::builder()
+            let lut_info = [vk::DescriptorImageInfo::builder()
                 .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
                 .image_view(lut_view)
                 .build()];
-
-            let sampler_info = [vk::DescriptorImageInfo::builder()
-                .sampler(self.lut_sampler)
+            let samp_info = [vk::DescriptorImageInfo::builder()
+                .sampler(self.common.lut_sampler)
                 .build()];
 
-            let write_descriptor_sets = [
+            let mut writes = vec![
                 vk::WriteDescriptorSet::builder()
                     .dst_set(descriptor_set)
                     .dst_binding(crate::vulkan::shader_bindings::film_grade_image::INPUT_TEX)
@@ -719,81 +723,70 @@ impl PreviewPipeline {
                     .dst_set(descriptor_set)
                     .dst_binding(crate::vulkan::shader_bindings::film_grade_image::LUT_TEX)
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
-                    .image_info(&lut_image_info)
+                    .image_info(&lut_info)
                     .build(),
                 vk::WriteDescriptorSet::builder()
                     .dst_set(descriptor_set)
                     .dst_binding(crate::vulkan::shader_bindings::film_grade_image::LUT_SAMP)
                     .descriptor_type(vk::DescriptorType::SAMPLER)
-                    .image_info(&sampler_info)
+                    .image_info(&samp_info)
                     .build(),
             ];
-            self.device
-                .update_descriptor_sets(&write_descriptor_sets, &[]);
 
-            let command_buffer = self.command_buffers[self.current_frame];
-            self.device
-                .reset_command_buffer(command_buffer, vk::CommandBufferResetFlags::empty())
-                .map_err(|e| format!("Failed to reset command buffer: {:?}", e))?;
+            if self.current_external_format != 0 {
+                let ext_info = [vk::DescriptorImageInfo::builder()
+                    .sampler(self.ycbcr_sampler)
+                    .build()];
+                writes.push(
+                    vk::WriteDescriptorSet::builder()
+                        .dst_set(descriptor_set)
+                        .dst_binding(4)
+                        .descriptor_type(vk::DescriptorType::SAMPLER)
+                        .image_info(&ext_info)
+                        .build(),
+                );
+            }
 
+            self.common.device.update_descriptor_sets(&writes, &[]);
+
+            let cmdbuf = self.command_buffers[self.current_frame];
             let begin_info = vk::CommandBufferBeginInfo::builder()
                 .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
-            self.device
-                .begin_command_buffer(command_buffer, &begin_info)
+            self.common
+                .device
+                .begin_command_buffer(cmdbuf, &begin_info)
                 .map_err(|e| format!("Failed to begin command buffer: {:?}", e))?;
 
-            let image_barriers = [
-                vk::ImageMemoryBarrier::builder()
-                    .old_layout(vk::ImageLayout::UNDEFINED)
-                    .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
-                    .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                    .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                    .image(ahb_image)
-                    .subresource_range(vk::ImageSubresourceRange {
-                        aspect_mask: vk::ImageAspectFlags::COLOR,
-                        base_mip_level: 0,
-                        level_count: 1,
-                        base_array_layer: 0,
-                        layer_count: 1,
-                    })
-                    .src_access_mask(vk::AccessFlags::empty())
-                    .dst_access_mask(vk::AccessFlags::SHADER_READ)
-                    .build(),
-                vk::ImageMemoryBarrier::builder()
-                    .old_layout(vk::ImageLayout::UNDEFINED)
-                    .new_layout(vk::ImageLayout::GENERAL)
-                    .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                    .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                    .image(self.intermediate_image.image)
-                    .subresource_range(vk::ImageSubresourceRange {
-                        aspect_mask: vk::ImageAspectFlags::COLOR,
-                        base_mip_level: 0,
-                        level_count: 1,
-                        base_array_layer: 0,
-                        layer_count: 1,
-                    })
-                    .src_access_mask(vk::AccessFlags::empty())
-                    .dst_access_mask(vk::AccessFlags::SHADER_WRITE)
-                    .build(),
-            ];
-
-            self.device.cmd_pipeline_barrier(
-                command_buffer,
+            let barrier = vk::ImageMemoryBarrier::builder()
+                .src_access_mask(vk::AccessFlags::empty())
+                .dst_access_mask(vk::AccessFlags::SHADER_READ)
+                .old_layout(vk::ImageLayout::UNDEFINED)
+                .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+                .image(ahb_image)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                });
+            self.common.device.cmd_pipeline_barrier(
+                cmdbuf,
                 vk::PipelineStageFlags::TOP_OF_PIPE,
                 vk::PipelineStageFlags::COMPUTE_SHADER,
                 vk::DependencyFlags::empty(),
                 &[],
                 &[],
-                &image_barriers,
+                &[barrier.build()],
             );
 
-            self.device.cmd_bind_pipeline(
-                command_buffer,
+            self.common.device.cmd_bind_pipeline(
+                cmdbuf,
                 vk::PipelineBindPoint::COMPUTE,
                 self.pipeline,
             );
-            self.device.cmd_bind_descriptor_sets(
-                command_buffer,
+            self.common.device.cmd_bind_descriptor_sets(
+                cmdbuf,
                 vk::PipelineBindPoint::COMPUTE,
                 self.pipeline_layout,
                 0,
@@ -801,43 +794,76 @@ impl PreviewPipeline {
                 &[],
             );
 
-            let recipe = crate::recipe::get_active_recipe();
-            let time = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_err(|e| format!("Time went backwards: {:?}", e))?
-                .as_secs_f32();
-            let mut push_constants =
-                crate::vulkan::gpu_pipeline::GpuPipeline::create_push_constants(
-                    width, height, &recipe, time,
-                );
-            push_constants.transform_matrix = self.transform_matrix.clone().try_into().unwrap();
+            let pc = crate::vulkan::pipeline::PushConstants {
+                width: desc.width as f32,
+                height: desc.height as f32,
+                curves_midpoint: 0.5,
+                vignette_amount: 0.2,
+                grain_amount: 0.1,
+                light_leak_intensity: 0.0,
+                hdr_intensity: 0.0,
+                peaking_sensitivity: 0.0,
+                peaking_color: 0,
+                zebra_stripes_enabled: 0,
+                time: 0.0,
+                shadow_lift: 0.0,
+                highlight_rolloff: 0.0,
+                exposure_compensation: 0.0,
+                temperature: 5000.0,
+                tint: 0.0,
+                saturation: 1.0,
+                contrast: 1.0,
+                clarity: 0.0,
+                sharpening: 0.0,
+                denoise_chroma: 0.0,
+                denoise_luma: 0.0,
+                halation_amount: 0.0,
+                grain_roughness: 0.5,
+                grain_color_correlation: 0.5,
+                transform_matrix: [
+                    self.transform_matrix[0],
+                    self.transform_matrix[1],
+                    self.transform_matrix[2],
+                    self.transform_matrix[3],
+                    self.transform_matrix[4],
+                    self.transform_matrix[5],
+                    self.transform_matrix[6],
+                    self.transform_matrix[7],
+                    self.transform_matrix[8],
+                    self.transform_matrix[9],
+                    self.transform_matrix[10],
+                    self.transform_matrix[11],
+                    self.transform_matrix[12],
+                    self.transform_matrix[13],
+                    self.transform_matrix[14],
+                    self.transform_matrix[15],
+                ],
+            };
 
-            let push_constants_ptr =
-                std::ptr::from_ref::<PushConstants>(&push_constants).cast::<u8>();
-            let push_constants_slice = std::slice::from_raw_parts(
-                push_constants_ptr,
-                std::mem::size_of::<PushConstants>(),
+            let pc_slice = std::slice::from_raw_parts(
+                std::ptr::from_ref(&pc).cast::<u8>(),
+                std::mem::size_of::<crate::vulkan::pipeline::PushConstants>(),
             );
-
-            self.device.cmd_push_constants(
-                command_buffer,
+            self.common.device.cmd_push_constants(
+                cmdbuf,
                 self.pipeline_layout,
                 vk::ShaderStageFlags::COMPUTE,
                 0,
-                push_constants_slice,
+                pc_slice,
             );
 
-            let group_count_x = (width + 7) / 8;
-            let group_count_y = (height + 7) / 8;
-            self.device
-                .cmd_dispatch(command_buffer, group_count_x, group_count_y, 1);
+            self.common.device.cmd_dispatch(
+                cmdbuf,
+                desc.width.div_ceil(8),
+                desc.height.div_ceil(8),
+                1,
+            );
 
-            // Transition Intermediate Image to TRANSFER_SRC
-            let barrier1 = vk::ImageMemoryBarrier::builder()
+            let barrier2 = vk::ImageMemoryBarrier::builder()
+                .src_access_mask(vk::AccessFlags::SHADER_WRITE)
+                .dst_access_mask(vk::AccessFlags::TRANSFER_READ)
                 .old_layout(vk::ImageLayout::GENERAL)
                 .new_layout(vk::ImageLayout::TRANSFER_SRC_OPTIMAL)
-                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
                 .image(self.intermediate_image.image)
                 .subresource_range(vk::ImageSubresourceRange {
                     aspect_mask: vk::ImageAspectFlags::COLOR,
@@ -845,16 +871,13 @@ impl PreviewPipeline {
                     level_count: 1,
                     base_array_layer: 0,
                     layer_count: 1,
-                })
-                .src_access_mask(vk::AccessFlags::SHADER_WRITE)
-                .dst_access_mask(vk::AccessFlags::TRANSFER_READ);
+                });
 
-            // Transition Swapchain Image to TRANSFER_DST
-            let barrier2 = vk::ImageMemoryBarrier::builder()
+            let barrier3 = vk::ImageMemoryBarrier::builder()
+                .src_access_mask(vk::AccessFlags::empty())
+                .dst_access_mask(vk::AccessFlags::TRANSFER_WRITE)
                 .old_layout(vk::ImageLayout::UNDEFINED)
                 .new_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
-                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
                 .image(self.swapchain_images[image_index as usize])
                 .subresource_range(vk::ImageSubresourceRange {
                     aspect_mask: vk::ImageAspectFlags::COLOR,
@@ -862,23 +885,18 @@ impl PreviewPipeline {
                     level_count: 1,
                     base_array_layer: 0,
                     layer_count: 1,
-                })
-                .src_access_mask(vk::AccessFlags::empty())
-                .dst_access_mask(vk::AccessFlags::TRANSFER_WRITE);
+                });
 
-            let barriers = [barrier1.build(), barrier2.build()];
-
-            self.device.cmd_pipeline_barrier(
-                command_buffer,
+            self.common.device.cmd_pipeline_barrier(
+                cmdbuf,
                 vk::PipelineStageFlags::COMPUTE_SHADER,
                 vk::PipelineStageFlags::TRANSFER,
                 vk::DependencyFlags::empty(),
                 &[],
                 &[],
-                &barriers,
+                &[barrier2.build(), barrier3.build()],
             );
 
-            // Copy from Intermediate to Swapchain
             let copy_region = vk::ImageCopy::builder()
                 .src_subresource(vk::ImageSubresourceLayers {
                     aspect_mask: vk::ImageAspectFlags::COLOR,
@@ -886,35 +904,32 @@ impl PreviewPipeline {
                     base_array_layer: 0,
                     layer_count: 1,
                 })
-                .src_offset(vk::Offset3D { x: 0, y: 0, z: 0 })
                 .dst_subresource(vk::ImageSubresourceLayers {
                     aspect_mask: vk::ImageAspectFlags::COLOR,
                     mip_level: 0,
                     base_array_layer: 0,
                     layer_count: 1,
                 })
-                .dst_offset(vk::Offset3D { x: 0, y: 0, z: 0 })
                 .extent(vk::Extent3D {
-                    width,
-                    height,
+                    width: desc.width.min(self.swapchain_extent.width),
+                    height: desc.height.min(self.swapchain_extent.height),
                     depth: 1,
                 });
 
-            self.device.cmd_copy_image(
-                command_buffer,
+            self.common.device.cmd_copy_image(
+                cmdbuf,
                 self.intermediate_image.image,
                 vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
                 self.swapchain_images[image_index as usize],
                 vk::ImageLayout::TRANSFER_DST_OPTIMAL,
-                std::slice::from_ref(&copy_region),
+                &[copy_region.build()],
             );
 
-            // Transition Swapchain Image to PRESENT_SRC_KHR
-            let present_barrier = [vk::ImageMemoryBarrier::builder()
+            let barrier4 = vk::ImageMemoryBarrier::builder()
+                .src_access_mask(vk::AccessFlags::TRANSFER_WRITE)
+                .dst_access_mask(vk::AccessFlags::MEMORY_READ)
                 .old_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
                 .new_layout(vk::ImageLayout::PRESENT_SRC_KHR)
-                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
                 .image(self.swapchain_images[image_index as usize])
                 .subresource_range(vk::ImageSubresourceRange {
                     aspect_mask: vk::ImageAspectFlags::COLOR,
@@ -922,44 +937,56 @@ impl PreviewPipeline {
                     level_count: 1,
                     base_array_layer: 0,
                     layer_count: 1,
-                })
-                .src_access_mask(vk::AccessFlags::TRANSFER_WRITE)
-                .dst_access_mask(vk::AccessFlags::empty())
-                .build()];
+                });
 
-            self.device.cmd_pipeline_barrier(
-                command_buffer,
+            let barrier5 = vk::ImageMemoryBarrier::builder()
+                .src_access_mask(vk::AccessFlags::TRANSFER_READ)
+                .dst_access_mask(vk::AccessFlags::empty())
+                .old_layout(vk::ImageLayout::TRANSFER_SRC_OPTIMAL)
+                .new_layout(vk::ImageLayout::GENERAL)
+                .image(self.intermediate_image.image)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                });
+
+            self.common.device.cmd_pipeline_barrier(
+                cmdbuf,
                 vk::PipelineStageFlags::TRANSFER,
                 vk::PipelineStageFlags::BOTTOM_OF_PIPE,
                 vk::DependencyFlags::empty(),
                 &[],
                 &[],
-                &present_barrier,
+                &[barrier4.build(), barrier5.build()],
             );
 
-            self.device
-                .end_command_buffer(command_buffer)
+            self.common
+                .device
+                .end_command_buffer(cmdbuf)
                 .map_err(|e| format!("Failed to end command buffer: {:?}", e))?;
 
             let wait_semaphores = [self.image_available_semaphores[self.current_frame]];
             let wait_stages = [vk::PipelineStageFlags::COMPUTE_SHADER];
             let signal_semaphores = [self.render_finished_semaphores[self.current_frame]];
-            let command_buffers = [command_buffer];
 
-            let submit_infos = [vk::SubmitInfo::builder()
+            let cmdbufs = [cmdbuf];
+            let submit_info = vk::SubmitInfo::builder()
                 .wait_semaphores(&wait_semaphores)
                 .wait_dst_stage_mask(&wait_stages)
-                .command_buffers(&command_buffers)
-                .signal_semaphores(&signal_semaphores)
-                .build()];
+                .command_buffers(&cmdbufs)
+                .signal_semaphores(&signal_semaphores);
 
-            self.device
+            self.common
+                .device
                 .queue_submit(
                     self.queue,
-                    &submit_infos,
+                    &[submit_info.build()],
                     self.in_flight_fences[self.current_frame],
                 )
-                .map_err(|e| format!("Failed to submit queue: {:?}", e))?;
+                .map_err(|e| format!("Vulkan: Failed to submit queue: {:?}", e))?;
 
             let swapchains = [self.swapchain];
             let image_indices = [image_index];
@@ -1003,42 +1030,47 @@ impl PreviewPipeline {
 impl Drop for PreviewPipeline {
     fn drop(&mut self) {
         unsafe {
-            let _ = self.device.device_wait_idle();
+            let _ = self.common.device.device_wait_idle();
 
             for old_data in self.frame_data.iter_mut().filter_map(|d| d.take()) {
                 let _ = self
+                    .common
                     .device
-                    .free_descriptor_sets(self.descriptor_pool, &[old_data.descriptor_set]);
-                self.device.destroy_image_view(old_data.ahb_view, None);
-                self.device.destroy_image(old_data.ahb_image, None);
-                self.device.free_memory(old_data.ahb_memory, None);
+                    .free_descriptor_sets(self.common.descriptor_pool, &[old_data.descriptor_set]);
+                self.common
+                    .device
+                    .destroy_image_view(old_data.ahb_view, None);
+                self.common.device.destroy_image(old_data.ahb_image, None);
+                self.common.device.free_memory(old_data.ahb_memory, None);
             }
 
-            self.device.destroy_sampler(self.lut_sampler, None);
-            self.dummy_lut.destroy(&self.device);
-            self.intermediate_image.destroy(&self.device);
+            self.intermediate_image.destroy(&self.common.device);
             for &fence in &self.in_flight_fences {
-                self.device.destroy_fence(fence, None);
+                self.common.device.destroy_fence(fence, None);
             }
             for &sem in &self.image_available_semaphores {
-                self.device.destroy_semaphore(sem, None);
+                self.common.device.destroy_semaphore(sem, None);
             }
             for &sem in &self.render_finished_semaphores {
-                self.device.destroy_semaphore(sem, None);
+                self.common.device.destroy_semaphore(sem, None);
             }
-            self.device.destroy_command_pool(self.command_pool, None);
-            self.device
-                .destroy_descriptor_pool(self.descriptor_pool, None);
-            self.device
+            self.common
+                .device
+                .destroy_command_pool(self.command_pool, None);
+            self.common
+                .device
                 .destroy_descriptor_set_layout(self.descriptor_set_layout, None);
-            self.device.destroy_pipeline(self.pipeline, None);
-            self.device
+            self.common.device.destroy_pipeline(self.pipeline, None);
+            self.common
+                .device
                 .destroy_pipeline_layout(self.pipeline_layout, None);
             for &view in &self.swapchain_image_views {
-                self.device.destroy_image_view(view, None);
+                self.common.device.destroy_image_view(view, None);
             }
             self.swapchain_loader
                 .destroy_swapchain(self.swapchain, None);
+
+            self.common.destroy();
         }
     }
 }

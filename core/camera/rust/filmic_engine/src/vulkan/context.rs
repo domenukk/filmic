@@ -126,14 +126,21 @@ impl VulkanContext {
         })
     }
 
-    pub fn render_preview_frame(
+    /// Renders a preview frame.
+    ///
+    /// # Safety
+    /// `ahb_ptr` must be a valid pointer to an AHardwareBuffer.
+    pub unsafe fn render_preview_frame(
         &mut self,
         ahb_ptr: *mut ndk_sys::AHardwareBuffer,
         width: u32,
         height: u32,
     ) -> Result<(), String> {
         if let Some(pipeline) = &mut self.preview_pipeline {
-            pipeline.render(ahb_ptr, self.lut_image.as_ref(), width, height)?;
+            // SAFETY: The caller guarantees that `ahb_ptr` is valid.
+            unsafe {
+                pipeline.render(ahb_ptr, self.lut_image.as_ref(), width, height)?;
+            }
         }
         Ok(())
     }

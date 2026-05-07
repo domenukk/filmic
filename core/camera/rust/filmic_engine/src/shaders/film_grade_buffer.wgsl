@@ -126,7 +126,6 @@ fn apply_film_grain(color: vec3<f32>, coords: vec2<i32>, amount: f32) -> vec3<f3
     let final_noise_b = mix(noise_b, shared_noise, pc.grain_color_correlation);
     
     let grain = vec3<f32>(final_noise_r, final_noise_g, final_noise_b) * amount * luma_scale;
-    
     return clamp(color + grain, vec3<f32>(0.0), vec3<f32>(1.0));
 }
 
@@ -170,7 +169,7 @@ fn apply_zebra_stripes(color: vec3<f32>, coords: vec2<i32>, time: f32, enabled: 
 
 fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     let size = vec2<i32>(i32(pc.width), i32(pc.height));
-    let uv = vec2<f32>(coords) / vec2<f32>(pc.width, pc.height);
+    let uv = (vec2<f32>(coords) + 0.5) / vec2<f32>(pc.width, pc.height);
     
     var center_color = get_pixel_color(coords);
     let center_luma = get_luma(center_color);

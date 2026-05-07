@@ -55,9 +55,8 @@ fn test_wgsl_shader_compilation() {
     ];
 
     for (name, source) in shaders_to_test {
-        let preprocessed_source = filmic_engine::vulkan::shader::preprocess_shader(source);
-        let shader_module = pipeline::create_compute_shader(&device, &preprocessed_source)
-            .expect("Failed to create shader");
+        let shader_module =
+            pipeline::create_compute_shader(&device, source).expect("Failed to create shader");
         assert!(
             shader_module.module() != vk::ShaderModule::null(),
             "Shader {} failed to compile",
