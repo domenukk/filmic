@@ -146,6 +146,7 @@ dependencies {
     testImplementation(project(":ui:uistate:postcapture"))
     testImplementation(project(":core:common"))
     testImplementation(project(":data:media:testing"))
+    implementation(libs.androidx.exifinterface)
 }
 
 // Allow references to generated code
