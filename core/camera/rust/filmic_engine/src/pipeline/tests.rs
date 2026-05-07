@@ -14,10 +14,12 @@ fn test_process_burst_internal() {
     let slices = vec![slice1.as_slice(), slice2.as_slice()];
     let recipe = FilmRecipe::default();
 
-    let result = process_burst_internal(slices, recipe, width, height, 95).unwrap();
+    let result =
+        process_burst_internal(slices, recipe, width, height, 95, OutputFormat::Jpeg).unwrap();
+    let jpeg_bytes = result.jpeg.unwrap();
 
-    assert!(!result.is_empty());
-    assert!(result.starts_with(&[0xFF, 0xD8])); // JPEG SOI
+    assert!(!jpeg_bytes.is_empty());
+    assert!(jpeg_bytes.starts_with(&[0xFF, 0xD8])); // JPEG SOI
 }
 
 #[test]
@@ -253,7 +255,10 @@ fn test_process_external_raw_bytes_pipeline() {
         ..Default::default()
     };
 
-    let out_jpeg = process_external_raw_bytes(raw_bytes, recipe, width, height, 95).unwrap();
+    let output =
+        process_external_raw_bytes(raw_bytes, recipe, width, height, 95, OutputFormat::Jpeg)
+            .unwrap();
+    let out_jpeg = output.jpeg.unwrap();
     assert!(!out_jpeg.is_empty(), "JPEG output should not be empty");
 }
 
@@ -315,11 +320,20 @@ fn test_pixel_outputs_and_color_science() {
         ..Default::default()
     };
 
-    let jpeg_chrome =
-        process_external_raw_bytes(raw_bytes.clone(), recipe.clone(), width, height, 95).unwrap();
+    let jpeg_chrome = process_external_raw_bytes(
+        raw_bytes.clone(),
+        recipe.clone(),
+        width,
+        height,
+        95,
+        OutputFormat::Jpeg,
+    )
+    .unwrap();
 
     recipe.film_stock = "velvia".to_string();
-    let jpeg_velvia = process_external_raw_bytes(raw_bytes, recipe, width, height, 95).unwrap();
+    let jpeg_velvia =
+        process_external_raw_bytes(raw_bytes, recipe, width, height, 95, OutputFormat::Jpeg)
+            .unwrap();
 
     assert!(
         jpeg_chrome != jpeg_velvia,

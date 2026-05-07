@@ -1,4 +1,4 @@
-use filmic_engine::{FilmRecipe, process_external_raw_bytes};
+use filmic_engine::{FilmRecipe, pipeline::formats::OutputFormat, process_external_raw_bytes};
 
 #[test]
 fn test_true_raw_demosaic_pipeline() {
@@ -39,7 +39,10 @@ fn test_true_raw_demosaic_pipeline() {
         ..Default::default()
     };
 
-    let jpeg = process_external_raw_bytes(bayer_bytes, recipe, width, height, 95).unwrap();
+    let output =
+        process_external_raw_bytes(bayer_bytes, recipe, width, height, 95, OutputFormat::Jpeg)
+            .unwrap();
+    let jpeg = output.jpeg.unwrap();
 
     // It should successfully produce a JPEG.
     assert!(!jpeg.is_empty());

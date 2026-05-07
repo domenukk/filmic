@@ -173,7 +173,7 @@ impl VulkanContext {
                     height,
                     pixels: rgb_bytes,
                 };
-                return crate::pipeline::encode_jpeg(&buffer).ok();
+                return crate::pipeline::encode_jpeg(&buffer, 95).ok();
             }
         }
         None

@@ -8,11 +8,7 @@ use jni::{
     objects::{JByteArray, JClass, JObject},
 };
 
-use crate::{
-    pipeline::formats::{OutputFormat, PipelineOutput},
-    recipe::get_active_recipe,
-    vulkan,
-};
+use crate::{pipeline::formats::OutputFormat, recipe::get_active_recipe, vulkan};
 
 const MAX_ZSL_FRAMES: usize = 10;
 
@@ -483,12 +479,13 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
         }
     }
 
-    let jpeg_data = match crate::pipeline::process_external_raw_bytes_slice(
+    let output = match crate::pipeline::process_external_raw_bytes_slice(
         extracted_cfa,
         (*recipe).clone(),
         process_width,
         process_height,
         95, // Default quality
+        OutputFormat::Jpeg,
     ) {
         Ok(data) => data,
         Err(e) => {
@@ -500,6 +497,7 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
             return std::ptr::null_mut();
         }
     };
+    let jpeg_data = output.jpeg.unwrap();
 
     match env.byte_array_from_slice(&jpeg_data) {
         Ok(byte_array) => byte_array.into_raw(),
@@ -619,6 +617,7 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
                 description.width,
                 description.height,
                 95, // Default quality
+                crate::pipeline::formats::OutputFormat::Jpeg,
             ) {
                 Ok(data) => data,
                 Err(e) => {
@@ -642,7 +641,8 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
                 ndk_sys::AHardwareBuffer_release(zsl_frame.ptr);
             }
 
-            match env.byte_array_from_slice(&jpeg_data) {
+            let jpeg_bytes = jpeg_data.jpeg.expect("JPEG output missing");
+            match env.byte_array_from_slice(&jpeg_bytes) {
                 Ok(byte_array) => {
                     return byte_array.into_raw();
                 }
@@ -740,7 +740,7 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
 
     if !slices.is_empty() {
         let recipe = get_active_recipe();
-        let jpeg_data = match crate::pipeline::process_burst_internal(slices, (*recipe).clone(), width, height, 95) // Default quality
+        let jpeg_data = match crate::pipeline::process_burst_internal(slices, (*recipe).clone(), width, height, 95, crate::pipeline::formats::OutputFormat::Jpeg) // Default quality
             {
                 Ok(data) => data,
                 Err(e) => {
@@ -750,7 +750,8 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
                 }
             };
 
-        match env.byte_array_from_slice(&jpeg_data) {
+        let jpeg_bytes = jpeg_data.jpeg.expect("JPEG output missing");
+        match env.byte_array_from_slice(&jpeg_bytes) {
             Ok(byte_array) => {
                 result_ptr = byte_array.into_raw();
             }

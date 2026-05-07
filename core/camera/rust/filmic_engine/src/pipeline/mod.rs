@@ -1,12 +1,13 @@
 use std::io::Cursor;
 
-
 use image::{ColorType, codecs::jpeg::JpegEncoder};
 
 pub mod color;
 pub mod formats;
 pub mod raw;
 pub mod spatial;
+
+use formats::{OutputFormat, PipelineOutput};
 
 #[cfg(any(target_os = "android", target_os = "macos"))]
 pub mod gpu;

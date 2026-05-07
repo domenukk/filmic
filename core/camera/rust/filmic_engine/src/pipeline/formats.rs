@@ -1,12 +1,11 @@
-#[derive(Debug)]
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub enum OutputFormat {
     Jpeg,
     JpegPlusRaw,
     JpegXl,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct PipelineOutput {
     pub jpeg: Option<Vec<u8>>,
     pub raw: Option<Vec<u8>>,

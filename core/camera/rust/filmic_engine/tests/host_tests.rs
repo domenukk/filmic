@@ -124,7 +124,10 @@ mod tests {
     #[test]
     fn test_receive_raws_from_other_apps() {
         // Test that we can process pure DNG bytes as if received via an Intent from a gallery
-        use filmic_engine::{pipeline::process_external_raw_bytes, recipe::FilmRecipe};
+        use filmic_engine::{
+            pipeline::{formats::OutputFormat, process_external_raw_bytes},
+            recipe::FilmRecipe,
+        };
 
         let file_bytes = std::fs::read("test_data/dngs/sample1.dng").expect("Failed to read dng");
 
@@ -147,8 +150,16 @@ mod tests {
         }
 
         let recipe = FilmRecipe::default();
-        let jpeg_bytes =
-            process_external_raw_bytes(extracted_cfa.to_vec(), recipe, width, height, 95).unwrap();
+        let output = process_external_raw_bytes(
+            extracted_cfa.to_vec(),
+            recipe,
+            width,
+            height,
+            95,
+            OutputFormat::Jpeg,
+        )
+        .unwrap();
+        let jpeg_bytes = output.jpeg.unwrap();
 
         assert!(!jpeg_bytes.is_empty());
         assert_eq!(jpeg_bytes[0], JPEG_SOI_0);
@@ -244,7 +255,10 @@ mod tests {
     #[test]
     fn test_reload_raws_we_wrote_earlier() {
         // Test that we can read back a DNG that we saved to MediaStore
-        use filmic_engine::{pipeline::process_external_raw_bytes, recipe::FilmRecipe};
+        use filmic_engine::{
+            pipeline::{formats::OutputFormat, process_external_raw_bytes},
+            recipe::FilmRecipe,
+        };
 
         // In RawProcessingService, we write "image/x-adobe-dng". We use sample1.dng as a proxy.
         let file_bytes = std::fs::read("test_data/dngs/sample1.dng").expect("Failed to read dng");
@@ -264,14 +278,16 @@ mod tests {
         };
 
         let recipe = FilmRecipe::default();
-        let jpeg_bytes = process_external_raw_bytes(
+        let output = process_external_raw_bytes(
             extracted_cfa.to_vec(),
             recipe,
             raw.width as u32,
             raw.height as u32,
             95,
+            OutputFormat::Jpeg,
         )
         .unwrap();
+        let jpeg_bytes = output.jpeg.unwrap();
 
         assert!(!jpeg_bytes.is_empty());
         assert_eq!(jpeg_bytes[0], JPEG_SOI_0);
