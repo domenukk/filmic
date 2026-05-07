@@ -84,7 +84,7 @@ mod tests {
             height,
             pixels: rgb_data,
         };
-        let jpeg_bytes = filmic_engine::encode_jpeg(&buffer).expect("Failed to encode JPEG");
+        let jpeg_bytes = filmic_engine::encode_jpeg(&buffer, 95).expect("Failed to encode JPEG");
         assert!(!jpeg_bytes.is_empty());
         // Verify JPEG magic bytes
         assert_eq!(jpeg_bytes[0], 0xFF);

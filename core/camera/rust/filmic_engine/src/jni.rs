@@ -8,7 +8,11 @@ use jni::{
     objects::{JByteArray, JClass, JObject},
 };
 
-use crate::{recipe::get_active_recipe, vulkan};
+use crate::{
+    pipeline::formats::{OutputFormat, PipelineOutput},
+    recipe::get_active_recipe,
+    vulkan,
+};
 
 const MAX_ZSL_FRAMES: usize = 10;
 

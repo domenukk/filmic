@@ -1,8 +1,10 @@
 use std::io::Cursor;
 
+
 use image::{ColorType, codecs::jpeg::JpegEncoder};
 
 pub mod color;
+pub mod formats;
 pub mod raw;
 pub mod spatial;
 
@@ -74,8 +76,9 @@ pub fn process_external_raw_bytes(
     width: u32,
     height: u32,
     quality: u8,
-) -> Result<Vec<u8>, EngineError> {
-    process_external_raw_bytes_slice(&file_bytes, recipe, width, height, quality)
+    format: OutputFormat,
+) -> Result<PipelineOutput, EngineError> {
+    process_external_raw_bytes_slice(&file_bytes, recipe, width, height, quality, format)
         .map_err(|e| EngineError::ProcessingError(e.to_string()))
 }
 
@@ -85,12 +88,17 @@ pub fn process_external_raw_bytes_slice(
     width: u32,
     height: u32,
     quality: u8,
-) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    format: OutputFormat,
+) -> Result<PipelineOutput, Box<dyn std::error::Error>> {
     // GPU acceleration check
     #[cfg(any(target_os = "android", target_os = "macos"))]
     {
         if let Some(jpeg) = gpu::try_gpu_processing(file_bytes, &recipe, width, height) {
-            return Ok(jpeg);
+            return Ok(PipelineOutput {
+                jpeg: Some(jpeg),
+                raw: None,
+                jxl: None,
+            });
         }
     }
 
@@ -142,6 +150,25 @@ pub fn process_external_raw_bytes_slice(
 
     let jpeg_res = encode_jpeg(&buffer, quality)?;
 
+    let mut output = PipelineOutput {
+        jpeg: None,
+        raw: None,
+        jxl: None,
+    };
+
+    match format {
+        OutputFormat::Jpeg => {
+            output.jpeg = Some(jpeg_res.clone());
+        }
+        OutputFormat::JpegPlusRaw => {
+            output.jpeg = Some(jpeg_res.clone());
+            output.raw = Some(file_bytes.to_vec());
+        }
+        OutputFormat::JpegXl => {
+            return Err("JPEG XL not supported yet".into());
+        }
+    }
+
     #[cfg(feature = "testing")]
     {
         let path = "/data/data/com.google.jetpackcamera/cache/frame_dump_0.jpeg";
@@ -150,7 +177,7 @@ pub fn process_external_raw_bytes_slice(
         }
     }
 
-    Ok(jpeg_res)
+    Ok(output)
 }
 
 pub fn process_burst_internal(
@@ -159,9 +186,10 @@ pub fn process_burst_internal(
     width: u32,
     height: u32,
     quality: u8,
-) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    format: OutputFormat,
+) -> Result<PipelineOutput, Box<dyn std::error::Error>> {
     let merged_raw = raw::merge_burst_frames(slices, width, height);
-    process_external_raw_bytes_slice(merged_raw.as_ref(), recipe, width, height, quality)
+    process_external_raw_bytes_slice(merged_raw.as_ref(), recipe, width, height, quality, format)
 }
 
 #[inline]
