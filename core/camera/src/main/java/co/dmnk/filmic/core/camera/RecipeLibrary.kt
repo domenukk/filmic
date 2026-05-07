@@ -190,6 +190,7 @@ object RecipeLibrary {
             "Vivid 400" -> "luts/vivid_400.cube"
             "Golden 200" -> "luts/golden_200.cube"
             "Classic B&W" -> "luts/classic_bw.cube"
+            "Standard" -> ""
             else -> "sample.cube"
         }
     }

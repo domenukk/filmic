@@ -42,8 +42,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.action.ViewActions.swipeDown
-import com.google.common.truth.Truth.assertThat
-import com.google.errorprone.annotations.CanIgnoreReturnValue
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.FlashMode
@@ -70,6 +68,8 @@ import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_SCROLL_CONTAINER
 import co.dmnk.filmic.ui.components.capture.R as CaptureR
 import co.dmnk.filmic.ui.components.capture.SETTINGS_BUTTON
 import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_FAILURE_TAG
+import com.google.common.truth.Truth.assertThat
+import com.google.errorprone.annotations.CanIgnoreReturnValue
 import org.junit.AssumptionViolatedException
 
 /**
@@ -396,7 +396,7 @@ inline fun <reified T> ComposeTestRule.checkComponentStateDescriptionState(
     waitForNodeWithTag(nodeTag)
     onNodeWithTag(nodeTag)
         .fetchSemanticsNode().let { node ->
-            val result = block(node.config[SemanticsProperties.StateDescription])
+            val result = block(node.config.getOrNull(SemanticsProperties.StateDescription) ?: "")
             if (result != null) return result
 
             throw AssertionError("Unable to determine state from component")

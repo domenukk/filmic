@@ -23,14 +23,15 @@ plugins {
 }
 
 android {
+    ndkVersion = "27.0.12077973"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
-    namespace = "co.dmnk.filmic.manual"
+    namespace = "co.dmnk.filmic"
 
     defaultConfig {
         applicationId = "co.dmnk.filmic"
         minSdk = libs.versions.minSdk.get().toInt()
-        targetSdk = libs.versions.targetSdk.get().toInt()
+        targetSdk = 34
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

@@ -103,10 +103,6 @@ android {
     kotlin {
         jvmToolchain(21)
     }
-
-    kotlinOptions {
-        freeCompilerArgs += "-Xcontext-parameters"
-    }
 }
 
 dependencies {
@@ -183,7 +179,18 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
         if (localPropertiesFile.exists()) {
             localProperties.load(localPropertiesFile.inputStream())
         }
-        localProperties.getProperty("ndk.dir")
+        val ndkDir = localProperties.getProperty("ndk.dir")
+        if (ndkDir != null) {
+            ndkDir
+        } else {
+            val sdkDir = localProperties.getProperty("sdk.dir")
+            if (sdkDir != null) {
+                "$sdkDir/ndk/27.0.12077973"
+            } else {
+                null
+            }
+        }
+    }
     }
     if (ndkHome != null) {
         println("NDK Home for Cargo: $ndkHome")

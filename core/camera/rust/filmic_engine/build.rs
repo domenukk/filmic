@@ -30,7 +30,11 @@ fn generate_bindings() {
         .filter_map(|entry| {
             let entry = entry.unwrap();
             let path = entry.path();
-            if path.extension().and_then(|s| s.to_str()) == Some("wgsl") {
+            let name = path.file_stem().unwrap().to_str().unwrap();
+            if path.extension().and_then(|s| s.to_str()) == Some("wgsl")
+                && name != "film_grade_buffer"
+                && name != "film_grade"
+            {
                 Some(path.to_str().unwrap().to_string())
             } else {
                 None
@@ -50,53 +54,31 @@ fn generate_bindings() {
 
         check_for_numeric_bindings(&source, path);
 
-        let processed_source =
-            preprocess_shader_source(&source, &mut global_bindings, &mut counter);
+        if name == "film_grade_image" {
+            // Preview version
+            let processed_preview =
+                preprocess_shader_source(&source, &mut global_bindings, &mut counter, &["PREVIEW"]);
+            generate_module(
+                &mut generated_code,
+                "film_grade_image_preview",
+                &processed_preview,
+                path,
+            );
 
-        // Now it's valid WGSL, parse it with naga for reflection
-        let module = match naga::front::wgsl::parse_str(&processed_source) {
-            Ok(m) => m,
-            Err(e) => {
-                eprintln!("Failed to parse {}: {:?}", path, e);
-                let dump_path = format!("{}.processed", path);
-                let _ = std::fs::write(&dump_path, &processed_source);
-                eprintln!("Dumped processed shader to {}", dump_path);
-                panic!("Failed to parse {}", path);
-            }
-        };
-
-        generated_code.push_str(&format!("    pub mod {} {{\n", name));
-        generated_code.push_str(&format!(
-            "        pub const SOURCE: &str = r##\"{}\"##;\n\n",
-            processed_source
-        ));
-
-        let mut struct_fields = String::new();
-
-        for (_handle, var) in module.global_variables.iter() {
-            if let (Some(binding), Some(var_name)) = (var.binding.as_ref(), var.name.as_ref()) {
-                let const_name = var_name.to_uppercase();
-                generated_code.push_str(&format!(
-                    "        pub const {}: u32 = {};\n",
-                    const_name, binding.binding
-                ));
-
-                let ty = &module.types[var.ty];
-                let rust_type = match ty.inner {
-                    naga::TypeInner::Image { .. } => "ash::vk::ImageView",
-                    naga::TypeInner::Sampler { .. } => "ash::vk::Sampler",
-                    _ => "ash::vk::Buffer",
-                };
-                struct_fields.push_str(&format!("            pub {}: {},\n", var_name, rust_type));
-            }
+            // Capture version
+            let processed_capture =
+                preprocess_shader_source(&source, &mut global_bindings, &mut counter, &["CAPTURE"]);
+            generate_module(
+                &mut generated_code,
+                "film_grade_image_capture",
+                &processed_capture,
+                path,
+            );
+        } else {
+            let processed_source =
+                preprocess_shader_source(&source, &mut global_bindings, &mut counter, &[]);
+            generate_module(&mut generated_code, name, &processed_source, path);
         }
-
-        generated_code.push_str("        #[derive(Debug)]\n");
-        generated_code.push_str("        pub struct Resources {\n");
-        generated_code.push_str(&struct_fields);
-        generated_code.push_str("        }\n");
-
-        generated_code.push_str("    }\n");
     }
 
     // Generate preprocess_shader function
@@ -127,14 +109,36 @@ fn preprocess_shader_source(
     source: &str,
     global_bindings: &mut std::collections::HashMap<String, u32>,
     counter: &mut u32,
+    active_flags: &[&str],
 ) -> String {
+    let mut processed_source = String::new();
+    let mut skipping = false;
+
+    for line in source.lines() {
+        if line.trim().starts_with("// #if") {
+            let flag = line.trim()[6..].trim();
+            skipping = !active_flags.contains(&flag);
+            continue;
+        }
+        if line.trim().starts_with("// #endif") {
+            skipping = false;
+            continue;
+        }
+        if !skipping {
+            processed_source.push_str(line);
+            processed_source.push('\n');
+        } else {
+            println!("cargo:warning=Skipping line in shader: {}", line);
+        }
+    }
+
     let mut placeholders = Vec::new();
     let mut pos = 0;
-    while let Some(start) = source[pos..].find("__BINDING_") {
+    while let Some(start) = processed_source[pos..].find("__BINDING_") {
         let start_idx = pos + start;
-        if let Some(end) = source[start_idx + 10..].find("__") {
+        if let Some(end) = processed_source[start_idx + 10..].find("__") {
             let end_idx = start_idx + 10 + end + 2;
-            let placeholder = &source[start_idx..end_idx];
+            let placeholder = &processed_source[start_idx..end_idx];
             placeholders.push(placeholder.to_string());
             pos = end_idx;
         } else {
@@ -149,7 +153,6 @@ fn preprocess_shader_source(
         }
     }
 
-    let mut processed_source = source.to_string();
     for (ph, val) in global_bindings.iter() {
         processed_source = processed_source.replace(ph, &val.to_string());
     }
@@ -181,6 +184,52 @@ fn check_for_numeric_bindings(source: &str, path: &str) {
     }
 }
 
+fn generate_module(generated_code: &mut String, name: &str, processed_source: &str, path: &str) {
+    let module = match naga::front::wgsl::parse_str(processed_source) {
+        Ok(m) => m,
+        Err(e) => {
+            eprintln!("Failed to parse {}: {:?}", path, e);
+            let dump_path = format!("{}.processed", path);
+            let _ = std::fs::write(&dump_path, processed_source);
+            eprintln!("Dumped processed shader to {}", dump_path);
+            panic!("Failed to parse {}", path);
+        }
+    };
+
+    generated_code.push_str(&format!("    pub mod {} {{\n", name));
+    generated_code.push_str(&format!(
+        "        pub const SOURCE: &str = r##\"{}\"##;\n\n",
+        processed_source
+    ));
+
+    let mut struct_fields = String::new();
+
+    for (_handle, var) in module.global_variables.iter() {
+        if let (Some(binding), Some(var_name)) = (var.binding.as_ref(), var.name.as_ref()) {
+            let const_name = var_name.to_uppercase();
+            generated_code.push_str(&format!(
+                "        pub const {}: u32 = {};\n",
+                const_name, binding.binding
+            ));
+
+            let ty = &module.types[var.ty];
+            let rust_type = match ty.inner {
+                naga::TypeInner::Image { .. } => "ash::vk::ImageView",
+                naga::TypeInner::Sampler { .. } => "ash::vk::Sampler",
+                _ => "ash::vk::Buffer",
+            };
+            struct_fields.push_str(&format!("            pub {}: {},\n", var_name, rust_type));
+        }
+    }
+
+    generated_code.push_str("        #[derive(Debug)]\n");
+    generated_code.push_str("        pub struct Resources {\n");
+    generated_code.push_str(&struct_fields);
+    generated_code.push_str("        }\n");
+
+    generated_code.push_str("    }\n");
+}
+
 pub mod tests {
     use std::collections::HashMap;
 
@@ -197,9 +246,9 @@ pub mod tests {
         let mut global_bindings = HashMap::new();
         let mut counter = 0;
 
-        let processed = preprocess_shader_source(source, &mut global_bindings, &mut counter);
+        let processed = preprocess_shader_source(source, &mut global_bindings, &mut counter, &[]);
 
-        assert_eq!(processed, "@binding(0) var in; @binding(1) var out;");
+        assert_eq!(processed.trim(), "@binding(0) var in; @binding(1) var out;");
         assert_eq!(global_bindings.get("__BINDING_INPUT__"), Some(&0));
         assert_eq!(global_bindings.get("__BINDING_OUTPUT__"), Some(&1));
         assert_eq!(counter, 2);

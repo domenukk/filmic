@@ -33,9 +33,10 @@ private const val TARGETS =
  */
 class SingleSurfaceForcingEffect(
     coroutineScope: CoroutineScope,
+    targets: Int = TARGETS,
     private val processor: VulkanSurfaceProcessor = VulkanSurfaceProcessor(coroutineScope)
 ) : CameraEffect(
-    TARGETS,
+    targets,
     Runnable::run,
     processor,
     {}

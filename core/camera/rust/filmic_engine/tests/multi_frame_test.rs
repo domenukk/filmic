@@ -1,4 +1,4 @@
-use filmic_engine::{alignment::calculate_alignment, pipeline::merge_burst_frames};
+use filmic_engine::{alignment::calculate_alignment, pipeline::raw::merge_burst_frames};
 
 #[test]
 fn test_calculate_alignment_identity() {
@@ -37,8 +37,8 @@ fn test_calculate_alignment_shift() {
 
 #[test]
 fn test_merge_burst_frames_averaging() {
-    let width = 64;
-    let height = 64;
+    let width: u32 = 64;
+    let height: u32 = 64;
     let mut frame1 = vec![100u8; (width * height * 4) as usize];
     let mut frame2 = vec![200u8; (width * height * 4) as usize];
 

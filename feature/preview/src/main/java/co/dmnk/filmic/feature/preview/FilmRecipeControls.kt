@@ -61,6 +61,8 @@ class FilmRecipeState {
     var facePriorityWeight by mutableStateOf(0f)
     var grainRoughness by mutableStateOf(0.5f)
     var grainColorCorrelation by mutableStateOf(0f)
+    var chromaticAberrationAmount by mutableStateOf(0f)
+    var lensDistortionAmount by mutableStateOf(0f)
 
     var showAnalogConfig by mutableStateOf(false)
     var processedBitmap by mutableStateOf<android.graphics.Bitmap?>(null)
@@ -75,7 +77,28 @@ fun rememberFilmRecipeState(): FilmRecipeState {
 
 @Composable
 fun FilmRecipeEffect(
-    state: FilmRecipeState,
+    temperature: Float,
+    tint: Float,
+    shadowLift: Float,
+    highlightRolloff: Float,
+    clarity: Float,
+    grain: Float,
+    vignetteAmount: Float,
+    saturation: Float,
+    contrast: Float,
+    filmStock: String,
+    hdrIntensity: Float,
+    curvesMidpoint: Float,
+    lightLeakIntensity: Float,
+    halationAmount: Float,
+    denoiseChroma: Float,
+    sharpening: Float,
+    denoiseLuma: Float,
+    facePriorityWeight: Float,
+    grainRoughness: Float,
+    grainColorCorrelation: Float,
+    chromaticAberrationAmount: Float,
+    lensDistortionAmount: Float,
     iso: Int,
     exposureBias: Int,
     isoValues: List<String>,
@@ -86,9 +109,9 @@ fun FilmRecipeEffect(
     context: Context = LocalContext.current
 ) {
     // Handle Film Stock change (load corresponding LUT asset)
-    LaunchedEffect(state.filmStock) {
-        val assetPath = RecipeLibrary.getLutAssetPath(state.filmStock)
-        Log.d(TAG, "Loading LUT for stock: ${state.filmStock} from $assetPath")
+    LaunchedEffect(filmStock) {
+        val assetPath = RecipeLibrary.getLutAssetPath(filmStock)
+        Log.d(TAG, "Loading LUT for stock: $filmStock from $assetPath")
         try {
             FilmicEngine.loadLutFromAsset(context, assetPath)
         } catch (e: UnsatisfiedLinkError) {
@@ -98,39 +121,42 @@ fun FilmRecipeEffect(
 
     // Pipe directly down to Vulkan Global context asynchronously
     LaunchedEffect(
-        state.temperature, state.tint, state.shadowLift, state.highlightRolloff,
-        state.saturation, state.contrast, state.clarity, state.grain,
-        state.vignetteAmount, state.hdrIntensity, state.curvesMidpoint,
-        state.lightLeakIntensity, state.halationAmount, state.denoiseChroma,
-        state.sharpening, state.denoiseLuma, state.facePriorityWeight,
-        state.grainRoughness, state.grainColorCorrelation,
-        iso, exposureBias, state.filmStock, peakingSensitivity,
+        temperature, tint, shadowLift, highlightRolloff,
+        saturation, contrast, clarity, grain,
+        vignetteAmount, hdrIntensity, curvesMidpoint,
+        lightLeakIntensity, halationAmount, denoiseChroma,
+        sharpening, denoiseLuma, facePriorityWeight,
+        grainRoughness, grainColorCorrelation,
+        chromaticAberrationAmount, lensDistortionAmount,
+        iso, exposureBias, filmStock, peakingSensitivity,
         peakingColor, zebraStripesEnabled
     ) {
         val recipe = FilmRecipe(
-            temperature = state.temperature,
-            tint = state.tint,
-            shadowLift = state.shadowLift,
-            highlightRolloff = state.highlightRolloff,
-            saturation = state.saturation,
-            contrast = state.contrast,
-            clarity = state.clarity,
-            denoiseChroma = state.denoiseChroma,
-            sharpening = state.sharpening,
-            denoiseLuma = state.denoiseLuma,
-            facePriorityWeight = state.facePriorityWeight,
-            grainRoughness = state.grainRoughness,
-            grainColorCorrelation = state.grainColorCorrelation,
-            vignetteAmount = state.vignetteAmount,
-            hdrIntensity = state.hdrIntensity,
-            curvesMidpoint = state.curvesMidpoint,
-            lightLeakIntensity = state.lightLeakIntensity,
-            halationAmount = state.halationAmount,
-            grainAmount = state.grain,
+            temperature = temperature,
+            tint = tint,
+            shadowLift = shadowLift,
+            highlightRolloff = highlightRolloff,
+            saturation = saturation,
+            contrast = contrast,
+            clarity = clarity,
+            denoiseChroma = denoiseChroma,
+            sharpening = sharpening,
+            denoiseLuma = denoiseLuma,
+            facePriorityWeight = facePriorityWeight,
+            grainRoughness = grainRoughness,
+            grainColorCorrelation = grainColorCorrelation,
+            chromaticAberrationAmount = chromaticAberrationAmount,
+            lensDistortionAmount = lensDistortionAmount,
+            vignetteAmount = vignetteAmount,
+            hdrIntensity = hdrIntensity,
+            curvesMidpoint = curvesMidpoint,
+            lightLeakIntensity = lightLeakIntensity,
+            halationAmount = halationAmount,
+            grainAmount = grain,
             smartExposure = isoValues.getOrNull(iso) == "Auto",
             iso = (isoValues.getOrNull(iso)?.toIntOrNull() ?: 400).toUInt(),
             exposureCompensation = exposureBias / 3f,
-            filmStock = state.filmStock,
+            filmStock = filmStock,
             peakingSensitivity = peakingSensitivity,
             peakingColor = peakingColor,
             zebraStripesEnabled = zebraStripesEnabled
@@ -171,6 +197,8 @@ fun filmRecipeExportLauncher(
                             facePriorityWeight = state.facePriorityWeight,
                             grainRoughness = state.grainRoughness,
                             grainColorCorrelation = state.grainColorCorrelation,
+                            chromaticAberrationAmount = state.chromaticAberrationAmount,
+                            lensDistortionAmount = state.lensDistortionAmount,
                             grain = state.grain,
                             vignetteAmount = state.vignetteAmount,
                             hdrIntensity = state.hdrIntensity,
@@ -222,6 +250,8 @@ fun filmRecipeImportLauncher(
                                 state.facePriorityWeight = preset.facePriorityWeight
                                 state.grainRoughness = preset.grainRoughness
                                 state.grainColorCorrelation = preset.grainColorCorrelation
+                                state.chromaticAberrationAmount = preset.chromaticAberrationAmount
+                                state.lensDistortionAmount = preset.lensDistortionAmount
                                 state.grain = preset.grain
                                 state.vignetteAmount = preset.vignetteAmount
                                 state.hdrIntensity = preset.hdrIntensity

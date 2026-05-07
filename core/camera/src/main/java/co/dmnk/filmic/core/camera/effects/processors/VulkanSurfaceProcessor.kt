@@ -43,6 +43,7 @@ class VulkanSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor 
         // We request a lower resolution for the preview to ensure it's fast
         val width = surfaceRequest.resolution.width
         val height = surfaceRequest.resolution.height
+        Log.e(TAG, "onInputSurface resolution: ${width}x$height")
 
         // Use PRIVATE or YUV_420_888 format
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
@@ -51,7 +52,7 @@ class VulkanSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor 
                     width,
                     height,
                     android.graphics.ImageFormat.YUV_420_888,
-                    2,
+                    4,
                     android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
                 )
             } catch (e: Exception) {
@@ -68,6 +69,7 @@ class VulkanSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor 
             Log.d(TAG, "onImageAvailable")
             val image = reader.acquireLatestImage()
             if (image != null) {
+                Log.e(TAG, "onImageAvailable format: ${image.format}")
                 val hardwareBuffer = image.hardwareBuffer
                 if (hardwareBuffer != null) {
                     val cropRect = image.cropRect

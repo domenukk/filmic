@@ -54,9 +54,7 @@ android {
         compose = true
     }
 
-    kotlinOptions {
-        freeCompilerArgs += "-Xcontext-receivers"
-    }
+
 }
 
 dependencies {

@@ -48,6 +48,8 @@ pub struct FilmRecipe {
     pub peaking_sensitivity: f32,
     pub peaking_color: i32,
     pub zebra_stripes_enabled: bool,
+    pub time: f32,
+    pub log_mode: bool,
 }
 
 impl Default for FilmRecipe {
@@ -86,6 +88,8 @@ impl Default for FilmRecipe {
             peaking_sensitivity: 0.0,
             peaking_color: 0,
             zebra_stripes_enabled: false,
+            time: 0.0,
+            log_mode: false,
         }
     }
 }

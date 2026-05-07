@@ -161,7 +161,29 @@ fun ContentScreen(
     val launcher = rawPickerLauncher(filmRecipeState, context)
 
     FilmRecipeEffect(
-        state = filmRecipeState,
+        temperature = filmRecipeState.temperature,
+        tint = filmRecipeState.tint,
+        shadowLift = filmRecipeState.shadowLift,
+        highlightRolloff = filmRecipeState.highlightRolloff,
+        clarity = filmRecipeState.clarity,
+        grain = filmRecipeState.grain,
+        vignetteAmount = filmRecipeState.vignetteAmount,
+        saturation = filmRecipeState.saturation,
+        contrast = filmRecipeState.contrast,
+        filmStock = filmRecipeState.filmStock,
+        hdrIntensity = filmRecipeState.hdrIntensity,
+        curvesMidpoint = filmRecipeState.curvesMidpoint,
+        lightLeakIntensity = filmRecipeState.lightLeakIntensity,
+        halationAmount = filmRecipeState.halationAmount,
+        denoiseChroma = filmRecipeState.denoiseChroma,
+        sharpening = filmRecipeState.sharpening,
+        denoiseLuma = filmRecipeState.denoiseLuma,
+        facePriorityWeight = filmRecipeState.facePriorityWeight,
+        grainRoughness = filmRecipeState.grainRoughness,
+        grainColorCorrelation = filmRecipeState.grainColorCorrelation,
+        chromaticAberrationAmount = filmRecipeState.chromaticAberrationAmount,
+        lensDistortionAmount = filmRecipeState.lensDistortionAmount,
+
         iso = iso,
         exposureBias = exposureBias,
         isoValues = isoValues,
@@ -489,6 +511,10 @@ fun ContentScreen(
             onGrainRoughnessChange = { filmRecipeState.grainRoughness = it },
             grainColorCorrelation = filmRecipeState.grainColorCorrelation,
             onGrainColorCorrelationChange = { filmRecipeState.grainColorCorrelation = it },
+            chromaticAberrationAmount = filmRecipeState.chromaticAberrationAmount,
+            onChromaticAberrationAmountChange = { filmRecipeState.chromaticAberrationAmount = it },
+            lensDistortionAmount = filmRecipeState.lensDistortionAmount,
+            onLensDistortionAmountChange = { filmRecipeState.lensDistortionAmount = it },
             filmStock = filmRecipeState.filmStock,
             onFilmStockChange = { filmRecipeState.filmStock = it },
             onSavePreset = { name: String ->
@@ -508,6 +534,8 @@ fun ContentScreen(
                         facePriorityWeight = filmRecipeState.facePriorityWeight,
                         grainRoughness = filmRecipeState.grainRoughness,
                         grainColorCorrelation = filmRecipeState.grainColorCorrelation,
+                        chromaticAberrationAmount = filmRecipeState.chromaticAberrationAmount,
+                        lensDistortionAmount = filmRecipeState.lensDistortionAmount,
                         grain = filmRecipeState.grain,
                         vignetteAmount = filmRecipeState.vignetteAmount,
                         hdrIntensity = filmRecipeState.hdrIntensity,
@@ -865,7 +893,7 @@ fun FilmSimulationButtonContainer(
         ) {
             androidx.compose.material3.Icon(
                 painter = androidx.compose.ui.res.painterResource(
-                    co.dmnk.filmic.ui.components.capture.R.drawable.ic_nightlight_filled
+                    co.dmnk.filmic.ui.components.capture.R.drawable.ic_film_strip
                 ),
                 contentDescription = "Film Simulations",
                 tint = if (showAnalogConfig) Color(0xFFE53935) else Color.White

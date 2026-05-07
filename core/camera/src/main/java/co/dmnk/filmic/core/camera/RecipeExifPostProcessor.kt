@@ -33,11 +33,36 @@ class RecipeExifPostProcessor @Inject constructor(
 ) : ImagePostProcessor {
     override suspend fun postProcessImage(uri: Uri) {
         val settings = settingsRepository.getCurrentDefaultCameraAppSettings()
-        val preset = settings.currentFilmPreset ?: FilmPreset()
+        val preset = settings.currentFilmPreset ?: FilmPreset(
+            name = "Default Pro",
+            temperature = 5500.0f,
+            tint = 0.0f,
+            shadowLift = 0.0f,
+            highlightRolloff = 0.0f,
+            saturation = 1.0f,
+            contrast = 1.0f,
+            clarity = 0.0f,
+            denoiseChroma = 1.0f,
+            sharpening = 0f,
+            denoiseLuma = 1.0f,
+            facePriorityWeight = 0f,
+            grainRoughness = 0.5f,
+            grainColorCorrelation = 0f,
+            grain = 0.0f,
+            vignetteAmount = 0.0f,
+            hdrIntensity = 0.0f,
+            curvesMidpoint = 0.5f,
+            lightLeakIntensity = 0.0f,
+            halationAmount = 0.0f,
+            filmStock = "Standard",
+            description = ""
+        )
         val recipeJson = RecipeJsonSerializer.toJson(preset)
 
-        context.contentResolver.openFileDescriptor(uri, "rw")?.use { pfd ->
-            val exif = ExifInterface(pfd.fileDescriptor)
+        val pfd = context.contentResolver.openFileDescriptor(uri, "rw")
+            ?: throw java.io.IOException("Failed to open file descriptor for URI: $uri")
+        pfd.use {
+            val exif = ExifInterface(it.fileDescriptor)
             exif.setAttribute(ExifInterface.TAG_USER_COMMENT, recipeJson)
             exif.saveAttributes()
         }

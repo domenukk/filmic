@@ -134,11 +134,17 @@ class RawProcessingService : Service() {
                 dngContentValues
             )
             if (dngUri != null) {
-                contentResolver.openOutputStream(dngUri)?.use { outputStream ->
-                    frame.data.rewind()
-                    val channel = (outputStream as java.io.FileOutputStream).channel
-                    channel.write(frame.data)
-                    frame.data.rewind()
+                val rawBytes = ByteArray(frame.data.remaining())
+                frame.data.get(rawBytes)
+                frame.data.rewind()
+                
+                val dngBytes = FilmicEngine.exportDng(rawBytes, frame.width, frame.height)
+                if (dngBytes != null) {
+                    contentResolver.openOutputStream(dngUri)?.use { outputStream ->
+                        outputStream.write(dngBytes)
+                    }
+                } else {
+                    Log.e(TAG, "Failed to export DNG via FilmicEngine")
                 }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

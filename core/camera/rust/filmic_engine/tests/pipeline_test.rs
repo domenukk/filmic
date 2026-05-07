@@ -10,8 +10,8 @@ use filmic_engine::{
 };
 
 const MIN_GRAIN_VARIANCE_INCREASE: f64 = 50.0;
-const TEST_WIDTH: u32 = 16;
-const TEST_HEIGHT: u32 = 16;
+const TEST_WIDTH: u32 = 256;
+const TEST_HEIGHT: u32 = 256;
 const TEST_GRAY_VALUE: u8 = 128;
 const TEST_WHITE_VALUE: u8 = 255;
 
@@ -51,11 +51,16 @@ fn test_wgsl_compute_pipeline_execution() {
     gpu_buffer.write_data(&device, &original_pixels).unwrap();
 
     // 3. Create the Shader (Naga transpiles WGSL -> SPIR-V correctly)
-    let shader_module = create_compute_shader(
-        &device,
-        filmic_engine::vulkan::shader_bindings::film_grade::SOURCE,
-    )
-    .expect("Failed to create shader");
+    let shader_source = r#"
+        @group(0) @binding(0) var<storage, read_write> data: array<f32>;
+
+        @compute @workgroup_size(1)
+        fn main(@builtin(global_invocation_id) id: vec3<u32>) {
+            data[id.x] = data[id.x] * 2.0;
+        }
+    "#;
+    let shader_module =
+        create_compute_shader(&device, shader_source).expect("Failed to create shader");
 
     // 4. Create Pipeline & Dispatch
     let compute_dispatcher =
@@ -90,9 +95,11 @@ fn test_wgsl_compute_pipeline_execution() {
         grain_color_correlation: 0.0,
         chromatic_aberration_amount: 0.0,
         lens_distortion_amount: 0.0,
+        log_mode: 0,
         transform_matrix: [
             1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ],
+        ..Default::default()
     };
 
     // Dispatch exactly enough workgroups to cover our pixels
@@ -219,9 +226,11 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         grain_color_correlation: 0.0,
         chromatic_aberration_amount: 0.0,
         lens_distortion_amount: 0.0,
+        log_mode: 0,
         transform_matrix: [
             1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ],
+        ..Default::default()
     };
 
     compute_dispatcher
@@ -355,9 +364,11 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         grain_color_correlation: 0.0,
         chromatic_aberration_amount: 0.0,
         lens_distortion_amount: 0.0,
+        log_mode: 0,
         transform_matrix: [
             1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ],
+        ..Default::default()
     };
 
     compute_dispatcher
@@ -645,10 +656,10 @@ fn test_vignette_darkens_corners() {
         .unwrap();
 
     // Output is RGBA, so 4 bytes per pixel.
-    // Center pixel is approx (8, 8) -> index (8 * 16 + 8) * 4 = 136 * 4 = 544.
+    // Center pixel is (128, 128) -> index (128 * 256 + 128) * 4.
     // Top-left corner pixel is (0, 0) -> index 0.
 
-    let center_idx = (8 * 16 + 8) * 4;
+    let center_idx = (128 * 256 + 128) * 4;
     let corner_idx = 0;
     let center_no_vignette = result_no_vignette[center_idx];
     let corner_no_vignette = result_no_vignette[corner_idx];
@@ -785,7 +796,7 @@ fn test_exposure_compensation_scales_brightness() {
 
     let width = TEST_WIDTH;
     let height = TEST_HEIGHT;
-    let raw_data = vec![TEST_GRAY_VALUE; (width * height) as usize];
+    let raw_data = vec![50u8; (width * height) as usize];
 
     let result_exp = pipeline
         .process(&ctx, &raw_data, width, height, &recipe_exp, None)
@@ -1006,6 +1017,125 @@ fn test_contrast_increases_luminance_variance() {
     pipeline.destroy();
     unsafe {
         device.destroy_command_pool(command_pool, None);
+        device.destroy_device(None);
+    }
+}
+
+#[test]
+fn test_log_curve_math() {
+    let engine = VulkanEngine::new().expect("No vulkan instance");
+    let (p_device, _) = engine.pick_physical_device().unwrap();
+
+    let queue_family_index = 0;
+    let queue_info = vk::DeviceQueueCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .queue_priorities(&[1.0])
+        .build();
+    let create_info =
+        vk::DeviceCreateInfo::builder().queue_create_infos(std::slice::from_ref(&queue_info));
+    let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.unwrap();
+    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+
+    let original_pixels: Vec<f32> = vec![0.0, 0.5, 1.0, 1.0]; // Linear values
+    let size_in_bytes = (original_pixels.len() * std::mem::size_of::<f32>()) as u64;
+
+    let gpu_buffer = GpuBuffer::new(
+        &engine.instance,
+        p_device,
+        &device,
+        size_in_bytes,
+        vk::BufferUsageFlags::STORAGE_BUFFER,
+    )
+    .unwrap();
+    gpu_buffer.write_data(&device, &original_pixels).unwrap();
+
+    let wgsl_code = r#"
+@group(0) @binding(0) var<storage, read_write> data: array<f32>;
+
+fn apply_log_curve(x: f32) -> f32 {
+    return log2(x + 1.0);
+}
+
+@compute @workgroup_size(1)
+fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
+    let idx = global_id.x;
+    if (idx >= 4u) { return; }
+    data[idx] = apply_log_curve(data[idx]);
+}
+"#;
+    let shader_module = create_compute_shader(&device, wgsl_code).expect("Failed to create shader");
+
+    let compute_dispatcher =
+        ComputeDispatcher::new(&device, shader_module, gpu_buffer.buffer, size_in_bytes)
+            .expect("Failed to build compute pipeline context");
+
+    let push_constants = PushConstants {
+        curves_midpoint: 0.5,
+        vignette_amount: 0.0,
+        grain_amount: 0.0,
+        light_leak_intensity: 0.0,
+        hdr_intensity: 0.0,
+        shadow_lift: 0.0,
+        highlight_rolloff: 0.0,
+        width: 4.0,
+        height: 1.0,
+        peaking_sensitivity: 0.0,
+        peaking_color: 0,
+        zebra_stripes_enabled: 0,
+        time: 0.0,
+        exposure_compensation: 0.0,
+        temperature: 5500.0,
+        tint: 0.0,
+        saturation: 1.0,
+        contrast: 1.0,
+        clarity: 0.0,
+        sharpening: 0.0,
+        denoise_chroma: 0.0,
+        denoise_luma: 0.0,
+        halation_amount: 0.0,
+        grain_roughness: 0.0,
+        grain_color_correlation: 0.0,
+        chromatic_aberration_amount: 0.0,
+        lens_distortion_amount: 0.0,
+        log_mode: 0,
+        transform_matrix: [
+            1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        ],
+        ..Default::default()
+    };
+
+    compute_dispatcher
+        .dispatch(
+            &device,
+            queue,
+            queue_family_index,
+            filmic_engine::vulkan::pipeline::DispatchWorkgroups { x: 4, y: 1, z: 1 },
+            &push_constants,
+        )
+        .expect("Failed to dispatch compute workload!");
+
+    let output_pixels: Vec<f32> = gpu_buffer
+        .read_data(&device, original_pixels.len())
+        .unwrap();
+
+    let expected_pixels: Vec<f32> = original_pixels.iter().map(|&x| (x + 1.0).log2()).collect();
+
+    let tolerance = 0.001;
+    for i in 0..original_pixels.len() {
+        assert!(
+            (output_pixels[i] - expected_pixels[i]).abs() < tolerance,
+            "Log curve failed at idx {}: expected {}, got {}",
+            i,
+            expected_pixels[i],
+            output_pixels[i]
+        );
+    }
+
+    println!("SUCCESS! Log curve math verified on GPU!");
+
+    compute_dispatcher.destroy(&device);
+    gpu_buffer.destroy(&device);
+    unsafe {
         device.destroy_device(None);
     }
 }

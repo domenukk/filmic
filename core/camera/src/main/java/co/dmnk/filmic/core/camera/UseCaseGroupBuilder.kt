@@ -185,7 +185,7 @@ internal fun createUseCaseGroup(
 
         imageCaptureUseCase?.let { addUseCase(imageCaptureUseCase) }
         videoCaptureUseCase?.let { addUseCase(videoCaptureUseCase) }
-        imageAnalysisUseCase?.let { addUseCase(imageAnalysisUseCase) }
+        // imageAnalysisUseCase?.let { addUseCase(imageAnalysisUseCase) }
 
         effect?.let { addEffect(it) }
     }.build()

@@ -1,7 +1,11 @@
 @group(0) @binding(__BINDING_INPUT__) var input_tex: texture_2d<f32>;
-@group(0) @binding(__BINDING_OUTPUT__) var output_tex: texture_storage_2d<rgba8unorm, write>;
+// #if PREVIEW
+@group(0) @binding(__BINDING_INPUT_SAMP__) var input_samp: sampler;
+// #endif
+@group(0) @binding(__BINDING_OUTPUT__) var output_tex: texture_storage_2d<rgba32float, write>;
 @group(0) @binding(__BINDING_LUT_TEX__) var lut_tex: texture_3d<f32>;
 @group(0) @binding(__BINDING_LUT_SAMP__) var lut_samp: sampler;
+@group(0) @binding(__BINDING_BLURRED__) var blurred_tex: texture_2d<f32>;
 
 struct PushConstants {
     curves_midpoint: f32,
@@ -29,6 +33,12 @@ struct PushConstants {
     halation_amount: f32,
     grain_roughness: f32,
     grain_color_correlation: f32,
+    chromatic_aberration_amount: f32,
+    lens_distortion_amount: f32,
+    log_mode: i32,
+    lut_enabled: i32,
+    padding1: f32,
+    padding2: f32,
     transform_matrix: mat4x4<f32>,
 };
 var<push_constant> pc: PushConstants;
@@ -74,6 +84,57 @@ fn get_pixel_color(coords: vec2<i32>) -> vec3<f32> {
     return textureLoad(input_tex, coords, 0).rgb;
 }
 
+fn get_blurred_pixel_color(coords: vec2<i32>) -> vec3<f32> {
+// #if PREVIEW
+    let uv = (vec2<f32>(coords) + 0.5) / vec2<f32>(pc.width, pc.height);
+    return textureSampleLevel(blurred_tex, input_samp, uv, 0.0).rgb;
+// #else
+    return textureLoad(blurred_tex, coords, 0).rgb;
+// #endif
+}
+
+fn get_pixel_color_bilinear(uv: vec2<f32>) -> vec3<f32> {
+    let coords = uv * vec2<f32>(pc.width, pc.height) - 0.5;
+    let f = fract(coords);
+    let i = vec2<i32>(floor(coords));
+    
+    let max_coords = vec2<i32>(i32(pc.width - 1.0), i32(pc.height - 1.0));
+    let c00 = get_pixel_color(clamp(i, vec2<i32>(0, 0), max_coords));
+    let c10 = get_pixel_color(clamp(i + vec2<i32>(1, 0), vec2<i32>(0, 0), max_coords));
+    let c01 = get_pixel_color(clamp(i + vec2<i32>(0, 1), vec2<i32>(0, 0), max_coords));
+    let c11 = get_pixel_color(clamp(i + vec2<i32>(1, 1), vec2<i32>(0, 0), max_coords));
+    
+    let c0 = mix(c00, c10, f.x);
+    let c1 = mix(c01, c11, f.x);
+    return mix(c0, c1, f.y);
+}
+
+fn apply_lens_distortion(uv: vec2<f32>, amount: f32) -> vec2<f32> {
+    if (amount == 0.0) {
+        return uv;
+    }
+    let cc = uv - 0.5;
+    let dist = dot(cc, cc);
+    return uv + cc * (dist * amount);
+}
+
+fn apply_chromatic_aberration(uv: vec2<f32>, amount: f32) -> vec3<f32> {
+    if (amount <= 0.0) {
+        return get_pixel_color_bilinear(uv);
+    }
+    let cc = uv - 0.5;
+    let shift = cc * amount * 0.01;
+    
+    let uv_r = uv + shift;
+    let uv_b = uv - shift;
+    
+    let color_r = get_pixel_color_bilinear(uv_r).r;
+    let color_g = get_pixel_color_bilinear(uv).g;
+    let color_b = get_pixel_color_bilinear(uv_b).b;
+    
+    return vec3<f32>(color_r, color_g, color_b);
+}
+
 fn apply_light_leak(color: vec3<f32>, uv: vec2<f32>, intensity: f32) -> vec3<f32> {
     if (intensity <= 0.0) {
         return color;
@@ -85,13 +146,20 @@ fn apply_light_leak(color: vec3<f32>, uv: vec2<f32>, intensity: f32) -> vec3<f32
     return result;
 }
 
-fn random(st: vec2<f32>) -> f32 {
-    return fract(sin(dot(st.xy, vec2<f32>(12.9898, 78.233))) * 43758.5453123);
+fn random(coords: vec2<i32>) -> f32 {
+    var u = u32(coords.x) ^ u32(coords.y) ^ bitcast<u32>(pc.time);
+    u = u * 0xed5ad4bbu;
+    u = u ^ (u >> 11);
+    u = u * 0xac4c1b51u;
+    u = u ^ (u >> 15);
+    u = u * 0x31848babu;
+    u = u ^ (u >> 14);
+    return f32(u) / f32(0xffffffffu);
 }
 
-fn gaussian_noise(uv: vec2<f32>) -> vec2<f32> {
-    let u1 = max(random(uv), 1e-6); // Avoid log(0)
-    let u2 = random(uv + vec2<f32>(1.0, 1.0));
+fn gaussian_noise(coords: vec2<i32>) -> vec2<f32> {
+    let u1 = max(random(coords), 1e-6); // Avoid log(0)
+    let u2 = random(coords + vec2<i32>(1, 1));
     let r = sqrt(-2.0 * log(u1));
     let theta = 2.0 * 3.14159265359 * u2;
     return vec2<f32>(r * cos(theta), r * sin(theta));
@@ -108,15 +176,13 @@ fn apply_film_grain(color: vec3<f32>, coords: vec2<i32>, amount: f32) -> vec3<f3
     }
     let luma = get_luma(color);
     
-    let uv = vec2<f32>(coords) / vec2<f32>(pc.width, pc.height);
-    let noise_uv = uv * pc.grain_roughness + vec2<f32>(pc.time);
-    let g_noise = gaussian_noise(noise_uv);
+    let g_noise = gaussian_noise(coords);
     
     let luma_scale = grain_luma_curve(luma);
     
     let noise_r = g_noise.x;
     let noise_g = g_noise.y;
-    let noise_b = gaussian_noise(noise_uv + vec2<f32>(0.5, 0.5)).x;
+    let noise_b = gaussian_noise(coords + vec2<i32>(10, 10)).x;
     
     let shared_noise = (noise_r + noise_g + noise_b) / 3.0;
     
@@ -146,18 +212,21 @@ fn apply_vignette(color: vec3<f32>, uv: vec2<f32>, amount: f32) -> vec3<f32> {
 }
 
 fn apply_lut(color: vec3<f32>) -> vec3<f32> {
-    let lut_size = textureDimensions(lut_tex);
-    if (lut_size.x > 1u) {
+    if (pc.lut_enabled > 0) {
         return textureSampleLevel(lut_tex, lut_samp, color, 0.0).rgb;
     }
     return color;
 }
 
+fn apply_log_curve(c: vec3<f32>) -> vec3<f32> {
+    return log2(c + vec3<f32>(1.0));
+}
+
 fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     let size = vec2<i32>(i32(pc.width), i32(pc.height));
-    let uv = vec2<f32>(coords) / vec2<f32>(pc.width, pc.height);
-    
-    var center_color = get_pixel_color(coords);
+    let uv = (vec2<f32>(coords) + 0.5) / vec2<f32>(pc.width, pc.height);
+    let distorted_uv = apply_lens_distortion(uv, pc.lens_distortion_amount);
+    var center_color = apply_chromatic_aberration(distorted_uv, pc.chromatic_aberration_amount);
     let center_luma = get_luma(center_color);
     
     // 3x3 Spatial Pass
@@ -222,14 +291,22 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
             center_color += vec3<f32>(amount * detail);
         }
         
-        if (pc.halation_amount > 0.0 && blur_luma > 0.6) {
-            let bloom = (blur_luma - 0.6) * pc.halation_amount * 0.7;
-            center_color.r += bloom;
-            center_color.g += bloom * 0.25; // Warm tint
+        if (pc.halation_amount > 0.0) {
+            let blurred_color = get_blurred_pixel_color(coords);
+            let b_luma = get_luma(blurred_color);
+            if (b_luma > 0.6) {
+                let bloom = (b_luma - 0.6) * pc.halation_amount * 0.7;
+                center_color.r += bloom;
+                center_color.g += bloom * 0.25; // Warm tint
+            }
         }
     }
     
     var color = center_color;
+    
+    if (pc.log_mode > 0) {
+        return vec4<f32>(apply_log_curve(color), 1.0);
+    }
     
     // EV Comp
     if (abs(pc.exposure_compensation) > 0.01) {
@@ -269,6 +346,7 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     color = apply_film_grain(color, coords, pc.grain_amount);
     color = apply_lut(color);
     
+// #if PREVIEW
     // Zebra stripes
     if (pc.zebra_stripes_enabled > 0) {
         let luma = get_luma(color);
@@ -290,7 +368,7 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
         let lumaL = get_luma(get_pixel_color(coordsL));
         let lumaR = get_luma(get_pixel_color(coordsR));
         let lumaU = get_luma(get_pixel_color(coordsU));
-        let lumaD = get_luma(get_pixel_color(coordsD));
+        let lumaD = get_luma(get_luma(get_pixel_color(coordsD)));
         
         let edgeX = lumaL - lumaR;
         let edgeY = lumaU - lumaD;
@@ -306,6 +384,7 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
             }
         }
     }
+// #endif
 
     return vec4<f32>(color, 1.0);
 }

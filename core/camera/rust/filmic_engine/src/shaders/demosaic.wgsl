@@ -1,5 +1,5 @@
 @group(0) @binding(__BINDING_INPUT__) var<storage, read> input_pixels: array<f32>;
-@group(0) @binding(__BINDING_OUTPUT__) var<storage, read_write> output_pixels: array<f32>;
+@group(0) @binding(__BINDING_OUTPUT__) var output_tex: texture_storage_2d<rgba32float, write>;
 
 struct PushConstants {
     curves_midpoint: f32,
@@ -124,8 +124,5 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         color = vec3<f32>(r, g, b);
     }
     
-    output_pixels[output_idx] = color.r;
-    output_pixels[output_idx + 1u] = color.g;
-    output_pixels[output_idx + 2u] = color.b;
-    output_pixels[output_idx + 3u] = 1.0;
+    textureStore(output_tex, coords, vec4<f32>(color, 1.0));
 }

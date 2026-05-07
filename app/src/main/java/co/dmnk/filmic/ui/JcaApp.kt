@@ -29,12 +29,11 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import co.dmnk.filmic.BuildConfig
 import co.dmnk.filmic.feature.postcapture.PostCaptureScreen
 import co.dmnk.filmic.feature.preview.navigation.navigateToPreview
 import co.dmnk.filmic.feature.preview.navigation.popUpToPreview
 import co.dmnk.filmic.feature.preview.navigation.previewScreen
-import co.dmnk.filmic.manual.BuildConfig
 import co.dmnk.filmic.model.CaptureEvent
 import co.dmnk.filmic.model.DebugSettings
 import co.dmnk.filmic.model.ExternalCaptureMode
@@ -46,6 +45,7 @@ import co.dmnk.filmic.settings.SettingsScreen
 import co.dmnk.filmic.settings.VersionInfoHolder
 import co.dmnk.filmic.ui.Routes.POST_CAPTURE_ROUTE
 import co.dmnk.filmic.ui.Routes.SETTINGS_ROUTE
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
 
 @Composable
 fun JcaApp(

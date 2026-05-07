@@ -1,3 +1,6 @@
 [*.{kt,kts}]
 ktlint_code_style = android_studio
 ktlint_standard_function-naming = disabled
+
+[**/filmic_engine.kt]
+ktlint_standard_max-line-length = disabled

@@ -8,7 +8,11 @@ default:
 fmt: fmt-rust fmt-toml fmt-json fmt-justfile fmt-kotlin-java fmt-wgsl fmt-markdown fmt-python
 
 # Run all linting checks
-lint: lint-rust lint-kotlin-java lint-toml lint-markdown lint-sh
+lint: lint-rust lint-kotlin-java lint-toml lint-markdown lint-sh lint-wgsl
+
+# Lint WGSL files by running static validation tests
+lint-wgsl: test-shaders
+
 
 # Format Rust code using nightly toolchain where needed, or standard fmt
 fmt-rust:

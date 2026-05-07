@@ -169,7 +169,13 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
                     cameraId,
                     this@sessionScope
                 )
-                var cameraEffect: CameraEffect? = SingleSurfaceForcingEffect(this@sessionScope)
+                val targets = if (sessionSettings.captureMode == CaptureMode.IMAGE_ONLY) {
+                    CameraEffect.PREVIEW
+                } else {
+                    CameraEffect.PREVIEW or CameraEffect.VIDEO_CAPTURE
+                }
+                var cameraEffect: CameraEffect? =
+                    SingleSurfaceForcingEffect(this@sessionScope, targets = targets)
                 var captureResults = results
                 val useCaseGroup = createUseCaseGroup(
                     this@runSingleCameraSession,
@@ -712,58 +718,64 @@ private suspend fun CameraSessionContext.runVideoRecording(
 ) = coroutineScope {
     var currentSettings = transientSettings.filterNotNull().first()
 
-    getPendingRecording(
-        context,
-        videoCapture,
-        maxDurationMillis,
-        filePathGenerator,
-        captureTypeSuffix,
-        saveLocation,
-        onVideoRecord
-    )?.let {
-        startVideoRecordingInternal(
-            isInitialAudioEnabled = currentSettings.isAudioEnabled,
-            context = context,
-            pendingRecord = it,
-            maxDurationMillis = maxDurationMillis,
-            onVideoRecord = onVideoRecord,
-            initialRecordingSettings = InitialRecordingSettings(
-                isAudioEnabled = currentSettings.isAudioEnabled,
-                lensFacing = currentSettings.primaryLensFacing,
-                zoomRatios = currentSettings.zoomRatios
-            )
-        ).use { recording ->
-            val recordingSettingsUpdater = launch {
-                fun TransientSessionSettings.isFlashModeOn() = flashMode == FlashMode.ON
+    val pfd = when (saveLocation) {
+        is SaveLocation.Explicit -> {
+            context.contentResolver.openFileDescriptor(saveLocation.locationUri, "rw")
+                ?: throw RuntimeException("Failed to open file descriptor")
+        }
+        else -> {
+            throw UnsupportedOperationException("Only SaveLocation.Explicit is supported for custom video encoder currently")
+        }
+    }
 
-                transientSettings.filterNotNull()
-                    .collectLatest { newTransientSettings ->
-                        if (currentSettings.isAudioEnabled != newTransientSettings.isAudioEnabled) {
-                            recording.mute(newTransientSettings.isAudioEnabled)
-                        }
-                        if (currentSettings.isFlashModeOn() !=
-                            newTransientSettings.isFlashModeOn()
-                        ) {
-                            currentSettings = newTransientSettings
-                        }
-                    }
-            }
+    pfd.use {
+        val width = 1920 // Default to 1080p for now, should get from settings
+        val height = 1080
+        val videoEncoder = VideoEncoder(it.fileDescriptor, width, height)
+        
+        val surface = videoEncoder.getSurface()
+        val matrix = FloatArray(16).apply {
+            this[0] = 1.0f
+            this[5] = 1.0f
+            this[10] = 1.0f
+            this[15] = 1.0f
+        }
+        
+        android.util.Log.d("CameraSession", "Binding surface for video encoding")
+        FilmicEngine.bindSurface(surface, matrix)
+        
+        videoEncoder.start()
+        
+        // Update camera state to recording
+        currentCameraState.update { old ->
+            old.copy(videoRecordingState = VideoRecordingState.Active.Recording(
+                audioAmplitude = 0.0.toDouble(),
+                maxDurationMillis = maxDurationMillis,
+                elapsedTimeNanos = 0L
+            ))
+        }
 
-            for (event in videoControlEvents) {
-                when (event) {
-                    is VideoCaptureControlEvent.StartRecordingEvent ->
-                        throw IllegalStateException("A recording is already in progress")
+        for (event in videoControlEvents) {
+            when (event) {
+                is VideoCaptureControlEvent.StartRecordingEvent ->
+                    throw IllegalStateException("A recording is already in progress")
 
-                    VideoCaptureControlEvent.StopRecordingEvent -> {
-                        recordingSettingsUpdater.cancel()
-                        break
-                    }
-
-                    VideoCaptureControlEvent.PauseRecordingEvent -> recording.pause()
-                    VideoCaptureControlEvent.ResumeRecordingEvent -> recording.resume()
+                VideoCaptureControlEvent.StopRecordingEvent -> {
+                    break
                 }
+                VideoCaptureControlEvent.PauseRecordingEvent -> { /* Handle pause if supported */ }
+                VideoCaptureControlEvent.ResumeRecordingEvent -> { /* Handle resume if supported */ }
             }
         }
+        
+        android.util.Log.d("CameraSession", "Stopping video encoding")
+        videoEncoder.stop()
+        
+        currentCameraState.update { old ->
+            old.copy(videoRecordingState = VideoRecordingState.Inactive(finalElapsedTimeNanos = 0L))
+        }
+        
+        onVideoRecord(OnVideoRecordEvent.OnVideoRecorded(saveLocation.locationUri))
     }
 }
 

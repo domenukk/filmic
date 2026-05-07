@@ -35,6 +35,7 @@ object FilmicEngine {
 
     fun loadLutFromAsset(context: Context, assetPath: String) {
         if (System.getProperty("skip_native_lib_load") == "true") return
+        if (assetPath.isEmpty()) return
         try {
             val inputStream = context.assets.open(assetPath)
             val bytes = inputStream.readBytes()
@@ -109,7 +110,8 @@ object FilmicEngine {
                 exposureCompensation = recipe.exposureCompensation,
                 peakingSensitivity = recipe.peakingSensitivity,
                 peakingColor = recipe.peakingColor,
-                zebraStripesEnabled = recipe.zebraStripesEnabled
+                zebraStripesEnabled = recipe.zebraStripesEnabled,
+                logMode = recipe.logMode
             )
         } catch (e: UnsatisfiedLinkError) {
             Log.w("FilmicEngine", "updateRecipeNative not linked")
@@ -155,6 +157,21 @@ object FilmicEngine {
         }
     }
 
+    fun exportDng(bytes: ByteArray, width: Int, height: Int): ByteArray? {
+        try {
+            return exportDngNative(bytes, width, height)
+        } catch (e: UnsatisfiedLinkError) {
+            Log.w("FilmicEngine", "exportDngNative not linked")
+            return null
+        }
+    }
+
+    private external fun exportDngNative(
+        bytes: ByteArray,
+        width: Int,
+        height: Int
+    ): ByteArray?
+
     external fun processExternalRawBytesNative(
         bytes: java.nio.ByteBuffer,
         width: Int,
@@ -185,6 +202,7 @@ object FilmicEngine {
         exposureCompensation: Float,
         peakingSensitivity: Float,
         peakingColor: Int,
-        zebraStripesEnabled: Boolean
+        zebraStripesEnabled: Boolean,
+        logMode: Boolean
     )
 }

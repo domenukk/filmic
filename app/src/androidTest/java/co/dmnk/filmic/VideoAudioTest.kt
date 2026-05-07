@@ -20,26 +20,24 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.filters.RequiresDevice
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import com.google.common.truth.Truth.assertThat
 import co.dmnk.filmic.ui.components.capture.AMPLITUDE_HOT_TAG
 import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
 import co.dmnk.filmic.utils.TEST_REQUIRED_PERMISSIONS
 import co.dmnk.filmic.utils.debugExtra
 import co.dmnk.filmic.utils.runMainActivityScenarioTest
 import co.dmnk.filmic.utils.waitForCaptureButton
+import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-@RequiresDevice
 class VideoAudioTest {
     @get:Rule
     val permissionsRule: GrantPermissionRule =

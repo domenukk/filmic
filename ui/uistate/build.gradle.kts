@@ -49,14 +49,15 @@ android {
     kotlin {
         jvmToolchain(21)
     }
+    kotlinOptions {
+        allWarningsAsErrors = false
+    }
     buildFeatures {
         buildConfig = true
         compose = true
     }
 
-    kotlinOptions {
-        freeCompilerArgs += "-Xcontext-receivers"
-    }
+
 }
 
 dependencies {

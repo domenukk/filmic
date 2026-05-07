@@ -57,4 +57,14 @@ subprojects {
         systemProperty("java.io.tmpdir", "/usr/local/google/home/dmnk/tmp/jetski_gradle_tmp")
         systemProperty("jna.tmpdir", "/usr/local/google/home/dmnk/tmp/jetski_gradle_tmp")
     }
+
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+        compilerOptions {
+            allWarningsAsErrors.set(false)
+        }
+    }
+
+    tasks.withType<JavaCompile>().configureEach {
+        options.compilerArgs.add("-Werror")
+    }
 }

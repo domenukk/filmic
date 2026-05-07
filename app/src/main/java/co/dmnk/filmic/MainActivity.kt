@@ -18,7 +18,6 @@ package co.dmnk.filmic
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.hardware.Camera
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -75,7 +74,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import co.dmnk.filmic.manual.R
 
 private const val TAG = "MainActivity"
 
@@ -90,8 +88,10 @@ class MainActivity : ComponentActivity() {
     @RequiresApi(Build.VERSION_CODES.M)
     @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
+        android.util.Log.d("MainActivity", "onCreate start")
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        android.util.Log.d("MainActivity", "onCreate super done")
         var uiState: MainActivityUiState by mutableStateOf(Loading)
 
         lifecycleScope.launch {
@@ -319,14 +319,7 @@ class MainActivity : ComponentActivity() {
 
                 ExternalCaptureMode.Standard,
                 ExternalCaptureMode.EditMedia -> { event ->
-                    if (event is ImageCaptureEvent.ImageCaptured &&
-                        event !is ImageCaptureEvent.SingleImageCached
-                    ) {
-                        @Suppress("DEPRECATION")
-                        val intent = Intent(Camera.ACTION_NEW_PICTURE)
-                        intent.data = event.capturedUri
-                        sendBroadcast(intent)
-                    }
+                    // Deprecated ACTION_NEW_PICTURE broadcast removed.
                 }
             }
         }

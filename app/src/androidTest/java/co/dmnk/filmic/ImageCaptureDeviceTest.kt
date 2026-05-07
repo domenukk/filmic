@@ -25,11 +25,9 @@ import androidx.compose.ui.test.isNotDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.test.filters.RequiresDevice
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.UiDevice
-import com.google.common.truth.Truth
 import co.dmnk.filmic.feature.postcapture.ui.VIEWER_POST_CAPTURE_IMAGE
 import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
 import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_FAILURE_TAG
@@ -57,6 +55,7 @@ import co.dmnk.filmic.utils.runMainActivityMediaStoreAutoDeleteScenarioTest
 import co.dmnk.filmic.utils.runMainActivityScenarioTestForResult
 import co.dmnk.filmic.utils.waitForCaptureButton
 import co.dmnk.filmic.utils.waitForNodeWithTag
+import com.google.common.truth.Truth
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import org.junit.Rule
@@ -97,7 +96,6 @@ internal class ImageCaptureDeviceTest {
         verifyImageCaptureSuccess()
     }
 
-    @RequiresDevice
     @Test
     fun image_capture_volumeUp() = runMainActivityMediaStoreAutoDeleteScenarioTest(
         mediaUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
@@ -114,7 +112,6 @@ internal class ImageCaptureDeviceTest {
         verifyImageCaptureSuccess()
     }
 
-    @RequiresDevice
     @Test
     fun image_capture_volumeDown() = runMainActivityMediaStoreAutoDeleteScenarioTest(
         mediaUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI,

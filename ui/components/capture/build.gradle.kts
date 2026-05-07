@@ -59,7 +59,7 @@ android {
     }
 
     kotlinOptions {
-        freeCompilerArgs += "-Xcontext-receivers"
+        
     }
 }
 

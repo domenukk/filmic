@@ -49,8 +49,12 @@ fn test_wgsl_shader_compilation() {
         ),
         ("blur", filmic_engine::vulkan::shader_bindings::blur::SOURCE),
         (
-            "film_grade",
-            filmic_engine::vulkan::shader_bindings::film_grade::SOURCE,
+            "film_grade_preview",
+            filmic_engine::vulkan::shader_bindings::film_grade_image_preview::SOURCE,
+        ),
+        (
+            "film_grade_capture",
+            filmic_engine::vulkan::shader_bindings::film_grade_image_capture::SOURCE,
         ),
     ];
 

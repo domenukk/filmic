@@ -94,7 +94,52 @@ pub struct PushConstants {
     pub grain_color_correlation: f32,
     pub chromatic_aberration_amount: f32,
     pub lens_distortion_amount: f32,
+    pub log_mode: i32,
+    pub lut_enabled: i32,
+    pub padding1: f32,
+    pub padding2: f32,
     pub transform_matrix: [f32; 16],
+}
+
+impl Default for PushConstants {
+    fn default() -> Self {
+        Self {
+            curves_midpoint: 0.5,
+            vignette_amount: 0.0,
+            grain_amount: 0.0,
+            light_leak_intensity: 0.0,
+            hdr_intensity: 0.0,
+            shadow_lift: 0.0,
+            highlight_rolloff: 0.0,
+            width: 0.0,
+            height: 0.0,
+            peaking_sensitivity: 0.0,
+            peaking_color: 0,
+            zebra_stripes_enabled: 0,
+            time: 0.0,
+            exposure_compensation: 0.0,
+            temperature: 5500.0,
+            tint: 0.0,
+            saturation: 1.0,
+            contrast: 1.0,
+            clarity: 0.0,
+            sharpening: 0.0,
+            denoise_chroma: 0.0,
+            denoise_luma: 0.0,
+            halation_amount: 0.0,
+            grain_roughness: 1.0,
+            grain_color_correlation: 0.5,
+            chromatic_aberration_amount: 0.0,
+            lens_distortion_amount: 0.0,
+            log_mode: 0,
+            lut_enabled: 0,
+            padding1: 0.0,
+            padding2: 0.0,
+            transform_matrix: [
+                1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+            ],
+        }
+    }
 }
 
 #[derive(Debug)]

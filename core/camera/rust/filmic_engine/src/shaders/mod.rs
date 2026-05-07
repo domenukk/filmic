@@ -42,11 +42,6 @@ mod tests {
             ("demosaic.wgsl", DEMOSAIC_SHADER_WGSL),
             ("blur.wgsl", BLUR_SHADER_WGSL),
             ("blur_buffer.wgsl", BLUR_BUFFER_SHADER_WGSL),
-            ("film_grade.wgsl", include_str!("film_grade.wgsl")),
-            (
-                "film_grade_buffer.wgsl",
-                include_str!("film_grade_buffer.wgsl"),
-            ),
             (
                 "film_grade_image.wgsl",
                 include_str!("film_grade_image.wgsl"),

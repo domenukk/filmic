@@ -21,7 +21,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
-import ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import co.dmnk.filmic.data.media.MediaDescriptor
 import co.dmnk.filmic.feature.postcapture.R
 import java.io.File

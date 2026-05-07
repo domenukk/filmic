@@ -24,6 +24,8 @@ import dagger.hilt.android.HiltAndroidApp
 @HiltAndroidApp
 class JetpackCameraApplication : Application() {
     override fun onCreate() {
+        android.util.Log.d("JetpackCameraApplication", "onCreate start")
         super.onCreate()
+        android.util.Log.d("JetpackCameraApplication", "onCreate end")
     }
 }

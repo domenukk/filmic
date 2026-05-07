@@ -93,7 +93,7 @@ dependencies {
     androidTestImplementation(project(":data:settings:testing"))
 
     // Access Model data
-    implementation(project(":core:model"))
+    api(project(":core:model"))
     implementation(project(":core:common"))
 }
 

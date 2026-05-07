@@ -453,7 +453,21 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
     let mut process_height = height as u32;
 
     let mut cursor = std::io::Cursor::new(slice);
-    let raw_opt = rawloader::decode(&mut cursor).ok();
+    let raw_opt = match rawloader::decode(&mut cursor) {
+        Ok(raw) => Some(raw),
+        Err(e) => {
+            unsafe {
+                ndk_sys::__android_log_print(
+                    4,
+                    std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                    std::ffi::CString::new(format!("rawloader failed to decode: {:?}", e))
+                        .unwrap()
+                        .as_ptr(),
+                );
+            }
+            None
+        }
+    };
 
     if let Some(raw) = &raw_opt {
         process_width = raw.width as u32;
@@ -483,6 +497,52 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
     };
 
     match env.byte_array_from_slice(&jpeg_data) {
+        Ok(byte_array) => byte_array.into_raw(),
+        Err(e) => {
+            env.throw_new(
+                RUNTIME_EXCEPTION,
+                format!("Failed to create byte array: {}", e),
+            )
+            .unwrap();
+            std::ptr::null_mut()
+        }
+    }
+}
+
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_exportDngNative")]
+pub extern "system" fn java_export_dng_native<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    j_raw_data: JByteArray<'local>,
+    width: jni::sys::jint,
+    height: jni::sys::jint,
+) -> jni::sys::jbyteArray {
+    if j_raw_data.is_null() {
+        env.throw_new(ILLEGAL_ARGUMENT_EXCEPTION, "Raw data cannot be null")
+            .unwrap();
+        return std::ptr::null_mut();
+    }
+
+    let raw_data = match env.convert_byte_array(j_raw_data) {
+        Ok(b) => b,
+        Err(e) => {
+            env.throw_new(RUNTIME_EXCEPTION, format!("Failed to get raw data: {}", e))
+                .unwrap();
+            return std::ptr::null_mut();
+        }
+    };
+
+    let mut dng_bytes = Vec::new();
+    let cursor = std::io::Cursor::new(&mut dng_bytes);
+
+    if let Err(e) = crate::pipeline::raw::export_dng(cursor, &raw_data, width as u32, height as u32)
+    {
+        env.throw_new(RUNTIME_EXCEPTION, format!("Failed to export DNG: {}", e))
+            .unwrap();
+        return std::ptr::null_mut();
+    }
+
+    match env.byte_array_from_slice(&dng_bytes) {
         Ok(byte_array) => byte_array.into_raw(),
         Err(e) => {
             env.throw_new(
