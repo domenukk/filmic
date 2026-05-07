@@ -104,7 +104,7 @@ object FakeSettingsRepository : SettingsRepository {
             currentCameraSettings.copy(audioEnabled = isAudioEnabled)
     }
 
-    override suspend fun saveFilmPreset(preset: FilmPreset) {
+    override suspend fun saveFilmPreset(preset: co.dmnk.filmic.settings.model.FilmPreset) {
         currentCameraSettings = currentCameraSettings.copy(
             filmPresets = currentCameraSettings.filmPresets + preset
         )

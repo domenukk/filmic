@@ -357,29 +357,30 @@ fun AspectRatioSetting(
                 )
             }
         } else {
-            TODO("aspect ratio currently has no disabled criteria")
+            null
         },
         enabled = true,
         popupContents = {
+            val enabledState = aspectRatioUiState as? AspectRatioUiState.Enabled
             Column(Modifier.selectableGroup()) {
                 SingleChoiceSelector(
                     modifier = Modifier.testTag(BTN_DIALOG_ASPECT_RATIO_OPTION_9_16_TAG),
                     text = stringResource(id = R.string.aspect_ratio_selector_9_16),
-                    selected = aspectRatioUiState.currentAspectRatio == AspectRatio.NINE_SIXTEEN,
+                    selected = enabledState?.currentAspectRatio == AspectRatio.NINE_SIXTEEN,
                     enabled = true,
                     onClick = { setAspectRatio(AspectRatio.NINE_SIXTEEN) }
                 )
                 SingleChoiceSelector(
                     modifier = Modifier.testTag(BTN_DIALOG_ASPECT_RATIO_OPTION_3_4_TAG),
                     text = stringResource(id = R.string.aspect_ratio_selector_3_4),
-                    selected = aspectRatioUiState.currentAspectRatio == AspectRatio.THREE_FOUR,
+                    selected = enabledState?.currentAspectRatio == AspectRatio.THREE_FOUR,
                     enabled = true,
                     onClick = { setAspectRatio(AspectRatio.THREE_FOUR) }
                 )
                 SingleChoiceSelector(
                     modifier = Modifier.testTag(BTN_DIALOG_ASPECT_RATIO_OPTION_1_1_TAG),
                     text = stringResource(id = R.string.aspect_ratio_selector_1_1),
-                    selected = aspectRatioUiState.currentAspectRatio == AspectRatio.ONE_ONE,
+                    selected = enabledState?.currentAspectRatio == AspectRatio.ONE_ONE,
                     enabled = true,
                     onClick = { setAspectRatio(AspectRatio.ONE_ONE) }
                 )
@@ -411,23 +412,24 @@ fun StreamConfigSetting(
                 )
             }
         } else {
-            TODO("stream config currently has no disabled criteria")
+            null
         },
         popupContents = {
+            val enabledState = streamConfigUiState as? StreamConfigUiState.Enabled
             Column(Modifier.selectableGroup()) {
                 SingleChoiceSelector(
                     modifier = Modifier.testTag(
                         BTN_DIALOG_STREAM_CONFIG_OPTION_MULTI_STREAM_CAPTURE_TAG
                     ),
                     text = stringResource(id = R.string.stream_config_selector_multi_stream),
-                    selected = streamConfigUiState.currentStreamConfig == StreamConfig.MULTI_STREAM,
+                    selected = enabledState?.currentStreamConfig == StreamConfig.MULTI_STREAM,
                     enabled = true,
                     onClick = { setStreamConfig(StreamConfig.MULTI_STREAM) }
                 )
                 SingleChoiceSelector(
                     modifier = Modifier.testTag(BTN_DIALOG_STREAM_CONFIG_OPTION_SINGLE_STREAM_TAG),
                     text = stringResource(id = R.string.stream_config_description_single_stream),
-                    selected = streamConfigUiState.currentStreamConfig ==
+                    selected = enabledState?.currentStreamConfig ==
                         StreamConfig.SINGLE_STREAM,
                     enabled = true,
                     onClick = { setStreamConfig(StreamConfig.SINGLE_STREAM) }
@@ -460,16 +462,18 @@ fun LowLightBoostPrioritySetting(
                 )
             }
         } else {
-            TODO("low light boost priority currently has no disabled criteria")
+            disabledRationaleString((lowLightBoostPriorityUiState as LowLightBoostPriorityUiState.Disabled).disabledRationale)
         },
         popupContents = {
+            val enabledState =
+                lowLightBoostPriorityUiState as? LowLightBoostPriorityUiState.Enabled
             Column(Modifier.selectableGroup()) {
                 SingleChoiceSelector(
                     modifier = Modifier.testTag(
                         BTN_DIALOG_LOW_LIGHT_BOOST_PRIORITY_OPTION_AE_MODE_TAG
                     ),
                     text = stringResource(id = R.string.low_light_boost_priority_selector_ae_mode),
-                    selected = lowLightBoostPriorityUiState.currentLowLightBoostPriority ==
+                    selected = enabledState?.currentLowLightBoostPriority ==
                         LowLightBoostPriority.PRIORITIZE_AE_MODE,
                     enabled = true,
                     onClick = { setLowLightBoostPriority(LowLightBoostPriority.PRIORITIZE_AE_MODE) }
@@ -481,7 +485,7 @@ fun LowLightBoostPrioritySetting(
                     text = stringResource(
                         id = R.string.low_light_boost_priority_selector_camera_effect
                     ),
-                    selected = lowLightBoostPriorityUiState.currentLowLightBoostPriority ==
+                    selected = enabledState?.currentLowLightBoostPriority ==
                         LowLightBoostPriority.PRIORITIZE_GOOGLE_PLAY_SERVICES,
                     enabled = true,
                     onClick = {
@@ -560,7 +564,7 @@ private fun getTargetFpsTestTag(fpsOption: Int): String = when (fpsOption) {
     TARGET_FPS_30 -> BTN_DIALOG_FPS_OPTION_30_TAG
     TARGET_FPS_60 -> BTN_DIALOG_FPS_OPTION_60_TAG
     TARGET_FPS_AUTO -> BTN_DIALOG_FPS_OPTION_AUTO_TAG
-    else -> TODO("Unhandled FPS option for test tag: $fpsOption")
+    else -> throw IllegalArgumentException("Unknown FPS option: $fpsOption")
 }
 
 @Composable
@@ -580,7 +584,7 @@ fun TargetFpsSetting(
                 TARGET_FPS_30 -> stringResource(id = R.string.fps_description, TARGET_FPS_30)
                 TARGET_FPS_60 -> stringResource(id = R.string.fps_description, TARGET_FPS_60)
                 TARGET_FPS_AUTO -> stringResource(id = R.string.fps_description_auto)
-                else -> TODO("Unhandled Target FPS")
+                else -> throw IllegalArgumentException("Unknown FPS selection: ${fpsUiState.currentSelection}")
             }
         } else {
             disabledRationaleString((fpsUiState as FpsUiState.Disabled).disabledRationale)

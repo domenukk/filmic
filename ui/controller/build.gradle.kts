@@ -62,6 +62,8 @@ android {
 dependencies {
     testImplementation(libs.junit)
     testImplementation("io.mockk:mockk:1.13.10")
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(project(":ui:controller:impl"))
     implementation(libs.camera.compose)
 
     implementation(project(":data:media"))

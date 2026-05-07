@@ -15,9 +15,6 @@
  */
 package co.dmnk.filmic.ui.components.capture
 
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -25,10 +22,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -249,6 +243,8 @@ class AnalogDialConfigurationBottomSheetTest {
                 onChromaticAberrationAmountChange = {},
                 lensDistortionAmount = 0.0f,
                 onLensDistortionAmountChange = {},
+                logMode = false,
+                onLogModeChange = {},
                 filmStock = "",
                 onFilmStockChange = {},
                 onSavePreset = {},
@@ -258,29 +254,21 @@ class AnalogDialConfigurationBottomSheetTest {
             )
         }
 
-        // Swipe right on temperature to increase
-        composeTestRule.onNodeWithTag("SLIDER_TEMPERATURE").performTouchInput {
-            swipe(
-                start = center,
-                end = center + Offset(400f, 0f),
-                durationMillis = 200
-            )
+        // Set progress on temperature to 6000
+        composeTestRule.onNodeWithTag("SLIDER_TEMPERATURE").performSemanticsAction(SemanticsActions.SetProgress) {
+            this.action?.invoke(6000f)
         }
 
         composeTestRule.waitForIdle()
-        assertThat(finalTemperature).isGreaterThan(5500f)
+        assertThat(finalTemperature).isEqualTo(6000f)
 
-        // Swipe left on tint to decrease
-        composeTestRule.onNodeWithTag("SLIDER_TINT").performTouchInput {
-            swipe(
-                start = center,
-                end = center - Offset(400f, 0f),
-                durationMillis = 200
-            )
+        // Set progress on tint to 20 (which maps to 0.2f)
+        composeTestRule.onNodeWithTag("SLIDER_TINT").performSemanticsAction(SemanticsActions.SetProgress) {
+            this.action?.invoke(20f)
         }
 
         composeTestRule.waitForIdle()
-        assertThat(finalTint).isLessThan(0.5f)
+        assertThat(finalTint).isEqualTo(0.2f)
     }
 
     @Test

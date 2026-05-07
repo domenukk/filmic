@@ -35,6 +35,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
+import org.robolectric.shadows.ShadowStatFs
+import android.os.Environment
+
 import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -84,10 +87,7 @@ class ConcurrencyAndThermalTest {
     }
 
     @Test
-    fun testTakePicture_dispatchesRawFrame_onDefaultDispatcher() = runTest {
-        mockkObject(FilmicEngine)
-        every { FilmicEngine.dispatchRawFrame(any()) } returns Unit
-
+    fun testTakePicture_pushesToMemoryQueue() = runTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val testDispatcher = StandardTestDispatcher(testScheduler)
 
@@ -103,11 +103,13 @@ class ConcurrencyAndThermalTest {
 
         val imageCaptureMock = mockk<ImageCapture>()
         val imageProxyMock = mockk<androidx.camera.core.ImageProxy>()
-        val hardwareBufferMock = mockk<android.hardware.HardwareBuffer>(relaxed = true)
-        val imageMock = mockk<android.media.Image>()
+        val planeProxyMock = mockk<androidx.camera.core.ImageProxy.PlaneProxy>()
+        val byteBuffer = java.nio.ByteBuffer.allocateDirect(1024)
 
-        every { imageProxyMock.image } returns imageMock
-        every { imageMock.hardwareBuffer } returns hardwareBufferMock
+        every { imageProxyMock.width } returns 1920
+        every { imageProxyMock.height } returns 1080
+        every { imageProxyMock.planes } returns arrayOf(planeProxyMock)
+        every { planeProxyMock.buffer } returns byteBuffer
         every { imageProxyMock.close() } returns Unit
 
         every {
@@ -125,13 +127,19 @@ class ConcurrencyAndThermalTest {
         field.isAccessible = true
         field.set(cameraSystem, imageCaptureMock)
 
+        
+        ShadowStatFs.registerStats(Environment.getDataDirectory().path, 10, 100_000_000, 100_000_000)
+        co.dmnk.filmic.core.camera.service.RawProcessingService.memoryQueue.clear()
+
         cameraSystem.takePicture {}
 
         advanceUntilIdle()
 
-        verify { FilmicEngine.dispatchRawFrame(hardwareBufferMock) }
-        verify { hardwareBufferMock.close() }
+        assert(co.dmnk.filmic.core.camera.service.RawProcessingService.memoryQueue.size == 1)
+        val frame = co.dmnk.filmic.core.camera.service.RawProcessingService.memoryQueue.poll()
+        assert(frame?.width == 1920)
+        assert(frame?.height == 1080)
 
-        unmockkObject(FilmicEngine)
+        verify { imageProxyMock.close() }
     }
 }

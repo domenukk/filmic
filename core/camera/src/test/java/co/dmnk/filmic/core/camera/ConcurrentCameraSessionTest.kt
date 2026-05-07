@@ -15,21 +15,86 @@
  */
 package co.dmnk.filmic.core.camera
 
+import androidx.camera.core.CameraInfo
+import androidx.camera.lifecycle.ProcessCameraProvider
+import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.DeviceRotation
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.TestPattern
 import co.dmnk.filmic.settings.model.CameraConstraints
+import co.dmnk.filmic.core.camera.appLensFacing
+import co.dmnk.filmic.core.camera.createUseCaseGroup
+import co.dmnk.filmic.core.camera.createVideoUseCase
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class ConcurrentCameraSessionTest {
-    @Test
-    fun testRunConcurrentCameraSessionSetup() = kotlinx.coroutines.test.runTest {
-        val mockCtx = io.mockk.mockk<CameraSessionContext>(relaxed = true)
-        val mockSettings = io.mockk.mockk<PerpetualSessionSettings.ConcurrentCamera>(relaxed = true)
-        val mockConstraints = io.mockk.mockk<CameraConstraints>(relaxed = true)
 
-        // We just verify the mocks can be instantiated and passed without crashing the test
-        // framework.
-        // Full integration testing is handled in CameraXCameraSystemTest.
-        org.junit.Assert.assertNotNull(mockCtx)
-        org.junit.Assert.assertNotNull(mockSettings)
-        org.junit.Assert.assertNotNull(mockConstraints)
+    @org.junit.Before
+    fun setUp() {
+        io.mockk.mockkStatic("co.dmnk.filmic.core.camera.CameraExtKt")
+        io.mockk.mockkStatic("co.dmnk.filmic.core.camera.UseCaseGroupBuilderKt")
+    }
+
+    @org.junit.After
+    fun tearDown() {
+        io.mockk.unmockkAll()
+    }
+
+    @Test
+    fun testRunConcurrentCameraSession_callsProvider() = runBlocking {
+        val mockProvider = mockk<ProcessCameraProvider>(relaxed = true)
+        
+        val transientSettingsFlow = MutableStateFlow<TransientSessionSettings?>(
+            TransientSessionSettings(
+                isAudioEnabled = true,
+                deviceRotation = DeviceRotation.Natural,
+                flashMode = FlashMode.OFF,
+                primaryLensFacing = LensFacing.BACK,
+                zoomRatios = emptyMap(),
+                testPattern = TestPattern.Off
+            )
+        )
+
+        val mockCtx = mockk<CameraSessionContext>(relaxed = true) {
+            every { cameraProvider } returns mockProvider
+            every { transientSettings } returns transientSettingsFlow
+        }
+        
+        val primaryCameraInfo = mockk<CameraInfo>(relaxed = true)
+        val secondaryCameraInfo = mockk<CameraInfo>(relaxed = true)
+        
+        every { primaryCameraInfo.appLensFacing } returns LensFacing.BACK
+        every { secondaryCameraInfo.appLensFacing } returns LensFacing.FRONT
+        
+        every { createUseCaseGroup(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns mockk(relaxed = true)
+        every { createVideoUseCase(any(), any(), any(), any(), any(), any(), any()) } returns mockk(relaxed = true)
+        
+        val mockSettings = PerpetualSessionSettings.ConcurrentCamera(
+            primaryCameraInfo = primaryCameraInfo,
+            secondaryCameraInfo = secondaryCameraInfo,
+            aspectRatio = AspectRatio.THREE_FOUR
+        )
+        val mockConstraints = mockk<CameraConstraints>(relaxed = true)
+
+        // Mock getCameraInfo to return one of our mock infos
+        every { mockProvider.getCameraInfo(any()) } returns primaryCameraInfo
+
+        runConcurrentCameraSession(mockCtx, mockSettings, mockConstraints)
+
+        // Verify that the provider was used to get camera info for use case creation
+        verify { mockProvider.getCameraInfo(any()) }
+        // Verify runWithConcurrent was called
+        coVerify { mockProvider.runWithConcurrent(any(), any(), any()) }
     }
 }

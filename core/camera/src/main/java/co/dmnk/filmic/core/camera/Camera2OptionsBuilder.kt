@@ -15,11 +15,15 @@
  */
 package co.dmnk.filmic.core.camera
 
+import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.params.ColorSpaceTransform
 import android.os.Build
 import android.util.Log
+import android.hardware.camera2.params.RggbChannelVector
 import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
@@ -203,26 +207,71 @@ internal suspend fun updateCamera2RequestOptions(
                 CaptureRequest.COLOR_CORRECTION_MODE,
                 CaptureRequest.COLOR_CORRECTION_MODE_TRANSFORM_MATRIX
             )
-            // Simple mapping for temp/tint to ColorSpaceTransform
+            // Professional mapping for temp/tint to ColorSpaceTransform and gains
             val temp = newRecipe.temperature
-            val tint = newRecipe.tint
 
-            // Map Kelvin to simple RGB gains (dummy transform for now)
-            val r = (temp / 5000f).coerceIn(0.5f, 2.0f)
-            val b = (5000f / temp).coerceIn(0.5f, 2.0f)
-            val g = 1.0f + tint / 100f
+            val camera2Info = Camera2CameraInfo.from(camera.cameraInfo)
 
-            val transform = android.hardware.camera2.params.ColorSpaceTransform(
-                intArrayOf(
-                    (r * 128).toInt(), 128, 0, 128, 0, 128,
-                    0, 128, (g * 128).toInt(), 128, 0, 128,
-                    0, 128, 0, 128, (b * 128).toInt(), 128
+            val illuminant1 = camera2Info.getCameraCharacteristic(
+                android.hardware.camera2.CameraCharacteristics.SENSOR_REFERENCE_ILLUMINANT1
+            ) ?: 21 // Default to D65
+            val illuminant2 = camera2Info.getCameraCharacteristic(
+                android.hardware.camera2.CameraCharacteristics.SENSOR_REFERENCE_ILLUMINANT2
+            ) ?: 17 // Default to Standard A
+
+            val forward1 = camera2Info.getCameraCharacteristic(
+                android.hardware.camera2.CameraCharacteristics.SENSOR_FORWARD_MATRIX1
+            ) as? ColorSpaceTransform
+            val forward2 = camera2Info.getCameraCharacteristic(
+                android.hardware.camera2.CameraCharacteristics.SENSOR_FORWARD_MATRIX2
+            ) as? ColorSpaceTransform
+
+            if (forward1 != null && forward2 != null) {
+                val t1 = ColorTemperatureUtil.illuminantToKelvin(illuminant1.toInt())
+                val t2 = ColorTemperatureUtil.illuminantToKelvin(illuminant2.toInt())
+
+                // Forward matrix maps white-balanced sensor to CIE XYZ
+                val interpForward = ColorTemperatureUtil.interpolateMatrices(
+                    forward1,
+                    forward2,
+                    t1,
+                    t2,
+                    temp
                 )
-            )
-            optionsBuilder.setCaptureRequestOption(
-                CaptureRequest.COLOR_CORRECTION_TRANSFORM,
-                transform
-            )
+                optionsBuilder.setCaptureRequestOption(
+                    CaptureRequest.COLOR_CORRECTION_TRANSFORM,
+                    interpForward
+                )
+
+                // Calculate white balance gains based on target chromaticity
+                val xy = ColorTemperatureUtil.kelvinToXy(temp)
+                val xyz = ColorTemperatureUtil.xyToXyz(xy.first, xy.second)
+
+                // Use the forward matrix to find the sensor gains for this white point
+                // Note: Forward matrix is ReferenceSensor -> XYZ.
+                // We want to find sensor gains such that sensor (1,1,1) maps to the target XYZ.
+                // This is a simplified gain calculation that works well for manual Kelvin control.
+                val gains = ColorTemperatureUtil.calculateGains(xyz, interpForward)
+                val normalizedGains = ColorTemperatureUtil.normalizeGains(gains)
+
+                optionsBuilder.setCaptureRequestOption(
+                    CaptureRequest.COLOR_CORRECTION_GAINS,
+                    RggbChannelVector(
+                        normalizedGains[0],
+                        normalizedGains[1],
+                        normalizedGains[1],
+                        normalizedGains[2]
+                    )
+                )
+            } else {
+                // Fallback for devices with limited metadata (very rare for manual-capable devices)
+                val r = (temp / 5000f).coerceIn(0.5f, 2.0f)
+                val b = (5000f / temp).coerceIn(0.5f, 2.0f)
+                optionsBuilder.setCaptureRequestOption(
+                    CaptureRequest.COLOR_CORRECTION_GAINS,
+                    RggbChannelVector(r, 1.0f, 1.0f, b)
+                )
+            }
         } else {
             optionsBuilder.setCaptureRequestOption(
                 CaptureRequest.CONTROL_AWB_MODE,

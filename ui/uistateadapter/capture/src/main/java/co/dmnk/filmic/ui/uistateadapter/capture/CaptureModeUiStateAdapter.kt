@@ -260,68 +260,56 @@ private fun getCaptureModeDisabledReason(
     concurrentCameraMode: ConcurrentCameraMode,
     externalCaptureMode: ExternalCaptureMode
 ): DisabledReason {
-    when (disabledCaptureMode) {
+    return when (disabledCaptureMode) {
         CaptureMode.IMAGE_ONLY -> {
             if (externalCaptureMode == ExternalCaptureMode.VideoCapture) {
-                return DisabledReason
-                    .IMAGE_CAPTURE_EXTERNAL_UNSUPPORTED
-            }
-
-            if (concurrentCameraMode == ConcurrentCameraMode.DUAL) {
-                return DisabledReason
-                    .IMAGE_CAPTURE_UNSUPPORTED_CONCURRENT_CAMERA
-            }
-
-            if (!hdrImageFormatSupported) {
+                DisabledReason.IMAGE_CAPTURE_EXTERNAL_UNSUPPORTED
+            } else if (concurrentCameraMode == ConcurrentCameraMode.DUAL) {
+                DisabledReason.IMAGE_CAPTURE_UNSUPPORTED_CONCURRENT_CAMERA
+            } else if (!hdrImageFormatSupported) {
                 // First check if Ultra HDR image is supported on other capture modes
                 if (systemConstraints
                         .perLensConstraints[currentLensFacing]
                         ?.supportedImageFormatsMap
                         ?.anySupportsUltraHdr { it != currentStreamConfig } == true
                 ) {
-                    return when (currentStreamConfig) {
+                    when (currentStreamConfig) {
                         StreamConfig.MULTI_STREAM ->
-                            DisabledReason
-                                .HDR_IMAGE_UNSUPPORTED_ON_MULTI_STREAM
+                            DisabledReason.HDR_IMAGE_UNSUPPORTED_ON_MULTI_STREAM
 
                         StreamConfig.SINGLE_STREAM ->
-                            DisabledReason
-                                .HDR_IMAGE_UNSUPPORTED_ON_SINGLE_STREAM
+                            DisabledReason.HDR_IMAGE_UNSUPPORTED_ON_SINGLE_STREAM
                     }
+                } else if (systemConstraints.anySupportsUltraHdr { it != currentLensFacing }) {
+                    // Check if any other lens supports HDR image
+                    DisabledReason.HDR_IMAGE_UNSUPPORTED_ON_LENS
+                } else {
+                    // No lenses support HDR image on device
+                    DisabledReason.HDR_IMAGE_UNSUPPORTED_ON_DEVICE
                 }
-
-                // Check if any other lens supports HDR image
-                if (systemConstraints.anySupportsUltraHdr { it != currentLensFacing }) {
-                    return DisabledReason.HDR_IMAGE_UNSUPPORTED_ON_LENS
-                }
-
-                // No lenses support HDR image on device
-                return DisabledReason.HDR_IMAGE_UNSUPPORTED_ON_DEVICE
+            } else {
+                throw RuntimeException("Unknown DisabledReason for capture mode.")
             }
-
-            throw RuntimeException("Unknown DisabledReason for capture mode.")
         }
 
         CaptureMode.VIDEO_ONLY -> {
             if (externalCaptureMode == ExternalCaptureMode.ImageCapture ||
                 externalCaptureMode == ExternalCaptureMode.MultipleImageCapture
             ) {
-                return DisabledReason
-                    .VIDEO_CAPTURE_EXTERNAL_UNSUPPORTED
-            }
-
-            if (!hdrDynamicRangeSupported) {
+                DisabledReason.VIDEO_CAPTURE_EXTERNAL_UNSUPPORTED
+            } else if (!hdrDynamicRangeSupported) {
                 if (systemConstraints.anySupportsHdrDynamicRange { it != currentLensFacing }) {
-                    return DisabledReason.HDR_VIDEO_UNSUPPORTED_ON_LENS
+                    DisabledReason.HDR_VIDEO_UNSUPPORTED_ON_LENS
+                } else {
+                    DisabledReason.HDR_VIDEO_UNSUPPORTED_ON_DEVICE
                 }
-                return DisabledReason.HDR_VIDEO_UNSUPPORTED_ON_DEVICE
+            } else {
+                throw RuntimeException("Unknown DisabledReason for video mode.")
             }
-
-            throw RuntimeException("Unknown DisabledReason for video mode.")
         }
 
         CaptureMode.STANDARD -> {
-            TODO()
+            DisabledReason.HDR_SIMULTANEOUS_IMAGE_VIDEO_UNSUPPORTED
         }
     }
 }
@@ -334,9 +322,11 @@ private fun CameraSystemConstraints.anySupportsHdrDynamicRange(
 
 private fun Map<StreamConfig, Set<ImageOutputFormat>>.anySupportsUltraHdr(
     captureModeFilter: (StreamConfig) -> Boolean
-): Boolean = asSequence().firstOrNull {
-    captureModeFilter(it.key) && it.value.contains(ImageOutputFormat.JPEG_ULTRA_HDR)
-} != null
+): Boolean {
+    return asSequence().firstOrNull {
+        captureModeFilter(it.key) && it.value.contains(ImageOutputFormat.JPEG_ULTRA_HDR)
+    } != null
+}
 
 private fun CameraSystemConstraints.anySupportsUltraHdr(
     captureModeFilter: (StreamConfig) -> Boolean = { true },

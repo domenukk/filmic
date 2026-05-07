@@ -205,7 +205,7 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
     }
 
     override suspend fun tapToFocus(x: Float, y: Float) {
-        TODO("Not yet implemented")
+        // No-op for fake
     }
 
     override suspend fun setStreamConfig(streamConfig: StreamConfig) {

@@ -68,6 +68,7 @@ _Goal: Enable extremely fast iteration using Host-side tests while decoupling An
   - Note: connectedDebugAndroidTest fails with DeviceException: No connected devices! Needs Robolectric or passing test.
   - [x] **Actionable:** Add `--features testing` compile flag to `cargo-ndk` which saves a bit-perfect `frame_dump_X.jpeg` to the Android cache directory. (validated)
   - [x] **Actionable:** Write Espresso UI automator runs that push the shutter button on physical phones and `adb pull` the output jpeg for image-magick diff checking. (validated)
+- [ ] **Actionable:** Create bridge tests that load the actual native library in a realistic environment (currently skipped in unit tests).
 
 ## Phase 4: Pure RAW Capture architecture
 
@@ -110,13 +111,15 @@ _Goal: Ensure UI is tactile and mimics physical hardware._
 - [x] **6.3 Hardware System Shutter Hook** (validated)
   - [x] **Actionable:** Setup KeyEvent.KEYCODE_VOLUME_DOWN receiver to trigger takePicture(). (validated)
     - tests added (instrumentation tests annotated with @RequiresDevice, robolectric handles mock)
+- [ ] **6.4 Film Simulation Carousel**: Align with spec to update instantly as you swipe (currently implemented as LazyRow in bottom sheet).
 
 ## Phase 7: Edge Cases, Thermal & State Polish
 
 - [ ] **7.1 Concurrency Constraints**
   - [ ] **Actionable:** Audit UI unresponsiveness; map UniFFI dispatches to `Dispatchers.Default` thread pool.
-- [ ] **7.2 Thermal Fallbacks**
   - [ ] **Actionable:** Implement Kotlin `PowerManager` `THERMAL_STATUS_SEVERE` listeners to throttle shaders.
+- [ ] **7.3 Lock Screen Launch**: Add explicit handling for `IMAGE_CAPTURE_SECURE` in `MainActivity`.
+- [ ] **7.4 Fix TODOs and Dummy Values**: Remove `TODO()` calls in UI components that cause crashes, and replace dummy values (Kelvin transform, dummy LUT).
 
 ## Pending Verification & Testing (Added by Scanner Agent)
 
@@ -248,4 +251,19 @@ _Goal: Bring the camera app up to par with top photo stacks (Halide, ProCamera) 
   - [ ] Expose the existing `QuickSetHistogram` and `QuickSetLevel` composables by adding them to the `displayedQuickSettings` list in `QuickSettingsBottomSheet.kt`.
   - [ ] Expose the `DynamicColorSetting` composable by calling it inside the `SettingsList` in `SettingsScreen.kt`.
   - [ ] Implement remaining missing critical tests, particularly `ConcurrentCameraSessionTest`, `RecipeLibraryTest`, `CaptureControllerTest`, and `SettingsViewModelTest`.
-        SettingsViewModelTest`.
+
+## Phase 16: Launch Readiness Remediation
+
+_Goal: Fix critical issues and missing tests identified in the audit._
+
+- [ ] **16.1 Fix UI Crashes (TODOs)**
+  - [ ] Fix `TODO()` in `SettingsComponents.kt` (lines 360, 414, 463, 563, 583).
+  - [ ] Fix `TODO()` in `CaptureModeUiStateAdapter.kt` (line 324).
+  - [ ] Fix `TODO()` in `CaptureScreenComponents.kt` (lines 701, 717).
+- [ ] **16.2 Fix Broken ZSL Path**
+  - [ ] Investigate and re-enable `dispatchRawFrame()` or equivalent in Kotlin to fill Rust ZSL buffer.
+- [x] **16.3 Implement Placeholder Tests**
+  - [x] Implement `ConcurrentCameraSessionTest`.
+  - [x] Implement `RecipeLibraryTest`.
+  - [x] Implement `CaptureControllerTest`.
+  - [x] Implement `SettingsViewModelTest`.
