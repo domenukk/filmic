@@ -1,8 +1,12 @@
 use ash::vk;
-use filmic_engine::vulkan::{
-    engine::VulkanEngine,
-    memory::GpuBuffer,
-    pipeline::{create_compute_shader, ComputeDispatcher, PushConstants},
+use filmic_engine::{
+    recipe::FilmRecipe,
+    vulkan::{
+        engine::VulkanEngine,
+        gpu_pipeline::GpuPipeline,
+        memory::{GpuBuffer, UploadContext},
+        pipeline::{ComputeDispatcher, PushConstants, create_compute_shader},
+    },
 };
 
 #[test]
@@ -42,7 +46,7 @@ fn test_wgsl_compute_pipeline_execution() {
 
     // 3. Create the Shader (Naga transpiles WGSL -> SPIR-V correctly)
     let wgsl_code = include_str!("../src/shaders/film_grade.wgsl");
-    let shader_module = create_compute_shader(&device, wgsl_code);
+    let shader_module = create_compute_shader(&device, wgsl_code).expect("Failed to create shader");
 
     // 4. Create Pipeline & Dispatch
     let compute_dispatcher =
@@ -73,6 +77,9 @@ fn test_wgsl_compute_pipeline_execution() {
         denoise_chroma: 0.0,
         denoise_luma: 0.0,
         halation_amount: 0.0,
+        transform_matrix: [
+            1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        ],
     };
 
     // Dispatch exactly enough workgroups to cover our pixels
@@ -167,7 +174,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     data[idx] = color + noise * grain_amount;
 }
 "#;
-    let shader_module = create_compute_shader(&device, wgsl_code);
+    let shader_module = create_compute_shader(&device, wgsl_code).expect("Failed to create shader");
 
     let compute_dispatcher =
         ComputeDispatcher::new(&device, shader_module, gpu_buffer.buffer, size_in_bytes)
@@ -197,6 +204,9 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         denoise_chroma: 0.0,
         denoise_luma: 0.0,
         halation_amount: 0.0,
+        transform_matrix: [
+            1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        ],
     };
 
     compute_dispatcher
@@ -298,7 +308,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     data[output_idx + 3u] = 1.0;
 }
 "#;
-    let shader_module = create_compute_shader(&device, wgsl_code);
+    let shader_module = create_compute_shader(&device, wgsl_code).expect("Failed to create shader");
 
     let compute_dispatcher =
         ComputeDispatcher::new(&device, shader_module, gpu_buffer.buffer, size_in_bytes)
@@ -328,6 +338,9 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         denoise_chroma: 0.0,
         denoise_luma: 0.0,
         halation_amount: 0.0,
+        transform_matrix: [
+            1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        ],
     };
 
     compute_dispatcher
@@ -383,6 +396,241 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     }
     gpu_buffer.destroy(&device);
     unsafe {
+        device.destroy_device(None);
+    }
+}
+
+#[test]
+fn test_gpu_pipeline_ignores_preview_features() {
+    let engine = VulkanEngine::new().expect("No vulkan instance");
+    let (p_device, _) = engine.pick_physical_device().unwrap();
+
+    let queue_family_index = 0;
+    let queue_info = vk::DeviceQueueCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .queue_priorities(&[1.0])
+        .build();
+    let create_info =
+        vk::DeviceCreateInfo::builder().queue_create_infos(std::slice::from_ref(&queue_info));
+    let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.unwrap();
+    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+
+    let pool_info = vk::CommandPoolCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .flags(vk::CommandPoolCreateFlags::TRANSIENT);
+    let command_pool = unsafe { device.create_command_pool(&pool_info, None) }.unwrap();
+
+    let ctx = UploadContext {
+        instance: &engine.instance,
+        p_device,
+        device: &device,
+        queue,
+        command_pool,
+    };
+
+    let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
+
+    let mut recipe_enabled = FilmRecipe::default();
+    recipe_enabled.peaking_sensitivity = 0.5;
+    recipe_enabled.peaking_color = 1;
+    recipe_enabled.zebra_stripes_enabled = true;
+
+    let mut recipe_disabled = FilmRecipe::default();
+    recipe_disabled.peaking_sensitivity = 0.0;
+    recipe_disabled.peaking_color = 0;
+    recipe_disabled.zebra_stripes_enabled = false;
+
+    let width = 16;
+    let height = 16;
+    let raw_data = vec![128u8; (width * height) as usize]; // Flat gray image
+
+    let result_enabled = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_enabled, None)
+        .unwrap();
+    let result_disabled = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_disabled, None)
+        .unwrap();
+
+    assert_eq!(
+        result_enabled, result_disabled,
+        "GpuPipeline did not ignore preview features!"
+    );
+
+    pipeline.destroy();
+    unsafe {
+        device.destroy_command_pool(command_pool, None);
+        device.destroy_device(None);
+    }
+}
+
+#[test]
+fn test_grain_effect_adds_noise() {
+    let engine = VulkanEngine::new().expect("No vulkan instance");
+    let (p_device, _) = engine.pick_physical_device().unwrap();
+
+    let queue_family_index = 0;
+    let queue_info = vk::DeviceQueueCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .queue_priorities(&[1.0])
+        .build();
+    let create_info =
+        vk::DeviceCreateInfo::builder().queue_create_infos(std::slice::from_ref(&queue_info));
+    let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.unwrap();
+    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+
+    let pool_info = vk::CommandPoolCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .flags(vk::CommandPoolCreateFlags::TRANSIENT);
+    let command_pool = unsafe { device.create_command_pool(&pool_info, None) }.unwrap();
+
+    let ctx = UploadContext {
+        instance: &engine.instance,
+        p_device,
+        device: &device,
+        queue,
+        command_pool,
+    };
+
+    let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
+
+    let mut recipe_grain = FilmRecipe::default();
+    recipe_grain.grain_amount = 0.5;
+    recipe_grain.denoise_chroma = 0.0;
+    recipe_grain.smart_awb = false;
+
+    let mut recipe_no_grain = FilmRecipe::default();
+    recipe_no_grain.denoise_chroma = 0.0;
+    recipe_no_grain.smart_awb = false;
+
+    let width = 16;
+    let height = 16;
+    let raw_data = vec![128u8; (width * height) as usize]; // Flat gray image
+
+    let result_grain = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_grain, None)
+        .unwrap();
+    let result_no_grain = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_no_grain, None)
+        .unwrap();
+
+    // Calculate variance of result_grain
+    let mean = result_grain.iter().map(|&x| f64::from(x)).sum::<f64>() / result_grain.len() as f64;
+    let variance = result_grain
+        .iter()
+        .map(|&x| {
+            let diff = f64::from(x) - mean;
+            diff * diff
+        })
+        .sum::<f64>()
+        / result_grain.len() as f64;
+
+    // Without grain, a flat image should remain flat (variance close to 0)
+    let mean_no_grain =
+        result_no_grain.iter().map(|&x| f64::from(x)).sum::<f64>() / result_no_grain.len() as f64;
+    let variance_no_grain = result_no_grain
+        .iter()
+        .map(|&x| {
+            let diff = f64::from(x) - mean_no_grain;
+            diff * diff
+        })
+        .sum::<f64>()
+        / result_no_grain.len() as f64;
+
+    assert!(
+        variance_no_grain < 1.0,
+        "Image should be flat without grain! Variance: {}",
+        variance_no_grain
+    );
+    assert!(
+        variance > 5.0,
+        "Grain effect should add variance! Variance: {}",
+        variance
+    );
+
+    pipeline.destroy();
+    unsafe {
+        device.destroy_command_pool(command_pool, None);
+        device.destroy_device(None);
+    }
+}
+
+#[test]
+fn test_vignette_darkens_corners() {
+    let engine = VulkanEngine::new().expect("No vulkan instance");
+    let (p_device, _) = engine.pick_physical_device().unwrap();
+
+    let queue_family_index = 0;
+    let queue_info = vk::DeviceQueueCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .queue_priorities(&[1.0])
+        .build();
+    let create_info =
+        vk::DeviceCreateInfo::builder().queue_create_infos(std::slice::from_ref(&queue_info));
+    let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.unwrap();
+    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+
+    let pool_info = vk::CommandPoolCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .flags(vk::CommandPoolCreateFlags::TRANSIENT);
+    let command_pool = unsafe { device.create_command_pool(&pool_info, None) }.unwrap();
+
+    let ctx = UploadContext {
+        instance: &engine.instance,
+        p_device,
+        device: &device,
+        queue,
+        command_pool,
+    };
+
+    let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
+
+    let mut recipe_vignette = FilmRecipe::default();
+    recipe_vignette.vignette_amount = 1.0; // Max vignette
+    recipe_vignette.denoise_chroma = 0.0;
+    recipe_vignette.smart_awb = false;
+
+    let mut recipe_no_vignette = FilmRecipe::default();
+    recipe_no_vignette.denoise_chroma = 0.0;
+    recipe_no_vignette.smart_awb = false;
+
+    let width = 16;
+    let height = 16;
+    let raw_data = vec![255u8; (width * height) as usize]; // Flat white image
+
+    let result_vignette = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_vignette, None)
+        .unwrap();
+    let result_no_vignette = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_no_vignette, None)
+        .unwrap();
+
+    // Output is RGBA, so 4 bytes per pixel.
+    // Center pixel is approx (8, 8) -> index (8 * 16 + 8) * 4 = 136 * 4 = 544.
+    // Top-left corner pixel is (0, 0) -> index 0.
+
+    let center_idx = (8 * 16 + 8) * 4;
+    let corner_idx = 0;
+    let center_no_vignette = result_no_vignette[center_idx];
+    let corner_no_vignette = result_no_vignette[corner_idx];
+    assert_eq!(
+        center_no_vignette, corner_no_vignette,
+        "Image should be flat without vignette!"
+    );
+
+    let center_val = result_vignette[center_idx];
+    let corner_val = result_vignette[corner_idx];
+
+    // Corner should be darker than center when vignette is applied
+    assert!(
+        corner_val < center_val,
+        "Vignette did not darken corners! Center: {}, Corner: {}",
+        center_val,
+        corner_val
+    );
+
+    pipeline.destroy();
+    unsafe {
+        device.destroy_command_pool(command_pool, None);
         device.destroy_device(None);
     }
 }

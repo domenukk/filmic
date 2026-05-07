@@ -1,7 +1,10 @@
 [package]
 name = "filmic_engine"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
+
+[lints]
+workspace = true
 
 [features]
 testing = []
@@ -11,16 +14,16 @@ crate-type = ["cdylib", "lib"]
 
 [dependencies]
 log = "0.4"
-uniffi = { version = "0.27", features = ["cli"] }
+uniffi = { version = "0.31.1", features = ["cli"] }
 ash = "0.37"
 jni = "0.21.1"
 naga = { version = "0.12", features = ["wgsl-in", "spv-out"] }
 image = "0.25.10"
 bayer = { version = "0.1.5", features = ["rayon"] }
 lut-cube = "0.2.0"
-rayon = "1.10.0"
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+rayon = "1.12.0"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.149"
 tiff = "0.11.3"
 rawloader = "0.37.1"
 
@@ -29,6 +32,8 @@ ndk = "0.8.0"
 ndk-sys = "0.5.0"
 
 [build-dependencies]
-uniffi = { version = "0.27", features = ["build"] }
+uniffi = { version = "0.31.1", features = ["build", "bindgen"] }
+uniffi_bindgen = "0.31.1"
+camino = "1.1"
 
 [dev-dependencies]

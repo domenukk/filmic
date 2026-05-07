@@ -133,7 +133,6 @@ dependencies {
     implementation(libs.kotlinx.atomicfu)
 
     // Project dependencies
-    implementation(project(":core:audio"))
     implementation(project(":core:common"))
     implementation(project(":core:camera"))
     implementation(project(":data:media"))

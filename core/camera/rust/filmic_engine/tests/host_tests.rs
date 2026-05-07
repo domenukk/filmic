@@ -86,8 +86,8 @@ mod tests {
     #[test]
     fn test_wgsl_shader_compilation() {
         use filmic_engine::shaders::{
-            compile_wgsl_to_spirv, BLUR_SHADER_WGSL, DEMOSAIC_SHADER_WGSL, GRAIN_SHADER_WGSL,
-            LUT_SHADER_WGSL,
+            BLUR_SHADER_WGSL, DEMOSAIC_SHADER_WGSL, GRAIN_SHADER_WGSL, LUT_SHADER_WGSL,
+            compile_wgsl_to_spirv,
         };
 
         // 5.1 Demosaic Compute Shader test
@@ -136,11 +136,55 @@ mod tests {
         }
 
         let recipe = FilmRecipe::default();
-        let jpeg_bytes = process_external_raw_bytes(extracted_cfa.to_vec(), recipe, width, height);
+        let jpeg_bytes =
+            process_external_raw_bytes(extracted_cfa.to_vec(), recipe, width, height).unwrap();
 
         assert!(!jpeg_bytes.is_empty());
         assert_eq!(jpeg_bytes[0], 0xFF);
         assert_eq!(jpeg_bytes[1], 0xD8);
+
+        // Decode JPEG to verify content makes sense
+        let img = image::load_from_memory(&jpeg_bytes).expect("Failed to decode produced JPEG");
+        let rgb = img.to_rgb8();
+
+        // Calculate mean and variance of a sample of pixels
+        let mut sum = 0.0;
+        let mut count = 0;
+        let mut pixels = Vec::new();
+
+        for y in (0..height).step_by(10) {
+            for x in (0..width).step_by(10) {
+                let pixel = rgb.get_pixel(x, y);
+                let luma =
+                    0.299 * pixel[0] as f32 + 0.587 * pixel[1] as f32 + 0.114 * pixel[2] as f32;
+                sum += luma;
+                pixels.push(luma);
+                count += 1;
+            }
+        }
+        let mean = sum / count as f32;
+
+        let mut var_sum = 0.0;
+        for luma in &pixels {
+            let diff = luma - mean;
+            var_sum += diff * diff;
+        }
+        let variance = var_sum / count as f32;
+
+        println!("Decoded image mean: {}, variance: {}", mean, variance);
+
+        // Assert that the image is not flat (variance should be non-zero for a real photo)
+        assert!(
+            variance > 100.0,
+            "Image is too uniform! Variance: {}",
+            variance
+        );
+        // Assert that it's not completely black or white
+        assert!(
+            mean > 20.0 && mean < 235.0,
+            "Image brightness is outside reasonable range! Mean: {}",
+            mean
+        );
     }
 
     #[test]
@@ -171,7 +215,8 @@ mod tests {
             recipe,
             raw.width as u32,
             raw.height as u32,
-        );
+        )
+        .unwrap();
 
         assert!(!jpeg_bytes.is_empty());
         assert_eq!(jpeg_bytes[0], 0xFF);

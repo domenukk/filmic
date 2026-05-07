@@ -1,16 +1,16 @@
-use ash::{vk, Device};
+use ash::{Device, vk};
 
 /// Transpiles our WGSL string into SPIR-V bytes on the fly and creates a Vulkan Shader Module.
-#[must_use]
-pub fn create_compute_shader(device: &Device, wgsl_source: &str) -> vk::ShaderModule {
-    let module = naga::front::wgsl::parse_str(wgsl_source).expect("WGSL parse error!");
+pub fn create_compute_shader(
+    device: &Device,
+    wgsl_source: &str,
+) -> Result<vk::ShaderModule, Box<dyn std::error::Error>> {
+    let module = naga::front::wgsl::parse_str(wgsl_source)?;
     let mut validator = naga::valid::Validator::new(
         naga::valid::ValidationFlags::all(),
         naga::valid::Capabilities::empty(),
     );
-    let module_info = validator
-        .validate(&module)
-        .expect("WGSL validation failed!");
+    let module_info = validator.validate(&module)?;
 
     let spirv_options = naga::back::spv::Options {
         lang_version: (1, 0),
@@ -21,19 +21,15 @@ pub fn create_compute_shader(device: &Device, wgsl_source: &str) -> vk::ShaderMo
         zero_initialize_workgroup_memory: naga::back::spv::ZeroInitializeWorkgroupMemoryMode::None,
     };
 
-    let spirv_words = naga::back::spv::write_vec(&module, &module_info, &spirv_options, None)
-        .expect("Failed to emit SPIR-V!");
+    let spirv_words = naga::back::spv::write_vec(&module, &module_info, &spirv_options, None)?;
 
     let shader_info = vk::ShaderModuleCreateInfo::builder().code(&spirv_words);
-    unsafe {
-        device
-            .create_shader_module(&shader_info, None)
-            .expect("Shader creation failed")
-    }
+    let shader_module = unsafe { device.create_shader_module(&shader_info, None)? };
+    Ok(shader_module)
 }
 
 #[repr(C)]
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, Debug)]
 pub struct PushConstants {
     pub curves_midpoint: f32,
     pub vignette_amount: f32,
@@ -58,8 +54,10 @@ pub struct PushConstants {
     pub denoise_chroma: f32,
     pub denoise_luma: f32,
     pub halation_amount: f32,
+    pub transform_matrix: [f32; 16],
 }
 
+#[derive(Debug)]
 pub struct DispatchWorkgroups {
     pub x: u32,
     pub y: u32,
@@ -67,6 +65,7 @@ pub struct DispatchWorkgroups {
 }
 
 /// A pre-compiled Vulkan Compute Pipeline ready to dispatch work.
+#[derive(Debug)]
 pub struct ComputeDispatcher {
     pub descriptor_pool: vk::DescriptorPool,
     pub descriptor_set_layout: vk::DescriptorSetLayout,
@@ -83,7 +82,7 @@ impl ComputeDispatcher {
         shader_module: vk::ShaderModule,
         buffer: vk::Buffer,
         buffer_size: u64,
-    ) -> Result<Self, &'static str> {
+    ) -> Result<Self, Box<dyn std::error::Error>> {
         unsafe {
             // 1. Descriptor Pool
             let pool_sizes = [vk::DescriptorPoolSize::builder()
@@ -94,9 +93,7 @@ impl ComputeDispatcher {
             let pool_info = vk::DescriptorPoolCreateInfo::builder()
                 .pool_sizes(&pool_sizes)
                 .max_sets(1);
-            let descriptor_pool = device
-                .create_descriptor_pool(&pool_info, None)
-                .map_err(|_| "Failed to create Descriptor Pool")?;
+            let descriptor_pool = device.create_descriptor_pool(&pool_info, None)?;
 
             // 2. Descriptor Set Layout
             let layout_bindings = [vk::DescriptorSetLayoutBinding::builder()
@@ -108,18 +105,14 @@ impl ComputeDispatcher {
 
             let layout_info =
                 vk::DescriptorSetLayoutCreateInfo::builder().bindings(&layout_bindings);
-            let descriptor_set_layout = device
-                .create_descriptor_set_layout(&layout_info, None)
-                .map_err(|_| "Failed to create Descriptor Set Layout")?;
+            let descriptor_set_layout = device.create_descriptor_set_layout(&layout_info, None)?;
 
             // 3. Allocate Descriptor Set
             let layouts = [descriptor_set_layout];
             let alloc_info = vk::DescriptorSetAllocateInfo::builder()
                 .descriptor_pool(descriptor_pool)
                 .set_layouts(&layouts);
-            let descriptor_set = device
-                .allocate_descriptor_sets(&alloc_info)
-                .map_err(|_| "Failed to allocate Descriptor Set")?[0];
+            let descriptor_set = device.allocate_descriptor_sets(&alloc_info)?[0];
 
             // 4. Bind the actual GPU Buffer to the Descriptor Set
             let buffer_info = [vk::DescriptorBufferInfo::builder()
@@ -146,9 +139,7 @@ impl ComputeDispatcher {
             let pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
                 .set_layouts(&layouts)
                 .push_constant_ranges(&push_constant_ranges);
-            let pipeline_layout = device
-                .create_pipeline_layout(&pipeline_layout_info, None)
-                .map_err(|_| "Failed to create Pipeline Layout")?;
+            let pipeline_layout = device.create_pipeline_layout(&pipeline_layout_info, None)?;
 
             // 6. Compute Pipeline
             let main_name = c"main";
@@ -163,7 +154,7 @@ impl ComputeDispatcher {
 
             let pipeline = device
                 .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info.build()], None)
-                .map_err(|_| "Failed to create Compute Pipeline")?[0];
+                .map_err(|(_, err)| format!("Failed to create Compute Pipeline: {:?}", err))?[0];
 
             Ok(Self {
                 descriptor_pool,
@@ -183,28 +174,22 @@ impl ComputeDispatcher {
         queue_family: u32,
         workgroups: DispatchWorkgroups,
         push_constants: &PushConstants,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), Box<dyn std::error::Error>> {
         unsafe {
             let pool_info = vk::CommandPoolCreateInfo::builder()
                 .queue_family_index(queue_family)
                 .flags(vk::CommandPoolCreateFlags::TRANSIENT);
-            let command_pool = device
-                .create_command_pool(&pool_info, None)
-                .map_err(|_| "Failed to create command pool")?;
+            let command_pool = device.create_command_pool(&pool_info, None)?;
 
             let alloc_info = vk::CommandBufferAllocateInfo::builder()
                 .command_pool(command_pool)
                 .level(vk::CommandBufferLevel::PRIMARY)
                 .command_buffer_count(1);
-            let command_buffer = device
-                .allocate_command_buffers(&alloc_info)
-                .map_err(|_| "Failed to allocate command buffer")?[0];
+            let command_buffer = device.allocate_command_buffers(&alloc_info)?[0];
 
             let begin_info = vk::CommandBufferBeginInfo::builder()
                 .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
-            device
-                .begin_command_buffer(command_buffer, &begin_info)
-                .map_err(|_| "Failed to begin command buffer")?;
+            device.begin_command_buffer(command_buffer, &begin_info)?;
 
             device.cmd_bind_pipeline(
                 command_buffer,
@@ -236,25 +221,17 @@ impl ComputeDispatcher {
                 &[],
             );
             device.cmd_dispatch(command_buffer, workgroups.x, workgroups.y, workgroups.z);
-            device
-                .end_command_buffer(command_buffer)
-                .map_err(|_| "Failed to end command buffer")?;
+            device.end_command_buffer(command_buffer)?;
 
             let submit_info = [vk::SubmitInfo::builder()
                 .command_buffers(&[command_buffer])
                 .build()];
 
             let fence_info = vk::FenceCreateInfo::builder();
-            let fence = device
-                .create_fence(&fence_info, None)
-                .map_err(|_| "Failed to create fence")?;
+            let fence = device.create_fence(&fence_info, None)?;
 
-            device
-                .queue_submit(queue, &submit_info, fence)
-                .map_err(|_| "Failed to submit queue")?;
-            device
-                .wait_for_fences(&[fence], true, u64::MAX)
-                .map_err(|_| "Compute hang!")?;
+            device.queue_submit(queue, &submit_info, fence)?;
+            device.wait_for_fences(&[fence], true, u64::MAX)?;
 
             device.destroy_fence(fence, None);
             device.destroy_command_pool(command_pool, None);

@@ -13,7 +13,7 @@ lint: lint-rust lint-kotlin-java lint-toml lint-markdown lint-sh
 # Format Rust code using nightly toolchain where needed, or standard fmt
 fmt-rust:
     cargo +nightly fmt --manifest-path core/camera/rust/filmic_engine/Cargo.toml
-    cargo fmt --manifest-path core/audio/rust/audio_to_midi/Cargo.toml || echo "Audio crate formatting failed or not found."
+
 
 # Format TOML files
 fmt-toml:
@@ -82,17 +82,22 @@ test-kotlin:
 [linux]
 test-rust:
     cargo test --manifest-path core/camera/rust/filmic_engine/Cargo.toml
-    cargo test --manifest-path core/audio/rust/audio_to_midi/Cargo.toml || echo "Audio crate tests failed or not found."
+
 
 # Run static shader validation
+[linux]
 test-shaders:
     cargo test test_static_shader_validation --lib --manifest-path core/camera/rust/filmic_engine/Cargo.toml
+
+[macos]
+test-shaders:
+    export VK_ICD_FILENAMES=$(brew --prefix molten-vk)/etc/vulkan/icd.d/MoltenVK_icd.json && export DYLD_LIBRARY_PATH=$(brew --prefix)/lib && cargo test test_static_shader_validation --lib --manifest-path core/camera/rust/filmic_engine/Cargo.toml
 
 # Run Rust unit tests
 [macos]
 test-rust:
     export VK_ICD_FILENAMES=$(brew --prefix molten-vk)/etc/vulkan/icd.d/MoltenVK_icd.json && export DYLD_LIBRARY_PATH=$(brew --prefix)/lib && cargo test --manifest-path core/camera/rust/filmic_engine/Cargo.toml
-    export VK_ICD_FILENAMES=$(brew --prefix molten-vk)/etc/vulkan/icd.d/MoltenVK_icd.json && export DYLD_LIBRARY_PATH=$(brew --prefix)/lib && cargo test --manifest-path core/audio/rust/audio_to_midi/Cargo.toml || echo "Audio crate tests failed or not found."
+
 
 # Run instrumentation tests on a connected device
 adb-test:

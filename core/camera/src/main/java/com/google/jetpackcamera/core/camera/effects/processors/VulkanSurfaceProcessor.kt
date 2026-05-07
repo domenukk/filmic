@@ -30,31 +30,47 @@ private const val TAG = "VulkanSurfaceProcessor"
 
 class VulkanSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor {
 
+    init {
+        Log.d(TAG, "VulkanSurfaceProcessor init")
+    }
+
     private var imageReader: ImageReader? = null
     private val handlerThread = HandlerThread("VulkanSurfaceProcessor").apply { start() }
     private val handler = Handler(handlerThread.looper)
 
     override fun onInputSurface(surfaceRequest: SurfaceRequest) {
-        Log.d(TAG, "onInputSurface: ${surfaceRequest.resolution}")
+        Log.d(TAG, "onInputSurface resolution: ${surfaceRequest.resolution}")
 
         // We request a lower resolution for the preview to ensure it's fast
         val width = surfaceRequest.resolution.width
         val height = surfaceRequest.resolution.height
 
         // Use PRIVATE or YUV_420_888 format
-        imageReader = ImageReader.newInstance(
-            width,
-            height,
-            PixelFormat.RGBA_8888,
-            2,
-            android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
-        )
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            imageReader = ImageReader.newInstance(
+                width,
+                height,
+                PixelFormat.RGBA_8888,
+                2,
+                android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
+            )
+        } else {
+            Log.e(TAG, "VulkanSurfaceProcessor requires API level 29+")
+            surfaceRequest.willNotProvideSurface()
+            return
+        }
         imageReader?.setOnImageAvailableListener({ reader ->
+            Log.d(TAG, "onImageAvailable")
             val image = reader.acquireLatestImage()
             if (image != null) {
                 val hardwareBuffer = image.hardwareBuffer
                 if (hardwareBuffer != null) {
-                    FilmicEngine.dispatchPreviewFrame(hardwareBuffer)
+                    val cropRect = image.cropRect
+                    FilmicEngine.dispatchPreviewFrame(
+                        hardwareBuffer,
+                        cropRect.width(),
+                        cropRect.height()
+                    )
                     hardwareBuffer.close()
                 }
                 image.close()
@@ -74,10 +90,19 @@ class VulkanSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor 
     }
 
     override fun onOutputSurface(surfaceOutput: SurfaceOutput) {
-        Log.d(TAG, "onOutputSurface: ${surfaceOutput.size}")
+        Log.d(TAG, "onOutputSurface size: ${surfaceOutput.size}")
         val surface = surfaceOutput.getSurface(Runnable::run) { result ->
             Log.d(TAG, "SurfaceOutput complete: $result")
         }
-        FilmicEngine.bindSurface(surface)
+        val matrix = FloatArray(16)
+        val sourceMatrix = FloatArray(16).apply {
+            this[0] = 1.0f
+            this[5] = 1.0f
+            this[10] = 1.0f
+            this[15] = 1.0f
+        }
+        surfaceOutput.updateTransformMatrix(matrix, sourceMatrix)
+        Log.d(TAG, "onOutputSurface: binding surface with matrix")
+        FilmicEngine.bindSurface(surface, matrix)
     }
 }

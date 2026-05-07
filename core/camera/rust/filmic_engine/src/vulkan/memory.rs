@@ -1,5 +1,6 @@
-use ash::{vk, Device, Instance};
+use ash::{Device, Instance, vk};
 
+#[derive(Debug)]
 pub struct GpuBuffer {
     pub buffer: vk::Buffer,
     pub memory: vk::DeviceMemory,
@@ -13,14 +14,13 @@ impl GpuBuffer {
         device: &Device,
         size: u64,
         usage: vk::BufferUsageFlags,
-    ) -> Result<Self, &'static str> {
+    ) -> Result<Self, Box<dyn std::error::Error>> {
         let buffer_info = vk::BufferCreateInfo::builder()
             .size(size)
             .usage(usage)
             .sharing_mode(vk::SharingMode::EXCLUSIVE);
 
-        let buffer = unsafe { device.create_buffer(&buffer_info, None) }
-            .map_err(|_| "Failed to create Vulkan Buffer")?;
+        let buffer = unsafe { device.create_buffer(&buffer_info, None) }?;
 
         let mem_requirements = unsafe { device.get_buffer_memory_requirements(buffer) };
         let mem_properties = unsafe { instance.get_physical_device_memory_properties(p_device) };
@@ -39,13 +39,10 @@ impl GpuBuffer {
             .allocation_size(mem_requirements.size)
             .memory_type_index(memory_type_index);
 
-        let memory = unsafe { device.allocate_memory(&alloc_info, None) }
-            .map_err(|_| "Failed to allocate GPU memory")?;
+        let memory = unsafe { device.allocate_memory(&alloc_info, None) }?;
 
         unsafe {
-            device
-                .bind_buffer_memory(buffer, memory, 0)
-                .map_err(|_| "Failed to bind buffer to VRAM")?;
+            device.bind_buffer_memory(buffer, memory, 0)?;
         }
 
         Ok(Self {
@@ -68,16 +65,19 @@ impl GpuBuffer {
         })
     }
 
-    pub fn write_data<T: Copy>(&self, device: &Device, data: &[T]) -> Result<(), &'static str> {
+    pub fn write_data<T: Copy>(
+        &self,
+        device: &Device,
+        data: &[T],
+    ) -> Result<(), Box<dyn std::error::Error>> {
         let data_size = std::mem::size_of_val(data) as u64;
         if data_size > self.size {
-            return Err("Input data exceeds capacity of GPU buffer!");
+            return Err("Input data exceeds capacity of GPU buffer!".into());
         }
 
         unsafe {
-            let data_ptr = device
-                .map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())
-                .map_err(|_| "Failed to map VRAM to CPU")?;
+            let data_ptr =
+                device.map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())?;
 
             let mut align =
                 ash::util::Align::new(data_ptr, std::mem::align_of::<T>() as u64, data_size);
@@ -93,18 +93,17 @@ impl GpuBuffer {
         &self,
         device: &Device,
         count: usize,
-    ) -> Result<Vec<T>, &'static str> {
+    ) -> Result<Vec<T>, Box<dyn std::error::Error>> {
         let data_size = (count * std::mem::size_of::<T>()) as u64;
         if data_size > self.size {
-            return Err("Read request exceeds GPU buffer capacity.");
+            return Err("Read request exceeds GPU buffer capacity.".into());
         }
 
         let mut output = vec![T::default(); count];
 
         unsafe {
-            let data_ptr = device
-                .map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())
-                .map_err(|_| "Failed to map VRAM to CPU")?;
+            let data_ptr =
+                device.map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())?;
 
             std::ptr::copy_nonoverlapping(data_ptr as *const T, output.as_mut_ptr(), count);
 
@@ -121,6 +120,7 @@ impl GpuBuffer {
     }
 }
 
+#[derive(Debug)]
 pub struct GpuImage3D {
     pub image: vk::Image,
     pub memory: vk::DeviceMemory,
@@ -135,13 +135,23 @@ pub struct UploadContext<'a> {
     pub command_pool: vk::CommandPool,
 }
 
+impl<'a> std::fmt::Debug for UploadContext<'a> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("UploadContext")
+            .field("p_device", &self.p_device)
+            .field("queue", &self.queue)
+            .field("command_pool", &self.command_pool)
+            .finish_non_exhaustive()
+    }
+}
+
 impl GpuImage3D {
     pub fn new(
         instance: &Instance,
         p_device: vk::PhysicalDevice,
         device: &Device,
         size: u32,
-    ) -> Result<Self, &'static str> {
+    ) -> Result<Self, Box<dyn std::error::Error>> {
         let tiling = if cfg!(target_vendor = "apple") {
             vk::ImageTiling::OPTIMAL
         } else {
@@ -164,8 +174,7 @@ impl GpuImage3D {
             .sharing_mode(vk::SharingMode::EXCLUSIVE)
             .initial_layout(vk::ImageLayout::UNDEFINED);
 
-        let image = unsafe { device.create_image(&image_info, None) }
-            .map_err(|_| "Failed to create Vulkan 3D Image")?;
+        let image = unsafe { device.create_image(&image_info, None) }?;
 
         let mem_requirements = unsafe { device.get_image_memory_requirements(image) };
         let mem_properties = unsafe { instance.get_physical_device_memory_properties(p_device) };
@@ -194,13 +203,10 @@ impl GpuImage3D {
             .allocation_size(mem_requirements.size)
             .memory_type_index(memory_type_index);
 
-        let memory = unsafe { device.allocate_memory(&alloc_info, None) }
-            .map_err(|_| "Failed to allocate GPU memory for image")?;
+        let memory = unsafe { device.allocate_memory(&alloc_info, None) }?;
 
         unsafe {
-            device
-                .bind_image_memory(image, memory, 0)
-                .map_err(|_| "Failed to bind image memory")?;
+            device.bind_image_memory(image, memory, 0)?;
         }
 
         let view_info = vk::ImageViewCreateInfo::builder()
@@ -215,8 +221,7 @@ impl GpuImage3D {
                 layer_count: 1,
             });
 
-        let view = unsafe { device.create_image_view(&view_info, None) }
-            .map_err(|_| "Failed to create Vulkan 3D Image View")?;
+        let view = unsafe { device.create_image_view(&view_info, None) }?;
 
         Ok(Self {
             image,
@@ -230,11 +235,10 @@ impl GpuImage3D {
         device: &Device,
         data: &[f32],
         data_size: u64,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), Box<dyn std::error::Error>> {
         unsafe {
-            let data_ptr = device
-                .map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())
-                .map_err(|_| "Failed to map VRAM to CPU")?;
+            let data_ptr =
+                device.map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())?;
 
             let mut align =
                 ash::util::Align::new(data_ptr, std::mem::align_of::<f32>() as u64, data_size);
@@ -250,7 +254,7 @@ impl GpuImage3D {
         ctx: &UploadContext,
         data: &[f32],
         size: u32,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), Box<dyn std::error::Error>> {
         let data_size = std::mem::size_of_val(data) as u64;
         let staging_buffer = GpuBuffer::new(
             ctx.instance,
@@ -267,8 +271,7 @@ impl GpuImage3D {
             .level(vk::CommandBufferLevel::PRIMARY)
             .command_buffer_count(1);
 
-        let command_buffers = unsafe { ctx.device.allocate_command_buffers(&alloc_info) }
-            .map_err(|_| "Failed to allocate command buffer")?;
+        let command_buffers = unsafe { ctx.device.allocate_command_buffers(&alloc_info) }?;
         let command_buffer = command_buffers[0];
 
         let begin_info = vk::CommandBufferBeginInfo::builder()
@@ -276,8 +279,7 @@ impl GpuImage3D {
 
         unsafe {
             ctx.device
-                .begin_command_buffer(command_buffer, &begin_info)
-                .map_err(|_| "Failed to begin command buffer")?;
+                .begin_command_buffer(command_buffer, &begin_info)?;
 
             let barrier1 = vk::ImageMemoryBarrier::builder()
                 .old_layout(vk::ImageLayout::UNDEFINED)
@@ -356,25 +358,19 @@ impl GpuImage3D {
                 std::slice::from_ref(&barrier2),
             );
 
-            ctx.device
-                .end_command_buffer(command_buffer)
-                .map_err(|_| "Failed to end command buffer")?;
+            ctx.device.end_command_buffer(command_buffer)?;
         }
 
         let submit_info =
             vk::SubmitInfo::builder().command_buffers(std::slice::from_ref(&command_buffer));
 
         unsafe {
-            ctx.device
-                .queue_submit(
-                    ctx.queue,
-                    std::slice::from_ref(&submit_info),
-                    vk::Fence::null(),
-                )
-                .map_err(|_| "Failed to submit queue")?;
-            ctx.device
-                .queue_wait_idle(ctx.queue)
-                .map_err(|_| "Failed to wait for queue idle")?;
+            ctx.device.queue_submit(
+                ctx.queue,
+                std::slice::from_ref(&submit_info),
+                vk::Fence::null(),
+            )?;
+            ctx.device.queue_wait_idle(ctx.queue)?;
 
             ctx.device
                 .free_command_buffers(ctx.command_pool, std::slice::from_ref(&command_buffer));

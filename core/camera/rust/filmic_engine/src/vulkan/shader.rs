@@ -3,6 +3,7 @@ pub const WGSL_SOURCE: &str = r#"
 @group(0) @binding(1) var output_tex: texture_storage_2d<rgba8unorm, write>;
 @group(0) @binding(2) var lut_tex: texture_3d<f32>;
 @group(0) @binding(3) var lut_samp: sampler;
+@group(0) @binding(4) var input_samp: sampler;
 
 struct PushConstants {
     curves_midpoint: f32,
@@ -28,6 +29,7 @@ struct PushConstants {
     denoise_chroma: f32,
     denoise_luma: f32,
     halation_amount: f32,
+    transform_matrix: mat4x4<f32>,
 };
 var<push_constant> pc: PushConstants;
 
@@ -52,7 +54,10 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         return;
     }
     
-    var center_color = textureLoad(input_tex, coords, 0).rgb;
+    let uv = vec2<f32>(coords) / vec2<f32>(f32(size.x), f32(size.y));
+    let transformed_uv = pc.transform_matrix * vec4<f32>(uv, 0.0, 1.0);
+    
+    var center_color = textureSampleLevel(input_tex, input_samp, uv, 0.0).rgb; // Bypass matrix transform
     let center_luma = get_luma(center_color);
     
     // 3x3 Spatial Pass
@@ -160,9 +165,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         let luma = get_luma(color);
         color = vec3<f32>(luma) + (color - vec3<f32>(luma)) * pc.saturation;
     }
-    
-    let uv = vec2<f32>(coords) / vec2<f32>(f32(size.x), f32(size.y));
-    
+
     // Vignette
     let dist = distance(uv, vec2<f32>(0.5));
     color = color * (1.0 - pc.vignette_amount * smoothstep(0.4, 0.8, dist));
@@ -219,6 +222,6 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         }
     }
 
-    textureStore(output_tex, coords, vec4<f32>(color.b, color.g, color.r, 1.0));
+    textureStore(output_tex, coords, vec4<f32>(color.r, color.g, color.b, 1.0));
 }
 "#;

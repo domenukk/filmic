@@ -39,10 +39,16 @@ dictionary FilmRecipe {
     boolean zebra_stripes_enabled = false;
 };
 
+[Error]
+enum EngineError {
+    "ProcessingError"
+};
+
 namespace filmic_engine {
     void set_film_stock(string name);
     string get_active_film_stock();
     void load_lut(bytes data);
     
+    [Throws=EngineError]
     bytes process_external_raw_bytes(bytes file_bytes, FilmRecipe recipe, u32 width, u32 height);
 };

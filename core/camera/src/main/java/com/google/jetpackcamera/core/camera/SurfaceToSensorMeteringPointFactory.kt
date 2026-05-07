@@ -16,11 +16,10 @@
 package com.google.jetpackcamera.core.camera
 
 import android.graphics.Matrix
-import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
-import android.util.Rational
-import androidx.camera.core.MeteringPointFactory
+import androidx.camera.core.MeteringPoint
+import androidx.camera.core.SurfaceOrientedMeteringPointFactory
 
 /**
  * A [MeteringPointFactory] that converts coordinates from a [android.view.Surface]'s coordinate
@@ -32,7 +31,8 @@ import androidx.camera.core.MeteringPointFactory
 class SurfaceToSensorMeteringPointFactory(
     private val sensorRect: Rect,
     private val sensorToBufferTransform: Matrix
-) : MeteringPointFactory(Rational(sensorRect.width(), sensorRect.height())) {
+) {
+    private val factory = SurfaceOrientedMeteringPointFactory(1f, 1f)
 
     private val surfaceToNormalizedSensorTransform by lazy {
         val fullTransform = Matrix()
@@ -53,9 +53,9 @@ class SurfaceToSensorMeteringPointFactory(
         fullTransform
     }
 
-    override fun convertPoint(x: Float, y: Float): PointF {
+    fun createPoint(x: Float, y: Float): MeteringPoint {
         val point = floatArrayOf(x, y)
         surfaceToNormalizedSensorTransform.mapPoints(point)
-        return PointF(point[0], point[1])
+        return factory.createPoint(point[0], point[1])
     }
 }

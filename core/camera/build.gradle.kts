@@ -189,7 +189,7 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
         environment("ANDROID_NDK_ROOT", ndkHome)
     }
     commandLine(
-        "cargo", "ndk",
+        "/Users/dmnk/.cargo/bin/cargo", "ndk",
         "-t", "arm64-v8a",
         "-P", "35",
         "-o", file("src/main/jniLibs").absolutePath, 
@@ -200,7 +200,7 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
 val generateUniffiBindings = tasks.register<Exec>("generateUniffiBindings") {
     workingDir = file("rust/filmic_engine")
     commandLine(
-        "cargo", "run", "--bin", "uniffi-bindgen", "generate", "src/filmic_engine.udl",
+        "/Users/dmnk/.cargo/bin/cargo", "run", "--bin", "uniffi-bindgen", "generate", "src/filmic_engine.udl",
         "--language", "kotlin", "--out-dir", file("build/generated/source/uniffi").absolutePath
     )
 }

@@ -1,4 +1,4 @@
-use ash::{vk, Entry, Instance};
+use ash::{Entry, Instance, vk};
 
 /// The core graphics context for the Filmic camera.
 /// Capable of initializing identically on Android's Surface and Linux's headless compute modes.
@@ -42,6 +42,12 @@ impl VulkanEngine {
             flags |= vk::InstanceCreateFlags::ENUMERATE_PORTABILITY_KHR;
         }
 
+        #[cfg(target_os = "android")]
+        {
+            extension_names.push(ash::extensions::khr::Surface::name().as_ptr());
+            extension_names.push(ash::extensions::khr::AndroidSurface::name().as_ptr());
+        }
+
         let create_info = vk::InstanceCreateInfo::builder()
             .application_info(&app_info)
             .enabled_extension_names(&extension_names)
@@ -54,9 +60,10 @@ impl VulkanEngine {
 
     /// Selects the best physical computation device.
     /// In testing, this actively seeks out the Lavapipe CPU rasterizer.
-    pub fn pick_physical_device(&self) -> Result<(vk::PhysicalDevice, String), &'static str> {
-        let physical_devices = unsafe { self.instance.enumerate_physical_devices() }
-            .map_err(|_| "Failed to enumerate physical devices")?;
+    pub fn pick_physical_device(
+        &self,
+    ) -> Result<(vk::PhysicalDevice, String), Box<dyn std::error::Error>> {
+        let physical_devices = unsafe { self.instance.enumerate_physical_devices() }?;
 
         let mut fallback = None;
 
@@ -65,12 +72,11 @@ impl VulkanEngine {
 
             // Extract the CStr name safely
             let name_str = unsafe { std::ffi::CStr::from_ptr(props.device_name.as_ptr()) }
-                .to_str()
-                .unwrap_or("Unknown")
+                .to_str()?
                 .to_string();
 
-            if props.device_type == vk::PhysicalDeviceType::CPU
-                || props.device_type == vk::PhysicalDeviceType::OTHER
+            if props.device_type == vk::PhysicalDeviceType::DISCRETE_GPU
+                || props.device_type == vk::PhysicalDeviceType::INTEGRATED_GPU
             {
                 return Ok((dev, name_str));
             }
@@ -78,7 +84,7 @@ impl VulkanEngine {
             fallback = Some((dev, name_str));
         }
 
-        fallback.ok_or("No Vulkan physical devices exist locally!")
+        fallback.ok_or_else(|| "No Vulkan physical devices exist locally!".into())
     }
 }
 
@@ -87,5 +93,11 @@ impl Drop for VulkanEngine {
         unsafe {
             self.instance.destroy_instance(None);
         }
+    }
+}
+
+impl std::fmt::Debug for VulkanEngine {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("VulkanEngine").finish()
     }
 }

@@ -1,10 +1,11 @@
 use std::{
     collections::VecDeque,
-    sync::{atomic::AtomicUsize, Mutex, OnceLock},
+    sync::{Mutex, OnceLock, atomic::AtomicUsize},
 };
 
 pub static FRAME_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
+#[derive(Debug)]
 pub struct ZslFrame {
     #[cfg(target_os = "android")]
     pub ptr: *mut ndk_sys::AHardwareBuffer,

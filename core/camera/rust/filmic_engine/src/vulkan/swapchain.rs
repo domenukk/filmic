@@ -1,5 +1,6 @@
 use ash::vk;
 
+#[derive(Debug)]
 pub struct SwapchainSupport {
     pub capabilities: vk::SurfaceCapabilitiesKHR,
     pub formats: Vec<vk::SurfaceFormatKHR>,

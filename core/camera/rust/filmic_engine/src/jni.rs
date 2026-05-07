@@ -4,10 +4,9 @@
 use std::sync::{Mutex, OnceLock};
 
 use jni::{
-    objects::{JByteArray, JClass, JObject},
     JNIEnv,
+    objects::{JByteArray, JClass, JObject},
 };
-use ndk::native_window::NativeWindow;
 
 use crate::{recipe::get_active_recipe, vulkan};
 
@@ -15,28 +14,18 @@ const MAX_ZSL_FRAMES: usize = 10;
 
 const ILLEGAL_ARGUMENT_EXCEPTION: &str = "java/lang/IllegalArgumentException";
 const RUNTIME_EXCEPTION: &str = "java/lang/RuntimeException";
-const AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM: u32 =
-    ndk_sys::AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM.0;
-const AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM: u32 =
-    ndk_sys::AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM.0;
-const AHARDWAREBUFFER_FORMAT_R8G8B8_UNORM: u32 =
-    ndk_sys::AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R8G8B8_UNORM.0;
-const AHARDWAREBUFFER_FORMAT_R5G6B5_UNORM: u32 =
-    ndk_sys::AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R5G6B5_UNORM.0;
-const AHARDWAREBUFFER_FORMAT_R16G16B16A16_FLOAT: u32 =
-    ndk_sys::AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R16G16B16A16_FLOAT.0;
-const AHARDWAREBUFFER_FORMAT_RAW16: u32 = 0x20;
-const AHARDWAREBUFFER_FORMAT_BLOB: u32 =
-    ndk_sys::AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_BLOB.0;
-
 fn bytes_per_pixel(format: u32) -> usize {
+    use ndk_sys::AHardwareBuffer_Format;
     match format {
-        AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM | AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM => 4,
-        AHARDWAREBUFFER_FORMAT_R8G8B8_UNORM => 3,
-        AHARDWAREBUFFER_FORMAT_R5G6B5_UNORM => 2,
-        AHARDWAREBUFFER_FORMAT_R16G16B16A16_FLOAT => 8,
-        AHARDWAREBUFFER_FORMAT_RAW16 => 2,
-        AHARDWAREBUFFER_FORMAT_BLOB => 1,
+        f if f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM.0
+            || f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM.0 =>
+        {
+            4
+        }
+        f if f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R8G8B8_UNORM.0 => 3,
+        f if f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R5G6B5_UNORM.0 => 2,
+        f if f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R16G16B16A16_FLOAT.0 => 8,
+        f if f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_BLOB.0 => 1,
         _ => 4, // Default fallback
     }
 }
@@ -49,6 +38,7 @@ pub fn get_vulkan_context() -> &'static Mutex<Option<vulkan::VulkanContext>> {
     VULKAN_CONTEXT.get_or_init(|| Mutex::new(None))
 }
 
+#[derive(Debug)]
 pub struct HardwareBufferGuard {
     pub ptr: *mut ndk_sys::AHardwareBuffer,
     locked: bool,
@@ -110,6 +100,7 @@ pub extern "system" fn java_bind_surface<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     surface: JObject<'local>,
+    matrix: JObject<'local>,
 ) {
     if surface.is_null() {
         env.throw_new(ILLEGAL_ARGUMENT_EXCEPTION, "Surface cannot be null")
@@ -118,18 +109,26 @@ pub extern "system" fn java_bind_surface<'local>(
     }
 
     // SAFETY: `surface` is checked for null, and JNI guarantees valid references.
-    let native_window =
-        unsafe { NativeWindow::from_surface(env.get_native_interface(), surface.as_raw()) };
-    if let Some(window) = native_window {
+    let win_ptr =
+        unsafe { ndk_sys::ANativeWindow_fromSurface(env.get_native_interface(), surface.as_raw()) };
+    if !win_ptr.is_null() {
         // Prepare Vulkan (Ash) context around the native HardwareBuffer window.
-        match vulkan::VulkanContext::new(&window) {
+        let matrix_array = jni::objects::JFloatArray::from(matrix);
+        let mut matrix_floats = vec![0.0f32; 16];
+        env.get_float_array_region(&matrix_array, 0, &mut matrix_floats)
+            .unwrap();
+
+        match vulkan::VulkanContext::new(&mut env, win_ptr, matrix_floats) {
             Ok(context) => match get_vulkan_context().lock() {
                 Ok(mut guard) => {
                     *guard = Some(context);
                 }
-                Err(_) => {
-                    env.throw_new(RUNTIME_EXCEPTION, "Failed to lock Vulkan context")
-                        .unwrap();
+                Err(e) => {
+                    env.throw_new(
+                        RUNTIME_EXCEPTION,
+                        format!("Failed to lock Vulkan context: {:?}", e),
+                    )
+                    .unwrap();
                 }
             },
             Err(e) => {
@@ -140,6 +139,9 @@ pub extern "system" fn java_bind_surface<'local>(
                 .unwrap();
             }
         }
+    } else {
+        env.throw_new(RUNTIME_EXCEPTION, "Failed to get NativeWindow from Surface")
+            .unwrap();
     }
 }
 
@@ -170,10 +172,17 @@ pub extern "system" fn java_dispatch_raw_frame<'local>(
         ndk_sys::AHardwareBuffer_acquire(ahb_ptr);
     }
 
-    let timestamp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos() as u64;
+    let timestamp = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+        Ok(d) => d.as_nanos() as u64,
+        Err(e) => {
+            env.throw_new(
+                RUNTIME_EXCEPTION,
+                format!("System time is before UNIX epoch: {}", e),
+            )
+            .unwrap();
+            return;
+        }
+    };
 
     match crate::get_zsl_buffer().lock() {
         Ok(mut buffer) => {
@@ -191,12 +200,15 @@ pub extern "system" fn java_dispatch_raw_frame<'local>(
                 }
             }
         }
-        Err(_) => {
+        Err(e) => {
             unsafe {
                 ndk_sys::AHardwareBuffer_release(ahb_ptr);
             }
-            env.throw_new(RUNTIME_EXCEPTION, "Failed to lock ZSL buffer")
-                .unwrap();
+            env.throw_new(
+                RUNTIME_EXCEPTION,
+                format!("Failed to lock ZSL buffer: {:?}", e),
+            )
+            .unwrap();
         }
     }
 }
@@ -206,6 +218,8 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     buffer: JObject<'local>,
+    width: jni::sys::jint,
+    height: jni::sys::jint,
 ) {
     if buffer.is_null() {
         env.throw_new(ILLEGAL_ARGUMENT_EXCEPTION, "Buffer cannot be null")
@@ -231,12 +245,21 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
     match get_vulkan_context().lock() {
         Ok(mut guard) => {
             if let Some(ctx) = guard.as_mut() {
-                ctx.render_preview_frame(ahb_ptr);
+                if let Err(e) = ctx.render_preview_frame(ahb_ptr, width as u32, height as u32) {
+                    env.throw_new(
+                        RUNTIME_EXCEPTION,
+                        format!("Failed to render preview frame: {}", e),
+                    )
+                    .unwrap();
+                }
             }
         }
-        Err(_) => {
-            env.throw_new(RUNTIME_EXCEPTION, "Failed to lock Vulkan context")
-                .unwrap();
+        Err(e) => {
+            env.throw_new(
+                RUNTIME_EXCEPTION,
+                format!("Failed to lock Vulkan context: {:?}", e),
+            )
+            .unwrap();
         }
     }
 
@@ -258,9 +281,12 @@ pub extern "system" fn java_set_thermal_throttling_native<'local>(
                 ctx.set_thermal_throttling(throttled != 0);
             }
         }
-        Err(_) => {
-            env.throw_new(RUNTIME_EXCEPTION, "Failed to lock Vulkan context")
-                .unwrap();
+        Err(e) => {
+            env.throw_new(
+                RUNTIME_EXCEPTION,
+                format!("Failed to lock Vulkan context: {:?}", e),
+            )
+            .unwrap();
         }
     }
 }
@@ -324,7 +350,7 @@ pub extern "system" fn java_update_recipe_native<'local>(
     recipe.iso = iso as u32;
     recipe.exposure_compensation = exposure_compensation;
     recipe.peaking_sensitivity = peaking_sensitivity;
-    recipe.peaking_color = peaking_color as i32;
+    recipe.peaking_color = peaking_color;
     recipe.zebra_stripes_enabled = zebra_stripes_enabled != 0;
 }
 
@@ -423,12 +449,22 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
         }
     }
 
-    let jpeg_data = crate::pipeline::process_external_raw_bytes_slice(
+    let jpeg_data = match crate::pipeline::process_external_raw_bytes_slice(
         extracted_cfa,
         (*recipe).clone(),
         process_width,
         process_height,
-    );
+    ) {
+        Ok(data) => data,
+        Err(e) => {
+            env.throw_new(
+                RUNTIME_EXCEPTION,
+                format!("Failed to process raw bytes: {}", e),
+            )
+            .unwrap();
+            return std::ptr::null_mut();
+        }
+    };
 
     match env.byte_array_from_slice(&jpeg_data) {
         Ok(byte_array) => byte_array.into_raw(),
@@ -450,9 +486,12 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
 ) -> jni::sys::jbyteArray {
     let frame = match crate::get_zsl_buffer().lock() {
         Ok(mut buffer) => buffer.pop_back(),
-        Err(_) => {
-            env.throw_new(RUNTIME_EXCEPTION, "Failed to lock ZSL buffer")
-                .unwrap();
+        Err(e) => {
+            env.throw_new(
+                RUNTIME_EXCEPTION,
+                format!("Failed to lock ZSL buffer: {:?}", e),
+            )
+            .unwrap();
             return std::ptr::null_mut();
         }
     };
@@ -493,12 +532,27 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
             let slice = unsafe { std::slice::from_raw_parts(virtual_address as *const u8, size) };
 
             let recipe = get_active_recipe();
-            let jpeg_data = crate::pipeline::process_external_raw_bytes_slice(
+            let jpeg_data = match crate::pipeline::process_external_raw_bytes_slice(
                 slice,
                 recipe.clone(),
                 description.width,
                 description.height,
-            );
+            ) {
+                Ok(data) => data,
+                Err(e) => {
+                    // SAFETY: We must unlock and release the buffer even on failure.
+                    unsafe {
+                        ndk_sys::AHardwareBuffer_unlock(zsl_frame.ptr, std::ptr::null_mut());
+                        ndk_sys::AHardwareBuffer_release(zsl_frame.ptr);
+                    }
+                    env.throw_new(
+                        RUNTIME_EXCEPTION,
+                        format!("Failed to process raw bytes: {}", e),
+                    )
+                    .unwrap();
+                    return std::ptr::null_mut();
+                }
+            };
 
             // SAFETY: The buffer was successfully locked, so we unlock it. We then release our acquire reference.
             unsafe {
@@ -605,7 +659,15 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
     if !slices.is_empty() {
         let recipe = get_active_recipe();
         let jpeg_data =
-            crate::pipeline::process_burst_internal(slices, (*recipe).clone(), width, height);
+            match crate::pipeline::process_burst_internal(slices, (*recipe).clone(), width, height)
+            {
+                Ok(data) => data,
+                Err(e) => {
+                    env.throw_new(RUNTIME_EXCEPTION, format!("Failed to process burst: {}", e))
+                        .unwrap();
+                    return std::ptr::null_mut();
+                }
+            };
 
         match env.byte_array_from_slice(&jpeg_data) {
             Ok(byte_array) => {

@@ -90,6 +90,7 @@ val CameraInfo.sensorRect: Rect
             return requireNotNull(sensorRect) { "Sensor rect not available." }
         }
 val CameraInfo.sensorLandscapeRatio: Float
+    @OptIn(ExperimentalCamera2Interop::class)
     get() = Camera2CameraInfo.from(this)
         .getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
         ?.let { sensorRect ->

@@ -139,8 +139,7 @@ fun AnalogDialConfigurationBottomSheet(
     onSavePreset: (String) -> Unit,
     onLaunchRawPicker: () -> Unit,
     onExportRecipe: () -> Unit,
-    onImportRecipe: () -> Unit,
-
+    onImportRecipe: () -> Unit
 ) {
     var presetName by remember { mutableStateOf("Custom Preset") }
     var draggedSliderLabel by remember { mutableStateOf<String?>(null) }
@@ -165,7 +164,9 @@ fun AnalogDialConfigurationBottomSheet(
 
             // --- Stock Selection Group ---
             Row(
-                modifier = Modifier.fillMaxWidth().alpha(if (draggedSliderLabel != null) 0.0f else 1f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alpha(if (draggedSliderLabel != null) 0.0f else 1f),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -197,7 +198,9 @@ fun AnalogDialConfigurationBottomSheet(
 
             androidx.compose.foundation.lazy.LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth().alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alpha(if (draggedSliderLabel != null) 0.0f else 1f)
             ) {
                 items(
                     RecipeLibrary.ALL_RECIPES.size
@@ -265,7 +268,10 @@ fun AnalogDialConfigurationBottomSheet(
             // External image import pipeline trigger
             Button(
                 onClick = onLaunchRawPicker,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp)
+                    .alpha(if (draggedSliderLabel != null) 0.0f else 1f)
             ) {
                 Text(text = "Process External Storage RAW/DNG")
             }
@@ -274,12 +280,17 @@ fun AnalogDialConfigurationBottomSheet(
                 value = presetName,
                 onValueChange = { presetName = it },
                 label = { Text("Preset Name") },
-                modifier = Modifier.fillMaxWidth().testTag("PRESET_NAME_FIELD").alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("PRESET_NAME_FIELD")
+                    .alpha(if (draggedSliderLabel != null) 0.0f else 1f)
             )
             Spacer(modifier = Modifier.height(8.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth().alpha(if (draggedSliderLabel != null) 0.0f else 1f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alpha(if (draggedSliderLabel != null) 0.0f else 1f),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(onClick = onExportRecipe, modifier = Modifier.weight(1f)) {
@@ -292,7 +303,11 @@ fun AnalogDialConfigurationBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             // --- Color Group ---
-            Text(text = "Color Settings", style = MaterialTheme.typography.titleMedium, modifier = Modifier.alpha(if (draggedSliderLabel != null) 0.0f else 1f))
+            Text(
+                text = "Color Settings",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+            )
             Spacer(modifier = Modifier.height(8.dp))
 
             LabeledManualDial(
@@ -301,8 +316,18 @@ fun AnalogDialConfigurationBottomSheet(
                 range = 2000..10000,
                 label = "Temperature",
                 testTag = "SLIDER_TEMPERATURE",
-                onDraggingChanged = { dragging -> draggedSliderLabel = if (dragging) "Temperature" else null },
-                modifier = Modifier.alpha(if (draggedSliderLabel != null && draggedSliderLabel != "Temperature") 0.0f else 1f),
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Temperature" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null &&
+                        draggedSliderLabel != "Temperature"
+                    ) {
+                        0.0f
+                    } else {
+                        1f
+                    }
+                ),
                 formatValue = { "${it}K" }
             )
 
@@ -312,8 +337,12 @@ fun AnalogDialConfigurationBottomSheet(
                 range = -100..100,
                 label = "Tint",
                 testTag = "SLIDER_TINT",
-                onDraggingChanged = { dragging -> draggedSliderLabel = if (dragging) "Tint" else null },
-                modifier = Modifier.alpha(if (draggedSliderLabel != null && draggedSliderLabel != "Tint") 0.0f else 1f)
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Tint" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null && draggedSliderLabel != "Tint") 0.0f else 1f
+                )
             )
 
             LabeledManualDial(
@@ -322,13 +351,27 @@ fun AnalogDialConfigurationBottomSheet(
                 range = 0..200,
                 label = "Saturation",
                 testTag = "SLIDER_SATURATION",
-                onDraggingChanged = { dragging -> draggedSliderLabel = if (dragging) "Saturation" else null },
-                modifier = Modifier.alpha(if (draggedSliderLabel != null && draggedSliderLabel != "Saturation") 0.0f else 1f)
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Saturation" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null &&
+                        draggedSliderLabel != "Saturation"
+                    ) {
+                        0.0f
+                    } else {
+                        1f
+                    }
+                )
             )
             Spacer(modifier = Modifier.height(16.dp))
 
             // --- Tone Group ---
-            Text(text = "Tone Settings", style = MaterialTheme.typography.titleMedium, modifier = Modifier.alpha(if (draggedSliderLabel != null) 0.0f else 1f))
+            Text(
+                text = "Tone Settings",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+            )
             Spacer(modifier = Modifier.height(8.dp))
 
             LabeledManualDial(
@@ -337,8 +380,18 @@ fun AnalogDialConfigurationBottomSheet(
                 range = -100..300,
                 label = "Shadows",
                 testTag = "SLIDER_SHADOWS",
-                onDraggingChanged = { dragging -> draggedSliderLabel = if (dragging) "Shadows" else null },
-                modifier = Modifier.alpha(if (draggedSliderLabel != null && draggedSliderLabel != "Shadows") 0.0f else 1f)
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Shadows" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null &&
+                        draggedSliderLabel != "Shadows"
+                    ) {
+                        0.0f
+                    } else {
+                        1f
+                    }
+                )
             )
 
             LabeledManualDial(
@@ -347,8 +400,18 @@ fun AnalogDialConfigurationBottomSheet(
                 range = -100..200,
                 label = "Highlights",
                 testTag = "SLIDER_HIGHLIGHTS",
-                onDraggingChanged = { dragging -> draggedSliderLabel = if (dragging) "Highlights" else null },
-                modifier = Modifier.alpha(if (draggedSliderLabel != null && draggedSliderLabel != "Highlights") 0.0f else 1f)
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Highlights" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null &&
+                        draggedSliderLabel != "Highlights"
+                    ) {
+                        0.0f
+                    } else {
+                        1f
+                    }
+                )
             )
 
             LabeledManualDial(
@@ -357,8 +420,18 @@ fun AnalogDialConfigurationBottomSheet(
                 range = 0..200,
                 label = "Contrast",
                 testTag = "SLIDER_CONTRAST",
-                onDraggingChanged = { dragging -> draggedSliderLabel = if (dragging) "Contrast" else null },
-                modifier = Modifier.alpha(if (draggedSliderLabel != null && draggedSliderLabel != "Contrast") 0.0f else 1f)
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Contrast" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null &&
+                        draggedSliderLabel != "Contrast"
+                    ) {
+                        0.0f
+                    } else {
+                        1f
+                    }
+                )
             )
 
             LabeledManualDial(
@@ -367,8 +440,18 @@ fun AnalogDialConfigurationBottomSheet(
                 range = 10..90,
                 label = "Curves Midpoint",
                 testTag = "SLIDER_CURVES",
-                onDraggingChanged = { dragging -> draggedSliderLabel = if (dragging) "Curves Midpoint" else null },
-                modifier = Modifier.alpha(if (draggedSliderLabel != null && draggedSliderLabel != "Curves Midpoint") 0.0f else 1f)
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Curves Midpoint" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null &&
+                        draggedSliderLabel != "Curves Midpoint"
+                    ) {
+                        0.0f
+                    } else {
+                        1f
+                    }
+                )
             )
 
             LabeledManualDial(
@@ -377,13 +460,27 @@ fun AnalogDialConfigurationBottomSheet(
                 range = 0..300,
                 label = "HDR Intensity",
                 testTag = "SLIDER_HDR",
-                onDraggingChanged = { dragging -> draggedSliderLabel = if (dragging) "HDR Intensity" else null },
-                modifier = Modifier.alpha(if (draggedSliderLabel != null && draggedSliderLabel != "HDR Intensity") 0.0f else 1f)
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "HDR Intensity" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null &&
+                        draggedSliderLabel != "HDR Intensity"
+                    ) {
+                        0.0f
+                    } else {
+                        1f
+                    }
+                )
             )
             Spacer(modifier = Modifier.height(16.dp))
 
             // --- Effects Group ---
-            Text(text = "Effects Settings", style = MaterialTheme.typography.titleMedium, modifier = Modifier.alpha(if (draggedSliderLabel != null) 0.0f else 1f))
+            Text(
+                text = "Effects Settings",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+            )
             Spacer(modifier = Modifier.height(8.dp))
 
             LabeledManualDial(
@@ -392,8 +489,18 @@ fun AnalogDialConfigurationBottomSheet(
                 range = -100..300,
                 label = "Clarity",
                 testTag = "SLIDER_CLARITY",
-                onDraggingChanged = { dragging -> draggedSliderLabel = if (dragging) "Clarity" else null },
-                modifier = Modifier.alpha(if (draggedSliderLabel != null && draggedSliderLabel != "Clarity") 0.0f else 1f)
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Clarity" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null &&
+                        draggedSliderLabel != "Clarity"
+                    ) {
+                        0.0f
+                    } else {
+                        1f
+                    }
+                )
             )
 
             LabeledManualDial(
@@ -402,8 +509,12 @@ fun AnalogDialConfigurationBottomSheet(
                 range = 0..200,
                 label = "Grain",
                 testTag = "SLIDER_GRAIN",
-                onDraggingChanged = { dragging -> draggedSliderLabel = if (dragging) "Grain" else null },
-                modifier = Modifier.alpha(if (draggedSliderLabel != null && draggedSliderLabel != "Grain") 0.0f else 1f)
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Grain" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null && draggedSliderLabel != "Grain") 0.0f else 1f
+                )
             )
 
             LabeledManualDial(
@@ -412,8 +523,18 @@ fun AnalogDialConfigurationBottomSheet(
                 range = 0..200,
                 label = "Vignette",
                 testTag = "SLIDER_VIGNETTE",
-                onDraggingChanged = { dragging -> draggedSliderLabel = if (dragging) "Vignette" else null },
-                modifier = Modifier.alpha(if (draggedSliderLabel != null && draggedSliderLabel != "Vignette") 0.0f else 1f)
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Vignette" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null &&
+                        draggedSliderLabel != "Vignette"
+                    ) {
+                        0.0f
+                    } else {
+                        1f
+                    }
+                )
             )
 
             LabeledManualDial(
@@ -422,8 +543,18 @@ fun AnalogDialConfigurationBottomSheet(
                 range = 0..200,
                 label = "Light Leak",
                 testTag = "SLIDER_LIGHT_LEAK",
-                onDraggingChanged = { dragging -> draggedSliderLabel = if (dragging) "Light Leak" else null },
-                modifier = Modifier.alpha(if (draggedSliderLabel != null && draggedSliderLabel != "Light Leak") 0.0f else 1f)
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Light Leak" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null &&
+                        draggedSliderLabel != "Light Leak"
+                    ) {
+                        0.0f
+                    } else {
+                        1f
+                    }
+                )
             )
 
             LabeledManualDial(
@@ -432,8 +563,18 @@ fun AnalogDialConfigurationBottomSheet(
                 range = 0..200,
                 label = "Halation",
                 testTag = "SLIDER_HALATION",
-                onDraggingChanged = { dragging -> draggedSliderLabel = if (dragging) "Halation" else null },
-                modifier = Modifier.alpha(if (draggedSliderLabel != null && draggedSliderLabel != "Halation") 0.0f else 1f)
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Halation" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null &&
+                        draggedSliderLabel != "Halation"
+                    ) {
+                        0.0f
+                    } else {
+                        1f
+                    }
+                )
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -443,7 +584,9 @@ fun AnalogDialConfigurationBottomSheet(
                     onSavePreset(presetName)
                     onDismiss()
                 },
-                modifier = Modifier.fillMaxWidth().alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+                modifier = Modifier.fillMaxWidth().alpha(
+                    if (draggedSliderLabel != null) 0.0f else 1f
+                )
             ) {
                 Text(text = "Save Selected Preset")
             }

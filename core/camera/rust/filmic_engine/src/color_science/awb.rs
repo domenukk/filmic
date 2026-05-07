@@ -1,5 +1,6 @@
 use rayon::prelude::*;
 
+#[derive(Debug)]
 pub enum AwbMethod {
     GrayWorld,
     WhitePatch,

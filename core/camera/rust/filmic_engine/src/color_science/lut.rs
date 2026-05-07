@@ -2,6 +2,7 @@ use std::io::Cursor;
 
 use lut_cube::Lut;
 
+#[derive(Debug)]
 pub struct FilmPreset {
     pub name: String,
     pub size: u16,
@@ -10,16 +11,16 @@ pub struct FilmPreset {
 
 impl FilmPreset {
     /// Loads an Iridas .cube file and prepares its memory for Vulkan 3D Image binding.
-    pub fn from_cube(cube_content: &str) -> Result<Self, &'static str> {
+    pub fn from_cube(cube_content: &str) -> Result<Self, Box<dyn std::error::Error>> {
         let mut reader = Cursor::new(cube_content);
-        let parsed_lut = Lut::parse(&mut reader).map_err(|_| "Failed to parse .cube LUT file")?;
+        let parsed_lut = Lut::parse(&mut reader)?;
         let cube = parsed_lut.cube();
 
         let title = parsed_lut
             .comments()
             .lines()
             .next()
-            .unwrap_or("Custom_Film")
+            .ok_or("LUT file has no title in comments")?
             .trim_start_matches('#')
             .trim()
             .to_string();
@@ -50,7 +51,7 @@ mod tests {
 
     #[test]
     fn test_from_cube_parsing() {
-        let sample_cube = "TITLE \"Test LUT\"\nLUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n";
+        let sample_cube = "# Custom_Film\nTITLE \"Test LUT\"\nLUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n";
         let preset = FilmPreset::from_cube(sample_cube).unwrap();
 
         assert_eq!(preset.name, "Custom_Film");

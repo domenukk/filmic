@@ -1,9 +1,25 @@
 use std::borrow::Cow;
 
-use bayer::{RasterDepth, RasterMut, CFA};
+use bayer::{CFA, RasterDepth, RasterMut};
 use rayon::prelude::*;
 
 use crate::recipe::FilmRecipe;
+
+#[derive(Debug)]
+pub enum EngineError {
+    ProcessingError(String),
+}
+
+impl std::fmt::Display for EngineError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            EngineError::ProcessingError(msg) => write!(f, "Processing error: {}", msg),
+        }
+    }
+}
+
+impl std::error::Error for EngineError {}
+
 const LUMA_R: f32 = 0.299;
 const LUMA_G: f32 = 0.587;
 const LUMA_B: f32 = 0.114;
@@ -42,6 +58,7 @@ const SIGMA_MIN: f32 = 0.001;
 const MID_GRAY: f32 = 128.0;
 const SHOULDER_START: f32 = 0.8;
 
+#[derive(Debug)]
 pub struct RgbBuffer {
     pub width: u32,
     pub height: u32,
@@ -62,7 +79,7 @@ impl RgbBuffer {
 pub fn encode_jpeg(buffer: &RgbBuffer) -> Result<Vec<u8>, String> {
     use std::io::Cursor;
 
-    use image::{codecs::jpeg::JpegEncoder, ColorType};
+    use image::{ColorType, codecs::jpeg::JpegEncoder};
 
     let mut jpeg_bytes = Vec::new();
     let mut cursor = Cursor::new(&mut jpeg_bytes);
@@ -82,23 +99,22 @@ pub fn encode_jpeg(buffer: &RgbBuffer) -> Result<Vec<u8>, String> {
 
 /// A simplified raw parser emulator that bypasses Android's BMP `ImageDecoder`.
 /// Accepts the physical .DNG or .RAW bytes from the filesystem directly.
-#[must_use]
 pub fn process_external_raw_bytes(
     file_bytes: Vec<u8>,
     recipe: FilmRecipe,
     width: u32,
     height: u32,
-) -> Vec<u8> {
+) -> Result<Vec<u8>, EngineError> {
     process_external_raw_bytes_slice(&file_bytes, recipe, width, height)
+        .map_err(|e| EngineError::ProcessingError(e.to_string()))
 }
 
-#[must_use]
 pub fn process_external_raw_bytes_slice(
     file_bytes: &[u8],
     recipe: FilmRecipe,
     width: u32,
     height: u32,
-) -> Vec<u8> {
+) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     // 0. Check for GPU acceleration
     #[cfg(target_os = "android")]
     {
@@ -153,7 +169,7 @@ pub fn process_external_raw_bytes_slice(
                                     unsafe {
                                         device.destroy_command_pool(command_pool, None);
                                     }
-                                    return jpeg;
+                                    return Ok(jpeg);
                                 }
                             }
                         }
@@ -174,7 +190,7 @@ pub fn process_external_raw_bytes_slice(
     let mut raw_bytes: Cow<[u8]> = Cow::Borrowed(file_bytes);
 
     if raw_bytes.len() == expected_bayer8_len {
-        use bayer::{BayerDepth, Demosaic, RasterDepth, RasterMut, CFA};
+        use bayer::{BayerDepth, CFA, Demosaic, RasterDepth, RasterMut};
         let mut cursor = std::io::Cursor::new(raw_bytes.as_ref());
         let mut raster = RasterMut::new(
             width as usize,
@@ -188,17 +204,20 @@ pub fn process_external_raw_bytes_slice(
             CFA::RGGB,
             Demosaic::Cubic,
             &mut raster,
-        )
-        .unwrap_or_default();
+        )?;
         raw_bytes = Cow::Owned(buffer.pixels.clone());
     } else if raw_bytes.len() == expected_bayer16_len {
-        use bayer::{BayerDepth, Demosaic, RasterDepth, RasterMut, CFA};
+        use bayer::{BayerDepth, CFA, Demosaic, RasterDepth, RasterMut};
         let mut cursor = std::io::Cursor::new(raw_bytes.as_ref());
+
+        // Allocate temporary u8 buffer for 16-bit output (2 bytes per channel)
+        let mut u16_pixels = vec![0u8; (width * height * 3 * 2) as usize];
+
         let mut raster = RasterMut::new(
             width as usize,
             height as usize,
-            RasterDepth::Depth8,
-            &mut buffer.pixels,
+            RasterDepth::Depth16,
+            &mut u16_pixels,
         );
         bayer::run_demosaic(
             &mut cursor,
@@ -206,8 +225,31 @@ pub fn process_external_raw_bytes_slice(
             CFA::RGGB,
             Demosaic::Cubic,
             &mut raster,
-        )
-        .unwrap_or_default();
+        )?;
+
+        // Find maximum value for auto-scaling
+        let mut max_val = 0u16;
+        for chunk in u16_pixels.chunks_exact(2) {
+            let val = u16::from_le_bytes([chunk[0], chunk[1]]);
+            if val > max_val {
+                max_val = val;
+            }
+        }
+
+        // Convert 16-bit to 8-bit with auto-scaling
+        if max_val > 0 {
+            let scale = 255.0 / f64::from(max_val);
+            for (i, chunk) in u16_pixels.chunks_exact(2).enumerate() {
+                let val = u16::from_le_bytes([chunk[0], chunk[1]]);
+                buffer.pixels[i] = (f64::from(val) * scale).clamp(0.0, 255.0) as u8;
+            }
+        } else {
+            // If max is 0, image is all black
+            for i in 0..buffer.pixels.len() {
+                buffer.pixels[i] = 0;
+            }
+        }
+
         raw_bytes = Cow::Owned(buffer.pixels.clone());
     } else {
         // Fallback: mock extraction for testing or non-raw inputs
@@ -233,8 +275,7 @@ pub fn process_external_raw_bytes_slice(
         bayer::BayerDepth::Depth8,
         CFA::RGGB,
         &mut raster,
-    )
-    .expect("Demosaic failed");
+    )?;
 
     // Mathematical LUT Generation Extracted to pure contexts
     let gamma_lut = build_gamma_lut(recipe.curves_midpoint);
@@ -275,7 +316,7 @@ pub fn process_external_raw_bytes_slice(
         apply_spatial_convolutions(&mut buffer.pixels, width, height, &recipe);
     }
 
-    let jpeg_res = encode_jpeg(&buffer).expect("JPEG encoding failed");
+    let jpeg_res = encode_jpeg(&buffer)?;
 
     #[cfg(feature = "testing")]
     {
@@ -284,7 +325,7 @@ pub fn process_external_raw_bytes_slice(
             eprintln!("Failed to dump frame to {}: {}", path, e);
         }
     }
-    jpeg_res
+    Ok(jpeg_res)
 }
 
 /// Merges multiple Bayer RAW frames into a single high-SNR frame.
@@ -341,13 +382,12 @@ pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Cow<'_,
     Cow::Owned(merged)
 }
 
-#[must_use]
 pub fn process_burst_internal(
     slices: Vec<&[u8]>,
     recipe: FilmRecipe,
     width: u32,
     height: u32,
-) -> Vec<u8> {
+) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let merged_raw = merge_burst_frames(slices, width, height);
     process_external_raw_bytes_slice(merged_raw.as_ref(), recipe, width, height)
 }
@@ -386,6 +426,7 @@ fn build_light_leak_lut(width: u32, intensity: f32) -> Vec<f32> {
     leak_lut
 }
 
+#[derive(Debug)]
 pub struct TransformContext<'a> {
     pub recipe: &'a FilmRecipe,
     pub gamma_lut: &'a [u8; 256],
@@ -830,7 +871,7 @@ mod tests {
         let slices = vec![slice1.as_slice(), slice2.as_slice()];
         let recipe = FilmRecipe::default();
 
-        let result = process_burst_internal(slices, recipe, width, height);
+        let result = process_burst_internal(slices, recipe, width, height).unwrap();
 
         assert!(!result.is_empty());
         assert!(result.starts_with(&[0xFF, 0xD8])); // JPEG SOI
@@ -1086,7 +1127,7 @@ fn test_process_external_raw_bytes_pipeline() {
     };
 
     // Ensure this doesn't panic
-    let out_jpeg = process_external_raw_bytes(raw_bytes, recipe, width, height);
+    let out_jpeg = process_external_raw_bytes(raw_bytes, recipe, width, height).unwrap();
     assert!(!out_jpeg.is_empty(), "JPEG output should not be empty");
 }
 
@@ -1155,10 +1196,11 @@ fn test_pixel_outputs_and_color_science() {
         ..Default::default()
     };
 
-    let jpeg_chrome = process_external_raw_bytes(raw_bytes.clone(), recipe.clone(), width, height);
+    let jpeg_chrome =
+        process_external_raw_bytes(raw_bytes.clone(), recipe.clone(), width, height).unwrap();
 
     recipe.film_stock = "velvia".to_string();
-    let jpeg_velvia = process_external_raw_bytes(raw_bytes, recipe, width, height);
+    let jpeg_velvia = process_external_raw_bytes(raw_bytes, recipe, width, height).unwrap();
 
     // Assert that the different color sciences yield different JPEGs
     assert!(

@@ -1,4 +1,4 @@
-use image::{codecs::jpeg::JpegEncoder, ColorType};
+use image::{ColorType, codecs::jpeg::JpegEncoder};
 
 /// Encodes raw RGBA 8-bit pixels from the Vulkan buffer into a standardized JPEG binary blob.
 /// Relies on pure-Rust compilation to maintain strict hermetic Android builds without depending on NASM/CMake.

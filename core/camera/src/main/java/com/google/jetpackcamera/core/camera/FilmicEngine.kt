@@ -51,9 +51,9 @@ object FilmicEngine {
         }
     }
 
-    fun bindSurface(surface: Surface) {
+    fun bindSurface(surface: Surface, matrix: FloatArray) {
         try {
-            bindSurfaceNative(surface)
+            bindSurfaceNative(surface, matrix)
         } catch (e: UnsatisfiedLinkError) {
             Log.w("FilmicEngine", "bindSurfaceNative not linked (likely host test)")
         }
@@ -67,9 +67,9 @@ object FilmicEngine {
         }
     }
 
-    fun dispatchPreviewFrame(buffer: android.hardware.HardwareBuffer) {
+    fun dispatchPreviewFrame(buffer: android.hardware.HardwareBuffer, width: Int, height: Int) {
         try {
-            dispatchPreviewFrameNative(buffer)
+            dispatchPreviewFrameNative(buffer, width, height)
         } catch (e: UnsatisfiedLinkError) {
             Log.w("FilmicEngine", "dispatchPreviewFrameNative not linked")
         }
@@ -131,9 +131,13 @@ object FilmicEngine {
         return null
     }
 
-    private external fun bindSurfaceNative(surface: Surface)
+    private external fun bindSurfaceNative(surface: Surface, matrix: FloatArray)
     private external fun dispatchRawFrameNative(buffer: android.hardware.HardwareBuffer)
-    private external fun dispatchPreviewFrameNative(buffer: android.hardware.HardwareBuffer)
+    private external fun dispatchPreviewFrameNative(
+        buffer: android.hardware.HardwareBuffer,
+        width: Int,
+        height: Int
+    )
     private external fun setThermalThrottlingNative(throttled: Boolean)
     private external fun loadLutNative(bytes: ByteArray)
     private external fun captureRetroactiveFrameNative(): ByteArray?

@@ -81,6 +81,7 @@ private const val TAG = "MainActivity"
 /**
  * Activity for the JetpackCameraApp.
  */
+// Harmless comment to force Hilt rebuild #4
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val viewModel: MainActivityViewModel by viewModels()

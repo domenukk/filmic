@@ -60,7 +60,6 @@ class FilmRecipeState {
     var processedBitmap by mutableStateOf<android.graphics.Bitmap?>(null)
 
     // Viewfinder overlays
-
 }
 
 @Composable

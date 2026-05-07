@@ -1,6 +1,4 @@
 use ash::vk;
-#[cfg(target_os = "android")]
-use ndk::native_window::NativeWindow;
 
 #[cfg(target_os = "android")]
 use crate::vulkan::engine::VulkanEngine;
@@ -18,19 +16,50 @@ pub struct VulkanContext {
     queue: vk::Queue,
 }
 
+impl std::fmt::Debug for VulkanContext {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("VulkanContext")
+            .field("engine", &self.engine)
+            .field("surface", &self.surface)
+            .field("command_pool", &self.command_pool)
+            .field("queue", &self.queue)
+            .finish()
+    }
+}
+
 #[cfg(target_os = "android")]
 impl VulkanContext {
-    pub fn new(window: &NativeWindow) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn new<'local>(
+        _env: &mut jni::JNIEnv<'local>,
+        window_ptr: *mut ndk_sys::ANativeWindow,
+        matrix: Vec<f32>,
+    ) -> Result<Self, Box<dyn std::error::Error>> {
         let engine = VulkanEngine::new()?;
+        unsafe {
+            ndk_sys::__android_log_print(
+                6,
+                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                std::ffi::CString::new("VulkanEngine created")
+                    .unwrap()
+                    .as_ptr(),
+            );
+        }
 
         let android_surface_create_info =
-            vk::AndroidSurfaceCreateInfoKHR::builder().window(window.ptr().as_ptr() as *mut _);
+            vk::AndroidSurfaceCreateInfoKHR::builder().window(window_ptr as *mut _);
 
         let android_surface_loader =
             ash::extensions::khr::AndroidSurface::new(&engine.entry, &engine.instance);
         let surface = unsafe {
             android_surface_loader.create_android_surface(&android_surface_create_info, None)?
         };
+        unsafe {
+            ndk_sys::__android_log_print(
+                6,
+                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                std::ffi::CString::new("Surface created").unwrap().as_ptr(),
+            );
+        }
 
         let (physical_device, _) = engine.pick_physical_device()?;
 
@@ -74,6 +103,7 @@ impl VulkanContext {
             &device,
             physical_device,
             surface,
+            matrix,
         )
         .ok();
 
@@ -96,10 +126,16 @@ impl VulkanContext {
         })
     }
 
-    pub fn render_preview_frame(&mut self, ahb_ptr: *mut ndk_sys::AHardwareBuffer) {
+    pub fn render_preview_frame(
+        &mut self,
+        ahb_ptr: *mut ndk_sys::AHardwareBuffer,
+        width: u32,
+        height: u32,
+    ) -> Result<(), String> {
         if let Some(pipeline) = &mut self.preview_pipeline {
-            pipeline.render(ahb_ptr, self.lut_image.as_ref());
+            pipeline.render(ahb_ptr, self.lut_image.as_ref(), width, height)?;
         }
+        Ok(())
     }
 
     pub fn process_offline_capture(
@@ -112,7 +148,7 @@ impl VulkanContext {
         if let Some(pipeline) = &self.gpu_pipeline {
             let ctx = crate::vulkan::memory::UploadContext {
                 instance: &self.engine.instance,
-                p_device: self.engine.pick_physical_device().unwrap().0,
+                p_device: self.engine.pick_physical_device().ok()?.0,
                 device: &self.device,
                 queue: self.queue,
                 command_pool: self.command_pool,

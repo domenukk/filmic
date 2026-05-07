@@ -1,3 +1,4 @@
+#[derive(Debug)]
 pub struct AlignmentOffset {
     pub dx: i32,
     pub dy: i32,

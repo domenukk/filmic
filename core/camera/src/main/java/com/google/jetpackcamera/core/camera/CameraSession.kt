@@ -163,17 +163,14 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
                 val camera2Info = Camera2CameraInfo.from(cameraInfo)
                 val cameraId = camera2Info.cameraId
 
-                val (effect, results) = setupLowLightBoostEffect(
+                val (_, results) = setupLowLightBoostEffect(
                     currentTransientSettings,
                     cameraConstraints,
                     cameraId,
                     this@sessionScope
                 )
-                var cameraEffect = effect
+                var cameraEffect: CameraEffect? = SingleSurfaceForcingEffect(this@sessionScope)
                 var captureResults = results
-                if (cameraEffect == null) {
-                    cameraEffect = SingleSurfaceForcingEffect(this@sessionScope)
-                }
                 val useCaseGroup = createUseCaseGroup(
                     this@runSingleCameraSession,
                     cameraInfo = cameraProvider.getCameraInfo(currentCameraSelector),

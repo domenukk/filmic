@@ -505,7 +505,7 @@ fun ContentScreen(
                 filmRecipeState.showAnalogConfig = false
             },
             onExportRecipe = { exportLauncher.launch("my_recipe.json") },
-            onImportRecipe = { importLauncher.launch(arrayOf("application/json")) },
+            onImportRecipe = { importLauncher.launch(arrayOf("application/json")) }
 
         )
     }

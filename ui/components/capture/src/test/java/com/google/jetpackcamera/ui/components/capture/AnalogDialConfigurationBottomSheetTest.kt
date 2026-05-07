@@ -75,7 +75,7 @@ class AnalogDialConfigurationBottomSheetTest {
                 onSavePreset = { name -> savedPresetName = name },
                 onLaunchRawPicker = {},
                 onExportRecipe = {},
-                onImportRecipe = {},
+                onImportRecipe = {}
 
             )
         }
@@ -136,7 +136,7 @@ class AnalogDialConfigurationBottomSheetTest {
                 onSavePreset = { name -> savedPresetName = name },
                 onLaunchRawPicker = {},
                 onExportRecipe = {},
-                onImportRecipe = {},
+                onImportRecipe = {}
 
             )
         }

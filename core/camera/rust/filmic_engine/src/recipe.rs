@@ -2,7 +2,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct FilmRecipe {
     pub smart_awb: bool,
     pub temperature: f32,
@@ -83,9 +83,8 @@ impl Default for FilmRecipe {
 }
 
 impl FilmRecipe {
-    #[must_use]
-    pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".to_string())
+    pub fn to_json(&self) -> Result<String, serde_json::Error> {
+        serde_json::to_string_pretty(self)
     }
 
     pub fn from_json(json: &str) -> Result<Self, serde_json::Error> {
@@ -93,7 +92,10 @@ impl FilmRecipe {
     }
 
     pub fn save_to_file(&self, path: &str) -> std::io::Result<()> {
-        std::fs::write(path, self.to_json())
+        let json = self
+            .to_json()
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+        std::fs::write(path, json)
     }
 
     pub fn load_from_file(path: &str) -> std::io::Result<Self> {

@@ -1,0 +1,26 @@
+[workspace]
+members = ["core/camera/rust/filmic_engine"]
+resolver = "2"
+
+[workspace.lints.rust]
+unused_variables = "deny"
+dead_code = "deny"
+unused_assignments = "deny"
+unused_imports = "deny"
+bad_style = { level = "deny", priority = -1 }
+improper_ctypes = "deny"
+missing_debug_implementations = "deny"
+no_mangle_generic_items = "deny"
+non_shorthand_field_patterns = "deny"
+overflowing_literals = "deny"
+path_statements = "deny"
+patterns_in_fns_without_body = "deny"
+trivial_numeric_casts = "deny"
+unconditional_recursion = "deny"
+unused_allocation = "deny"
+unused_comparisons = "deny"
+unused_parens = "deny"
+deprecated = "deny"
+
+[workspace.lints.clippy]
+all = "deny"
