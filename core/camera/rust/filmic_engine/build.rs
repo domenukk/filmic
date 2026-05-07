@@ -36,7 +36,7 @@ fn generate_bindings() {
             }
         })
         .collect();
-    
+
     // Sort for deterministic code generation
     shader_paths.sort();
 

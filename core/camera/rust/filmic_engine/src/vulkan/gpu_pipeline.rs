@@ -154,6 +154,8 @@ struct ProcessResources {
     device: Device,
     input_bayer_buffer: GpuBuffer,
     intermediate_rgb_buffer: GpuBuffer,
+    blurred_rgb_buffer: GpuBuffer,
+    temp_blur_buffer: GpuBuffer,
     output_rgb_buffer: GpuBuffer,
     staging_buffer: GpuBuffer,
 }
@@ -185,6 +187,24 @@ impl ProcessResources {
         )
         .map_err(|e| e.to_string())?;
 
+        let blurred_rgb_buffer = GpuBuffer::new(
+            instance,
+            p_device,
+            device,
+            (width * height * 4 * 4) as u64,
+            vk::BufferUsageFlags::STORAGE_BUFFER,
+        )
+        .map_err(|e| e.to_string())?;
+
+        let temp_blur_buffer = GpuBuffer::new(
+            instance,
+            p_device,
+            device,
+            (width * height * 4 * 4) as u64,
+            vk::BufferUsageFlags::STORAGE_BUFFER,
+        )
+        .map_err(|e| e.to_string())?;
+
         let output_rgb_buffer = GpuBuffer::new(
             instance,
             p_device,
@@ -207,6 +227,8 @@ impl ProcessResources {
             device: device.clone(),
             input_bayer_buffer,
             intermediate_rgb_buffer,
+            blurred_rgb_buffer,
+            temp_blur_buffer,
             output_rgb_buffer,
             staging_buffer,
         })
@@ -217,6 +239,8 @@ impl Drop for ProcessResources {
     fn drop(&mut self) {
         self.input_bayer_buffer.destroy(&self.device);
         self.intermediate_rgb_buffer.destroy(&self.device);
+        self.blurred_rgb_buffer.destroy(&self.device);
+        self.temp_blur_buffer.destroy(&self.device);
         self.output_rgb_buffer.destroy(&self.device);
         self.staging_buffer.destroy(&self.device);
     }

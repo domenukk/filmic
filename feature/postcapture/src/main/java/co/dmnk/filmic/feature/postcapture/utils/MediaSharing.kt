@@ -61,9 +61,11 @@ object MediaSharing {
                 putExtra(Intent.EXTRA_STREAM, contentUris.first())
                 if (isAllImages) {
                     try {
-                        context.contentResolver.openInputStream(mediaDescriptors.first().uri)?.use { inputStream ->
+                        val uri = mediaDescriptors.first().uri
+                        context.contentResolver.openInputStream(uri)?.use { inputStream ->
                             val exif = androidx.exifinterface.media.ExifInterface(inputStream)
-                            val comment = exif.getAttribute(androidx.exifinterface.media.ExifInterface.TAG_USER_COMMENT)
+                            val tag = androidx.exifinterface.media.ExifInterface.TAG_USER_COMMENT
+                            val comment = exif.getAttribute(tag)
                             if (!comment.isNullOrEmpty() && comment.contains("{")) {
                                 val encoded = android.net.Uri.encode(comment)
                                 val deepLink = "filmic://recipe?json=$encoded"

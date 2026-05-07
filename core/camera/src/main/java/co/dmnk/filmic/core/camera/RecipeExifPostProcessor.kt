@@ -33,7 +33,7 @@ class RecipeExifPostProcessor @Inject constructor(
 ) : ImagePostProcessor {
     override suspend fun postProcessImage(uri: Uri) {
         val settings = settingsRepository.getCurrentDefaultCameraAppSettings()
-        val preset = settings.currentFilmPreset ?: settings.filmPresets.firstOrNull() ?: return
+        val preset = settings.currentFilmPreset ?: FilmPreset()
         val recipeJson = RecipeJsonSerializer.toJson(preset)
 
         context.contentResolver.openFileDescriptor(uri, "rw")?.use { pfd ->
