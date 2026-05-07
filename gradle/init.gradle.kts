@@ -36,7 +36,7 @@ rootProject {
             ratchetFrom("origin/main")
             kotlin {
                 target("src/**/*.kt")
-                targetExclude("**/build/**/*.kt", "**/out_test/**/*.kt", "**/generated/**/*.kt", "**/filmic_engine.kt", "**/generated/source/uniffi/**/*.kt")
+                targetExclude("**/build/**", "**/generated/**", "**/out_test/**")
                 ktlint(ktlintVersion)
                     .setEditorConfigPath(rootProject.file(".editorconfig"))
                 licenseHeaderFile(rootProject.file("spotless/copyright.kt"))

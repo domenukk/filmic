@@ -116,7 +116,7 @@ pub fn try_gpu_processing(
         pixels: result,
     };
 
-    let jpeg = match encode_jpeg(&buffer) {
+    let jpeg = match encode_jpeg(&buffer, 95) {
         Ok(j) => j,
         Err(e) => {
             println!("encode_jpeg failed: {:?}", e);

@@ -51,11 +51,10 @@ impl RgbBuffer {
     }
 }
 
-pub fn encode_jpeg(buffer: &RgbBuffer) -> Result<Vec<u8>, String> {
+pub fn encode_jpeg(buffer: &RgbBuffer, quality: u8) -> Result<Vec<u8>, String> {
     let mut jpeg_bytes = Vec::new();
     let mut cursor = Cursor::new(&mut jpeg_bytes);
-    // Use high quality for photo output
-    let mut encoder = JpegEncoder::new_with_quality(&mut cursor, 95);
+    let mut encoder = JpegEncoder::new_with_quality(&mut cursor, quality);
 
     encoder
         .encode(
@@ -74,8 +73,9 @@ pub fn process_external_raw_bytes(
     recipe: crate::recipe::FilmRecipe,
     width: u32,
     height: u32,
+    quality: u8,
 ) -> Result<Vec<u8>, EngineError> {
-    process_external_raw_bytes_slice(&file_bytes, recipe, width, height)
+    process_external_raw_bytes_slice(&file_bytes, recipe, width, height, quality)
         .map_err(|e| EngineError::ProcessingError(e.to_string()))
 }
 
@@ -84,6 +84,7 @@ pub fn process_external_raw_bytes_slice(
     recipe: crate::recipe::FilmRecipe,
     width: u32,
     height: u32,
+    quality: u8,
 ) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     // GPU acceleration check
     #[cfg(any(target_os = "android", target_os = "macos"))]
@@ -139,7 +140,7 @@ pub fn process_external_raw_bytes_slice(
         spatial::apply_spatial_convolutions(&mut buffer.pixels, width, height, &recipe);
     }
 
-    let jpeg_res = encode_jpeg(&buffer)?;
+    let jpeg_res = encode_jpeg(&buffer, quality)?;
 
     #[cfg(feature = "testing")]
     {
@@ -157,9 +158,10 @@ pub fn process_burst_internal(
     recipe: crate::recipe::FilmRecipe,
     width: u32,
     height: u32,
+    quality: u8,
 ) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let merged_raw = raw::merge_burst_frames(slices, width, height);
-    process_external_raw_bytes_slice(merged_raw.as_ref(), recipe, width, height)
+    process_external_raw_bytes_slice(merged_raw.as_ref(), recipe, width, height, quality)
 }
 
 #[inline]

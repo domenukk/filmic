@@ -484,6 +484,7 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
         (*recipe).clone(),
         process_width,
         process_height,
+        95, // Default quality
     ) {
         Ok(data) => data,
         Err(e) => {
@@ -613,6 +614,7 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
                 recipe.clone(),
                 description.width,
                 description.height,
+                95, // Default quality
             ) {
                 Ok(data) => data,
                 Err(e) => {
@@ -734,8 +736,7 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
 
     if !slices.is_empty() {
         let recipe = get_active_recipe();
-        let jpeg_data =
-            match crate::pipeline::process_burst_internal(slices, (*recipe).clone(), width, height)
+        let jpeg_data = match crate::pipeline::process_burst_internal(slices, (*recipe).clone(), width, height, 95) // Default quality
             {
                 Ok(data) => data,
                 Err(e) => {

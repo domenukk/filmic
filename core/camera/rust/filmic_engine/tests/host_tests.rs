@@ -148,7 +148,7 @@ mod tests {
 
         let recipe = FilmRecipe::default();
         let jpeg_bytes =
-            process_external_raw_bytes(extracted_cfa.to_vec(), recipe, width, height).unwrap();
+            process_external_raw_bytes(extracted_cfa.to_vec(), recipe, width, height, 95).unwrap();
 
         assert!(!jpeg_bytes.is_empty());
         assert_eq!(jpeg_bytes[0], JPEG_SOI_0);
@@ -269,6 +269,7 @@ mod tests {
             recipe,
             raw.width as u32,
             raw.height as u32,
+            95,
         )
         .unwrap();
 
