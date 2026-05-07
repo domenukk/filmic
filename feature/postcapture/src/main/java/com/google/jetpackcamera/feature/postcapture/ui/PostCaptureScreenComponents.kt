@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -210,21 +209,6 @@ fun EditCurrentMediaButton(
             modifier = it,
             imageVector = Icons.Default.Edit,
             contentDescription = "Edit Filmic Recipe"
-        )
-    }
-}
-
-@Composable
-fun AudioToMidiButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    PostCaptureIconButton(
-        modifier = modifier.testTag("BUTTON_POST_CAPTURE_AUDIO_TO_MIDI"),
-        onClick = onClick,
-        enabled = enabled
-    ) {
-        Icon(
-            modifier = it,
-            imageVector = Icons.Default.MusicNote,
-            contentDescription = "Convert Audio to MIDI"
         )
     }
 }

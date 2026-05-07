@@ -103,19 +103,8 @@ internal class PostCaptureViewModelTest {
         }
         mediaRepository.deleteMediaHandler = { true }
 
-        val fakeAudioToMidiConverter = object :
-            com.google.jetpackcamera.core.audio.AudioToMidiConverter() {
-            override fun convert(
-                samples: FloatArray,
-                sampleRate: Int
-            ): List<uniffi.audio_to_midi.MidiNote> {
-                return emptyList()
-            }
-        }
-
         viewModel = PostCaptureViewModel(
             mediaRepository = mediaRepository,
-            audioToMidiConverter = fakeAudioToMidiConverter,
             context = testContext
         )
         advanceUntilIdle()

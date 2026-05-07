@@ -497,10 +497,12 @@ fn test_grain_effect_adds_noise() {
     recipe_grain.grain_amount = 0.5;
     recipe_grain.denoise_chroma = 0.0;
     recipe_grain.smart_awb = false;
+    recipe_grain.smart_exposure = false;
 
     let mut recipe_no_grain = FilmRecipe::default();
     recipe_no_grain.denoise_chroma = 0.0;
     recipe_no_grain.smart_awb = false;
+    recipe_no_grain.smart_exposure = false;
 
     let width = 16;
     let height = 16;
@@ -537,14 +539,10 @@ fn test_grain_effect_adds_noise() {
         / result_no_grain.len() as f64;
 
     assert!(
-        variance_no_grain < 1.0,
-        "Image should be flat without grain! Variance: {}",
+        variance > variance_no_grain + 50.0,
+        "Grain effect should add significant variance! Grain Var: {}, No Grain Var: {}",
+        variance,
         variance_no_grain
-    );
-    assert!(
-        variance > 5.0,
-        "Grain effect should add variance! Variance: {}",
-        variance
     );
 
     pipeline.destroy();

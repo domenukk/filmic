@@ -69,7 +69,7 @@ private const val TAG = "PostCaptureViewModel"
 @HiltViewModel
 class PostCaptureViewModel @Inject constructor(
     private val mediaRepository: MediaRepository,
-    private val audioToMidiConverter: com.google.jetpackcamera.core.audio.AudioToMidiConverter,
+
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -427,12 +427,6 @@ class PostCaptureViewModel @Inject constructor(
             viewModelScope.launch {
                 _uiEvents.send(PostCaptureEvent.ShareMedia(content))
             }
-        }
-    }
-
-    fun onConvertAudioToMidi() {
-        viewModelScope.launch {
-            Log.d(TAG, "Audio to MIDI not implemented yet")
         }
     }
 

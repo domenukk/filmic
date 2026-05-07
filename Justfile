@@ -14,7 +14,6 @@ lint: lint-rust lint-kotlin-java lint-toml lint-markdown lint-sh
 fmt-rust:
     cargo +nightly fmt --manifest-path core/camera/rust/filmic_engine/Cargo.toml
 
-
 # Format TOML files
 fmt-toml:
     taplo format || npx @taplo/cli fmt **/*.toml
@@ -83,7 +82,6 @@ test-kotlin:
 test-rust:
     cargo test --manifest-path core/camera/rust/filmic_engine/Cargo.toml
 
-
 # Run static shader validation
 [linux]
 test-shaders:
@@ -97,7 +95,6 @@ test-shaders:
 [macos]
 test-rust:
     export VK_ICD_FILENAMES=$(brew --prefix molten-vk)/etc/vulkan/icd.d/MoltenVK_icd.json && export DYLD_LIBRARY_PATH=$(brew --prefix)/lib && cargo test --manifest-path core/camera/rust/filmic_engine/Cargo.toml
-
 
 # Run instrumentation tests on a connected device
 adb-test:
