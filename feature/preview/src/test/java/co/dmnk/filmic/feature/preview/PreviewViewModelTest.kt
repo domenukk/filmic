@@ -13,26 +13,26 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.feature.preview
+package co.dmnk.filmic.feature.preview
 
 import android.content.ContentResolver
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.core.camera.testing.FakeCameraSystem
-import com.google.jetpackcamera.data.camera.CameraSystemRepository
-import com.google.jetpackcamera.data.media.testing.FakeMediaRepository
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.SaveMode
-import com.google.jetpackcamera.settings.SettableConstraintsRepositoryImpl
-import com.google.jetpackcamera.settings.model.TYPICAL_SYSTEM_CONSTRAINTS
-import com.google.jetpackcamera.settings.testing.FakeSettingsRepository
-import com.google.jetpackcamera.ui.uistate.capture.FlashModeUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlipLensUiState
-import com.google.jetpackcamera.ui.uistate.capture.compound.CaptureUiState
-import com.google.jetpackcamera.ui.uistate.capture.compound.QuickSettingsUiState
+import co.dmnk.filmic.core.camera.testing.FakeCameraSystem
+import co.dmnk.filmic.data.camera.CameraSystemRepository
+import co.dmnk.filmic.data.media.testing.FakeMediaRepository
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.SaveMode
+import co.dmnk.filmic.settings.SettableConstraintsRepositoryImpl
+import co.dmnk.filmic.settings.model.TYPICAL_SYSTEM_CONSTRAINTS
+import co.dmnk.filmic.settings.testing.FakeSettingsRepository
+import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
+import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
+import co.dmnk.filmic.ui.uistate.capture.compound.CaptureUiState
+import co.dmnk.filmic.ui.uistate.capture.compound.QuickSettingsUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher

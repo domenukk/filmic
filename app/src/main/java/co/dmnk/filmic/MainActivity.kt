@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera
+package co.dmnk.filmic
 
 import android.app.Activity
 import android.content.Intent
@@ -57,25 +57,25 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.tracing.Trace
-import com.google.jetpackcamera.MainActivityUiState.Loading
-import com.google.jetpackcamera.MainActivityUiState.Success
-import com.google.jetpackcamera.core.common.traceFirstFrameMainActivity
-import com.google.jetpackcamera.model.CaptureEvent
-import com.google.jetpackcamera.model.DarkMode
-import com.google.jetpackcamera.model.DebugSettings
-import com.google.jetpackcamera.model.ExternalCaptureMode
-import com.google.jetpackcamera.model.ImageCaptureEvent
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.VideoCaptureEvent
-import com.google.jetpackcamera.ui.JcaApp
-import com.google.jetpackcamera.ui.theme.JetpackCameraTheme
+import co.dmnk.filmic.MainActivityUiState.Loading
+import co.dmnk.filmic.MainActivityUiState.Success
+import co.dmnk.filmic.core.common.traceFirstFrameMainActivity
+import co.dmnk.filmic.model.CaptureEvent
+import co.dmnk.filmic.model.DarkMode
+import co.dmnk.filmic.model.DebugSettings
+import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.model.ImageCaptureEvent
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.VideoCaptureEvent
+import co.dmnk.filmic.ui.JcaApp
+import co.dmnk.filmic.ui.theme.JetpackCameraTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlin.collections.emptyList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import com.google.jetpackcamera.manual.R
+import co.dmnk.filmic.manual.R
 
 private const val TAG = "MainActivity"
 

@@ -19,10 +19,12 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.kapt)
+    alias(libs.plugins.dagger.hilt.android)
 }
 
 android {
-    namespace = "com.google.jetpackcamera.core.camera"
+    namespace = "co.dmnk.filmic.core.camera"
     compileSdk = libs.versions.compileSdk.get().toInt()
     ndkVersion = "27.0.12077973"
 
@@ -151,6 +153,10 @@ dependencies {
 
     implementation("javax.inject:javax.inject:1")
     implementation(libs.androidx.core.ktx)
+    
+    // Hilt
+    implementation(libs.dagger.hilt.android)
+    kapt(libs.dagger.hilt.compiler)
     implementation(project(":data:settings"))
     implementation(project(":core:model"))
     implementation(project(":core:common"))
@@ -213,4 +219,9 @@ android {
             jniLibs.srcDirs("src/main/jniLibs")
         }
     }
+}
+
+// Allow references to generated code
+kapt {
+    correctErrorTypes = true
 }

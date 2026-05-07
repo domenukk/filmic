@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera
+package co.dmnk.filmic
 
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -21,10 +21,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
-import com.google.jetpackcamera.ui.components.capture.CAPTURE_BUTTON
-import com.google.jetpackcamera.utils.APP_START_TIMEOUT_MILLIS
-import com.google.jetpackcamera.utils.TEST_REQUIRED_PERMISSIONS
-import com.google.jetpackcamera.utils.runMainActivityScenarioTest
+import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
+import co.dmnk.filmic.utils.APP_START_TIMEOUT_MILLIS
+import co.dmnk.filmic.utils.TEST_REQUIRED_PERMISSIONS
+import co.dmnk.filmic.utils.runMainActivityScenarioTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,7 +52,7 @@ internal class FrameDumpDeviceTest {
         // Wait a little bit for the rust engine to encode the jpeg
         Thread.sleep(2000)
 
-        val dumpFile = java.io.File("/data/data/com.google.jetpackcamera/cache/frame_dump_0.jpeg")
+        val dumpFile = java.io.File("/data/data/co.dmnk.filmic/cache/frame_dump_0.jpeg")
         assert(dumpFile.exists()) { "Frame dump was not created" }
     }
 }

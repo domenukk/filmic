@@ -23,7 +23,7 @@ plugins {
 }
 
 android {
-    namespace = "com.google.jetpackcamera.feature.preview"
+    namespace = "co.dmnk.filmic.feature.preview"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {

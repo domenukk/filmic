@@ -21,7 +21,7 @@ plugins {
 }
 
 android {
-    namespace = "com.google.jetpackcamera.data.media"
+    namespace = "co.dmnk.filmic.data.media"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {

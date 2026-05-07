@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.feature.postcapture
+package co.dmnk.filmic.feature.postcapture
 
 import android.content.Context
 import android.net.Uri
@@ -27,24 +27,24 @@ import androidx.media3.common.Player.COMMAND_PLAY_PAUSE
 import androidx.media3.common.Player.COMMAND_PREPARE
 import androidx.media3.common.Player.COMMAND_SET_MEDIA_ITEM
 import androidx.media3.exoplayer.ExoPlayer
-import com.google.jetpackcamera.data.media.Media
-import com.google.jetpackcamera.data.media.MediaDescriptor
-import com.google.jetpackcamera.data.media.MediaRepository
-import com.google.jetpackcamera.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_DELETE_FAILURE
-import com.google.jetpackcamera.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_SAVE_FAILURE
-import com.google.jetpackcamera.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_SAVE_SUCCESS
-import com.google.jetpackcamera.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_DELETE_FAILURE
-import com.google.jetpackcamera.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_SAVE_FAILURE
-import com.google.jetpackcamera.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_SAVE_SUCCESS
-import com.google.jetpackcamera.ui.controller.SnackBarController
-import com.google.jetpackcamera.ui.controller.impl.SnackBarControllerImpl
-import com.google.jetpackcamera.ui.uistate.SnackBarUiState
-import com.google.jetpackcamera.ui.uistate.SnackbarData
-import com.google.jetpackcamera.ui.uistate.postcapture.DeleteButtonUiState
-import com.google.jetpackcamera.ui.uistate.postcapture.MediaViewerUiState
-import com.google.jetpackcamera.ui.uistate.postcapture.PostCaptureUiState
-import com.google.jetpackcamera.ui.uistate.postcapture.ShareButtonUiState
-import com.google.jetpackcamera.ui.uistateadapter.postcapture.from
+import co.dmnk.filmic.data.media.Media
+import co.dmnk.filmic.data.media.MediaDescriptor
+import co.dmnk.filmic.data.media.MediaRepository
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_DELETE_FAILURE
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_SAVE_FAILURE
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_SAVE_SUCCESS
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_DELETE_FAILURE
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_SAVE_FAILURE
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_SAVE_SUCCESS
+import co.dmnk.filmic.ui.controller.SnackBarController
+import co.dmnk.filmic.ui.controller.impl.SnackBarControllerImpl
+import co.dmnk.filmic.ui.uistate.SnackBarUiState
+import co.dmnk.filmic.ui.uistate.SnackbarData
+import co.dmnk.filmic.ui.uistate.postcapture.DeleteButtonUiState
+import co.dmnk.filmic.ui.uistate.postcapture.MediaViewerUiState
+import co.dmnk.filmic.ui.uistate.postcapture.PostCaptureUiState
+import co.dmnk.filmic.ui.uistate.postcapture.ShareButtonUiState
+import co.dmnk.filmic.ui.uistateadapter.postcapture.from
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject

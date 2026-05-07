@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.components.capture
+package co.dmnk.filmic.ui.components.capture
 
 import android.util.Log
 import android.view.KeyEvent
@@ -72,8 +72,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.ui.uistate.capture.CaptureButtonUiState
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.ui.uistate.capture.CaptureButtonUiState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

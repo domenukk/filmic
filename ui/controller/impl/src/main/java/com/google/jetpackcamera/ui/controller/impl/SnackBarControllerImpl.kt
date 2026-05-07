@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller.impl
+package co.dmnk.filmic.ui.controller.impl
 
 import android.util.Log
-import com.google.jetpackcamera.ui.controller.SnackBarController
-import com.google.jetpackcamera.ui.uistate.DisableRationale
-import com.google.jetpackcamera.ui.uistate.SnackBarUiState
-import com.google.jetpackcamera.ui.uistate.SnackbarData
+import co.dmnk.filmic.ui.controller.SnackBarController
+import co.dmnk.filmic.ui.uistate.DisableRationale
+import co.dmnk.filmic.ui.uistate.SnackBarUiState
+import co.dmnk.filmic.ui.uistate.SnackbarData
 import java.util.LinkedList
 import kotlin.coroutines.CoroutineContext
 import kotlinx.atomicfu.atomic

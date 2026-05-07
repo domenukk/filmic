@@ -13,10 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistate.capture
+package co.dmnk.filmic.ui.uistate.capture
 
 import android.util.Size
-import com.google.jetpackcamera.model.TestPattern
+import co.dmnk.filmic.model.TestPattern
 
 /**
  * Defines the UI state for the debug information overlay.

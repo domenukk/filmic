@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter.capture
+package co.dmnk.filmic.ui.uistateadapter.capture
 
 import androidx.compose.ui.geometry.Offset
-import com.google.jetpackcamera.core.camera.CameraState
-import com.google.jetpackcamera.core.camera.FocusState
-import com.google.jetpackcamera.ui.uistate.capture.FocusMeteringUiState
+import co.dmnk.filmic.core.camera.CameraState
+import co.dmnk.filmic.core.camera.FocusState
+import co.dmnk.filmic.ui.uistate.capture.FocusMeteringUiState
 
 /**
  * Updates an existing [FocusMeteringUiState] based on a new [CameraState].

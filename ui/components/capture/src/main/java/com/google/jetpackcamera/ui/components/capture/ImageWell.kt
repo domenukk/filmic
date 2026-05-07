@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.components.capture
+package co.dmnk.filmic.ui.components.capture
 
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
@@ -45,8 +45,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
-import com.google.jetpackcamera.data.media.MediaDescriptor
-import com.google.jetpackcamera.ui.uistate.capture.ImageWellUiState
+import co.dmnk.filmic.data.media.MediaDescriptor
+import co.dmnk.filmic.ui.uistate.capture.ImageWellUiState
 
 /**
  * A composable that displays thumbnail image that can be clicked to open the full media in

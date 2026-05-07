@@ -13,18 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter.capture
+package co.dmnk.filmic.ui.uistateadapter.capture
 
-import com.google.jetpackcamera.model.ConcurrentCameraMode
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.ExternalCaptureMode
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.ImageOutputFormat
-import com.google.jetpackcamera.settings.model.CameraAppSettings
-import com.google.jetpackcamera.settings.model.CameraConstraints
-import com.google.jetpackcamera.settings.model.CameraSystemConstraints
-import com.google.jetpackcamera.settings.model.forCurrentLens
-import com.google.jetpackcamera.ui.uistate.capture.HdrUiState
+import co.dmnk.filmic.model.ConcurrentCameraMode
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.ImageOutputFormat
+import co.dmnk.filmic.settings.model.CameraAppSettings
+import co.dmnk.filmic.settings.model.CameraConstraints
+import co.dmnk.filmic.settings.model.CameraSystemConstraints
+import co.dmnk.filmic.settings.model.forCurrentLens
+import co.dmnk.filmic.ui.uistate.capture.HdrUiState
 
 /**
  * Creates an [HdrUiState] based on the current camera settings, system constraints, and capture

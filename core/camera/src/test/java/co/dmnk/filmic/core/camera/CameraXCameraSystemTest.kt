@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera
+package co.dmnk.filmic.core.camera
 import android.app.Application
 import android.content.ContentResolver
 import android.graphics.ImageFormat
@@ -25,26 +25,26 @@ import androidx.test.rule.GrantPermissionRule
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.google.common.truth.TruthJUnit.assume
-import com.google.jetpackcamera.core.camera.OnVideoRecordEvent.OnVideoRecordError
-import com.google.jetpackcamera.core.camera.OnVideoRecordEvent.OnVideoRecorded
-import com.google.jetpackcamera.core.camera.postprocess.ImagePostProcessor
-import com.google.jetpackcamera.core.camera.postprocess.ImagePostProcessorFeatureKey
-import com.google.jetpackcamera.core.camera.service.RawProcessingService
-import com.google.jetpackcamera.core.camera.utils.APP_REQUIRED_PERMISSIONS
-import com.google.jetpackcamera.core.camera.utils.provideUpdatingSurface
-import com.google.jetpackcamera.core.common.testing.FakeFilePathGenerator
-import com.google.jetpackcamera.model.AspectRatio
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.Illuminant
-import com.google.jetpackcamera.model.ImageOutputFormat
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.SaveLocation
-import com.google.jetpackcamera.model.StabilizationMode
-import com.google.jetpackcamera.settings.model.CameraAppSettings
-import com.google.jetpackcamera.settings.model.DEFAULT_CAMERA_APP_SETTINGS
-import com.google.jetpackcamera.settings.model.forCurrentLens
+import co.dmnk.filmic.core.camera.OnVideoRecordEvent.OnVideoRecordError
+import co.dmnk.filmic.core.camera.OnVideoRecordEvent.OnVideoRecorded
+import co.dmnk.filmic.core.camera.postprocess.ImagePostProcessor
+import co.dmnk.filmic.core.camera.postprocess.ImagePostProcessorFeatureKey
+import co.dmnk.filmic.core.camera.service.RawProcessingService
+import co.dmnk.filmic.core.camera.utils.APP_REQUIRED_PERMISSIONS
+import co.dmnk.filmic.core.camera.utils.provideUpdatingSurface
+import co.dmnk.filmic.core.common.testing.FakeFilePathGenerator
+import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.Illuminant
+import co.dmnk.filmic.model.ImageOutputFormat
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.SaveLocation
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.settings.model.CameraAppSettings
+import co.dmnk.filmic.settings.model.DEFAULT_CAMERA_APP_SETTINGS
+import co.dmnk.filmic.settings.model.forCurrentLens
 import java.io.File
 import javax.inject.Provider
 import kotlin.time.DurationUnit
@@ -490,11 +490,11 @@ class CameraXCameraSystemTest {
     @Test
     fun createImageUseCase_configuresRawAndDisablesIsp(): Unit = runBlocking {
         val cameraInfo = io.mockk.mockk<androidx.camera.core.CameraInfo>()
-        io.mockk.mockkStatic("com.google.jetpackcamera.core.camera.CameraExtKt")
+        io.mockk.mockkStatic("co.dmnk.filmic.core.camera.CameraExtKt")
         io.mockk.every { cameraInfo.sensorLandscapeRatio } returns 1.333f
 
         // Access private createImageUseCase via reflection
-        val method = Class.forName("com.google.jetpackcamera.core.camera.CameraSessionKt")
+        val method = Class.forName("co.dmnk.filmic.core.camera.CameraSessionKt")
             .getDeclaredMethod(
                 "createImageUseCase",
                 androidx.camera.core.CameraInfo::class.java,

@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.model
+package co.dmnk.filmic.model
 
-import com.google.jetpackcamera.model.proto.ImageOutputFormat as ImageOutputFormatProto
+import co.dmnk.filmic.model.proto.ImageOutputFormat as ImageOutputFormatProto
 
 val DEFAULT_HDR_IMAGE_OUTPUT = ImageOutputFormat.JPEG_ULTRA_HDR
 

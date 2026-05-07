@@ -22,7 +22,7 @@ plugins {
 }
 
 android {
-    namespace = "com.google.jetpackcamera.feature.postcapture"
+    namespace = "co.dmnk.filmic.feature.postcapture"
     compileSdk = 35
 
     defaultConfig {

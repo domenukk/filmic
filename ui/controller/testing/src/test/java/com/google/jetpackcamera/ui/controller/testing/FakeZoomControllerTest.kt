@@ -13,11 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller.testing
+package co.dmnk.filmic.ui.controller.testing
 
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.model.CameraZoomRatio
-import com.google.jetpackcamera.model.ZoomStrategy
+import co.dmnk.filmic.model.CameraZoomRatio
+import co.dmnk.filmic.model.ZoomStrategy
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4

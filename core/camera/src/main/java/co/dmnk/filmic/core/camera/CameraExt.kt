@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera
+package co.dmnk.filmic.core.camera
 
 import android.content.Context
 import android.graphics.Rect
@@ -33,18 +33,18 @@ import androidx.camera.core.UseCaseGroup
 import androidx.camera.video.Quality
 import androidx.camera.video.Recorder
 import androidx.camera.video.VideoCapture
-import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostAvailabilityChecker
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.ImageOutputFormat
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.LowLightBoostAvailability
-import com.google.jetpackcamera.model.TestPattern
-import com.google.jetpackcamera.model.VideoQuality
-import com.google.jetpackcamera.model.VideoQuality.FHD
-import com.google.jetpackcamera.model.VideoQuality.HD
-import com.google.jetpackcamera.model.VideoQuality.SD
-import com.google.jetpackcamera.model.VideoQuality.UHD
-import com.google.jetpackcamera.model.VideoQuality.UNSPECIFIED
+import co.dmnk.filmic.core.camera.lowlight.LowLightBoostAvailabilityChecker
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.ImageOutputFormat
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.LowLightBoostAvailability
+import co.dmnk.filmic.model.TestPattern
+import co.dmnk.filmic.model.VideoQuality
+import co.dmnk.filmic.model.VideoQuality.FHD
+import co.dmnk.filmic.model.VideoQuality.HD
+import co.dmnk.filmic.model.VideoQuality.SD
+import co.dmnk.filmic.model.VideoQuality.UHD
+import co.dmnk.filmic.model.VideoQuality.UNSPECIFIED
 
 private const val TAG = "CameraExt"
 

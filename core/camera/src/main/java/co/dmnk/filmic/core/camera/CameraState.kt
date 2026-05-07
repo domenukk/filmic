@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera
+package co.dmnk.filmic.core.camera
 
 import android.net.Uri
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.LowLightBoostState
-import com.google.jetpackcamera.model.StabilizationMode
-import com.google.jetpackcamera.model.VideoQuality
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.LowLightBoostState
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.model.VideoQuality
 
 data class CameraState(
     val videoRecordingState: VideoRecordingState = VideoRecordingState.Inactive(),

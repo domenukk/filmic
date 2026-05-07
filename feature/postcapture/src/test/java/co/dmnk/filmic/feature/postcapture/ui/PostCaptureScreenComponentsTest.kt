@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.feature.postcapture.ui
+package co.dmnk.filmic.feature.postcapture.ui
 
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -13,11 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera.lowlight.playservices
+package co.dmnk.filmic.core.camera.lowlight.playservices
 
-import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostAvailabilityChecker
-import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostEffectProvider
-import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostFeatureKey
+import co.dmnk.filmic.core.camera.lowlight.LowLightBoostAvailabilityChecker
+import co.dmnk.filmic.core.camera.lowlight.LowLightBoostEffectProvider
+import co.dmnk.filmic.core.camera.lowlight.LowLightBoostFeatureKey
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller.impl
+package co.dmnk.filmic.ui.controller.impl
 
-import com.google.jetpackcamera.core.camera.CameraSystem
-import com.google.jetpackcamera.ui.controller.ScreenFlashController
-import com.google.jetpackcamera.ui.uistate.capture.ScreenFlashUiState
-import com.google.jetpackcamera.ui.uistate.capture.TrackedCaptureUiState
+import co.dmnk.filmic.core.camera.CameraSystem
+import co.dmnk.filmic.ui.controller.ScreenFlashController
+import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
+import co.dmnk.filmic.ui.uistate.capture.TrackedCaptureUiState
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job

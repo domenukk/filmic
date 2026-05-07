@@ -13,10 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter
+package co.dmnk.filmic.ui.uistateadapter
 
-import com.google.jetpackcamera.ui.uistate.SnackBarUiState
-import com.google.jetpackcamera.ui.uistate.SnackbarData
+import co.dmnk.filmic.ui.uistate.SnackBarUiState
+import co.dmnk.filmic.ui.uistate.SnackbarData
 import java.util.Queue
 
 /**

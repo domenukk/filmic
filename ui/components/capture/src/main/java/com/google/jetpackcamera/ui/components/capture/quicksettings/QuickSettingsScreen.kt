@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.components.capture.quicksettings
+package co.dmnk.filmic.ui.components.capture.quicksettings
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -25,47 +25,47 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
-import com.google.jetpackcamera.model.AspectRatio
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.ConcurrentCameraMode
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.ImageOutputFormat
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.StreamConfig
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_FOCUS_CAPTURE_MODE
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_CONCURRENT_CAMERA_MODE_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_FLASH_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_FLIP_CAMERA_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_HDR_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_RATIO_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_STREAM_CONFIG_BUTTON
-import com.google.jetpackcamera.ui.components.capture.R
-import com.google.jetpackcamera.ui.components.capture.SETTINGS_BUTTON
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickFlipCamera
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickNavSettings
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickSetConcurrentCamera
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickSetFlash
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickSetHdr
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickSetHistogram
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickSetLevel
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickSetStreamConfig
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.QuickSettingsBottomSheet as BottomSheetComponent
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.ToggleFocusedQuickSetCaptureMode
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.ToggleFocusedQuickSetRatio
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.focusedCaptureModeButtons
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.focusedRatioButtons
-import com.google.jetpackcamera.ui.controller.quicksettings.QuickSettingsController
-import com.google.jetpackcamera.ui.uistate.SingleSelectableUiState
-import com.google.jetpackcamera.ui.uistate.capture.AspectRatioUiState
-import com.google.jetpackcamera.ui.uistate.capture.CaptureModeUiState
-import com.google.jetpackcamera.ui.uistate.capture.ConcurrentCameraUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlashModeUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlipLensUiState
-import com.google.jetpackcamera.ui.uistate.capture.HdrUiState
-import com.google.jetpackcamera.ui.uistate.capture.StreamConfigUiState
-import com.google.jetpackcamera.ui.uistate.capture.compound.FocusedQuickSetting
-import com.google.jetpackcamera.ui.uistate.capture.compound.QuickSettingsUiState
+import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.ConcurrentCameraMode
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.ImageOutputFormat
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.ui.components.capture.BTN_QUICK_SETTINGS_FOCUS_CAPTURE_MODE
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_CONCURRENT_CAMERA_MODE_BUTTON
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_FLASH_BUTTON
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_FLIP_CAMERA_BUTTON
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_HDR_BUTTON
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_RATIO_BUTTON
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_STREAM_CONFIG_BUTTON
+import co.dmnk.filmic.ui.components.capture.R
+import co.dmnk.filmic.ui.components.capture.SETTINGS_BUTTON
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickFlipCamera
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickNavSettings
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSetConcurrentCamera
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSetFlash
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSetHdr
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSetHistogram
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSetLevel
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSetStreamConfig
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSettingsBottomSheet as BottomSheetComponent
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.ToggleFocusedQuickSetCaptureMode
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.ToggleFocusedQuickSetRatio
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.focusedCaptureModeButtons
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.focusedRatioButtons
+import co.dmnk.filmic.ui.controller.quicksettings.QuickSettingsController
+import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
+import co.dmnk.filmic.ui.uistate.capture.AspectRatioUiState
+import co.dmnk.filmic.ui.uistate.capture.CaptureModeUiState
+import co.dmnk.filmic.ui.uistate.capture.ConcurrentCameraUiState
+import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
+import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
+import co.dmnk.filmic.ui.uistate.capture.HdrUiState
+import co.dmnk.filmic.ui.uistate.capture.StreamConfigUiState
+import co.dmnk.filmic.ui.uistate.capture.compound.FocusedQuickSetting
+import co.dmnk.filmic.ui.uistate.capture.compound.QuickSettingsUiState
 
 /**
  * The UI bottom sheet component for quick settings

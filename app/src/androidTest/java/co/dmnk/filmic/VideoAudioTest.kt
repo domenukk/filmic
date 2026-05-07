@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera
+package co.dmnk.filmic
 
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
@@ -27,12 +27,12 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.ui.components.capture.AMPLITUDE_HOT_TAG
-import com.google.jetpackcamera.ui.components.capture.CAPTURE_BUTTON
-import com.google.jetpackcamera.utils.TEST_REQUIRED_PERMISSIONS
-import com.google.jetpackcamera.utils.debugExtra
-import com.google.jetpackcamera.utils.runMainActivityScenarioTest
-import com.google.jetpackcamera.utils.waitForCaptureButton
+import co.dmnk.filmic.ui.components.capture.AMPLITUDE_HOT_TAG
+import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
+import co.dmnk.filmic.utils.TEST_REQUIRED_PERMISSIONS
+import co.dmnk.filmic.utils.debugExtra
+import co.dmnk.filmic.utils.runMainActivityScenarioTest
+import co.dmnk.filmic.utils.waitForCaptureButton
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test

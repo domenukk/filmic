@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller.impl
+package co.dmnk.filmic.ui.controller.impl
 
-import com.google.jetpackcamera.core.camera.CameraSystem
-import com.google.jetpackcamera.model.CameraZoomRatio
-import com.google.jetpackcamera.ui.controller.ZoomController
-import com.google.jetpackcamera.ui.uistate.capture.TrackedCaptureUiState
+import co.dmnk.filmic.core.camera.CameraSystem
+import co.dmnk.filmic.model.CameraZoomRatio
+import co.dmnk.filmic.ui.controller.ZoomController
+import co.dmnk.filmic.ui.uistate.capture.TrackedCaptureUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 

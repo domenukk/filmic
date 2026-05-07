@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.permissions.ui
+package co.dmnk.filmic.permissions.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,8 +46,8 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.google.accompanist.permissions.shouldShowRationale
-import com.google.jetpackcamera.permissions.PermissionEnum
-import com.google.jetpackcamera.permissions.R
+import co.dmnk.filmic.permissions.PermissionEnum
+import co.dmnk.filmic.permissions.R
 
 /**
  * Template for a single page for the permissions Screen

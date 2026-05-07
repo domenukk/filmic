@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.feature.postcapture.ui
+package co.dmnk.filmic.feature.postcapture.ui
 
 const val BUTTON_POST_CAPTURE_EXIT = "btn_post_capture_exit"
 const val BUTTON_POST_CAPTURE_SAVE = "btn_post_capture_save"

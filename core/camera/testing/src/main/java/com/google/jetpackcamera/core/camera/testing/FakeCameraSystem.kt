@@ -13,32 +13,32 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera.testing
+package co.dmnk.filmic.core.camera.testing
 
 import android.annotation.SuppressLint
 import android.content.ContentResolver
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.SurfaceRequest
-import com.google.jetpackcamera.core.camera.CameraState
-import com.google.jetpackcamera.core.camera.CameraSystem
-import com.google.jetpackcamera.core.camera.OnVideoRecordEvent
-import com.google.jetpackcamera.model.AspectRatio
-import com.google.jetpackcamera.model.CameraZoomRatio
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.ConcurrentCameraMode
-import com.google.jetpackcamera.model.DeviceRotation
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.ImageOutputFormat
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.LowLightBoostPriority
-import com.google.jetpackcamera.model.SaveLocation
-import com.google.jetpackcamera.model.StabilizationMode
-import com.google.jetpackcamera.model.StreamConfig
-import com.google.jetpackcamera.model.TestPattern
-import com.google.jetpackcamera.model.VideoQuality
-import com.google.jetpackcamera.settings.model.CameraAppSettings
-import com.google.jetpackcamera.settings.model.CameraSystemConstraints
+import co.dmnk.filmic.core.camera.CameraState
+import co.dmnk.filmic.core.camera.CameraSystem
+import co.dmnk.filmic.core.camera.OnVideoRecordEvent
+import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CameraZoomRatio
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.ConcurrentCameraMode
+import co.dmnk.filmic.model.DeviceRotation
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.ImageOutputFormat
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.LowLightBoostPriority
+import co.dmnk.filmic.model.SaveLocation
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.model.TestPattern
+import co.dmnk.filmic.model.VideoQuality
+import co.dmnk.filmic.settings.model.CameraAppSettings
+import co.dmnk.filmic.settings.model.CameraSystemConstraints
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.MutableStateFlow

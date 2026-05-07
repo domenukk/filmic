@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera
+package co.dmnk.filmic.core.camera
 
 import android.Manifest
 import android.content.ContentValues
@@ -57,21 +57,21 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.checkSelfPermission
 import androidx.core.net.toFile
 import androidx.lifecycle.asFlow
-import com.google.jetpackcamera.core.camera.effects.SingleSurfaceForcingEffect
-import com.google.jetpackcamera.core.common.FilePathGenerator
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.Illuminant
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.LowLightBoostState
-import com.google.jetpackcamera.model.SaveLocation
-import com.google.jetpackcamera.model.StabilizationMode
-import com.google.jetpackcamera.model.StreamConfig
-import com.google.jetpackcamera.model.VideoQuality.FHD
-import com.google.jetpackcamera.model.VideoQuality.HD
-import com.google.jetpackcamera.model.VideoQuality.SD
-import com.google.jetpackcamera.model.VideoQuality.UHD
-import com.google.jetpackcamera.settings.model.CameraConstraints
+import co.dmnk.filmic.core.camera.effects.SingleSurfaceForcingEffect
+import co.dmnk.filmic.core.common.FilePathGenerator
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.Illuminant
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.LowLightBoostState
+import co.dmnk.filmic.model.SaveLocation
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.model.VideoQuality.FHD
+import co.dmnk.filmic.model.VideoQuality.HD
+import co.dmnk.filmic.model.VideoQuality.SD
+import co.dmnk.filmic.model.VideoQuality.UHD
+import co.dmnk.filmic.settings.model.CameraConstraints
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.Executor
@@ -808,7 +808,7 @@ private fun CameraSessionContext.setupLowLightBoostEffect(
     if (currentTransientSettings.flashMode == FlashMode.LOW_LIGHT_BOOST) {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
             cameraConstraints?.supportedIlluminants?.contains(
-                com.google.jetpackcamera.model.Illuminant.LOW_LIGHT_BOOST_CAMERA_EFFECT
+                co.dmnk.filmic.model.Illuminant.LOW_LIGHT_BOOST_CAMERA_EFFECT
             ) == true && lowLightBoostEffectProvider != null
         ) {
             captureResults = MutableStateFlow(null)
@@ -817,7 +817,7 @@ private fun CameraSessionContext.setupLowLightBoostEffect(
                 captureResults = captureResults,
                 coroutineScope = coroutineScope,
                 onSceneBrightnessChanged = { boostStrength ->
-                    val strength = com.google.jetpackcamera.model.LowLightBoostState.Active(
+                    val strength = co.dmnk.filmic.model.LowLightBoostState.Active(
                         strength = boostStrength
                     )
                     currentCameraState.update { old ->
@@ -832,7 +832,7 @@ private fun CameraSessionContext.setupLowLightBoostEffect(
                     android.util.Log.w("CameraSession", "Emitting LLB Error", e)
                     currentCameraState.update { old ->
                         old.copy(
-                            lowLightBoostState = com.google.jetpackcamera.model
+                            lowLightBoostState = co.dmnk.filmic.model
                                 .LowLightBoostState.Error(e)
                         )
                     }

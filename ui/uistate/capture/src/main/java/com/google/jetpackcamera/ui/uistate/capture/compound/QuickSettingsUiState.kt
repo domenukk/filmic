@@ -13,15 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistate.capture.compound
+package co.dmnk.filmic.ui.uistate.capture.compound
 
-import com.google.jetpackcamera.ui.uistate.capture.AspectRatioUiState
-import com.google.jetpackcamera.ui.uistate.capture.CaptureModeUiState
-import com.google.jetpackcamera.ui.uistate.capture.ConcurrentCameraUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlashModeUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlipLensUiState
-import com.google.jetpackcamera.ui.uistate.capture.HdrUiState
-import com.google.jetpackcamera.ui.uistate.capture.StreamConfigUiState
+import co.dmnk.filmic.ui.uistate.capture.AspectRatioUiState
+import co.dmnk.filmic.ui.uistate.capture.CaptureModeUiState
+import co.dmnk.filmic.ui.uistate.capture.ConcurrentCameraUiState
+import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
+import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
+import co.dmnk.filmic.ui.uistate.capture.HdrUiState
+import co.dmnk.filmic.ui.uistate.capture.StreamConfigUiState
 
 /**
  * Defines the UI state for the quick settings panel.

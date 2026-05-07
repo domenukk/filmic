@@ -13,11 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera.service
+package co.dmnk.filmic.core.camera.service
 
 import android.provider.MediaStore
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.core.camera.FilmicEngine
+import co.dmnk.filmic.core.camera.FilmicEngine
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.mockkStatic

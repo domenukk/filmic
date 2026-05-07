@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera
+package co.dmnk.filmic
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewConfiguration
@@ -25,18 +25,18 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
-import com.google.jetpackcamera.ui.components.capture.BTN_DEBUG_HIDE_COMPONENTS_TAG
-import com.google.jetpackcamera.ui.components.capture.CAPTURE_BUTTON
-import com.google.jetpackcamera.ui.components.capture.FOCUS_METERING_INDICATOR_TAG
-import com.google.jetpackcamera.ui.components.capture.PREVIEW_DISPLAY
-import com.google.jetpackcamera.utils.FOCUS_METERING_INDICATOR_TIMEOUT_MILLIS
-import com.google.jetpackcamera.utils.TEST_REQUIRED_PERMISSIONS
-import com.google.jetpackcamera.utils.debugExtra
-import com.google.jetpackcamera.utils.runMainActivityScenarioTest
-import com.google.jetpackcamera.utils.wait
-import com.google.jetpackcamera.utils.waitForCaptureButton
-import com.google.jetpackcamera.utils.waitForNodeWithTag
-import com.google.jetpackcamera.utils.waitForNodeWithTagToDisappear
+import co.dmnk.filmic.ui.components.capture.BTN_DEBUG_HIDE_COMPONENTS_TAG
+import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
+import co.dmnk.filmic.ui.components.capture.FOCUS_METERING_INDICATOR_TAG
+import co.dmnk.filmic.ui.components.capture.PREVIEW_DISPLAY
+import co.dmnk.filmic.utils.FOCUS_METERING_INDICATOR_TIMEOUT_MILLIS
+import co.dmnk.filmic.utils.TEST_REQUIRED_PERMISSIONS
+import co.dmnk.filmic.utils.debugExtra
+import co.dmnk.filmic.utils.runMainActivityScenarioTest
+import co.dmnk.filmic.utils.wait
+import co.dmnk.filmic.utils.waitForCaptureButton
+import co.dmnk.filmic.utils.waitForNodeWithTag
+import co.dmnk.filmic.utils.waitForNodeWithTagToDisappear
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

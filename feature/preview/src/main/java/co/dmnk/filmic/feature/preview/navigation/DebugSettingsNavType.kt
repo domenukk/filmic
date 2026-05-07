@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.feature.preview.navigation
+package co.dmnk.filmic.feature.preview.navigation
 
 import android.os.Bundle
 import androidx.navigation.NavType
-import com.google.jetpackcamera.model.DebugSettings
-import com.google.jetpackcamera.model.DebugSettings.Companion.encodeAsByteArray
-import com.google.jetpackcamera.model.DebugSettings.Companion.encodeAsString
+import co.dmnk.filmic.model.DebugSettings
+import co.dmnk.filmic.model.DebugSettings.Companion.encodeAsByteArray
+import co.dmnk.filmic.model.DebugSettings.Companion.encodeAsString
 
 /**
  * Custom NavType to handle DebugSettings data class.

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.settings.ui
+package co.dmnk.filmic.settings.ui
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
@@ -66,39 +66,39 @@ import androidx.compose.ui.text.toUpperCase
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.google.jetpackcamera.model.AspectRatio
-import com.google.jetpackcamera.model.DarkMode
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.LowLightBoostPriority
-import com.google.jetpackcamera.model.StabilizationMode
-import com.google.jetpackcamera.model.StreamConfig
-import com.google.jetpackcamera.model.TARGET_FPS_15
-import com.google.jetpackcamera.model.TARGET_FPS_30
-import com.google.jetpackcamera.model.TARGET_FPS_60
-import com.google.jetpackcamera.model.TARGET_FPS_AUTO
-import com.google.jetpackcamera.model.UNLIMITED_VIDEO_DURATION
-import com.google.jetpackcamera.model.VideoQuality
-import com.google.jetpackcamera.settings.AspectRatioUiState
-import com.google.jetpackcamera.settings.AudioUiState
-import com.google.jetpackcamera.settings.DarkModeUiState
-import com.google.jetpackcamera.settings.DisabledRationale
-import com.google.jetpackcamera.settings.DynamicColorUiState
-import com.google.jetpackcamera.settings.FIVE_SECONDS_DURATION
-import com.google.jetpackcamera.settings.FlashUiState
-import com.google.jetpackcamera.settings.FlipLensUiState
-import com.google.jetpackcamera.settings.FpsUiState
-import com.google.jetpackcamera.settings.LowLightBoostPriorityUiState
-import com.google.jetpackcamera.settings.MaxVideoDurationUiState
-import com.google.jetpackcamera.settings.R
-import com.google.jetpackcamera.settings.SIXTY_SECONDS_DURATION
-import com.google.jetpackcamera.settings.SingleSelectableState
-import com.google.jetpackcamera.settings.StabilizationUiState
-import com.google.jetpackcamera.settings.StreamConfigUiState
-import com.google.jetpackcamera.settings.TEN_SECONDS_DURATION
-import com.google.jetpackcamera.settings.THIRTY_SECONDS_DURATION
-import com.google.jetpackcamera.settings.VideoQualityUiState
-import com.google.jetpackcamera.settings.ui.theme.SettingsPreviewTheme
+import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.DarkMode
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.LowLightBoostPriority
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.model.TARGET_FPS_15
+import co.dmnk.filmic.model.TARGET_FPS_30
+import co.dmnk.filmic.model.TARGET_FPS_60
+import co.dmnk.filmic.model.TARGET_FPS_AUTO
+import co.dmnk.filmic.model.UNLIMITED_VIDEO_DURATION
+import co.dmnk.filmic.model.VideoQuality
+import co.dmnk.filmic.settings.AspectRatioUiState
+import co.dmnk.filmic.settings.AudioUiState
+import co.dmnk.filmic.settings.DarkModeUiState
+import co.dmnk.filmic.settings.DisabledRationale
+import co.dmnk.filmic.settings.DynamicColorUiState
+import co.dmnk.filmic.settings.FIVE_SECONDS_DURATION
+import co.dmnk.filmic.settings.FlashUiState
+import co.dmnk.filmic.settings.FlipLensUiState
+import co.dmnk.filmic.settings.FpsUiState
+import co.dmnk.filmic.settings.LowLightBoostPriorityUiState
+import co.dmnk.filmic.settings.MaxVideoDurationUiState
+import co.dmnk.filmic.settings.R
+import co.dmnk.filmic.settings.SIXTY_SECONDS_DURATION
+import co.dmnk.filmic.settings.SingleSelectableState
+import co.dmnk.filmic.settings.StabilizationUiState
+import co.dmnk.filmic.settings.StreamConfigUiState
+import co.dmnk.filmic.settings.TEN_SECONDS_DURATION
+import co.dmnk.filmic.settings.THIRTY_SECONDS_DURATION
+import co.dmnk.filmic.settings.VideoQualityUiState
+import co.dmnk.filmic.settings.ui.theme.SettingsPreviewTheme
 
 /**
  * MAJOR SETTING UI COMPONENTS

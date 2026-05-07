@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera.effects.processors
+package co.dmnk.filmic.core.camera.effects.processors
 import android.util.Size
 import androidx.camera.core.SurfaceRequest
 import androidx.graphics.opengl.GLRenderer
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.core.camera.effects.ShaderCopy
-import com.google.jetpackcamera.core.camera.effects.SurfaceRequestScope
+import co.dmnk.filmic.core.camera.effects.ShaderCopy
+import co.dmnk.filmic.core.camera.effects.SurfaceRequestScope
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.every

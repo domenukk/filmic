@@ -13,10 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistate.capture
+package co.dmnk.filmic.ui.uistate.capture
 
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.ui.uistate.SingleSelectableUiState
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
 
 /**
  * Defines the UI state for the flash mode setting.

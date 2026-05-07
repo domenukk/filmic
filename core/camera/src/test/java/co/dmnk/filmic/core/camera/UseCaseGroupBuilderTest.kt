@@ -13,11 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera
+package co.dmnk.filmic.core.camera
 
 import android.graphics.Rect
 import android.util.Size
-import com.google.jetpackcamera.model.VideoQuality
+import co.dmnk.filmic.model.VideoQuality
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

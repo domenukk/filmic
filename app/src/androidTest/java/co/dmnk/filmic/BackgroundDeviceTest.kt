@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera
+package co.dmnk.filmic
 
 import android.os.Build
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -27,15 +27,15 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.TruthJUnit.assume
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_DROP_DOWN
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_FLIP_CAMERA_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_RATIO_1_1_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_RATIO_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_STREAM_CONFIG_BUTTON
-import com.google.jetpackcamera.utils.APP_START_TIMEOUT_MILLIS
-import com.google.jetpackcamera.utils.TEST_REQUIRED_PERMISSIONS
-import com.google.jetpackcamera.utils.runMainActivityScenarioTest
-import com.google.jetpackcamera.utils.waitForCaptureButton
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_DROP_DOWN
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_FLIP_CAMERA_BUTTON
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_RATIO_1_1_BUTTON
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_RATIO_BUTTON
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_STREAM_CONFIG_BUTTON
+import co.dmnk.filmic.utils.APP_START_TIMEOUT_MILLIS
+import co.dmnk.filmic.utils.TEST_REQUIRED_PERMISSIONS
+import co.dmnk.filmic.utils.runMainActivityScenarioTest
+import co.dmnk.filmic.utils.waitForCaptureButton
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test

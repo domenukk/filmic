@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.settings
+package co.dmnk.filmic.settings
 
 import androidx.datastore.core.DataStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.settings.testing.FakeDataStoreModule
-import com.google.jetpackcamera.settings.testing.FakeJcaSettingsSerializer
+import co.dmnk.filmic.settings.testing.FakeDataStoreModule
+import co.dmnk.filmic.settings.testing.FakeJcaSettingsSerializer
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle

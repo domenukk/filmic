@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui
+package co.dmnk.filmic.ui
 
 import android.net.Uri
 import android.os.Build
@@ -30,22 +30,22 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.jetpackcamera.feature.postcapture.PostCaptureScreen
-import com.google.jetpackcamera.feature.preview.navigation.navigateToPreview
-import com.google.jetpackcamera.feature.preview.navigation.popUpToPreview
-import com.google.jetpackcamera.feature.preview.navigation.previewScreen
-import com.google.jetpackcamera.manual.BuildConfig
-import com.google.jetpackcamera.model.CaptureEvent
-import com.google.jetpackcamera.model.DebugSettings
-import com.google.jetpackcamera.model.ExternalCaptureMode
-import com.google.jetpackcamera.permissions.navigation.PermissionsRoute
-import com.google.jetpackcamera.permissions.navigation.navigateToPermissions
-import com.google.jetpackcamera.permissions.navigation.permissionsScreen
-import com.google.jetpackcamera.permissions.navigation.popUpToPermissions
-import com.google.jetpackcamera.settings.SettingsScreen
-import com.google.jetpackcamera.settings.VersionInfoHolder
-import com.google.jetpackcamera.ui.Routes.POST_CAPTURE_ROUTE
-import com.google.jetpackcamera.ui.Routes.SETTINGS_ROUTE
+import co.dmnk.filmic.feature.postcapture.PostCaptureScreen
+import co.dmnk.filmic.feature.preview.navigation.navigateToPreview
+import co.dmnk.filmic.feature.preview.navigation.popUpToPreview
+import co.dmnk.filmic.feature.preview.navigation.previewScreen
+import co.dmnk.filmic.manual.BuildConfig
+import co.dmnk.filmic.model.CaptureEvent
+import co.dmnk.filmic.model.DebugSettings
+import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.permissions.navigation.PermissionsRoute
+import co.dmnk.filmic.permissions.navigation.navigateToPermissions
+import co.dmnk.filmic.permissions.navigation.permissionsScreen
+import co.dmnk.filmic.permissions.navigation.popUpToPermissions
+import co.dmnk.filmic.settings.SettingsScreen
+import co.dmnk.filmic.settings.VersionInfoHolder
+import co.dmnk.filmic.ui.Routes.POST_CAPTURE_ROUTE
+import co.dmnk.filmic.ui.Routes.SETTINGS_ROUTE
 
 @Composable
 fun JcaApp(

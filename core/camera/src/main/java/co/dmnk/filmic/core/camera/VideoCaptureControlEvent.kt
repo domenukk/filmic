@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera
+package co.dmnk.filmic.core.camera
 
-import com.google.jetpackcamera.model.SaveLocation
+import co.dmnk.filmic.model.SaveLocation
 
 /**
  * Represents events that control video capture operations.

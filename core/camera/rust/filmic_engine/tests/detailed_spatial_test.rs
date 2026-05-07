@@ -217,4 +217,50 @@ mod tests {
             device.destroy_device(None);
         }
     }
+
+    #[test]
+    fn test_lens_distortion_movement() {
+        let (engine, p_device, device, _queue, command_pool, ctx) = setup_vulkan();
+        let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
+
+        let mut recipe = FilmRecipe::default();
+        recipe.lens_distortion_amount = -2.0;
+        recipe.denoise_chroma = 0.0;
+        recipe.smart_awb = false;
+
+        // Create a black image with a white square in the center
+        let mut raw_data = vec![0u8; (TEST_WIDTH * TEST_HEIGHT) as usize];
+        let square_size = 100;
+        let start_x = TEST_WIDTH / 2 - square_size / 2;
+        let start_y = TEST_HEIGHT / 2 - square_size / 2;
+        for y in start_y..(start_y + square_size) {
+            for x in start_x..(start_x + square_size) {
+                let idx = (y * TEST_WIDTH + x) as usize;
+                raw_data[idx] = 255;
+            }
+        }
+
+        let result = pipeline
+            .process(&ctx, &raw_data, TEST_WIDTH, TEST_HEIGHT, &recipe, None)
+            .unwrap();
+
+        let test_x = start_x + square_size + 5;
+        let test_y = TEST_HEIGHT / 2;
+        let idx = (test_y * TEST_WIDTH + test_x) as usize * 4;
+
+        let val = result[idx];
+
+        println!("At x={}, y={} (distorted): {}", test_x, test_y, val);
+
+        assert!(
+            val > 0,
+            "Lens distortion should have pushed white pixels outwards!"
+        );
+
+        pipeline.destroy();
+        unsafe {
+            device.destroy_command_pool(command_pool, None);
+            device.destroy_device(None);
+        }
+    }
 }

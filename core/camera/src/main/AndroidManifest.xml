@@ -26,7 +26,7 @@
     
     <application>
         <service 
-            android:name="com.google.jetpackcamera.core.camera.service.RawProcessingService"
+            android:name="co.dmnk.filmic.core.camera.service.RawProcessingService"
             android:exported="false"
             android:foregroundServiceType="dataSync"/>
     </application>

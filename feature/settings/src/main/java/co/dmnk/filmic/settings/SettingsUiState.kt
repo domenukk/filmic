@@ -13,26 +13,26 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.settings
+package co.dmnk.filmic.settings
 
-import com.google.jetpackcamera.model.AspectRatio
-import com.google.jetpackcamera.model.DarkMode
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.LowLightBoostPriority
-import com.google.jetpackcamera.model.StabilizationMode
-import com.google.jetpackcamera.model.StreamConfig
-import com.google.jetpackcamera.model.UNLIMITED_VIDEO_DURATION
-import com.google.jetpackcamera.model.VideoQuality
-import com.google.jetpackcamera.settings.DisabledRationale.DeviceUnsupportedRationale
-import com.google.jetpackcamera.settings.DisabledRationale.LensUnsupportedRationale
-import com.google.jetpackcamera.settings.model.DEFAULT_CAMERA_APP_SETTINGS
-import com.google.jetpackcamera.settings.ui.DEVICE_UNSUPPORTED_TAG
-import com.google.jetpackcamera.settings.ui.FPS_UNSUPPORTED_TAG
-import com.google.jetpackcamera.settings.ui.LENS_UNSUPPORTED_TAG
-import com.google.jetpackcamera.settings.ui.PERMISSION_RECORD_AUDIO_NOT_GRANTED_TAG
-import com.google.jetpackcamera.settings.ui.STABILIZATION_UNSUPPORTED_TAG
-import com.google.jetpackcamera.settings.ui.VIDEO_QUALITY_UNSUPPORTED_TAG
+import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.DarkMode
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.LowLightBoostPriority
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.model.UNLIMITED_VIDEO_DURATION
+import co.dmnk.filmic.model.VideoQuality
+import co.dmnk.filmic.settings.DisabledRationale.DeviceUnsupportedRationale
+import co.dmnk.filmic.settings.DisabledRationale.LensUnsupportedRationale
+import co.dmnk.filmic.settings.model.DEFAULT_CAMERA_APP_SETTINGS
+import co.dmnk.filmic.settings.ui.DEVICE_UNSUPPORTED_TAG
+import co.dmnk.filmic.settings.ui.FPS_UNSUPPORTED_TAG
+import co.dmnk.filmic.settings.ui.LENS_UNSUPPORTED_TAG
+import co.dmnk.filmic.settings.ui.PERMISSION_RECORD_AUDIO_NOT_GRANTED_TAG
+import co.dmnk.filmic.settings.ui.STABILIZATION_UNSUPPORTED_TAG
+import co.dmnk.filmic.settings.ui.VIDEO_QUALITY_UNSUPPORTED_TAG
 internal const val FIVE_SECONDS_DURATION = 5_000L
 internal const val TEN_SECONDS_DURATION = 10_000L
 internal const val THIRTY_SECONDS_DURATION = 30_000L
@@ -316,7 +316,7 @@ sealed interface BurstCountUiState {
 
 /**
  * Settings Ui State for testing, based on Typical System Constraints.
- * @see[com.google.jetpackcamera.settings.model.CameraSystemConstraints]
+ * @see[co.dmnk.filmic.settings.model.CameraSystemConstraints]
  */
 val TYPICAL_SETTINGS_UISTATE = SettingsUiState.Enabled(
     aspectRatioUiState = AspectRatioUiState.Enabled(DEFAULT_CAMERA_APP_SETTINGS.aspectRatio),

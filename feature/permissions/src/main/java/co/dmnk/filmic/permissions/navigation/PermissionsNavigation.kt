@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.permissions.navigation
+package co.dmnk.filmic.permissions.navigation
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.NavController
@@ -24,9 +24,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
-import com.google.jetpackcamera.permissions.PermissionEnum
-import com.google.jetpackcamera.permissions.PermissionsScreen
-import com.google.jetpackcamera.permissions.navigation.PermissionsRoute.ARG_REQUESTABLE_PERMISSIONS
+import co.dmnk.filmic.permissions.PermissionEnum
+import co.dmnk.filmic.permissions.PermissionsScreen
+import co.dmnk.filmic.permissions.navigation.PermissionsRoute.ARG_REQUESTABLE_PERMISSIONS
 private const val BASE_ROUTE_DEF = "permissions"
 
 private const val FULL_ROUTE_DEF = "$BASE_ROUTE_DEF?" +

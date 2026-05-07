@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera.effects
+package co.dmnk.filmic.core.camera.effects
 
 import androidx.camera.core.SurfaceRequest
 import kotlin.coroutines.coroutineContext

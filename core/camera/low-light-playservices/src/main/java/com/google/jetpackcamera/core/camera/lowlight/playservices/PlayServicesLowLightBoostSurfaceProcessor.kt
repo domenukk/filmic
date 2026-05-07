@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera.lowlight.playservices
+package co.dmnk.filmic.core.camera.lowlight.playservices
 
 import android.hardware.camera2.TotalCaptureResult
 import android.os.Build

@@ -13,16 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller.impl
+package co.dmnk.filmic.ui.controller.impl
 
 import android.os.SystemClock
 import android.util.Log
 import androidx.tracing.Trace
-import com.google.jetpackcamera.core.camera.CameraSystem
-import com.google.jetpackcamera.core.common.traceFirstFramePreview
-import com.google.jetpackcamera.model.DeviceRotation
-import com.google.jetpackcamera.ui.controller.CameraController
-import com.google.jetpackcamera.ui.uistate.capture.compound.CaptureUiState
+import co.dmnk.filmic.core.camera.CameraSystem
+import co.dmnk.filmic.core.common.traceFirstFramePreview
+import co.dmnk.filmic.model.DeviceRotation
+import co.dmnk.filmic.ui.controller.CameraController
+import co.dmnk.filmic.ui.uistate.capture.compound.CaptureUiState
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -42,7 +42,7 @@ private const val TAG = "CameraControllerImpl"
  * @param initializationDeferred A [Deferred] that completes when the camera system is initialized.
  * @param captureUiState The [StateFlow] of the capture UI state.
  * @param coroutineContext The [CoroutineContext] for launching coroutines.
- * @param cameraSystem The [com.google.jetpackcamera.core.camera.CameraSystem] to interact with.
+ * @param cameraSystem The [co.dmnk.filmic.core.camera.CameraSystem] to interact with.
  */
 class CameraControllerImpl(
     private val initializationDeferred: Deferred<Unit>,

@@ -20,7 +20,7 @@ plugins {
 }
 
 android {
-    namespace = "com.google.jetpackcamera.ui.controller.testing"
+    namespace = "co.dmnk.filmic.ui.controller.testing"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {

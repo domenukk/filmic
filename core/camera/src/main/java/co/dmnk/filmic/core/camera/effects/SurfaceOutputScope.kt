@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera.effects
+package co.dmnk.filmic.core.camera.effects
 
 import android.util.Size
 import android.view.Surface
 import androidx.camera.core.SurfaceOutput
-import com.google.jetpackcamera.core.common.RefCounted
+import co.dmnk.filmic.core.common.RefCounted
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

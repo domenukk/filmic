@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera
+package co.dmnk.filmic
 
 import android.Manifest.permission.CAMERA
 import android.Manifest.permission.RECORD_AUDIO
@@ -25,30 +25,30 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
-import com.google.jetpackcamera.permissions.ui.CAMERA_PERMISSION_BUTTON
-import com.google.jetpackcamera.permissions.ui.RECORD_AUDIO_PERMISSION_BUTTON
-import com.google.jetpackcamera.permissions.ui.REQUEST_PERMISSION_BUTTON
-import com.google.jetpackcamera.permissions.ui.WRITE_EXTERNAL_STORAGE_PERMISSION_BUTTON
-import com.google.jetpackcamera.ui.components.capture.CAPTURE_BUTTON
-import com.google.jetpackcamera.ui.components.capture.IMAGE_CAPTURE_FAILURE_TAG
-import com.google.jetpackcamera.ui.components.capture.IMAGE_CAPTURE_SUCCESS_TAG
-import com.google.jetpackcamera.ui.components.capture.IMAGE_WELL_TAG
-import com.google.jetpackcamera.utils.APP_REQUIRED_PERMISSIONS
-import com.google.jetpackcamera.utils.APP_START_TIMEOUT_MILLIS
-import com.google.jetpackcamera.utils.IMAGE_CAPTURE_TIMEOUT_MILLIS
-import com.google.jetpackcamera.utils.IndividualTestGrantPermissionRule
-import com.google.jetpackcamera.utils.PICTURES_DIR_PATH
-import com.google.jetpackcamera.utils.askEveryTimeDialog
-import com.google.jetpackcamera.utils.deleteFilesInDirAfterTimestamp
-import com.google.jetpackcamera.utils.denyPermissionDialog
-import com.google.jetpackcamera.utils.ensureTagNotAppears
-import com.google.jetpackcamera.utils.grantPermissionDialog
-import com.google.jetpackcamera.utils.onNodeWithText
-import com.google.jetpackcamera.utils.runMainActivityScenarioTest
-import com.google.jetpackcamera.utils.waitForCaptureButton
-import com.google.jetpackcamera.utils.waitForNodeWithTag
-import com.google.jetpackcamera.utils.waitForNodeWithTagToDisappear
-import com.google.jetpackcamera.utils.waitForNodeWithText
+import co.dmnk.filmic.permissions.ui.CAMERA_PERMISSION_BUTTON
+import co.dmnk.filmic.permissions.ui.RECORD_AUDIO_PERMISSION_BUTTON
+import co.dmnk.filmic.permissions.ui.REQUEST_PERMISSION_BUTTON
+import co.dmnk.filmic.permissions.ui.WRITE_EXTERNAL_STORAGE_PERMISSION_BUTTON
+import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
+import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_FAILURE_TAG
+import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_SUCCESS_TAG
+import co.dmnk.filmic.ui.components.capture.IMAGE_WELL_TAG
+import co.dmnk.filmic.utils.APP_REQUIRED_PERMISSIONS
+import co.dmnk.filmic.utils.APP_START_TIMEOUT_MILLIS
+import co.dmnk.filmic.utils.IMAGE_CAPTURE_TIMEOUT_MILLIS
+import co.dmnk.filmic.utils.IndividualTestGrantPermissionRule
+import co.dmnk.filmic.utils.PICTURES_DIR_PATH
+import co.dmnk.filmic.utils.askEveryTimeDialog
+import co.dmnk.filmic.utils.deleteFilesInDirAfterTimestamp
+import co.dmnk.filmic.utils.denyPermissionDialog
+import co.dmnk.filmic.utils.ensureTagNotAppears
+import co.dmnk.filmic.utils.grantPermissionDialog
+import co.dmnk.filmic.utils.onNodeWithText
+import co.dmnk.filmic.utils.runMainActivityScenarioTest
+import co.dmnk.filmic.utils.waitForCaptureButton
+import co.dmnk.filmic.utils.waitForNodeWithTag
+import co.dmnk.filmic.utils.waitForNodeWithTagToDisappear
+import co.dmnk.filmic.utils.waitForNodeWithText
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -161,13 +161,13 @@ class PermissionsTest {
 
             // text changed after permission denied
             composeTestRule.waitForNodeWithText(
-                com.google.jetpackcamera.permissions.R.string
+                co.dmnk.filmic.permissions.R.string
                     .camera_permission_declined_rationale,
                 timeoutMillis = APP_START_TIMEOUT_MILLIS
             )
             // request permissions button should now say to navigate to settings
             composeTestRule.onNodeWithText(
-                com.google.jetpackcamera.permissions
+                co.dmnk.filmic.permissions
                     .R.string.navigate_to_settings
             ).assertExists()
         }

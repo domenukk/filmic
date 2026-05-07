@@ -13,26 +13,26 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.settings.model
+package co.dmnk.filmic.settings.model
 
-import com.google.jetpackcamera.model.AspectRatio
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.ConcurrentCameraMode
-import com.google.jetpackcamera.model.DarkMode
-import com.google.jetpackcamera.model.DebugSettings
-import com.google.jetpackcamera.model.DeviceRotation
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.ExternalCaptureMode
-import com.google.jetpackcamera.model.ExternalCaptureMode.Companion.toCaptureMode
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.ImageOutputFormat
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.LowLightBoostPriority
-import com.google.jetpackcamera.model.StabilizationMode
-import com.google.jetpackcamera.model.StreamConfig
-import com.google.jetpackcamera.model.TARGET_FPS_AUTO
-import com.google.jetpackcamera.model.UNLIMITED_VIDEO_DURATION
-import com.google.jetpackcamera.model.VideoQuality
+import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.ConcurrentCameraMode
+import co.dmnk.filmic.model.DarkMode
+import co.dmnk.filmic.model.DebugSettings
+import co.dmnk.filmic.model.DeviceRotation
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.model.ExternalCaptureMode.Companion.toCaptureMode
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.ImageOutputFormat
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.LowLightBoostPriority
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.model.TARGET_FPS_AUTO
+import co.dmnk.filmic.model.UNLIMITED_VIDEO_DURATION
+import co.dmnk.filmic.model.VideoQuality
 
 /**
  * Data layer representation for settings.
@@ -57,6 +57,7 @@ data class CameraAppSettings(
     val lowLightBoostPriority: LowLightBoostPriority = LowLightBoostPriority.PRIORITIZE_AE_MODE,
     val debugSettings: DebugSettings = DebugSettings(),
     val filmPresets: List<FilmPreset> = emptyList(),
+    val currentFilmPreset: FilmPreset? = null,
     val dynamicColor: Boolean = true,
     val showHistogram: Boolean = false,
     val showLevel: Boolean = false,

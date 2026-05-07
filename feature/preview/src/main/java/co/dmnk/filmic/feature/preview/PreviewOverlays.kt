@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.feature.preview
+package co.dmnk.filmic.feature.preview
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn

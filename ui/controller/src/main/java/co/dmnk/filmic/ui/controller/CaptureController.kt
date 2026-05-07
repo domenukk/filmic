@@ -13,10 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller
+package co.dmnk.filmic.ui.controller
 
 import android.content.ContentResolver
-import com.google.jetpackcamera.model.CaptureEvent
+import co.dmnk.filmic.model.CaptureEvent
 import kotlinx.coroutines.channels.ReceiveChannel
 
 /**

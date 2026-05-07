@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistate.capture.compound
+package co.dmnk.filmic.ui.uistate.capture.compound
 
-import com.google.jetpackcamera.ui.uistate.capture.AspectRatioUiState
+import co.dmnk.filmic.ui.uistate.capture.AspectRatioUiState
 
 /**
  * The UI state for the preview display.

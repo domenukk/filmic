@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.feature.preview
+package co.dmnk.filmic.feature.preview
 
 import android.content.Context
 import android.graphics.BitmapFactory
@@ -29,10 +29,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.google.jetpackcamera.core.camera.FilmicEngine
-import com.google.jetpackcamera.core.camera.RecipeJsonSerializer
-import com.google.jetpackcamera.core.camera.RecipeLibrary
-import com.google.jetpackcamera.settings.model.FilmPreset
+import co.dmnk.filmic.core.camera.FilmicEngine
+import co.dmnk.filmic.core.camera.RecipeJsonSerializer
+import co.dmnk.filmic.core.camera.RecipeLibrary
+import co.dmnk.filmic.settings.model.FilmPreset
 import java.nio.ByteBuffer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -79,7 +79,7 @@ fun FilmRecipeEffect(
     iso: Int,
     exposureBias: Int,
     isoValues: List<String>,
-    cameraController: com.google.jetpackcamera.ui.controller.CameraController?,
+    cameraController: co.dmnk.filmic.ui.controller.CameraController?,
     peakingSensitivity: Float,
     peakingColor: Int,
     zebraStripesEnabled: Boolean,

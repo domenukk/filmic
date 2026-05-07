@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera.testing
+package co.dmnk.filmic.core.camera.testing
 
 import com.google.common.truth.Truth
-import com.google.jetpackcamera.core.camera.CameraSystem
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.settings.model.DEFAULT_CAMERA_APP_SETTINGS
+import co.dmnk.filmic.core.camera.CameraSystem
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.settings.model.DEFAULT_CAMERA_APP_SETTINGS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.consumeAsFlow

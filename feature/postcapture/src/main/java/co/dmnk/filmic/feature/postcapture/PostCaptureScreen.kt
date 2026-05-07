@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.feature.postcapture
+package co.dmnk.filmic.feature.postcapture
 
 import android.util.Log
 import androidx.annotation.OptIn
@@ -26,22 +26,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
-import com.google.jetpackcamera.feature.postcapture.PostCaptureViewModel.PostCaptureEvent
-import com.google.jetpackcamera.feature.postcapture.ui.DeleteCurrentMediaButton
-import com.google.jetpackcamera.feature.postcapture.ui.EditCurrentMediaButton
-import com.google.jetpackcamera.feature.postcapture.ui.ExitPostCaptureButton
-import com.google.jetpackcamera.feature.postcapture.ui.MediaViewer
-import com.google.jetpackcamera.feature.postcapture.ui.PostCaptureLayout
-import com.google.jetpackcamera.feature.postcapture.ui.SaveCurrentMediaButton
-import com.google.jetpackcamera.feature.postcapture.ui.ShareCurrentMediaButton
-import com.google.jetpackcamera.feature.postcapture.utils.MediaSharing
-import com.google.jetpackcamera.ui.components.capture.TestableSnackbar
-import com.google.jetpackcamera.ui.controller.SnackBarController
-import com.google.jetpackcamera.ui.uistate.SnackBarUiState
-import com.google.jetpackcamera.ui.uistate.postcapture.DeleteButtonUiState
-import com.google.jetpackcamera.ui.uistate.postcapture.MediaViewerUiState
-import com.google.jetpackcamera.ui.uistate.postcapture.PostCaptureUiState
-import com.google.jetpackcamera.ui.uistate.postcapture.ShareButtonUiState
+import co.dmnk.filmic.feature.postcapture.PostCaptureViewModel.PostCaptureEvent
+import co.dmnk.filmic.feature.postcapture.ui.DeleteCurrentMediaButton
+import co.dmnk.filmic.feature.postcapture.ui.EditCurrentMediaButton
+import co.dmnk.filmic.feature.postcapture.ui.ExitPostCaptureButton
+import co.dmnk.filmic.feature.postcapture.ui.MediaViewer
+import co.dmnk.filmic.feature.postcapture.ui.PostCaptureLayout
+import co.dmnk.filmic.feature.postcapture.ui.SaveCurrentMediaButton
+import co.dmnk.filmic.feature.postcapture.ui.ShareCurrentMediaButton
+import co.dmnk.filmic.feature.postcapture.utils.MediaSharing
+import co.dmnk.filmic.ui.components.capture.TestableSnackbar
+import co.dmnk.filmic.ui.controller.SnackBarController
+import co.dmnk.filmic.ui.uistate.SnackBarUiState
+import co.dmnk.filmic.ui.uistate.postcapture.DeleteButtonUiState
+import co.dmnk.filmic.ui.uistate.postcapture.MediaViewerUiState
+import co.dmnk.filmic.ui.uistate.postcapture.PostCaptureUiState
+import co.dmnk.filmic.ui.uistate.postcapture.ShareButtonUiState
 
 private const val TAG = "PostCaptureScreen"
 

@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.components.capture
+package co.dmnk.filmic.ui.components.capture
 
 import android.content.Context
 import android.view.OrientationEventListener
 import android.view.OrientationEventListener.ORIENTATION_UNKNOWN
-import com.google.jetpackcamera.model.DeviceRotation
+import co.dmnk.filmic.model.DeviceRotation
 import kotlin.math.abs
 import kotlin.math.min
 import kotlinx.coroutines.channels.Channel.Factory.CONFLATED

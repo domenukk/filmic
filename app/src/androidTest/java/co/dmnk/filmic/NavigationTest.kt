@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera
+package co.dmnk.filmic
 
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -23,24 +23,24 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.UiDevice
-import com.google.jetpackcamera.settings.R
-import com.google.jetpackcamera.settings.ui.BACK_BUTTON
-import com.google.jetpackcamera.ui.components.capture.CAPTURE_BUTTON
-import com.google.jetpackcamera.ui.components.capture.FLIP_CAMERA_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_BOTTOM_SHEET
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_DROP_DOWN
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_RATIO_1_1_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_RATIO_BUTTON
-import com.google.jetpackcamera.ui.components.capture.SETTINGS_BUTTON
-import com.google.jetpackcamera.utils.DEFAULT_TIMEOUT_MILLIS
-import com.google.jetpackcamera.utils.TEST_REQUIRED_PERMISSIONS
-import com.google.jetpackcamera.utils.assume
-import com.google.jetpackcamera.utils.onNodeWithText
-import com.google.jetpackcamera.utils.runMainActivityScenarioTest
-import com.google.jetpackcamera.utils.searchForQuickSetting
-import com.google.jetpackcamera.utils.waitForCaptureButton
-import com.google.jetpackcamera.utils.waitForNodeWithTag
-import com.google.jetpackcamera.utils.waitForNodeWithTagToDisappear
+import co.dmnk.filmic.settings.R
+import co.dmnk.filmic.settings.ui.BACK_BUTTON
+import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
+import co.dmnk.filmic.ui.components.capture.FLIP_CAMERA_BUTTON
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_BOTTOM_SHEET
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_DROP_DOWN
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_RATIO_1_1_BUTTON
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_RATIO_BUTTON
+import co.dmnk.filmic.ui.components.capture.SETTINGS_BUTTON
+import co.dmnk.filmic.utils.DEFAULT_TIMEOUT_MILLIS
+import co.dmnk.filmic.utils.TEST_REQUIRED_PERMISSIONS
+import co.dmnk.filmic.utils.assume
+import co.dmnk.filmic.utils.onNodeWithText
+import co.dmnk.filmic.utils.runMainActivityScenarioTest
+import co.dmnk.filmic.utils.searchForQuickSetting
+import co.dmnk.filmic.utils.waitForCaptureButton
+import co.dmnk.filmic.utils.waitForNodeWithTag
+import co.dmnk.filmic.utils.waitForNodeWithTagToDisappear
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

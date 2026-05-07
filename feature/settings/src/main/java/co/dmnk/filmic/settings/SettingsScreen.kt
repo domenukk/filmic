@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.settings
+package co.dmnk.filmic.settings
 
 import android.Manifest
 import android.content.res.Configuration
@@ -42,35 +42,35 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
-import com.google.jetpackcamera.model.AspectRatio
-import com.google.jetpackcamera.model.DarkMode
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.LowLightBoostPriority
-import com.google.jetpackcamera.model.StabilizationMode
-import com.google.jetpackcamera.model.StreamConfig
-import com.google.jetpackcamera.model.VideoQuality
-import com.google.jetpackcamera.settings.ui.AspectRatioSetting
-import com.google.jetpackcamera.settings.ui.BTN_SWITCH_SETTING_ZEBRA_STRIPES_TAG
-import com.google.jetpackcamera.settings.ui.ColorSelectorSettingUI
-import com.google.jetpackcamera.settings.ui.DarkModeSetting
-import com.google.jetpackcamera.settings.ui.DefaultCameraFacing
-import com.google.jetpackcamera.settings.ui.DynamicColorSetting
-import com.google.jetpackcamera.settings.ui.FlashModeSetting
-import com.google.jetpackcamera.settings.ui.LowLightBoostPrioritySetting
-import com.google.jetpackcamera.settings.ui.MaxVideoDurationSetting
-import com.google.jetpackcamera.settings.ui.RecordingAudioSetting
-import com.google.jetpackcamera.settings.ui.SETTINGS_TITLE
-import com.google.jetpackcamera.settings.ui.SectionHeader
-import com.google.jetpackcamera.settings.ui.SettingsPageHeader
-import com.google.jetpackcamera.settings.ui.SliderSettingUI
-import com.google.jetpackcamera.settings.ui.StabilizationSetting
-import com.google.jetpackcamera.settings.ui.StreamConfigSetting
-import com.google.jetpackcamera.settings.ui.SwitchSettingUI
-import com.google.jetpackcamera.settings.ui.TargetFpsSetting
-import com.google.jetpackcamera.settings.ui.VersionInfo
-import com.google.jetpackcamera.settings.ui.VideoQualitySetting
-import com.google.jetpackcamera.settings.ui.theme.SettingsPreviewTheme
+import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.DarkMode
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.LowLightBoostPriority
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.model.VideoQuality
+import co.dmnk.filmic.settings.ui.AspectRatioSetting
+import co.dmnk.filmic.settings.ui.BTN_SWITCH_SETTING_ZEBRA_STRIPES_TAG
+import co.dmnk.filmic.settings.ui.ColorSelectorSettingUI
+import co.dmnk.filmic.settings.ui.DarkModeSetting
+import co.dmnk.filmic.settings.ui.DefaultCameraFacing
+import co.dmnk.filmic.settings.ui.DynamicColorSetting
+import co.dmnk.filmic.settings.ui.FlashModeSetting
+import co.dmnk.filmic.settings.ui.LowLightBoostPrioritySetting
+import co.dmnk.filmic.settings.ui.MaxVideoDurationSetting
+import co.dmnk.filmic.settings.ui.RecordingAudioSetting
+import co.dmnk.filmic.settings.ui.SETTINGS_TITLE
+import co.dmnk.filmic.settings.ui.SectionHeader
+import co.dmnk.filmic.settings.ui.SettingsPageHeader
+import co.dmnk.filmic.settings.ui.SliderSettingUI
+import co.dmnk.filmic.settings.ui.StabilizationSetting
+import co.dmnk.filmic.settings.ui.StreamConfigSetting
+import co.dmnk.filmic.settings.ui.SwitchSettingUI
+import co.dmnk.filmic.settings.ui.TargetFpsSetting
+import co.dmnk.filmic.settings.ui.VersionInfo
+import co.dmnk.filmic.settings.ui.VideoQualitySetting
+import co.dmnk.filmic.settings.ui.theme.SettingsPreviewTheme
 
 /**
  * Screen used for the Settings feature.

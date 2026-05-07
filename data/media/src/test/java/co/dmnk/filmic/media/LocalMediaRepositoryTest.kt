@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.media
+package co.dmnk.filmic.media
 
 import android.content.ContentResolver
 import android.content.ContentUris
@@ -25,10 +25,10 @@ import android.os.Build
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.core.common.testing.FakeFilePathGenerator
-import com.google.jetpackcamera.data.media.LocalMediaRepository
-import com.google.jetpackcamera.data.media.Media
-import com.google.jetpackcamera.data.media.MediaDescriptor
+import co.dmnk.filmic.core.common.testing.FakeFilePathGenerator
+import co.dmnk.filmic.data.media.LocalMediaRepository
+import co.dmnk.filmic.data.media.Media
+import co.dmnk.filmic.data.media.MediaDescriptor
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.ExperimentalCoroutinesApi

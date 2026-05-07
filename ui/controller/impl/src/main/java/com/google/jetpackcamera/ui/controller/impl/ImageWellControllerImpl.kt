@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller.impl
+package co.dmnk.filmic.ui.controller.impl
 
-import com.google.jetpackcamera.data.media.MediaDescriptor
-import com.google.jetpackcamera.data.media.MediaRepository
-import com.google.jetpackcamera.ui.controller.ImageWellController
-import com.google.jetpackcamera.ui.controller.impl.Utils.postCurrentMediaToMediaRepository
+import co.dmnk.filmic.data.media.MediaDescriptor
+import co.dmnk.filmic.data.media.MediaRepository
+import co.dmnk.filmic.ui.controller.ImageWellController
+import co.dmnk.filmic.ui.controller.impl.Utils.postCurrentMediaToMediaRepository
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.settings
+package co.dmnk.filmic.settings
 
 import android.Manifest
 import android.util.Log
@@ -22,27 +22,27 @@ import androidx.lifecycle.viewModelScope
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.isGranted
-import com.google.jetpackcamera.model.AspectRatio
-import com.google.jetpackcamera.model.DarkMode
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.LowLightBoostPriority
-import com.google.jetpackcamera.model.StabilizationMode
-import com.google.jetpackcamera.model.StreamConfig
-import com.google.jetpackcamera.model.TARGET_FPS_15
-import com.google.jetpackcamera.model.TARGET_FPS_30
-import com.google.jetpackcamera.model.TARGET_FPS_60
-import com.google.jetpackcamera.model.TARGET_FPS_AUTO
-import com.google.jetpackcamera.model.VideoQuality
-import com.google.jetpackcamera.settings.DisabledRationale.DeviceUnsupportedRationale
-import com.google.jetpackcamera.settings.DisabledRationale.FpsUnsupportedRationale
-import com.google.jetpackcamera.settings.DisabledRationale.StabilizationUnsupportedRationale
-import com.google.jetpackcamera.settings.model.CameraAppSettings
-import com.google.jetpackcamera.settings.model.CameraConstraints
-import com.google.jetpackcamera.settings.model.CameraSystemConstraints
-import com.google.jetpackcamera.settings.model.forCurrentLens
-import com.google.jetpackcamera.settings.model.forDevice
+import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.DarkMode
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.LowLightBoostPriority
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.model.TARGET_FPS_15
+import co.dmnk.filmic.model.TARGET_FPS_30
+import co.dmnk.filmic.model.TARGET_FPS_60
+import co.dmnk.filmic.model.TARGET_FPS_AUTO
+import co.dmnk.filmic.model.VideoQuality
+import co.dmnk.filmic.settings.DisabledRationale.DeviceUnsupportedRationale
+import co.dmnk.filmic.settings.DisabledRationale.FpsUnsupportedRationale
+import co.dmnk.filmic.settings.DisabledRationale.StabilizationUnsupportedRationale
+import co.dmnk.filmic.settings.model.CameraAppSettings
+import co.dmnk.filmic.settings.model.CameraConstraints
+import co.dmnk.filmic.settings.model.CameraSystemConstraints
+import co.dmnk.filmic.settings.model.forCurrentLens
+import co.dmnk.filmic.settings.model.forDevice
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow

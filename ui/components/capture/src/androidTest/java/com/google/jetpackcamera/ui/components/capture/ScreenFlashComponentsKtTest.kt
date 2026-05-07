@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.components.capture
+package co.dmnk.filmic.ui.components.capture
 
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.ui.uistate.capture.ScreenFlashUiState
+import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule

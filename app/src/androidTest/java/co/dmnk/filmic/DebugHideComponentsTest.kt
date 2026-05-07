@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera
+package co.dmnk.filmic
 
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -23,22 +23,22 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.UiDevice
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.ui.components.capture.AMPLITUDE_HOT_TAG
-import com.google.jetpackcamera.ui.components.capture.AMPLITUDE_NONE_TAG
-import com.google.jetpackcamera.ui.components.capture.BTN_DEBUG_HIDE_COMPONENTS_TAG
-import com.google.jetpackcamera.ui.components.capture.CAPTURE_BUTTON
-import com.google.jetpackcamera.ui.components.capture.DEBUG_OVERLAY_BUTTON
-import com.google.jetpackcamera.ui.components.capture.FLIP_CAMERA_BUTTON
-import com.google.jetpackcamera.ui.components.capture.LOGICAL_CAMERA_ID_TAG
-import com.google.jetpackcamera.ui.components.capture.PHYSICAL_CAMERA_ID_TAG
-import com.google.jetpackcamera.ui.components.capture.ZOOM_BUTTON_ROW_TAG
-import com.google.jetpackcamera.ui.components.capture.ZOOM_RATIO_TAG
-import com.google.jetpackcamera.utils.TEST_REQUIRED_PERMISSIONS
-import com.google.jetpackcamera.utils.debugExtra
-import com.google.jetpackcamera.utils.runMainActivityScenarioTest
-import com.google.jetpackcamera.utils.waitForCaptureButton
-import com.google.jetpackcamera.utils.waitForNodeWithTag
-import com.google.jetpackcamera.utils.waitForNodeWithTagToDisappear
+import co.dmnk.filmic.ui.components.capture.AMPLITUDE_HOT_TAG
+import co.dmnk.filmic.ui.components.capture.AMPLITUDE_NONE_TAG
+import co.dmnk.filmic.ui.components.capture.BTN_DEBUG_HIDE_COMPONENTS_TAG
+import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
+import co.dmnk.filmic.ui.components.capture.DEBUG_OVERLAY_BUTTON
+import co.dmnk.filmic.ui.components.capture.FLIP_CAMERA_BUTTON
+import co.dmnk.filmic.ui.components.capture.LOGICAL_CAMERA_ID_TAG
+import co.dmnk.filmic.ui.components.capture.PHYSICAL_CAMERA_ID_TAG
+import co.dmnk.filmic.ui.components.capture.ZOOM_BUTTON_ROW_TAG
+import co.dmnk.filmic.ui.components.capture.ZOOM_RATIO_TAG
+import co.dmnk.filmic.utils.TEST_REQUIRED_PERMISSIONS
+import co.dmnk.filmic.utils.debugExtra
+import co.dmnk.filmic.utils.runMainActivityScenarioTest
+import co.dmnk.filmic.utils.waitForCaptureButton
+import co.dmnk.filmic.utils.waitForNodeWithTag
+import co.dmnk.filmic.utils.waitForNodeWithTagToDisappear
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test

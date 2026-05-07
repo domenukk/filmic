@@ -13,10 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistate.capture
+package co.dmnk.filmic.ui.uistate.capture
 
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.ImageOutputFormat
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.ImageOutputFormat
 
 /**
  * Defines the UI state for the HDR (High Dynamic Range) setting.

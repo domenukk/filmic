@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistate.capture
+package co.dmnk.filmic.ui.uistate.capture
 
-import com.google.jetpackcamera.data.media.MediaDescriptor
+import co.dmnk.filmic.data.media.MediaDescriptor
 
 /**
  * Defines the UI state for the image well, a component used to display the thumbnail of a captured

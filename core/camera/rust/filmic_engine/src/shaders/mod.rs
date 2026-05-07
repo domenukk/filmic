@@ -25,6 +25,7 @@ pub const GRAIN_SHADER_WGSL: &str = include_str!("grain.wgsl");
 pub const LUT_SHADER_WGSL: &str = include_str!("lut.wgsl");
 pub const DEMOSAIC_SHADER_WGSL: &str = include_str!("demosaic.wgsl");
 pub const BLUR_SHADER_WGSL: &str = include_str!("blur.wgsl");
+pub const BLUR_BUFFER_SHADER_WGSL: &str = include_str!("blur_buffer.wgsl");
 
 #[cfg(test)]
 mod isolated_tests;
@@ -40,7 +41,8 @@ mod tests {
             ("lut.wgsl", LUT_SHADER_WGSL),
             ("demosaic.wgsl", DEMOSAIC_SHADER_WGSL),
             ("blur.wgsl", BLUR_SHADER_WGSL),
-            ("film_grade.wgsl", include_str!("../vulkan/film_grade.wgsl")),
+            ("blur_buffer.wgsl", BLUR_BUFFER_SHADER_WGSL),
+            ("film_grade.wgsl", include_str!("film_grade.wgsl")),
             (
                 "film_grade_buffer.wgsl",
                 include_str!("film_grade_buffer.wgsl"),

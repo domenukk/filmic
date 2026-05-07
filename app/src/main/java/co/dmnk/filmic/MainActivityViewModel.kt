@@ -13,14 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera
+package co.dmnk.filmic
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.jetpackcamera.MainActivityUiState.Loading
-import com.google.jetpackcamera.MainActivityUiState.Success
-import com.google.jetpackcamera.settings.SettingsRepository
-import com.google.jetpackcamera.settings.model.CameraAppSettings
+import co.dmnk.filmic.MainActivityUiState.Loading
+import co.dmnk.filmic.MainActivityUiState.Success
+import co.dmnk.filmic.settings.SettingsRepository
+import co.dmnk.filmic.settings.model.CameraAppSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted

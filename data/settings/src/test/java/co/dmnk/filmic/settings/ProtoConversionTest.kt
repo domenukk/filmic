@@ -13,15 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.settings
+package co.dmnk.filmic.settings
 
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.DynamicRange.Companion.toProto
-import com.google.jetpackcamera.model.ImageOutputFormat
-import com.google.jetpackcamera.model.ImageOutputFormat.Companion.toProto
-import com.google.jetpackcamera.model.proto.DynamicRange as DynamicRangeProto
-import com.google.jetpackcamera.model.proto.ImageOutputFormat as ImageOutputFormatProto
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.DynamicRange.Companion.toProto
+import co.dmnk.filmic.model.ImageOutputFormat
+import co.dmnk.filmic.model.ImageOutputFormat.Companion.toProto
+import co.dmnk.filmic.model.proto.DynamicRange as DynamicRangeProto
+import co.dmnk.filmic.model.proto.ImageOutputFormat as ImageOutputFormatProto
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4

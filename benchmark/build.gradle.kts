@@ -20,7 +20,7 @@ plugins {
 }
 
 android {
-    namespace = "com.google.jetpackcamera.benchmark"
+    namespace = "co.dmnk.filmic.benchmark"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     compileOptions {

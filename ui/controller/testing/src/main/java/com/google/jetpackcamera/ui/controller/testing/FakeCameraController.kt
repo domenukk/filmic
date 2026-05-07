@@ -13,10 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller.testing
+package co.dmnk.filmic.ui.controller.testing
 
-import com.google.jetpackcamera.model.DeviceRotation
-import com.google.jetpackcamera.ui.controller.CameraController
+import co.dmnk.filmic.model.DeviceRotation
+import co.dmnk.filmic.ui.controller.CameraController
 
 /**
  * A fake implementation of [CameraController] that allows for configuring actions for its methods.

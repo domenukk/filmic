@@ -13,14 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.feature.postcapture.utils
+package co.dmnk.filmic.feature.postcapture.utils
 
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
-import com.google.jetpackcamera.data.media.MediaDescriptor
+import co.dmnk.filmic.data.media.MediaDescriptor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue

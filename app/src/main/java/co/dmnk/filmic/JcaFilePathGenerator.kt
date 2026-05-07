@@ -13,10 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera
+package co.dmnk.filmic
 
 import android.os.Environment
-import com.google.jetpackcamera.core.common.FilePathGenerator
+import co.dmnk.filmic.core.common.FilePathGenerator
 import java.io.File
 import java.util.Date
 

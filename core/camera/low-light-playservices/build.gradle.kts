@@ -22,7 +22,7 @@ plugins {
 }
 
 android {
-    namespace = "com.google.jetpackcamera.core.camera.lowlight.playservices"
+    namespace = "co.dmnk.filmic.core.camera.lowlight.playservices"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.permissions.ui
+package co.dmnk.filmic.permissions.ui
 
 const val REQUEST_PERMISSION_BUTTON = "RequestPermissionButton"
 const val CAMERA_PERMISSION_BUTTON = "CameraPermissionButton"

@@ -13,20 +13,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.settings.model
+package co.dmnk.filmic.settings.model
 
 import android.util.Range
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.Illuminant
-import com.google.jetpackcamera.model.ImageOutputFormat
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.StabilizationMode
-import com.google.jetpackcamera.model.StreamConfig
-import com.google.jetpackcamera.model.TARGET_FPS_15
-import com.google.jetpackcamera.model.TARGET_FPS_30
-import com.google.jetpackcamera.model.TestPattern
-import com.google.jetpackcamera.model.VideoQuality
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.Illuminant
+import co.dmnk.filmic.model.ImageOutputFormat
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.model.TARGET_FPS_15
+import co.dmnk.filmic.model.TARGET_FPS_30
+import co.dmnk.filmic.model.TestPattern
+import co.dmnk.filmic.model.VideoQuality
 
 /**
  * Represents the overall constraints and capabilities of the camera system on the device.
@@ -36,13 +36,13 @@ import com.google.jetpackcamera.model.VideoQuality
  * central point for querying what features and settings are supported by the device's
  * camera hardware and software stack.
  *
- * @property availableLenses A list of [com.google.jetpackcamera.model.LensFacing] values
+ * @property availableLenses A list of [co.dmnk.filmic.model.LensFacing] values
  * indicating which camera lenses
  *                           (e.g., front, back) are available on the device.
  * @property concurrentCamerasSupported A boolean indicating whether the device supports
  *                                      operating multiple cameras concurrently.
  * @property perLensConstraints A map where each key is a
- * [com.google.jetpackcamera.model.LensFacing] value and the
+ * [co.dmnk.filmic.model.LensFacing] value and the
  *                              corresponding value is a [CameraConstraints] object
  *                              detailing the specific capabilities and limitations of that lens.
  */

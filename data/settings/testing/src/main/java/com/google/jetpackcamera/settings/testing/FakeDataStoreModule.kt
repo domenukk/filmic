@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.settings.testing
+package co.dmnk.filmic.settings.testing
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
-import com.google.jetpackcamera.settings.JcaSettings
+import co.dmnk.filmic.settings.JcaSettings
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 

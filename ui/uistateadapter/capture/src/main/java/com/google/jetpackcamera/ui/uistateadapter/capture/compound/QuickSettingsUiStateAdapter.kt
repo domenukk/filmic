@@ -13,21 +13,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter.capture.compound
+package co.dmnk.filmic.ui.uistateadapter.capture.compound
 
-import com.google.jetpackcamera.model.ExternalCaptureMode
-import com.google.jetpackcamera.settings.model.CameraAppSettings
-import com.google.jetpackcamera.settings.model.CameraSystemConstraints
-import com.google.jetpackcamera.ui.uistate.capture.AspectRatioUiState
-import com.google.jetpackcamera.ui.uistate.capture.CaptureModeUiState
-import com.google.jetpackcamera.ui.uistate.capture.ConcurrentCameraUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlashModeUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlipLensUiState
-import com.google.jetpackcamera.ui.uistate.capture.HdrUiState
-import com.google.jetpackcamera.ui.uistate.capture.StreamConfigUiState
-import com.google.jetpackcamera.ui.uistate.capture.compound.FocusedQuickSetting
-import com.google.jetpackcamera.ui.uistate.capture.compound.QuickSettingsUiState
-import com.google.jetpackcamera.ui.uistateadapter.capture.from
+import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.settings.model.CameraAppSettings
+import co.dmnk.filmic.settings.model.CameraSystemConstraints
+import co.dmnk.filmic.ui.uistate.capture.AspectRatioUiState
+import co.dmnk.filmic.ui.uistate.capture.CaptureModeUiState
+import co.dmnk.filmic.ui.uistate.capture.ConcurrentCameraUiState
+import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
+import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
+import co.dmnk.filmic.ui.uistate.capture.HdrUiState
+import co.dmnk.filmic.ui.uistate.capture.StreamConfigUiState
+import co.dmnk.filmic.ui.uistate.capture.compound.FocusedQuickSetting
+import co.dmnk.filmic.ui.uistate.capture.compound.QuickSettingsUiState
+import co.dmnk.filmic.ui.uistateadapter.capture.from
 
 /**
  * Creates a [QuickSettingsUiState] from various UI states and settings.

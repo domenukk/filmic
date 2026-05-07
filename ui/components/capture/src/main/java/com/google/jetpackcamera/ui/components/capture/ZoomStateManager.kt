@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.components.capture
+package co.dmnk.filmic.ui.components.capture
 
 import android.util.Range
 import androidx.compose.animation.core.Animatable
@@ -22,10 +22,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.MutatorMutex
 import androidx.core.util.toClosedRange
-import com.google.jetpackcamera.model.CameraZoomRatio
-import com.google.jetpackcamera.model.LensToZoom
-import com.google.jetpackcamera.model.ZoomStrategy
-import com.google.jetpackcamera.ui.controller.ZoomController
+import co.dmnk.filmic.model.CameraZoomRatio
+import co.dmnk.filmic.model.LensToZoom
+import co.dmnk.filmic.model.ZoomStrategy
+import co.dmnk.filmic.ui.controller.ZoomController
 
 /**
  * Manages the camera's zoom level and handles interactions related to zooming.

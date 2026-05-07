@@ -22,7 +22,7 @@ plugins {
 }
 
 android {
-    namespace = "com.google.jetpackcamera.core.camera.lowlight"
+    namespace = "co.dmnk.filmic.core.camera.lowlight"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {

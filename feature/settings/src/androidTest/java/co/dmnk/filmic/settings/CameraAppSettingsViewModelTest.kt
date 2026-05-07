@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.settings
+package co.dmnk.filmic.settings
 
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -23,10 +23,10 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.DarkMode
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.settings.model.TYPICAL_SYSTEM_CONSTRAINTS
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.DarkMode
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.settings.model.TYPICAL_SYSTEM_CONSTRAINTS
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

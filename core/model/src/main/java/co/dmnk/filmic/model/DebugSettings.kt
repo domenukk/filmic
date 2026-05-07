@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.model
+package co.dmnk.filmic.model
 
 import android.util.Base64
-import com.google.jetpackcamera.model.LensFacing.Companion.toProto
-import com.google.jetpackcamera.model.TestPattern.Companion.toProto
-import com.google.jetpackcamera.model.proto.DebugSettings as DebugSettingsProto
-import com.google.jetpackcamera.model.proto.debugSettings as debugSettingsProto
+import co.dmnk.filmic.model.LensFacing.Companion.toProto
+import co.dmnk.filmic.model.TestPattern.Companion.toProto
+import co.dmnk.filmic.model.proto.DebugSettings as DebugSettingsProto
+import co.dmnk.filmic.model.proto.debugSettings as debugSettingsProto
 
 /**
  * Data class for defining settings used in debug flows within the app.

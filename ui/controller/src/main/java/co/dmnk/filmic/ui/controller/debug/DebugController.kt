@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller.debug
+package co.dmnk.filmic.ui.controller.debug
 
-import com.google.jetpackcamera.model.TestPattern
+import co.dmnk.filmic.model.TestPattern
 
 /**
  * Interface for controlling debug features.

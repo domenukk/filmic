@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller
+package co.dmnk.filmic.ui.controller
 
-import com.google.jetpackcamera.model.DeviceRotation
+import co.dmnk.filmic.model.DeviceRotation
 
 /**
  * Interface for controlling camera lifecycle and basic operations.

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.components.capture
+package co.dmnk.filmic.ui.components.capture
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,7 +46,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.google.jetpackcamera.core.camera.RecipeLibrary
+import co.dmnk.filmic.core.camera.RecipeLibrary
 
 private val AnalogRed = Color(0xFFE53935)
 private val TechnicalGrey = Color(0xFF9E9E9E)
@@ -276,7 +276,7 @@ fun AnalogDialConfigurationBottomSheet(
             }
             Spacer(modifier = Modifier.height(16.dp))
 
-            val currentRecipe = com.google.jetpackcamera.core.camera.RecipeLibrary
+            val currentRecipe = co.dmnk.filmic.core.camera.RecipeLibrary
                 .ALL_RECIPES.find { it.filmStock == filmStock }
             if (currentRecipe?.description?.isNotEmpty() == true) {
                 Text(

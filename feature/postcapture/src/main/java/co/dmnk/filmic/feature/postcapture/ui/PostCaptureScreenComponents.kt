@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.feature.postcapture.ui
+package co.dmnk.filmic.feature.postcapture.ui
 
 import android.graphics.Bitmap
 import androidx.annotation.OptIn
@@ -44,8 +44,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.ContentFrame
 import androidx.media3.ui.compose.modifiers.resizeWithContentScale
 import androidx.media3.ui.compose.state.rememberPresentationState
-import com.google.jetpackcamera.feature.postcapture.R
-import com.google.jetpackcamera.ui.uistate.postcapture.MediaViewerUiState
+import co.dmnk.filmic.feature.postcapture.R
+import co.dmnk.filmic.ui.uistate.postcapture.MediaViewerUiState
 
 @Composable
 fun MediaViewer(
@@ -121,7 +121,7 @@ fun ExitPostCaptureButton(onExitPostCapture: () -> Unit, modifier: Modifier = Mo
             modifier = it,
 
             painter = painterResource(
-                id = com.google.jetpackcamera.ui.components.capture.R.drawable.ic_close
+                id = co.dmnk.filmic.ui.components.capture.R.drawable.ic_close
             ),
             contentDescription = stringResource(R.string.button_exit_description)
         )

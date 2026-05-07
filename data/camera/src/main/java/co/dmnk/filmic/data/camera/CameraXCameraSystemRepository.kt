@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.data.camera
+package co.dmnk.filmic.data.camera
 
-import com.google.jetpackcamera.core.camera.CameraXCameraSystem
+import co.dmnk.filmic.core.camera.CameraXCameraSystem
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton

@@ -23,7 +23,7 @@ plugins {
 }
 
 android {
-    namespace = "com.google.jetpackcamera.permissions"
+    namespace = "co.dmnk.filmic.permissions"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera
+package co.dmnk.filmic.core.camera
 
 import java.io.File
 import org.junit.Assert.assertNotNull
@@ -47,7 +47,7 @@ class FilmicEngineUniFFILoadTest {
             }
 
             // Trigger class initialization, which will call System.loadLibrary("filmic_engine")
-            val clazz = Class.forName("com.google.jetpackcamera.core.camera.FilmicEngine")
+            val clazz = Class.forName("co.dmnk.filmic.core.camera.FilmicEngine")
             assertNotNull(clazz)
         } catch (e: UnsatisfiedLinkError) {
             throw AssertionError(

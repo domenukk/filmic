@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.model
+package co.dmnk.filmic.model
 
-import com.google.jetpackcamera.model.proto.StabilizationMode as StabilizationModeProto
+import co.dmnk.filmic.model.proto.StabilizationMode as StabilizationModeProto
 
 /** Enum class representing the device's supported stabilization configurations. */
 enum class StabilizationMode {

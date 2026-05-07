@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter.postcapture
+package co.dmnk.filmic.ui.uistateadapter.postcapture
 
 import androidx.media3.common.Player
-import com.google.jetpackcamera.data.media.Media
-import com.google.jetpackcamera.data.media.MediaDescriptor
-import com.google.jetpackcamera.ui.uistate.postcapture.MediaViewerUiState
+import co.dmnk.filmic.data.media.Media
+import co.dmnk.filmic.data.media.MediaDescriptor
+import co.dmnk.filmic.ui.uistate.postcapture.MediaViewerUiState
 
 /**
  * Factory function to create a [MediaViewerUiState] from media data.

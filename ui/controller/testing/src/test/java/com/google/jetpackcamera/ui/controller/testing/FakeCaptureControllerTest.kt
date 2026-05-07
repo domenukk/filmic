@@ -13,14 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller.testing
+package co.dmnk.filmic.ui.controller.testing
 
 import android.content.ContentResolver
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.model.CaptureEvent
-import com.google.jetpackcamera.model.ImageCaptureEvent
+import co.dmnk.filmic.model.CaptureEvent
+import co.dmnk.filmic.model.ImageCaptureEvent
 import kotlinx.coroutines.channels.Channel
 import org.junit.Test
 import org.junit.runner.RunWith

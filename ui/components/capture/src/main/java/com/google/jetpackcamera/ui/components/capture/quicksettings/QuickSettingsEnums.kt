@@ -13,14 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.components.capture.quicksettings
+package co.dmnk.filmic.ui.components.capture.quicksettings
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
-import com.google.jetpackcamera.ui.components.capture.R
+import co.dmnk.filmic.ui.components.capture.R
 
 interface QuickSettingsEnum {
     @Composable

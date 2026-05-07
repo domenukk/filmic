@@ -13,19 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter.capture
+package co.dmnk.filmic.ui.uistateadapter.capture
 
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.DEFAULT_HDR_DYNAMIC_RANGE
-import com.google.jetpackcamera.model.DEFAULT_HDR_IMAGE_OUTPUT
-import com.google.jetpackcamera.model.ExternalCaptureMode
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.StreamConfig
-import com.google.jetpackcamera.settings.model.CameraAppSettings
-import com.google.jetpackcamera.settings.model.CameraSystemConstraints
-import com.google.jetpackcamera.ui.uistate.capture.CaptureModeUiState
-import com.google.jetpackcamera.ui.uistate.capture.ConcurrentCameraUiState
-import com.google.jetpackcamera.ui.uistate.capture.StreamConfigUiState
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.DEFAULT_HDR_DYNAMIC_RANGE
+import co.dmnk.filmic.model.DEFAULT_HDR_IMAGE_OUTPUT
+import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.settings.model.CameraAppSettings
+import co.dmnk.filmic.settings.model.CameraSystemConstraints
+import co.dmnk.filmic.ui.uistate.capture.CaptureModeUiState
+import co.dmnk.filmic.ui.uistate.capture.ConcurrentCameraUiState
+import co.dmnk.filmic.ui.uistate.capture.StreamConfigUiState
 
 /**
  * Creates a [ConcurrentCameraUiState] based on the current camera and system state.

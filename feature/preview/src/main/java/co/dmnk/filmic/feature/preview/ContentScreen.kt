@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.feature.preview
+package co.dmnk.filmic.feature.preview
 
 import android.graphics.BitmapFactory
 import android.util.Log
@@ -59,56 +59,56 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.google.jetpackcamera.core.camera.FilmicEngine
-import com.google.jetpackcamera.core.camera.VideoRecordingState
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.ExternalCaptureMode
-import com.google.jetpackcamera.model.LensToZoom
-import com.google.jetpackcamera.settings.model.FilmPreset
-import com.google.jetpackcamera.ui.components.capture.AmplitudeToggleButton
-import com.google.jetpackcamera.ui.components.capture.AnalogDialConfigurationBottomSheet
-import com.google.jetpackcamera.ui.components.capture.CAPTURE_MODE_TOGGLE_BUTTON
-import com.google.jetpackcamera.ui.components.capture.CaptureButton
-import com.google.jetpackcamera.ui.components.capture.CaptureModeToggleButton
-import com.google.jetpackcamera.ui.components.capture.ELAPSED_TIME_TAG
-import com.google.jetpackcamera.ui.components.capture.ElapsedTimeText
-import com.google.jetpackcamera.ui.components.capture.FLIP_CAMERA_BUTTON
-import com.google.jetpackcamera.ui.components.capture.FlipCameraButton
-import com.google.jetpackcamera.ui.components.capture.HistogramOverlay
-import com.google.jetpackcamera.ui.components.capture.ImageWell
-import com.google.jetpackcamera.ui.components.capture.LevelOverlay
-import com.google.jetpackcamera.ui.components.capture.PauseResumeToggleButton
-import com.google.jetpackcamera.ui.components.capture.PreviewDisplay
-import com.google.jetpackcamera.ui.components.capture.PreviewLayout
-import com.google.jetpackcamera.ui.components.capture.R
-import com.google.jetpackcamera.ui.components.capture.ScreenFlashScreen
-import com.google.jetpackcamera.ui.components.capture.StabilizationIcon
-import com.google.jetpackcamera.ui.components.capture.TestableSnackbar
-import com.google.jetpackcamera.ui.components.capture.VIDEO_QUALITY_TAG
-import com.google.jetpackcamera.ui.components.capture.VideoQualityIcon
-import com.google.jetpackcamera.ui.components.capture.ZoomButtonRow
-import com.google.jetpackcamera.ui.components.capture.debug.DebugOverlay
-import com.google.jetpackcamera.ui.components.capture.quicksettings.QuickSettingsBottomSheet
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.FlashModeIndicator
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.HdrIndicator
-import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.ToggleQuickSettingsButton
-import com.google.jetpackcamera.ui.controller.CameraController
-import com.google.jetpackcamera.ui.controller.CaptureController
-import com.google.jetpackcamera.ui.controller.ImageWellController
-import com.google.jetpackcamera.ui.controller.ScreenFlashController
-import com.google.jetpackcamera.ui.controller.SnackBarController
-import com.google.jetpackcamera.ui.controller.debug.DebugController
-import com.google.jetpackcamera.ui.controller.quicksettings.QuickSettingsController
-import com.google.jetpackcamera.ui.uistate.SnackBarUiState
-import com.google.jetpackcamera.ui.uistate.capture.AudioUiState
-import com.google.jetpackcamera.ui.uistate.capture.CaptureButtonUiState
-import com.google.jetpackcamera.ui.uistate.capture.CaptureModeToggleUiState
-import com.google.jetpackcamera.ui.uistate.capture.DebugUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlipLensUiState
-import com.google.jetpackcamera.ui.uistate.capture.ImageWellUiState
-import com.google.jetpackcamera.ui.uistate.capture.ScreenFlashUiState
-import com.google.jetpackcamera.ui.uistate.capture.compound.CaptureUiState
-import com.google.jetpackcamera.ui.uistate.capture.compound.QuickSettingsUiState
+import co.dmnk.filmic.core.camera.FilmicEngine
+import co.dmnk.filmic.core.camera.VideoRecordingState
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.model.LensToZoom
+import co.dmnk.filmic.settings.model.FilmPreset
+import co.dmnk.filmic.ui.components.capture.AmplitudeToggleButton
+import co.dmnk.filmic.ui.components.capture.AnalogDialConfigurationBottomSheet
+import co.dmnk.filmic.ui.components.capture.CAPTURE_MODE_TOGGLE_BUTTON
+import co.dmnk.filmic.ui.components.capture.CaptureButton
+import co.dmnk.filmic.ui.components.capture.CaptureModeToggleButton
+import co.dmnk.filmic.ui.components.capture.ELAPSED_TIME_TAG
+import co.dmnk.filmic.ui.components.capture.ElapsedTimeText
+import co.dmnk.filmic.ui.components.capture.FLIP_CAMERA_BUTTON
+import co.dmnk.filmic.ui.components.capture.FlipCameraButton
+import co.dmnk.filmic.ui.components.capture.HistogramOverlay
+import co.dmnk.filmic.ui.components.capture.ImageWell
+import co.dmnk.filmic.ui.components.capture.LevelOverlay
+import co.dmnk.filmic.ui.components.capture.PauseResumeToggleButton
+import co.dmnk.filmic.ui.components.capture.PreviewDisplay
+import co.dmnk.filmic.ui.components.capture.PreviewLayout
+import co.dmnk.filmic.ui.components.capture.R
+import co.dmnk.filmic.ui.components.capture.ScreenFlashScreen
+import co.dmnk.filmic.ui.components.capture.StabilizationIcon
+import co.dmnk.filmic.ui.components.capture.TestableSnackbar
+import co.dmnk.filmic.ui.components.capture.VIDEO_QUALITY_TAG
+import co.dmnk.filmic.ui.components.capture.VideoQualityIcon
+import co.dmnk.filmic.ui.components.capture.ZoomButtonRow
+import co.dmnk.filmic.ui.components.capture.debug.DebugOverlay
+import co.dmnk.filmic.ui.components.capture.quicksettings.QuickSettingsBottomSheet
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.FlashModeIndicator
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.HdrIndicator
+import co.dmnk.filmic.ui.components.capture.quicksettings.ui.ToggleQuickSettingsButton
+import co.dmnk.filmic.ui.controller.CameraController
+import co.dmnk.filmic.ui.controller.CaptureController
+import co.dmnk.filmic.ui.controller.ImageWellController
+import co.dmnk.filmic.ui.controller.ScreenFlashController
+import co.dmnk.filmic.ui.controller.SnackBarController
+import co.dmnk.filmic.ui.controller.debug.DebugController
+import co.dmnk.filmic.ui.controller.quicksettings.QuickSettingsController
+import co.dmnk.filmic.ui.uistate.SnackBarUiState
+import co.dmnk.filmic.ui.uistate.capture.AudioUiState
+import co.dmnk.filmic.ui.uistate.capture.CaptureButtonUiState
+import co.dmnk.filmic.ui.uistate.capture.CaptureModeToggleUiState
+import co.dmnk.filmic.ui.uistate.capture.DebugUiState
+import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
+import co.dmnk.filmic.ui.uistate.capture.ImageWellUiState
+import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
+import co.dmnk.filmic.ui.uistate.capture.compound.CaptureUiState
+import co.dmnk.filmic.ui.uistate.capture.compound.QuickSettingsUiState
 import java.nio.ByteBuffer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -250,7 +250,7 @@ fun ContentScreen(
             .focusable(),
         gridOverlay = {
             if (captureUiState.gridLinesEnabled) {
-                com.google.jetpackcamera.ui.components.capture.GridOverlay(it)
+                co.dmnk.filmic.ui.components.capture.GridOverlay(it)
             }
         },
         hdrIndicator = { HdrIndicator(modifier = it, hdrUiState = captureUiState.hdrUiState) },
@@ -372,7 +372,7 @@ fun ContentScreen(
                 enter = fadeIn(),
                 exit = fadeOut()
             ) {
-                com.google.jetpackcamera.ui.components.capture.QuickDialStrip(
+                co.dmnk.filmic.ui.components.capture.QuickDialStrip(
                     modifier = modifier,
                     iso = iso,
                     onIsoChange = { iso = it },
@@ -865,7 +865,7 @@ fun FilmSimulationButtonContainer(
         ) {
             androidx.compose.material3.Icon(
                 painter = androidx.compose.ui.res.painterResource(
-                    com.google.jetpackcamera.ui.components.capture.R.drawable.ic_nightlight_filled
+                    co.dmnk.filmic.ui.components.capture.R.drawable.ic_nightlight_filled
                 ),
                 contentDescription = "Film Simulations",
                 tint = if (showAnalogConfig) Color(0xFFE53935) else Color.White

@@ -13,8 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.model
-import com.google.jetpackcamera.model.proto.DynamicRange as DynamicRangeProto
+package co.dmnk.filmic.model
+import co.dmnk.filmic.model.proto.DynamicRange as DynamicRangeProto
 
 val DEFAULT_HDR_DYNAMIC_RANGE = DynamicRange.HLG10
 

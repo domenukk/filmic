@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera
+package co.dmnk.filmic.core.camera
 
 import android.app.Application
 import android.content.ContentResolver
@@ -38,47 +38,47 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
 import androidx.camera.video.Recorder
 import androidx.core.net.toFile
-import com.google.jetpackcamera.core.camera.CameraCoreUtil.getAllCamerasPropertiesJSONArray
-import com.google.jetpackcamera.core.camera.CameraCoreUtil.writeFileExternalStorage
-import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostAvailabilityChecker
-import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostEffectProvider
-import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostFeatureKey
-import com.google.jetpackcamera.core.camera.postprocess.ImagePostProcessor
-import com.google.jetpackcamera.core.camera.postprocess.ImagePostProcessorFeatureKey
-import com.google.jetpackcamera.core.camera.service.RawProcessingService
-import com.google.jetpackcamera.core.common.DefaultDispatcher
-import com.google.jetpackcamera.core.common.DefaultFilePathGenerator
-import com.google.jetpackcamera.core.common.FilePathGenerator
-import com.google.jetpackcamera.core.common.IODispatcher
-import com.google.jetpackcamera.model.AspectRatio
-import com.google.jetpackcamera.model.CameraZoomRatio
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.ConcurrentCameraMode
-import com.google.jetpackcamera.model.DeviceRotation
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.Illuminant
-import com.google.jetpackcamera.model.ImageOutputFormat
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.LensToZoom
-import com.google.jetpackcamera.model.LowLightBoostAvailability
-import com.google.jetpackcamera.model.LowLightBoostPriority
-import com.google.jetpackcamera.model.LowLightBoostState
-import com.google.jetpackcamera.model.SaveLocation
-import com.google.jetpackcamera.model.StabilizationMode
-import com.google.jetpackcamera.model.StreamConfig
-import com.google.jetpackcamera.model.TARGET_FPS_15
-import com.google.jetpackcamera.model.TARGET_FPS_30
-import com.google.jetpackcamera.model.TARGET_FPS_60
-import com.google.jetpackcamera.model.TARGET_FPS_AUTO
-import com.google.jetpackcamera.model.TestPattern
-import com.google.jetpackcamera.model.UNLIMITED_VIDEO_DURATION
-import com.google.jetpackcamera.model.VideoQuality
-import com.google.jetpackcamera.model.ZoomStrategy
-import com.google.jetpackcamera.settings.model.CameraAppSettings
-import com.google.jetpackcamera.settings.model.CameraConstraints
-import com.google.jetpackcamera.settings.model.CameraSystemConstraints
-import com.google.jetpackcamera.settings.model.forCurrentLens
+import co.dmnk.filmic.core.camera.CameraCoreUtil.getAllCamerasPropertiesJSONArray
+import co.dmnk.filmic.core.camera.CameraCoreUtil.writeFileExternalStorage
+import co.dmnk.filmic.core.camera.lowlight.LowLightBoostAvailabilityChecker
+import co.dmnk.filmic.core.camera.lowlight.LowLightBoostEffectProvider
+import co.dmnk.filmic.core.camera.lowlight.LowLightBoostFeatureKey
+import co.dmnk.filmic.core.camera.postprocess.ImagePostProcessor
+import co.dmnk.filmic.core.camera.postprocess.ImagePostProcessorFeatureKey
+import co.dmnk.filmic.core.camera.service.RawProcessingService
+import co.dmnk.filmic.core.common.DefaultDispatcher
+import co.dmnk.filmic.core.common.DefaultFilePathGenerator
+import co.dmnk.filmic.core.common.FilePathGenerator
+import co.dmnk.filmic.core.common.IODispatcher
+import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CameraZoomRatio
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.ConcurrentCameraMode
+import co.dmnk.filmic.model.DeviceRotation
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.Illuminant
+import co.dmnk.filmic.model.ImageOutputFormat
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.LensToZoom
+import co.dmnk.filmic.model.LowLightBoostAvailability
+import co.dmnk.filmic.model.LowLightBoostPriority
+import co.dmnk.filmic.model.LowLightBoostState
+import co.dmnk.filmic.model.SaveLocation
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.model.TARGET_FPS_15
+import co.dmnk.filmic.model.TARGET_FPS_30
+import co.dmnk.filmic.model.TARGET_FPS_60
+import co.dmnk.filmic.model.TARGET_FPS_AUTO
+import co.dmnk.filmic.model.TestPattern
+import co.dmnk.filmic.model.UNLIMITED_VIDEO_DURATION
+import co.dmnk.filmic.model.VideoQuality
+import co.dmnk.filmic.model.ZoomStrategy
+import co.dmnk.filmic.settings.model.CameraAppSettings
+import co.dmnk.filmic.settings.model.CameraConstraints
+import co.dmnk.filmic.settings.model.CameraSystemConstraints
+import co.dmnk.filmic.settings.model.forCurrentLens
 import java.io.File
 import java.io.FileNotFoundException
 import javax.inject.Provider
@@ -594,13 +594,13 @@ class CameraXCameraSystem(
             val width = imageProxy.width
             val height = imageProxy.height
             val byteBuffer = imageProxy.planes[0].buffer
-            val directBuffer = com.google.jetpackcamera.core.camera.service.ByteBufferPool.get(
+            val directBuffer = co.dmnk.filmic.core.camera.service.ByteBufferPool.get(
                 byteBuffer.capacity()
             )
             directBuffer.put(byteBuffer)
             directBuffer.rewind()
 
-            val frame = com.google.jetpackcamera.core.camera.service.RawFrame(
+            val frame = co.dmnk.filmic.core.camera.service.RawFrame(
                 directBuffer,
                 width,
                 height

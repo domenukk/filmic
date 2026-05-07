@@ -82,10 +82,11 @@ fn get_pixel_color_bilinear(uv: vec2<f32>) -> vec3<f32> {
     let f = fract(coords);
     let i = vec2<i32>(floor(coords));
     
-    let c00 = get_pixel_color(clamp(i, vec2<i32>(0), vec2<i32>(i32(pc.width)-1, i32(pc.height)-1)));
-    let c10 = get_pixel_color(clamp(i + vec2<i32>(1, 0), vec2<i32>(0), vec2<i32>(i32(pc.width)-1, i32(pc.height)-1)));
-    let c01 = get_pixel_color(clamp(i + vec2<i32>(0, 1), vec2<i32>(0), vec2<i32>(i32(pc.width)-1, i32(pc.height)-1)));
-    let c11 = get_pixel_color(clamp(i + vec2<i32>(1, 1), vec2<i32>(0), vec2<i32>(i32(pc.width)-1, i32(pc.height)-1)));
+    let max_coords = vec2<i32>(i32(pc.width) - 1, i32(pc.height) - 1);
+    let c00 = get_pixel_color(clamp(i, vec2<i32>(0, 0), max_coords));
+    let c10 = get_pixel_color(clamp(i + vec2<i32>(1, 0), vec2<i32>(0, 0), max_coords));
+    let c01 = get_pixel_color(clamp(i + vec2<i32>(0, 1), vec2<i32>(0, 0), max_coords));
+    let c11 = get_pixel_color(clamp(i + vec2<i32>(1, 1), vec2<i32>(0, 0), max_coords));
     
     let c0 = mix(c00, c10, f.x);
     let c1 = mix(c01, c11, f.x);
@@ -232,9 +233,9 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
         let sigma_l = max(0.001, 20.0 * pc.denoise_luma);
         let sigma2_l = 2.0 * sigma_l * sigma_l;
         
-        for (var dy: i32 = -1; dy <= 1; dy++) {
-            for (var dx: i32 = -1; dx <= 1; dx++) {
-                let n_coords = clamp(coords + vec2<i32>(dx, dy), vec2<i32>(0), size - vec2<i32>(1));
+        for (var dy: i32 = (-1); dy <= 1; dy++) {
+            for (var dx: i32 = (-1); dx <= 1; dx++) {
+                let n_coords = clamp(coords + vec2<i32>(dx, dy), vec2<i32>(0, 0), size - vec2<i32>(1, 1));
                 let n_color = get_pixel_color(n_coords);
                 let n_luma = get_luma(n_color);
                 
@@ -330,10 +331,10 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     
     // Focus peaking
     if (pc.peaking_sensitivity > 0.0) {
-        let coordsL = clamp(coords + vec2<i32>(-1, 0), vec2<i32>(0), size - vec2<i32>(1));
-        let coordsR = clamp(coords + vec2<i32>(1, 0), vec2<i32>(0), size - vec2<i32>(1));
-        let coordsU = clamp(coords + vec2<i32>(0, -1), vec2<i32>(0), size - vec2<i32>(1));
-        let coordsD = clamp(coords + vec2<i32>(0, 1), vec2<i32>(0), size - vec2<i32>(1));
+        let coordsL = clamp(coords + vec2<i32>(-1, 0), vec2<i32>(0, 0), size - vec2<i32>(1, 1));
+        let coordsR = clamp(coords + vec2<i32>(1, 0), vec2<i32>(0, 0), size - vec2<i32>(1, 1));
+        let coordsU = clamp(coords + vec2<i32>(0, -1), vec2<i32>(0, 0), size - vec2<i32>(1, 1));
+        let coordsD = clamp(coords + vec2<i32>(0, 1), vec2<i32>(0, 0), size - vec2<i32>(1, 1));
         
         let lumaL = get_luma(get_pixel_color(coordsL));
         let lumaR = get_luma(get_pixel_color(coordsR));

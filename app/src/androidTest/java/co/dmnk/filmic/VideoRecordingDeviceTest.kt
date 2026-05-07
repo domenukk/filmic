@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera
+package co.dmnk.filmic
 
 import android.app.Activity
 import android.net.Uri
@@ -25,29 +25,29 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.UiDevice
 import com.google.common.truth.Truth
-import com.google.jetpackcamera.feature.postcapture.ui.VIEWER_POST_CAPTURE_VIDEO
-import com.google.jetpackcamera.ui.components.capture.CAPTURE_BUTTON
-import com.google.jetpackcamera.ui.components.capture.VIDEO_CAPTURE_FAILURE_TAG
-import com.google.jetpackcamera.ui.components.capture.VIDEO_CAPTURE_SUCCESS_TAG
-import com.google.jetpackcamera.utils.CacheParam
-import com.google.jetpackcamera.utils.IMAGE_PREFIX
-import com.google.jetpackcamera.utils.MOVIES_DIR_PATH
-import com.google.jetpackcamera.utils.TEST_REQUIRED_PERMISSIONS
-import com.google.jetpackcamera.utils.VIDEO_CAPTURE_TIMEOUT_MILLIS
-import com.google.jetpackcamera.utils.VIDEO_PREFIX
-import com.google.jetpackcamera.utils.deleteFilesInDirAfterTimestamp
-import com.google.jetpackcamera.utils.doesMediaExist
-import com.google.jetpackcamera.utils.expectedNumFiles
-import com.google.jetpackcamera.utils.getSingleImageCaptureIntent
-import com.google.jetpackcamera.utils.getTestUri
-import com.google.jetpackcamera.utils.longClickForVideoRecording
-import com.google.jetpackcamera.utils.longClickForVideoRecordingCheckingElapsedTime
-import com.google.jetpackcamera.utils.pressAndDragToLockVideoRecording
-import com.google.jetpackcamera.utils.runMainActivityMediaStoreAutoDeleteScenarioTest
-import com.google.jetpackcamera.utils.runScenarioTestForResult
-import com.google.jetpackcamera.utils.tapStartLockedVideoRecording
-import com.google.jetpackcamera.utils.waitForCaptureButton
-import com.google.jetpackcamera.utils.waitForNodeWithTag
+import co.dmnk.filmic.feature.postcapture.ui.VIEWER_POST_CAPTURE_VIDEO
+import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
+import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_FAILURE_TAG
+import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_SUCCESS_TAG
+import co.dmnk.filmic.utils.CacheParam
+import co.dmnk.filmic.utils.IMAGE_PREFIX
+import co.dmnk.filmic.utils.MOVIES_DIR_PATH
+import co.dmnk.filmic.utils.TEST_REQUIRED_PERMISSIONS
+import co.dmnk.filmic.utils.VIDEO_CAPTURE_TIMEOUT_MILLIS
+import co.dmnk.filmic.utils.VIDEO_PREFIX
+import co.dmnk.filmic.utils.deleteFilesInDirAfterTimestamp
+import co.dmnk.filmic.utils.doesMediaExist
+import co.dmnk.filmic.utils.expectedNumFiles
+import co.dmnk.filmic.utils.getSingleImageCaptureIntent
+import co.dmnk.filmic.utils.getTestUri
+import co.dmnk.filmic.utils.longClickForVideoRecording
+import co.dmnk.filmic.utils.longClickForVideoRecordingCheckingElapsedTime
+import co.dmnk.filmic.utils.pressAndDragToLockVideoRecording
+import co.dmnk.filmic.utils.runMainActivityMediaStoreAutoDeleteScenarioTest
+import co.dmnk.filmic.utils.runScenarioTestForResult
+import co.dmnk.filmic.utils.tapStartLockedVideoRecording
+import co.dmnk.filmic.utils.waitForCaptureButton
+import co.dmnk.filmic.utils.waitForNodeWithTag
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import org.junit.Rule

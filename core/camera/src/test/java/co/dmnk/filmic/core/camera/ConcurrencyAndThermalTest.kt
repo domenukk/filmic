@@ -13,14 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera
+package co.dmnk.filmic.core.camera
 
 import android.app.Application
 import android.content.Context
 import android.os.PowerManager
 import androidx.camera.core.ImageCapture
 import androidx.test.core.app.ApplicationProvider
-import com.google.jetpackcamera.core.common.testing.FakeFilePathGenerator
+import co.dmnk.filmic.core.common.testing.FakeFilePathGenerator
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject

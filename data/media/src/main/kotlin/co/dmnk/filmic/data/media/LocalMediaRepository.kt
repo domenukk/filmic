@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.data.media
+package co.dmnk.filmic.data.media
 
 import android.content.ContentResolver
 import android.content.ContentUris
@@ -28,9 +28,9 @@ import android.provider.MediaStore
 import android.util.Log
 import android.util.Size
 import androidx.core.net.toFile
-import com.google.jetpackcamera.core.common.DefaultFilePathGenerator
-import com.google.jetpackcamera.core.common.FilePathGenerator
-import com.google.jetpackcamera.core.common.IODispatcher
+import co.dmnk.filmic.core.common.DefaultFilePathGenerator
+import co.dmnk.filmic.core.common.FilePathGenerator
+import co.dmnk.filmic.core.common.IODispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException

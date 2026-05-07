@@ -13,11 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter.capture
+package co.dmnk.filmic.ui.uistateadapter.capture
 
-import com.google.jetpackcamera.core.camera.CameraState
-import com.google.jetpackcamera.core.camera.VideoRecordingState
-import com.google.jetpackcamera.ui.uistate.capture.ElapsedTimeUiState
+import co.dmnk.filmic.core.camera.CameraState
+import co.dmnk.filmic.core.camera.VideoRecordingState
+import co.dmnk.filmic.ui.uistate.capture.ElapsedTimeUiState
 
 /**
  * Creates an [ElapsedTimeUiState] based on the current [CameraState].

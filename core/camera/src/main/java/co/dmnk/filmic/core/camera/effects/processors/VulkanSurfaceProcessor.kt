@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera.effects.processors
+package co.dmnk.filmic.core.camera.effects.processors
 
 import android.media.ImageReader
 import android.os.Handler
@@ -22,7 +22,7 @@ import android.util.Log
 import androidx.camera.core.SurfaceOutput
 import androidx.camera.core.SurfaceProcessor
 import androidx.camera.core.SurfaceRequest
-import com.google.jetpackcamera.core.camera.FilmicEngine
+import co.dmnk.filmic.core.camera.FilmicEngine
 import kotlinx.coroutines.CoroutineScope
 
 private const val TAG = "VulkanSurfaceProcessor"

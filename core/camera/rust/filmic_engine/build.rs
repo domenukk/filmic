@@ -15,16 +15,6 @@ fn main() {
     }
 }
 
-const SHADERS: &[&str] = &[
-    "src/shaders/demosaic.wgsl",
-    "src/shaders/film_grade_buffer.wgsl",
-    "src/shaders/film_grade_image.wgsl",
-    "src/shaders/film_grade.wgsl",
-    "src/shaders/lut.wgsl",
-    "src/shaders/grain.wgsl",
-    "src/shaders/blur.wgsl",
-];
-
 fn generate_bindings() {
     use std::{collections::HashMap, fs::File, io::Write, path::Path};
 
@@ -34,7 +24,23 @@ fn generate_bindings() {
     let mut global_bindings: HashMap<String, u32> = HashMap::new();
     let mut counter = 0;
 
-    for path in SHADERS {
+    let mut shader_paths: Vec<String> = std::fs::read_dir("src/shaders")
+        .unwrap()
+        .filter_map(|entry| {
+            let entry = entry.unwrap();
+            let path = entry.path();
+            if path.extension().and_then(|s| s.to_str()) == Some("wgsl") {
+                Some(path.to_str().unwrap().to_string())
+            } else {
+                None
+            }
+        })
+        .collect();
+    
+    // Sort for deterministic code generation
+    shader_paths.sort();
+
+    for path in &shader_paths {
         let p = Path::new(path);
         let name = p.file_stem().unwrap().to_str().unwrap();
         println!("cargo:rerun-if-changed={}", path);
@@ -45,8 +51,16 @@ fn generate_bindings() {
             preprocess_shader_source(&source, &mut global_bindings, &mut counter);
 
         // Now it's valid WGSL, parse it with naga for reflection
-        let module = naga::front::wgsl::parse_str(&processed_source)
-            .unwrap_or_else(|_| panic!("Failed to parse {}", path));
+        let module = match naga::front::wgsl::parse_str(&processed_source) {
+            Ok(m) => m,
+            Err(e) => {
+                eprintln!("Failed to parse {}: {:?}", path, e);
+                let dump_path = format!("{}.processed", path);
+                let _ = std::fs::write(&dump_path, &processed_source);
+                eprintln!("Dumped processed shader to {}", dump_path);
+                panic!("Failed to parse {}", path);
+            }
+        };
 
         generated_code.push_str(&format!("    pub mod {} {{\n", name));
         generated_code.push_str(&format!(

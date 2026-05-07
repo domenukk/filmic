@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera.lowlight.playservices
+package co.dmnk.filmic.core.camera.lowlight.playservices
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -24,7 +24,7 @@ import androidx.camera.core.CameraEffect
 import com.google.android.gms.cameralowlight.LowLightBoost
 import com.google.android.gms.cameralowlight.LowLightBoostSession
 import com.google.android.gms.cameralowlight.SceneDetectorCallback
-import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostEffectProvider
+import co.dmnk.filmic.core.camera.lowlight.LowLightBoostEffectProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope

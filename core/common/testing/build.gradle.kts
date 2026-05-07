@@ -20,7 +20,7 @@ plugins {
 }
 
 android {
-    namespace = "com.google.jetpackcamera.core.common.testing"
+    namespace = "co.dmnk.filmic.core.common.testing"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {

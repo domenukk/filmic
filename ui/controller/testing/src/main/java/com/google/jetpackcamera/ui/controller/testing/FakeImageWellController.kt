@@ -13,10 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller.testing
+package co.dmnk.filmic.ui.controller.testing
 
-import com.google.jetpackcamera.data.media.MediaDescriptor
-import com.google.jetpackcamera.ui.controller.ImageWellController
+import co.dmnk.filmic.data.media.MediaDescriptor
+import co.dmnk.filmic.ui.controller.ImageWellController
 
 /**
  * A fake implementation of [ImageWellController] that allows for configuring actions for its

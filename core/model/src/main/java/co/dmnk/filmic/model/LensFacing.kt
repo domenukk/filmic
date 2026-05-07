@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.model
+package co.dmnk.filmic.model
 
-import com.google.jetpackcamera.model.proto.LensFacing as LensFacingProto
+import co.dmnk.filmic.model.proto.LensFacing as LensFacingProto
 
 enum class LensFacing {
     BACK,

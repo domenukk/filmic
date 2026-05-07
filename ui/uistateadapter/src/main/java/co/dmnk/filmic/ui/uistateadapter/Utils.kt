@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter
+package co.dmnk.filmic.ui.uistateadapter
 
-import com.google.jetpackcamera.ui.uistate.SingleSelectableUiState
+import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
 
 object Utils {
 
@@ -24,7 +24,7 @@ object Utils {
      * configuration
      *  @param sortedValues a [List] of sorted options that always contains [supportedValues].
      * @return a new List of
-     * [com.google.jetpackcamera.ui.uistate.SingleSelectableUiState.SelectableUi] that contains all
+     * [co.dmnk.filmic.ui.uistate.SingleSelectableUiState.SelectableUi] that contains all
      * [supportedValues] ordered in accordance to [sortedValues]
      *  */
     fun <T> getSelectableListFromValues(

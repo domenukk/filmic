@@ -522,10 +522,22 @@ impl PreviewPipeline {
         _height: u32,
     ) -> Result<(), String> {
         unsafe {
+            ndk_sys::__android_log_print(
+                6,
+                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                std::ffi::CString::new("Entering render").unwrap().as_ptr(),
+            );
             self.common
                 .device
                 .wait_for_fences(&[self.in_flight_fences[self.current_frame]], true, u64::MAX)
                 .map_err(|e| format!("Failed to wait for fences: {:?}", e))?;
+            ndk_sys::__android_log_print(
+                6,
+                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                std::ffi::CString::new("Fences waited successfully")
+                    .unwrap()
+                    .as_ptr(),
+            );
 
             if let Some(old_data) = self.frame_data[self.current_frame].take() {
                 self.common

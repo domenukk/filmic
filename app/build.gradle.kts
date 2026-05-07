@@ -25,7 +25,7 @@ plugins {
 android {
     compileSdk = libs.versions.compileSdk.get().toInt()
 
-    namespace = "com.google.jetpackcamera.manual"
+    namespace = "co.dmnk.filmic.manual"
 
     defaultConfig {
         applicationId = "co.dmnk.filmic"

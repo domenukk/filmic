@@ -22,7 +22,7 @@ plugins {
 }
 
 android {
-    namespace = "com.google.jetpackcamera.ui.components.capture"
+    namespace = "co.dmnk.filmic.ui.components.capture"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {

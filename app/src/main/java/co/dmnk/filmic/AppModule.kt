@@ -13,14 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera
+package co.dmnk.filmic
 
-import com.google.jetpackcamera.core.common.DefaultCaptureModeOverride
-import com.google.jetpackcamera.core.common.DefaultFilePathGenerator
-import com.google.jetpackcamera.core.common.DefaultSaveMode
-import com.google.jetpackcamera.core.common.FilePathGenerator
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.SaveMode
+import co.dmnk.filmic.core.common.DefaultCaptureModeOverride
+import co.dmnk.filmic.core.common.DefaultFilePathGenerator
+import co.dmnk.filmic.core.common.DefaultSaveMode
+import co.dmnk.filmic.core.common.FilePathGenerator
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.SaveMode
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

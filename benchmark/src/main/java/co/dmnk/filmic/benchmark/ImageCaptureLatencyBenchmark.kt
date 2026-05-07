@@ -13,24 +13,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.benchmark
+package co.dmnk.filmic.benchmark
 
 import android.content.Intent
 import androidx.benchmark.macro.ExperimentalMetricApi
 import androidx.benchmark.macro.TraceSectionMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.jetpackcamera.benchmark.utils.DEFAULT_TEST_ITERATIONS
-import com.google.jetpackcamera.benchmark.utils.FlashMode
-import com.google.jetpackcamera.benchmark.utils.IMAGE_CAPTURE_SUCCESS_TAG
-import com.google.jetpackcamera.benchmark.utils.IMAGE_CAPTURE_TRACE
-import com.google.jetpackcamera.benchmark.utils.JCA_PACKAGE_NAME
-import com.google.jetpackcamera.benchmark.utils.allowCamera
-import com.google.jetpackcamera.benchmark.utils.clickCaptureButton
-import com.google.jetpackcamera.benchmark.utils.findObjectByRes
-import com.google.jetpackcamera.benchmark.utils.setQuickFrontFacingCamera
-import com.google.jetpackcamera.benchmark.utils.setQuickSetFlash
-import com.google.jetpackcamera.benchmark.utils.toggleQuickSettings
+import co.dmnk.filmic.benchmark.utils.DEFAULT_TEST_ITERATIONS
+import co.dmnk.filmic.benchmark.utils.FlashMode
+import co.dmnk.filmic.benchmark.utils.IMAGE_CAPTURE_SUCCESS_TAG
+import co.dmnk.filmic.benchmark.utils.IMAGE_CAPTURE_TRACE
+import co.dmnk.filmic.benchmark.utils.JCA_PACKAGE_NAME
+import co.dmnk.filmic.benchmark.utils.allowCamera
+import co.dmnk.filmic.benchmark.utils.clickCaptureButton
+import co.dmnk.filmic.benchmark.utils.findObjectByRes
+import co.dmnk.filmic.benchmark.utils.setQuickFrontFacingCamera
+import co.dmnk.filmic.benchmark.utils.setQuickSetFlash
+import co.dmnk.filmic.benchmark.utils.toggleQuickSettings
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,7 +68,7 @@ class ImageCaptureLatencyBenchmark {
     /**
      * Measures the time between an onClick event on the Capture Button and onImageCapture
      * callback being fired from
-     * [takePicture][com.google.jetpackcamera.core.camera.CameraXCameraSystem.takePicture].
+     * [takePicture][co.dmnk.filmic.core.camera.CameraXCameraSystem.takePicture].
      *
      *  @param shouldFaceFront the direction the camera should be facing.
      *  @param flashMode the designated [FlashMode] for the camera.

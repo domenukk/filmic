@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera.lowlight.playservices
+package co.dmnk.filmic.core.camera.lowlight.playservices
 
 import android.content.Context
 import android.os.Build
@@ -25,7 +25,7 @@ import androidx.camera.core.CameraInfo
 import com.google.android.gms.cameralowlight.LowLightBoost
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
-import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostAvailabilityChecker
+import co.dmnk.filmic.core.camera.lowlight.LowLightBoostAvailabilityChecker
 import javax.inject.Inject
 import kotlinx.coroutines.tasks.await
 

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.utils
+package co.dmnk.filmic.utils
 import android.content.Context
 import android.util.Log
 import androidx.annotation.StringRes
@@ -44,32 +44,32 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.action.ViewActions.swipeDown
 import com.google.common.truth.Truth.assertThat
 import com.google.errorprone.annotations.CanIgnoreReturnValue
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.ConcurrentCameraMode
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.settings.R as SettingsR
-import com.google.jetpackcamera.settings.ui.BACK_BUTTON
-import com.google.jetpackcamera.settings.ui.BTN_SWITCH_SETTING_LENS_FACING_TAG
-import com.google.jetpackcamera.settings.ui.CLOSE_BUTTON
-import com.google.jetpackcamera.settings.ui.SETTINGS_TITLE
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_FOCUSED_CAPTURE_MODE_IMAGE_ONLY
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_FOCUSED_CAPTURE_MODE_OPTION_STANDARD
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_FOCUSED_CAPTURE_MODE_VIDEO_ONLY
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_FOCUS_CAPTURE_MODE
-import com.google.jetpackcamera.ui.components.capture.CAPTURE_BUTTON
-import com.google.jetpackcamera.ui.components.capture.CAPTURE_MODE_TOGGLE_BUTTON
-import com.google.jetpackcamera.ui.components.capture.ELAPSED_TIME_TAG
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_BOTTOM_SHEET
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_CLOSE_EXPANDED_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_CONCURRENT_CAMERA_MODE_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_FLASH_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_FLIP_CAMERA_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_HDR_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_SCROLL_CONTAINER
-import com.google.jetpackcamera.ui.components.capture.R as CaptureR
-import com.google.jetpackcamera.ui.components.capture.SETTINGS_BUTTON
-import com.google.jetpackcamera.ui.components.capture.VIDEO_CAPTURE_FAILURE_TAG
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.ConcurrentCameraMode
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.settings.R as SettingsR
+import co.dmnk.filmic.settings.ui.BACK_BUTTON
+import co.dmnk.filmic.settings.ui.BTN_SWITCH_SETTING_LENS_FACING_TAG
+import co.dmnk.filmic.settings.ui.CLOSE_BUTTON
+import co.dmnk.filmic.settings.ui.SETTINGS_TITLE
+import co.dmnk.filmic.ui.components.capture.BTN_QUICK_SETTINGS_FOCUSED_CAPTURE_MODE_IMAGE_ONLY
+import co.dmnk.filmic.ui.components.capture.BTN_QUICK_SETTINGS_FOCUSED_CAPTURE_MODE_OPTION_STANDARD
+import co.dmnk.filmic.ui.components.capture.BTN_QUICK_SETTINGS_FOCUSED_CAPTURE_MODE_VIDEO_ONLY
+import co.dmnk.filmic.ui.components.capture.BTN_QUICK_SETTINGS_FOCUS_CAPTURE_MODE
+import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
+import co.dmnk.filmic.ui.components.capture.CAPTURE_MODE_TOGGLE_BUTTON
+import co.dmnk.filmic.ui.components.capture.ELAPSED_TIME_TAG
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_BOTTOM_SHEET
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_CLOSE_EXPANDED_BUTTON
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_CONCURRENT_CAMERA_MODE_BUTTON
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_FLASH_BUTTON
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_FLIP_CAMERA_BUTTON
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_HDR_BUTTON
+import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_SCROLL_CONTAINER
+import co.dmnk.filmic.ui.components.capture.R as CaptureR
+import co.dmnk.filmic.ui.components.capture.SETTINGS_BUTTON
+import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_FAILURE_TAG
 import org.junit.AssumptionViolatedException
 
 /**

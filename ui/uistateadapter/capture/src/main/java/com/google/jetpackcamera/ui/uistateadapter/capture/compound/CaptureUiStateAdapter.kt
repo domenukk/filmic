@@ -13,32 +13,32 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter.capture.compound
+package co.dmnk.filmic.ui.uistateadapter.capture.compound
 
-import com.google.jetpackcamera.core.camera.CameraSystem
-import com.google.jetpackcamera.model.ExternalCaptureMode
-import com.google.jetpackcamera.settings.ConstraintsRepository
-import com.google.jetpackcamera.ui.uistate.capture.AspectRatioUiState
-import com.google.jetpackcamera.ui.uistate.capture.AudioUiState
-import com.google.jetpackcamera.ui.uistate.capture.CaptureButtonUiState
-import com.google.jetpackcamera.ui.uistate.capture.CaptureModeToggleUiState
-import com.google.jetpackcamera.ui.uistate.capture.CaptureModeUiState
-import com.google.jetpackcamera.ui.uistate.capture.ElapsedTimeUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlashModeUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlipLensUiState
-import com.google.jetpackcamera.ui.uistate.capture.FocusMeteringUiState
-import com.google.jetpackcamera.ui.uistate.capture.HdrUiState
-import com.google.jetpackcamera.ui.uistate.capture.ImageWellUiState
-import com.google.jetpackcamera.ui.uistate.capture.ScreenFlashUiState
-import com.google.jetpackcamera.ui.uistate.capture.StabilizationUiState
-import com.google.jetpackcamera.ui.uistate.capture.TrackedCaptureUiState
-import com.google.jetpackcamera.ui.uistate.capture.ZoomControlUiState
-import com.google.jetpackcamera.ui.uistate.capture.ZoomUiState
-import com.google.jetpackcamera.ui.uistate.capture.compound.CaptureUiState
-import com.google.jetpackcamera.ui.uistate.capture.compound.PreviewDisplayUiState
-import com.google.jetpackcamera.ui.uistate.capture.compound.QuickSettingsUiState
-import com.google.jetpackcamera.ui.uistateadapter.capture.from
-import com.google.jetpackcamera.ui.uistateadapter.capture.updateFrom
+import co.dmnk.filmic.core.camera.CameraSystem
+import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.settings.ConstraintsRepository
+import co.dmnk.filmic.ui.uistate.capture.AspectRatioUiState
+import co.dmnk.filmic.ui.uistate.capture.AudioUiState
+import co.dmnk.filmic.ui.uistate.capture.CaptureButtonUiState
+import co.dmnk.filmic.ui.uistate.capture.CaptureModeToggleUiState
+import co.dmnk.filmic.ui.uistate.capture.CaptureModeUiState
+import co.dmnk.filmic.ui.uistate.capture.ElapsedTimeUiState
+import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
+import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
+import co.dmnk.filmic.ui.uistate.capture.FocusMeteringUiState
+import co.dmnk.filmic.ui.uistate.capture.HdrUiState
+import co.dmnk.filmic.ui.uistate.capture.ImageWellUiState
+import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
+import co.dmnk.filmic.ui.uistate.capture.StabilizationUiState
+import co.dmnk.filmic.ui.uistate.capture.TrackedCaptureUiState
+import co.dmnk.filmic.ui.uistate.capture.ZoomControlUiState
+import co.dmnk.filmic.ui.uistate.capture.ZoomUiState
+import co.dmnk.filmic.ui.uistate.capture.compound.CaptureUiState
+import co.dmnk.filmic.ui.uistate.capture.compound.PreviewDisplayUiState
+import co.dmnk.filmic.ui.uistate.capture.compound.QuickSettingsUiState
+import co.dmnk.filmic.ui.uistateadapter.capture.from
+import co.dmnk.filmic.ui.uistateadapter.capture.updateFrom
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine

@@ -13,22 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller.impl
+package co.dmnk.filmic.ui.controller.impl
 
 import android.content.ContentResolver
 import android.net.Uri
-import com.google.jetpackcamera.core.camera.CameraSystem
-import com.google.jetpackcamera.core.camera.FilmicEngine
-import com.google.jetpackcamera.core.camera.OnVideoRecordEvent
-import com.google.jetpackcamera.data.media.MediaRepository
-import com.google.jetpackcamera.model.CaptureEvent
-import com.google.jetpackcamera.model.ExternalCaptureMode
-import com.google.jetpackcamera.model.ImageCaptureEvent
-import com.google.jetpackcamera.model.SaveLocation
-import com.google.jetpackcamera.model.SaveMode
-import com.google.jetpackcamera.model.VideoCaptureEvent
-import com.google.jetpackcamera.ui.controller.ImageWellController
-import com.google.jetpackcamera.ui.uistate.capture.TrackedCaptureUiState
+import co.dmnk.filmic.core.camera.CameraSystem
+import co.dmnk.filmic.core.camera.FilmicEngine
+import co.dmnk.filmic.core.camera.OnVideoRecordEvent
+import co.dmnk.filmic.data.media.MediaRepository
+import co.dmnk.filmic.model.CaptureEvent
+import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.model.ImageCaptureEvent
+import co.dmnk.filmic.model.SaveLocation
+import co.dmnk.filmic.model.SaveMode
+import co.dmnk.filmic.model.VideoCaptureEvent
+import co.dmnk.filmic.ui.controller.ImageWellController
+import co.dmnk.filmic.ui.uistate.capture.TrackedCaptureUiState
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -65,7 +65,7 @@ class CaptureControllerImplTest {
             externalCaptureMode = ExternalCaptureMode.Standard,
             externalCapturesCallback = {
                 Pair(
-                    com.google.jetpackcamera.model.SaveLocation.Default,
+                    co.dmnk.filmic.model.SaveLocation.Default,
                     null
                 )
             },
@@ -111,7 +111,7 @@ class CaptureControllerImplTest {
             externalCaptureMode = ExternalCaptureMode.Standard,
             externalCapturesCallback = {
                 Pair(
-                    com.google.jetpackcamera.model.SaveLocation.Default,
+                    co.dmnk.filmic.model.SaveLocation.Default,
                     null
                 )
             },
@@ -158,7 +158,7 @@ class CaptureControllerImplTest {
             externalCaptureMode = ExternalCaptureMode.Standard,
             externalCapturesCallback = {
                 Pair(
-                    com.google.jetpackcamera.model.SaveLocation.Default,
+                    co.dmnk.filmic.model.SaveLocation.Default,
                     null
                 )
             },

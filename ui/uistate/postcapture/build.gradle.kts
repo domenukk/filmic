@@ -19,7 +19,7 @@ plugins {
 }
 
 android {
-    namespace = "com.google.jetpackcamera.ui.uistate.postcapture"
+    namespace = "co.dmnk.filmic.ui.uistate.postcapture"
     compileSdk = 35
 
     defaultConfig {

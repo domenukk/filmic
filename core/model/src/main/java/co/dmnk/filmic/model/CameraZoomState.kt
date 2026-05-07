@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.model
+package co.dmnk.filmic.model
 
 /**
  * Represents an action to modify the current zoom Ratio
@@ -38,7 +38,7 @@ enum class LensToZoom {
      * or the `Secondary LensFacing` in a concurrent session.
      *
      * An "Inactive `LensFacing`" is not guaranteed in a single camera session.
-     * @see[com.google.jetpackcamera.settings.model.SystemConstraints.availableLenses]
+     * @see[co.dmnk.filmic.settings.model.SystemConstraints.availableLenses]
      */
     SECONDARY
 }

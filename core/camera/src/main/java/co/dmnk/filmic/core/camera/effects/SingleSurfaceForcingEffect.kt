@@ -13,10 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera.effects
+package co.dmnk.filmic.core.camera.effects
 
 import androidx.camera.core.CameraEffect
-import com.google.jetpackcamera.core.camera.effects.processors.VulkanSurfaceProcessor
+import co.dmnk.filmic.core.camera.effects.processors.VulkanSurfaceProcessor
 import kotlinx.coroutines.CoroutineScope
 import uniffi.filmic_engine.FilmRecipe
 

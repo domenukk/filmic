@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter.postcapture
+package co.dmnk.filmic.ui.uistateadapter.postcapture
 
 import android.graphics.Bitmap
 import android.net.Uri
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.data.media.MediaDescriptor
-import com.google.jetpackcamera.ui.uistate.postcapture.ShareButtonUiState
+import co.dmnk.filmic.data.media.MediaDescriptor
+import co.dmnk.filmic.ui.uistate.postcapture.ShareButtonUiState
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner

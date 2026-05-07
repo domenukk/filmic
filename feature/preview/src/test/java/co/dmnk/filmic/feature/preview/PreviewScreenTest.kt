@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.feature.preview
+package co.dmnk.filmic.feature.preview
 
 import android.view.KeyEvent as AndroidKeyEvent
 import android.view.View
@@ -21,14 +21,14 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.core.camera.VideoRecordingState
-import com.google.jetpackcamera.model.CaptureEvent
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.ExternalCaptureMode
-import com.google.jetpackcamera.ui.controller.CaptureController
-import com.google.jetpackcamera.ui.uistate.capture.CaptureModeToggleUiState
-import com.google.jetpackcamera.ui.uistate.capture.ScreenFlashUiState
-import com.google.jetpackcamera.ui.uistate.capture.compound.CaptureUiState
+import co.dmnk.filmic.core.camera.VideoRecordingState
+import co.dmnk.filmic.model.CaptureEvent
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.ui.controller.CaptureController
+import co.dmnk.filmic.ui.uistate.capture.CaptureModeToggleUiState
+import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
+import co.dmnk.filmic.ui.uistate.capture.compound.CaptureUiState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import org.junit.Rule
@@ -79,7 +79,7 @@ class PreviewScreenTest {
             videoRecordingState = VideoRecordingState.Inactive(),
             externalCaptureMode = ExternalCaptureMode.Standard,
             captureModeToggleUiState = CaptureModeToggleUiState.Unavailable,
-            captureButtonUiState = com.google.jetpackcamera.ui.uistate.capture
+            captureButtonUiState = co.dmnk.filmic.ui.uistate.capture
                 .CaptureButtonUiState.Enabled.Idle(CaptureMode.STANDARD)
         )
 

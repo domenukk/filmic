@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.common
+package co.dmnk.filmic.core.common
 
 /**
  * Data layer interface for providing file names and directories for captured media.

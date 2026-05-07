@@ -13,21 +13,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter.capture
+package co.dmnk.filmic.ui.uistateadapter.capture
 
-import com.google.jetpackcamera.core.camera.CameraState
-import com.google.jetpackcamera.model.ConcurrentCameraMode
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.LowLightBoostState
-import com.google.jetpackcamera.settings.model.CameraAppSettings
-import com.google.jetpackcamera.settings.model.CameraSystemConstraints
-import com.google.jetpackcamera.settings.model.forCurrentLens
-import com.google.jetpackcamera.ui.uistate.SingleSelectableUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlashModeUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlashModeUiState.Available
-import com.google.jetpackcamera.ui.uistate.capture.FlashModeUiState.Unavailable
-import com.google.jetpackcamera.ui.uistateadapter.Utils
+import co.dmnk.filmic.core.camera.CameraState
+import co.dmnk.filmic.model.ConcurrentCameraMode
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.LowLightBoostState
+import co.dmnk.filmic.settings.model.CameraAppSettings
+import co.dmnk.filmic.settings.model.CameraSystemConstraints
+import co.dmnk.filmic.settings.model.forCurrentLens
+import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
+import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
+import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState.Available
+import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState.Unavailable
+import co.dmnk.filmic.ui.uistateadapter.Utils
 
 private val ORDERED_UI_SUPPORTED_FLASH_MODES = listOf(
     FlashMode.OFF,

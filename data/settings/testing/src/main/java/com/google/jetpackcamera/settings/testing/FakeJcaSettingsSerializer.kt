@@ -13,21 +13,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.settings.testing
+package co.dmnk.filmic.settings.testing
 
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.Serializer
-import com.google.jetpackcamera.model.UNLIMITED_VIDEO_DURATION
-import com.google.jetpackcamera.model.proto.AspectRatio
-import com.google.jetpackcamera.model.proto.DarkMode
-import com.google.jetpackcamera.model.proto.DynamicRange
-import com.google.jetpackcamera.model.proto.FlashMode
-import com.google.jetpackcamera.model.proto.ImageOutputFormat
-import com.google.jetpackcamera.model.proto.LensFacing
-import com.google.jetpackcamera.model.proto.StabilizationMode
-import com.google.jetpackcamera.model.proto.StreamConfig
-import com.google.jetpackcamera.model.proto.VideoQuality
-import com.google.jetpackcamera.settings.JcaSettings
+import co.dmnk.filmic.model.UNLIMITED_VIDEO_DURATION
+import co.dmnk.filmic.model.proto.AspectRatio
+import co.dmnk.filmic.model.proto.DarkMode
+import co.dmnk.filmic.model.proto.DynamicRange
+import co.dmnk.filmic.model.proto.FlashMode
+import co.dmnk.filmic.model.proto.ImageOutputFormat
+import co.dmnk.filmic.model.proto.LensFacing
+import co.dmnk.filmic.model.proto.StabilizationMode
+import co.dmnk.filmic.model.proto.StreamConfig
+import co.dmnk.filmic.model.proto.VideoQuality
+import co.dmnk.filmic.settings.JcaSettings
 import com.google.protobuf.InvalidProtocolBufferException
 import java.io.IOException
 import java.io.InputStream

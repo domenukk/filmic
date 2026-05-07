@@ -13,20 +13,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.data.camera
+package co.dmnk.filmic.data.camera
 
 import android.app.Application
 import android.content.Context
-import com.google.jetpackcamera.core.camera.CameraXCameraSystem
-import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostAvailabilityChecker
-import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostEffectProvider
-import com.google.jetpackcamera.core.camera.lowlight.LowLightBoostFeatureKey
-import com.google.jetpackcamera.core.camera.postprocess.ImagePostProcessor
-import com.google.jetpackcamera.core.camera.postprocess.ImagePostProcessorFeatureKey
-import com.google.jetpackcamera.core.common.DefaultDispatcher
-import com.google.jetpackcamera.core.common.DefaultFilePathGenerator
-import com.google.jetpackcamera.core.common.FilePathGenerator
-import com.google.jetpackcamera.core.common.IODispatcher
+import co.dmnk.filmic.core.camera.CameraXCameraSystem
+import co.dmnk.filmic.core.camera.lowlight.LowLightBoostAvailabilityChecker
+import co.dmnk.filmic.core.camera.lowlight.LowLightBoostEffectProvider
+import co.dmnk.filmic.core.camera.lowlight.LowLightBoostFeatureKey
+import co.dmnk.filmic.core.camera.postprocess.ImagePostProcessor
+import co.dmnk.filmic.core.camera.postprocess.ImagePostProcessorFeatureKey
+import co.dmnk.filmic.core.common.DefaultDispatcher
+import co.dmnk.filmic.core.common.DefaultFilePathGenerator
+import co.dmnk.filmic.core.common.FilePathGenerator
+import co.dmnk.filmic.core.common.IODispatcher
 import dagger.Binds
 import dagger.Module
 import dagger.Provides

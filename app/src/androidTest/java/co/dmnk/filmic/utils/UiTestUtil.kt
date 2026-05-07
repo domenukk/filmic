@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.utils
+package co.dmnk.filmic.utils
 
 import android.app.Activity
 import android.app.Instrumentation
@@ -38,7 +38,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.google.common.truth.Truth.assertWithMessage
 import com.google.errorprone.annotations.CanIgnoreReturnValue
-import com.google.jetpackcamera.MainActivity
+import co.dmnk.filmic.MainActivity
 import java.io.File
 import java.net.URLConnection
 import java.util.concurrent.TimeoutException
@@ -94,7 +94,7 @@ const val FILE_PREFIX = "JCA"
 const val VIDEO_PREFIX = "video"
 const val IMAGE_PREFIX = "image"
 const val COMPONENT_PACKAGE_NAME = "co.dmnk.filmic"
-const val COMPONENT_CLASS = "com.google.jetpackcamera.MainActivity"
+const val COMPONENT_CLASS = "co.dmnk.filmic.MainActivity"
 private const val TAG = "UiTestUtil"
 
 internal enum class CacheParam(val extras: Bundle?) {

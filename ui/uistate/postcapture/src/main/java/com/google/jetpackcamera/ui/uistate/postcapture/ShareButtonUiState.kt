@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistate.postcapture
+package co.dmnk.filmic.ui.uistate.postcapture
 
 /**
  * Defines the UI state for the share button in the post-capture screen.

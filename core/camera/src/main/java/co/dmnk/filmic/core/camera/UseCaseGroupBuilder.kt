@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera
+package co.dmnk.filmic.core.camera
 
 import android.graphics.Rect
 import android.hardware.camera2.CameraCaptureSession
@@ -42,20 +42,20 @@ import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.QualitySelector
 import androidx.camera.video.Recorder
 import androidx.camera.video.VideoCapture
-import com.google.jetpackcamera.model.AspectRatio
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.DeviceRotation
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.ImageOutputFormat
-import com.google.jetpackcamera.model.LowLightBoostState
-import com.google.jetpackcamera.model.StabilizationMode
-import com.google.jetpackcamera.model.TARGET_FPS_AUTO
-import com.google.jetpackcamera.model.VideoQuality
-import com.google.jetpackcamera.model.VideoQuality.FHD
-import com.google.jetpackcamera.model.VideoQuality.HD
-import com.google.jetpackcamera.model.VideoQuality.SD
-import com.google.jetpackcamera.model.VideoQuality.UHD
+import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.DeviceRotation
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.ImageOutputFormat
+import co.dmnk.filmic.model.LowLightBoostState
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.model.TARGET_FPS_AUTO
+import co.dmnk.filmic.model.VideoQuality
+import co.dmnk.filmic.model.VideoQuality.FHD
+import co.dmnk.filmic.model.VideoQuality.HD
+import co.dmnk.filmic.model.VideoQuality.SD
+import co.dmnk.filmic.model.VideoQuality.UHD
 import kotlin.math.abs
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CoroutineDispatcher

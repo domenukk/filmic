@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.benchmark.utils
+package co.dmnk.filmic.benchmark.utils
 
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
@@ -21,7 +21,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.Assert
 
-const val JCA_PACKAGE_NAME = "com.google.jetpackcamera"
+const val JCA_PACKAGE_NAME = "co.dmnk.filmic"
 const val DEFAULT_TEST_ITERATIONS = 5
 
 // test tags

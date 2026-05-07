@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera.lowlight
+package co.dmnk.filmic.core.camera.lowlight
 
 /**
  * A key used to identify a specific implementation of a Low Light Boost feature set.

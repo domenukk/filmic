@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter
+package co.dmnk.filmic.ui.uistateadapter
 
 import org.junit.Assert.assertTrue
 import org.junit.Test

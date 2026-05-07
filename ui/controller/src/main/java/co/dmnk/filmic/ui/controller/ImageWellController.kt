@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller
+package co.dmnk.filmic.ui.controller
 
-import com.google.jetpackcamera.data.media.MediaDescriptor
+import co.dmnk.filmic.data.media.MediaDescriptor
 
 /**
  * Interface for controlling the image well.

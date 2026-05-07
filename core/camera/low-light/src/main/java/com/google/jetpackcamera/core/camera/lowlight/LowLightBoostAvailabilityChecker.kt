@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera.lowlight
+package co.dmnk.filmic.core.camera.lowlight
 
 import android.content.Context
 import androidx.camera.core.CameraInfo

@@ -16,19 +16,19 @@
 
 syntax = "proto3";
 
-import "com/google/jetpackcamera/model/proto/aspect_ratio.proto";
-import "com/google/jetpackcamera/model/proto/stream_config.proto";
-import "com/google/jetpackcamera/model/proto/dark_mode.proto";
-import "com/google/jetpackcamera/model/proto/dynamic_range.proto";
-import "com/google/jetpackcamera/model/proto/flash_mode.proto";
-import "com/google/jetpackcamera/model/proto/image_output_format.proto";
-import "com/google/jetpackcamera/model/proto/lens_facing.proto";
-import "com/google/jetpackcamera/model/proto/stabilization_mode.proto";
-import "com/google/jetpackcamera/model/proto/video_quality.proto";
-import "com/google/jetpackcamera/model/proto/low_light_boost_priority.proto";
+import "co/dmnk/filmic/model/proto/aspect_ratio.proto";
+import "co/dmnk/filmic/model/proto/stream_config.proto";
+import "co/dmnk/filmic/model/proto/dark_mode.proto";
+import "co/dmnk/filmic/model/proto/dynamic_range.proto";
+import "co/dmnk/filmic/model/proto/flash_mode.proto";
+import "co/dmnk/filmic/model/proto/image_output_format.proto";
+import "co/dmnk/filmic/model/proto/lens_facing.proto";
+import "co/dmnk/filmic/model/proto/stabilization_mode.proto";
+import "co/dmnk/filmic/model/proto/video_quality.proto";
+import "co/dmnk/filmic/model/proto/low_light_boost_priority.proto";
 
 
-option java_package = "com.google.jetpackcamera.settings";
+option java_package = "co.dmnk.filmic.settings";
 option java_multiple_files = true;
 
 message FilmPreset {

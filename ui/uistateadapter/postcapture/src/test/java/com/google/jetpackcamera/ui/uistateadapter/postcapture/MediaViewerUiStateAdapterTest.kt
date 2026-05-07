@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter.postcapture
+package co.dmnk.filmic.ui.uistateadapter.postcapture
 
 import android.graphics.Bitmap
 import android.net.Uri
@@ -21,9 +21,9 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.data.media.Media
-import com.google.jetpackcamera.data.media.MediaDescriptor
-import com.google.jetpackcamera.ui.uistate.postcapture.MediaViewerUiState
+import co.dmnk.filmic.data.media.Media
+import co.dmnk.filmic.data.media.MediaDescriptor
+import co.dmnk.filmic.ui.uistate.postcapture.MediaViewerUiState
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner

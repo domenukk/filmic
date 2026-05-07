@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera.effects.processors
+package co.dmnk.filmic.core.camera.effects.processors
 
 import android.graphics.SurfaceTexture
 import android.opengl.EGL14
@@ -27,11 +27,11 @@ import androidx.camera.core.SurfaceRequest
 import androidx.graphics.opengl.GLRenderer
 import androidx.graphics.opengl.egl.EGLManager
 import androidx.graphics.opengl.egl.EGLSpec
-import com.google.jetpackcamera.core.camera.effects.RenderCallbacks
-import com.google.jetpackcamera.core.camera.effects.ShaderCopy
-import com.google.jetpackcamera.core.camera.effects.SurfaceOutputScope
-import com.google.jetpackcamera.core.camera.effects.SurfaceRequestScope
-import com.google.jetpackcamera.core.common.RefCounted
+import co.dmnk.filmic.core.camera.effects.RenderCallbacks
+import co.dmnk.filmic.core.camera.effects.ShaderCopy
+import co.dmnk.filmic.core.camera.effects.SurfaceOutputScope
+import co.dmnk.filmic.core.camera.effects.SurfaceRequestScope
+import co.dmnk.filmic.core.common.RefCounted
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Runnable

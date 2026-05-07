@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.components.capture
+package co.dmnk.filmic.ui.components.capture
 
 import android.content.ContentResolver
 import android.content.pm.ActivityInfo
@@ -92,26 +92,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
-import com.google.jetpackcamera.core.camera.VideoRecordingState
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.StabilizationMode
-import com.google.jetpackcamera.model.VideoQuality
-import com.google.jetpackcamera.ui.controller.SnackBarController
-import com.google.jetpackcamera.ui.controller.quicksettings.QuickSettingsController
-import com.google.jetpackcamera.ui.uistate.DisableRationale
-import com.google.jetpackcamera.ui.uistate.SingleSelectableUiState
-import com.google.jetpackcamera.ui.uistate.SnackbarData
-import com.google.jetpackcamera.ui.uistate.capture.AspectRatioUiState
-import com.google.jetpackcamera.ui.uistate.capture.AudioUiState
-import com.google.jetpackcamera.ui.uistate.capture.CaptureButtonUiState
-import com.google.jetpackcamera.ui.uistate.capture.CaptureModeToggleUiState
-import com.google.jetpackcamera.ui.uistate.capture.CaptureModeToggleUiState.Unavailable.findSelectableStateFor
-import com.google.jetpackcamera.ui.uistate.capture.CaptureModeToggleUiState.Unavailable.isCaptureModeSelectable
-import com.google.jetpackcamera.ui.uistate.capture.ElapsedTimeUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlipLensUiState
-import com.google.jetpackcamera.ui.uistate.capture.FocusMeteringUiState
-import com.google.jetpackcamera.ui.uistate.capture.StabilizationUiState
-import com.google.jetpackcamera.ui.uistate.capture.compound.PreviewDisplayUiState
+import co.dmnk.filmic.core.camera.VideoRecordingState
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.model.VideoQuality
+import co.dmnk.filmic.ui.controller.SnackBarController
+import co.dmnk.filmic.ui.controller.quicksettings.QuickSettingsController
+import co.dmnk.filmic.ui.uistate.DisableRationale
+import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
+import co.dmnk.filmic.ui.uistate.SnackbarData
+import co.dmnk.filmic.ui.uistate.capture.AspectRatioUiState
+import co.dmnk.filmic.ui.uistate.capture.AudioUiState
+import co.dmnk.filmic.ui.uistate.capture.CaptureButtonUiState
+import co.dmnk.filmic.ui.uistate.capture.CaptureModeToggleUiState
+import co.dmnk.filmic.ui.uistate.capture.CaptureModeToggleUiState.Unavailable.findSelectableStateFor
+import co.dmnk.filmic.ui.uistate.capture.CaptureModeToggleUiState.Unavailable.isCaptureModeSelectable
+import co.dmnk.filmic.ui.uistate.capture.ElapsedTimeUiState
+import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
+import co.dmnk.filmic.ui.uistate.capture.FocusMeteringUiState
+import co.dmnk.filmic.ui.uistate.capture.StabilizationUiState
+import co.dmnk.filmic.ui.uistate.capture.compound.PreviewDisplayUiState
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine

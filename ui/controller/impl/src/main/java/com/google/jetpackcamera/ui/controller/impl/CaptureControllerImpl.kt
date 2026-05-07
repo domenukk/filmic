@@ -13,35 +13,35 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller.impl
+package co.dmnk.filmic.ui.controller.impl
 
 import android.content.ContentResolver
 import android.util.Log
 import androidx.tracing.traceAsync
-import com.google.jetpackcamera.core.camera.CameraSystem
-import com.google.jetpackcamera.core.camera.OnVideoRecordEvent
-import com.google.jetpackcamera.data.media.MediaDescriptor
-import com.google.jetpackcamera.data.media.MediaRepository
-import com.google.jetpackcamera.model.CaptureEvent
-import com.google.jetpackcamera.model.ExternalCaptureMode
-import com.google.jetpackcamera.model.ImageCaptureEvent
-import com.google.jetpackcamera.model.IntProgress
-import com.google.jetpackcamera.model.SaveLocation
-import com.google.jetpackcamera.model.SaveMode
-import com.google.jetpackcamera.model.VideoCaptureEvent
-import com.google.jetpackcamera.ui.components.capture.IMAGE_CAPTURE_EXTERNAL_UNSUPPORTED_TAG
-import com.google.jetpackcamera.ui.components.capture.IMAGE_CAPTURE_FAILURE_TAG
-import com.google.jetpackcamera.ui.components.capture.IMAGE_CAPTURE_SUCCESS_TAG
-import com.google.jetpackcamera.ui.components.capture.VIDEO_CAPTURE_EXTERNAL_UNSUPPORTED_TAG
-import com.google.jetpackcamera.ui.components.capture.VIDEO_CAPTURE_FAILURE_TAG
-import com.google.jetpackcamera.ui.components.capture.VIDEO_CAPTURE_SUCCESS_TAG
-import com.google.jetpackcamera.ui.controller.CaptureController
-import com.google.jetpackcamera.ui.controller.ImageWellController
-import com.google.jetpackcamera.ui.controller.SnackBarController
-import com.google.jetpackcamera.ui.controller.impl.Utils.nextSaveLocation
-import com.google.jetpackcamera.ui.controller.impl.Utils.postCurrentMediaToMediaRepository
-import com.google.jetpackcamera.ui.uistate.SnackbarData
-import com.google.jetpackcamera.ui.uistate.capture.TrackedCaptureUiState
+import co.dmnk.filmic.core.camera.CameraSystem
+import co.dmnk.filmic.core.camera.OnVideoRecordEvent
+import co.dmnk.filmic.data.media.MediaDescriptor
+import co.dmnk.filmic.data.media.MediaRepository
+import co.dmnk.filmic.model.CaptureEvent
+import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.model.ImageCaptureEvent
+import co.dmnk.filmic.model.IntProgress
+import co.dmnk.filmic.model.SaveLocation
+import co.dmnk.filmic.model.SaveMode
+import co.dmnk.filmic.model.VideoCaptureEvent
+import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_EXTERNAL_UNSUPPORTED_TAG
+import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_FAILURE_TAG
+import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_SUCCESS_TAG
+import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_EXTERNAL_UNSUPPORTED_TAG
+import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_FAILURE_TAG
+import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_SUCCESS_TAG
+import co.dmnk.filmic.ui.controller.CaptureController
+import co.dmnk.filmic.ui.controller.ImageWellController
+import co.dmnk.filmic.ui.controller.SnackBarController
+import co.dmnk.filmic.ui.controller.impl.Utils.nextSaveLocation
+import co.dmnk.filmic.ui.controller.impl.Utils.postCurrentMediaToMediaRepository
+import co.dmnk.filmic.ui.uistate.SnackbarData
+import co.dmnk.filmic.ui.uistate.capture.TrackedCaptureUiState
 import kotlin.coroutines.CoroutineContext
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CoroutineScope
@@ -212,7 +212,7 @@ class CaptureControllerImpl(
                     trackedCaptureUiState.update { old ->
                         old.copy(lastBlinkTimeStamp = System.currentTimeMillis())
                     }
-                    val jpegData = com.google.jetpackcamera.core.camera.FilmicEngine
+                    val jpegData = co.dmnk.filmic.core.camera.FilmicEngine
                         .captureHiResBurst(count)
                     if (jpegData != null && jpegData.isNotEmpty()) {
                         // Normally we'd save this properly, but for the burst stub:

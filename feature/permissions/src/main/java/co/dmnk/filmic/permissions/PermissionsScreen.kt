@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.permissions
+package co.dmnk.filmic.permissions
 
 import android.util.Log
 import androidx.compose.runtime.Composable
@@ -25,7 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.MultiplePermissionsState
-import com.google.jetpackcamera.permissions.ui.PermissionTemplate
+import co.dmnk.filmic.permissions.ui.PermissionTemplate
 
 private const val TAG = "PermissionsScreen"
 

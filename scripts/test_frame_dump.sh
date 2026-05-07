@@ -2,7 +2,7 @@
 set -e
 
 echo "Running FrameDumpDeviceTest via Espresso..."
-./gradlew connectedAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.google.jetpackcamera.FrameDumpDeviceTest
+./gradlew connectedAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=co.dmnk.filmic.FrameDumpDeviceTest
 
 echo "Pulling frame dump from Android device..."
 mkdir -p build/test-results/frame-dumps

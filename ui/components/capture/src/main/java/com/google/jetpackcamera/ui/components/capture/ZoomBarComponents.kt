@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.components.capture
+package co.dmnk.filmic.ui.components.capture
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -46,8 +46,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.ui.uistate.capture.ZoomControlUiState
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.ui.uistate.capture.ZoomControlUiState
 import java.math.RoundingMode
 import java.text.DecimalFormat
 

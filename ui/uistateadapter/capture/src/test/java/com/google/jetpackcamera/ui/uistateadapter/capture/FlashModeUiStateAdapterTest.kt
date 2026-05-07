@@ -13,16 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter.capture
+package co.dmnk.filmic.ui.uistateadapter.capture
 
 import com.google.common.truth.Truth.assertThat
-import com.google.jetpackcamera.core.camera.CameraState
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.LowLightBoostState
-import com.google.jetpackcamera.settings.model.CameraAppSettings
-import com.google.jetpackcamera.settings.model.CameraConstraints
-import com.google.jetpackcamera.settings.model.CameraSystemConstraints
-import com.google.jetpackcamera.ui.uistate.capture.FlashModeUiState
+import co.dmnk.filmic.core.camera.CameraState
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.LowLightBoostState
+import co.dmnk.filmic.settings.model.CameraAppSettings
+import co.dmnk.filmic.settings.model.CameraConstraints
+import co.dmnk.filmic.settings.model.CameraSystemConstraints
+import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith

@@ -13,20 +13,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter.capture
+package co.dmnk.filmic.ui.uistateadapter.capture
 
 import android.util.Size
-import com.google.jetpackcamera.core.camera.CameraState
-import com.google.jetpackcamera.core.camera.CameraSystem
-import com.google.jetpackcamera.model.DebugSettings
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.TestPattern
-import com.google.jetpackcamera.settings.ConstraintsRepository
-import com.google.jetpackcamera.settings.model.CameraAppSettings
-import com.google.jetpackcamera.settings.model.CameraSystemConstraints
-import com.google.jetpackcamera.settings.model.forCurrentLens
-import com.google.jetpackcamera.ui.uistate.capture.DebugUiState
-import com.google.jetpackcamera.ui.uistate.capture.TrackedCaptureUiState
+import co.dmnk.filmic.core.camera.CameraState
+import co.dmnk.filmic.core.camera.CameraSystem
+import co.dmnk.filmic.model.DebugSettings
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.TestPattern
+import co.dmnk.filmic.settings.ConstraintsRepository
+import co.dmnk.filmic.settings.model.CameraAppSettings
+import co.dmnk.filmic.settings.model.CameraSystemConstraints
+import co.dmnk.filmic.settings.model.forCurrentLens
+import co.dmnk.filmic.ui.uistate.capture.DebugUiState
+import co.dmnk.filmic.ui.uistate.capture.TrackedCaptureUiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine

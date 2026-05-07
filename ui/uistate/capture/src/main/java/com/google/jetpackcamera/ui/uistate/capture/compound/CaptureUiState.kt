@@ -13,25 +13,25 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistate.capture.compound
+package co.dmnk.filmic.ui.uistate.capture.compound
 
-import com.google.jetpackcamera.core.camera.VideoRecordingState
-import com.google.jetpackcamera.model.ExternalCaptureMode
-import com.google.jetpackcamera.model.VideoQuality
-import com.google.jetpackcamera.ui.uistate.capture.AspectRatioUiState
-import com.google.jetpackcamera.ui.uistate.capture.AudioUiState
-import com.google.jetpackcamera.ui.uistate.capture.CaptureButtonUiState
-import com.google.jetpackcamera.ui.uistate.capture.CaptureModeToggleUiState
-import com.google.jetpackcamera.ui.uistate.capture.ElapsedTimeUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlashModeUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlipLensUiState
-import com.google.jetpackcamera.ui.uistate.capture.FocusMeteringUiState
-import com.google.jetpackcamera.ui.uistate.capture.HdrUiState
-import com.google.jetpackcamera.ui.uistate.capture.ImageWellUiState
-import com.google.jetpackcamera.ui.uistate.capture.ScreenFlashUiState
-import com.google.jetpackcamera.ui.uistate.capture.StabilizationUiState
-import com.google.jetpackcamera.ui.uistate.capture.ZoomControlUiState
-import com.google.jetpackcamera.ui.uistate.capture.ZoomUiState
+import co.dmnk.filmic.core.camera.VideoRecordingState
+import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.model.VideoQuality
+import co.dmnk.filmic.ui.uistate.capture.AspectRatioUiState
+import co.dmnk.filmic.ui.uistate.capture.AudioUiState
+import co.dmnk.filmic.ui.uistate.capture.CaptureButtonUiState
+import co.dmnk.filmic.ui.uistate.capture.CaptureModeToggleUiState
+import co.dmnk.filmic.ui.uistate.capture.ElapsedTimeUiState
+import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
+import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
+import co.dmnk.filmic.ui.uistate.capture.FocusMeteringUiState
+import co.dmnk.filmic.ui.uistate.capture.HdrUiState
+import co.dmnk.filmic.ui.uistate.capture.ImageWellUiState
+import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
+import co.dmnk.filmic.ui.uistate.capture.StabilizationUiState
+import co.dmnk.filmic.ui.uistate.capture.ZoomControlUiState
+import co.dmnk.filmic.ui.uistate.capture.ZoomUiState
 
 /**
  * Defines the current UI state for the camera capture screen.

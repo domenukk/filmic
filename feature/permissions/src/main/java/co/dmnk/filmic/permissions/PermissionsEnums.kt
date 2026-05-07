@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.permissions
+package co.dmnk.filmic.permissions
 
 import android.Manifest
 import androidx.annotation.DrawableRes
@@ -21,9 +21,9 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
-import com.google.jetpackcamera.permissions.ui.CAMERA_PERMISSION_BUTTON
-import com.google.jetpackcamera.permissions.ui.RECORD_AUDIO_PERMISSION_BUTTON
-import com.google.jetpackcamera.permissions.ui.WRITE_EXTERNAL_STORAGE_PERMISSION_BUTTON
+import co.dmnk.filmic.permissions.ui.CAMERA_PERMISSION_BUTTON
+import co.dmnk.filmic.permissions.ui.RECORD_AUDIO_PERMISSION_BUTTON
+import co.dmnk.filmic.permissions.ui.WRITE_EXTERNAL_STORAGE_PERMISSION_BUTTON
 
 /**
  * Helper class storing a permission's relevant UI information

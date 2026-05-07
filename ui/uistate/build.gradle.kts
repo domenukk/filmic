@@ -22,7 +22,7 @@ plugins {
 }
 
 android {
-    namespace = "com.google.jetpackcamera.ui.uistate"
+    namespace = "co.dmnk.filmic.ui.uistate"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {

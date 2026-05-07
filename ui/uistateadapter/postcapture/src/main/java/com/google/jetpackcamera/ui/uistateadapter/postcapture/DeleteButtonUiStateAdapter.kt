@@ -13,10 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter.postcapture
+package co.dmnk.filmic.ui.uistateadapter.postcapture
 
-import com.google.jetpackcamera.data.media.MediaDescriptor
-import com.google.jetpackcamera.ui.uistate.postcapture.DeleteButtonUiState
+import co.dmnk.filmic.data.media.MediaDescriptor
+import co.dmnk.filmic.ui.uistate.postcapture.DeleteButtonUiState
 
 /**
  * Creates a [DeleteButtonUiState] from a [MediaDescriptor].

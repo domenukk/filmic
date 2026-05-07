@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera
+package co.dmnk.filmic.core.camera
 
 import android.annotation.SuppressLint
 import android.os.Build
@@ -22,13 +22,13 @@ import androidx.camera.core.CameraState as CXCameraState
 import androidx.camera.core.CompositionSettings
 import androidx.camera.core.TorchState
 import androidx.lifecycle.asFlow
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.ImageOutputFormat
-import com.google.jetpackcamera.model.StabilizationMode
-import com.google.jetpackcamera.model.TARGET_FPS_AUTO
-import com.google.jetpackcamera.model.VideoQuality
-import com.google.jetpackcamera.settings.model.CameraConstraints
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.ImageOutputFormat
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.model.TARGET_FPS_AUTO
+import co.dmnk.filmic.model.VideoQuality
+import co.dmnk.filmic.settings.model.CameraConstraints
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -179,7 +179,7 @@ internal suspend fun runConcurrentCameraSession(
                                         }.toMap(),
                                         linearZoomScales = old.linearZoomScales
                                             .toMutableMap<
-                                                com.google.jetpackcamera.model.LensFacing,
+                                                co.dmnk.filmic.model.LensFacing,
                                                 Float
                                                 >().apply {
                                                 put(

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.core.camera
+package co.dmnk.filmic.core.camera
 
 import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest
@@ -23,10 +23,10 @@ import androidx.camera.camera2.interop.Camera2CameraControl
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.Illuminant
-import com.google.jetpackcamera.model.TestPattern
-import com.google.jetpackcamera.settings.model.CameraConstraints
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.Illuminant
+import co.dmnk.filmic.model.TestPattern
+import co.dmnk.filmic.settings.model.CameraConstraints
 
 private const val TAG = "Camera2OptionsBuilder"
 

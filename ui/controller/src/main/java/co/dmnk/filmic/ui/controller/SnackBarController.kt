@@ -13,10 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller
+package co.dmnk.filmic.ui.controller
 
-import com.google.jetpackcamera.ui.uistate.DisableRationale
-import com.google.jetpackcamera.ui.uistate.SnackbarData
+import co.dmnk.filmic.ui.uistate.DisableRationale
+import co.dmnk.filmic.ui.uistate.SnackbarData
 
 /**
  * Interface for managing and displaying snackbar messages.

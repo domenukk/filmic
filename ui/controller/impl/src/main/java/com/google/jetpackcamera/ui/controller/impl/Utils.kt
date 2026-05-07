@@ -13,14 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.controller.impl
+package co.dmnk.filmic.ui.controller.impl
 
-import com.google.jetpackcamera.data.media.MediaDescriptor
-import com.google.jetpackcamera.data.media.MediaRepository
-import com.google.jetpackcamera.model.ExternalCaptureMode
-import com.google.jetpackcamera.model.IntProgress
-import com.google.jetpackcamera.model.SaveLocation
-import com.google.jetpackcamera.model.SaveMode
+import co.dmnk.filmic.data.media.MediaDescriptor
+import co.dmnk.filmic.data.media.MediaRepository
+import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.model.IntProgress
+import co.dmnk.filmic.model.SaveLocation
+import co.dmnk.filmic.model.SaveMode
 
 object Utils {
     /**

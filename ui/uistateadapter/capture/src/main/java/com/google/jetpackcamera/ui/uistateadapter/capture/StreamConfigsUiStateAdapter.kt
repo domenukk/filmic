@@ -13,14 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.uistateadapter.capture
+package co.dmnk.filmic.ui.uistateadapter.capture
 
-import com.google.jetpackcamera.model.ConcurrentCameraMode
-import com.google.jetpackcamera.model.ImageOutputFormat
-import com.google.jetpackcamera.model.StreamConfig
-import com.google.jetpackcamera.settings.model.CameraAppSettings
-import com.google.jetpackcamera.ui.uistate.capture.StreamConfigUiState
-import com.google.jetpackcamera.ui.uistateadapter.Utils
+import co.dmnk.filmic.model.ConcurrentCameraMode
+import co.dmnk.filmic.model.ImageOutputFormat
+import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.settings.model.CameraAppSettings
+import co.dmnk.filmic.ui.uistate.capture.StreamConfigUiState
+import co.dmnk.filmic.ui.uistateadapter.Utils
 
 private val ORDERED_UI_SUPPORTED_STREAM_CONFIGS = listOf(
     StreamConfig.SINGLE_STREAM,

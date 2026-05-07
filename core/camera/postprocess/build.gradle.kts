@@ -22,7 +22,7 @@ plugins {
 }
 
 android {
-    namespace = "com.google.jetpackcamera.core.camera.postprocess"
+    namespace = "co.dmnk.filmic.core.camera.postprocess"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {

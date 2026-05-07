@@ -13,34 +13,34 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.settings
+package co.dmnk.filmic.settings
 
 import androidx.datastore.core.DataStore
-import com.google.jetpackcamera.core.common.DefaultCaptureModeOverride
-import com.google.jetpackcamera.model.AspectRatio
-import com.google.jetpackcamera.model.CaptureMode
-import com.google.jetpackcamera.model.DarkMode
-import com.google.jetpackcamera.model.DynamicRange
-import com.google.jetpackcamera.model.DynamicRange.Companion.toProto
-import com.google.jetpackcamera.model.FlashMode
-import com.google.jetpackcamera.model.ImageOutputFormat
-import com.google.jetpackcamera.model.ImageOutputFormat.Companion.toProto
-import com.google.jetpackcamera.model.LensFacing
-import com.google.jetpackcamera.model.LensFacing.Companion.toProto
-import com.google.jetpackcamera.model.LowLightBoostPriority
-import com.google.jetpackcamera.model.LowLightBoostPriority.Companion.fromProto
-import com.google.jetpackcamera.model.LowLightBoostPriority.Companion.toProto
-import com.google.jetpackcamera.model.StabilizationMode
-import com.google.jetpackcamera.model.StreamConfig
-import com.google.jetpackcamera.model.VideoQuality
-import com.google.jetpackcamera.model.VideoQuality.Companion.toProto
-import com.google.jetpackcamera.model.proto.AspectRatio as AspectRatioProto
-import com.google.jetpackcamera.model.proto.DarkMode as DarkModeProto
-import com.google.jetpackcamera.model.proto.FlashMode as FlashModeProto
-import com.google.jetpackcamera.model.proto.StabilizationMode as StabilizationModeProto
-import com.google.jetpackcamera.model.proto.StreamConfig as StreamConfigProto
-import com.google.jetpackcamera.settings.model.CameraAppSettings
-import com.google.jetpackcamera.settings.model.FilmPreset
+import co.dmnk.filmic.core.common.DefaultCaptureModeOverride
+import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.DarkMode
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.DynamicRange.Companion.toProto
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.ImageOutputFormat
+import co.dmnk.filmic.model.ImageOutputFormat.Companion.toProto
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.LensFacing.Companion.toProto
+import co.dmnk.filmic.model.LowLightBoostPriority
+import co.dmnk.filmic.model.LowLightBoostPriority.Companion.fromProto
+import co.dmnk.filmic.model.LowLightBoostPriority.Companion.toProto
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.model.VideoQuality
+import co.dmnk.filmic.model.VideoQuality.Companion.toProto
+import co.dmnk.filmic.model.proto.AspectRatio as AspectRatioProto
+import co.dmnk.filmic.model.proto.DarkMode as DarkModeProto
+import co.dmnk.filmic.model.proto.FlashMode as FlashModeProto
+import co.dmnk.filmic.model.proto.StabilizationMode as StabilizationModeProto
+import co.dmnk.filmic.model.proto.StreamConfig as StreamConfigProto
+import co.dmnk.filmic.settings.model.CameraAppSettings
+import co.dmnk.filmic.settings.model.FilmPreset
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -262,7 +262,7 @@ class LocalSettingsRepository @Inject constructor(
 
     override suspend fun saveFilmPreset(preset: FilmPreset) {
         jcaSettings.updateData { currentSettings ->
-            val protoPreset = com.google.jetpackcamera.settings.FilmPreset.newBuilder()
+            val protoPreset = co.dmnk.filmic.settings.FilmPreset.newBuilder()
                 .setName(preset.name)
                 .setTemperature(preset.temperature)
                 .setTint(preset.tint)

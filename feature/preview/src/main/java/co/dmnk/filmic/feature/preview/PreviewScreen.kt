@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.feature.preview
+package co.dmnk.filmic.feature.preview
 
 import android.Manifest
 import android.os.Build
@@ -39,21 +39,21 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
-import com.google.jetpackcamera.core.camera.InitialRecordingSettings
-import com.google.jetpackcamera.core.camera.VideoRecordingState
-import com.google.jetpackcamera.model.CaptureEvent
-import com.google.jetpackcamera.model.ImageCaptureEvent
-import com.google.jetpackcamera.model.LensToZoom
-import com.google.jetpackcamera.model.VideoCaptureEvent
-import com.google.jetpackcamera.ui.components.capture.ZoomStateManager
-import com.google.jetpackcamera.ui.components.capture.debouncedOrientationFlow
-import com.google.jetpackcamera.ui.uistate.SnackBarUiState
-import com.google.jetpackcamera.ui.uistate.capture.DebugUiState
-import com.google.jetpackcamera.ui.uistate.capture.FlipLensUiState
-import com.google.jetpackcamera.ui.uistate.capture.ScreenFlashUiState
-import com.google.jetpackcamera.ui.uistate.capture.ZoomControlUiState
-import com.google.jetpackcamera.ui.uistate.capture.ZoomUiState
-import com.google.jetpackcamera.ui.uistate.capture.compound.CaptureUiState
+import co.dmnk.filmic.core.camera.InitialRecordingSettings
+import co.dmnk.filmic.core.camera.VideoRecordingState
+import co.dmnk.filmic.model.CaptureEvent
+import co.dmnk.filmic.model.ImageCaptureEvent
+import co.dmnk.filmic.model.LensToZoom
+import co.dmnk.filmic.model.VideoCaptureEvent
+import co.dmnk.filmic.ui.components.capture.ZoomStateManager
+import co.dmnk.filmic.ui.components.capture.debouncedOrientationFlow
+import co.dmnk.filmic.ui.uistate.SnackBarUiState
+import co.dmnk.filmic.ui.uistate.capture.DebugUiState
+import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
+import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
+import co.dmnk.filmic.ui.uistate.capture.ZoomControlUiState
+import co.dmnk.filmic.ui.uistate.capture.ZoomUiState
+import co.dmnk.filmic.ui.uistate.capture.compound.CaptureUiState
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 

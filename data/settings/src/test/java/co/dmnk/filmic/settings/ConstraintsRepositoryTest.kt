@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.settings
+package co.dmnk.filmic.settings
 
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,7 +24,7 @@ class ConstraintsRepositoryTest {
         val repository = SettableConstraintsRepositoryImpl()
         assertTrue(repository.systemConstraints.value == null)
 
-        val constraints = com.google.jetpackcamera.settings.model.TYPICAL_SYSTEM_CONSTRAINTS
+        val constraints = co.dmnk.filmic.settings.model.TYPICAL_SYSTEM_CONSTRAINTS
         repository.updateSystemConstraints(constraints)
         assertTrue(repository.systemConstraints.value == constraints)
     }

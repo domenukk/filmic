@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.feature.postcapture.utils
+package co.dmnk.filmic.feature.postcapture.utils
 
 import android.content.ComponentName
 import android.content.ContentResolver
@@ -21,8 +21,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
-import com.google.jetpackcamera.data.media.MediaDescriptor
-import com.google.jetpackcamera.feature.postcapture.R
+import co.dmnk.filmic.data.media.MediaDescriptor
+import co.dmnk.filmic.feature.postcapture.R
 import java.io.File
 import java.io.FileNotFoundException
 
@@ -59,6 +59,21 @@ object MediaSharing {
                 putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(contentUris))
             } else {
                 putExtra(Intent.EXTRA_STREAM, contentUris.first())
+                if (isAllImages) {
+                    try {
+                        context.contentResolver.openInputStream(mediaDescriptors.first().uri)?.use { inputStream ->
+                            val exif = androidx.exifinterface.media.ExifInterface(inputStream)
+                            val comment = exif.getAttribute(androidx.exifinterface.media.ExifInterface.TAG_USER_COMMENT)
+                            if (!comment.isNullOrEmpty() && comment.contains("{")) {
+                                val encoded = android.net.Uri.encode(comment)
+                                val deepLink = "filmic://recipe?json=$encoded"
+                                putExtra(Intent.EXTRA_TEXT, "Shot on Filmic. Try this look: $deepLink")
+                            }
+                        }
+                    } catch (e: Exception) {
+                        // Ignore any exif reading exceptions
+                    }
+                }
             }
             flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
         }

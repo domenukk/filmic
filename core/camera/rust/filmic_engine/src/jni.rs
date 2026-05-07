@@ -95,7 +95,7 @@ impl Drop for HardwareBufferGuard {
     }
 }
 
-#[unsafe(export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_bindSurfaceNative")]
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_bindSurfaceNative")]
 pub extern "system" fn java_bind_surface<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
@@ -151,7 +151,7 @@ pub extern "system" fn java_bind_surface<'local>(
     }
 }
 
-#[unsafe(export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_dispatchRawFrame")]
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_dispatchRawFrame")]
 pub extern "system" fn java_dispatch_raw_frame<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
@@ -220,7 +220,7 @@ pub extern "system" fn java_dispatch_raw_frame<'local>(
     }
 }
 
-#[unsafe(export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_dispatchPreviewFrameNative")]
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_dispatchPreviewFrameNative")]
 pub extern "system" fn java_dispatch_preview_frame_native<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
@@ -279,7 +279,7 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
     }
 }
 
-#[unsafe(export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_setThermalThrottlingNative")]
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_setThermalThrottlingNative")]
 pub extern "system" fn java_set_thermal_throttling_native<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
@@ -301,7 +301,7 @@ pub extern "system" fn java_set_thermal_throttling_native<'local>(
     }
 }
 
-#[unsafe(export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_updateRecipeNative")]
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_updateRecipeNative")]
 pub extern "system" fn java_update_recipe_native<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
@@ -315,12 +315,15 @@ pub extern "system" fn java_update_recipe_native<'local>(
     sharpening: f32,
     denoise_chroma: f32,
     denoise_luma: f32,
+    face_priority_weight: f32,
     vignette_amount: f32,
     hdr_intensity: f32,
     curves_midpoint: f32,
     light_leak_intensity: f32,
     halation_amount: f32,
     grain_amount: f32,
+    grain_roughness: f32,
+    grain_color_correlation: f32,
     iso: jni::sys::jint,
     exposure_compensation: f32,
     peaking_sensitivity: f32,
@@ -351,12 +354,15 @@ pub extern "system" fn java_update_recipe_native<'local>(
     recipe.sharpening = sharpening;
     recipe.denoise_chroma = denoise_chroma;
     recipe.denoise_luma = denoise_luma;
+    recipe.face_priority_weight = face_priority_weight;
     recipe.vignette_amount = vignette_amount;
     recipe.hdr_intensity = hdr_intensity;
     recipe.curves_midpoint = curves_midpoint;
     recipe.light_leak_intensity = light_leak_intensity;
     recipe.halation_amount = halation_amount;
     recipe.grain_amount = grain_amount;
+    recipe.grain_roughness = grain_roughness;
+    recipe.grain_color_correlation = grain_color_correlation;
     recipe.iso = iso as u32;
     recipe.exposure_compensation = exposure_compensation;
     recipe.peaking_sensitivity = peaking_sensitivity;
@@ -364,7 +370,7 @@ pub extern "system" fn java_update_recipe_native<'local>(
     recipe.zebra_stripes_enabled = zebra_stripes_enabled != 0;
 }
 
-#[unsafe(export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_loadLutNative")]
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_loadLutNative")]
 pub extern "system" fn java_load_lut_native<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
@@ -390,7 +396,7 @@ pub extern "system" fn java_load_lut_native<'local>(
     }
 }
 
-#[unsafe(export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_processExternalRawBytesNative")]
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_processExternalRawBytesNative")]
 pub extern "system" fn java_process_external_raw_bytes_native<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
@@ -489,7 +495,7 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
     }
 }
 
-#[unsafe(export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_captureRetroactiveFrameNative")]
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_captureRetroactiveFrameNative")]
 pub extern "system" fn java_capture_retroactive_frame<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
@@ -596,7 +602,7 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
     std::ptr::null_mut()
 }
 
-#[unsafe(export_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_captureHiResBurstNative")]
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_captureHiResBurstNative")]
 pub extern "system" fn java_capture_hi_res_burst_native<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,

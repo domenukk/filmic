@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.feature.preview.navigation
+package co.dmnk.filmic.feature.preview.navigation
 
 import android.Manifest
 import android.net.Uri
@@ -31,15 +31,15 @@ import androidx.navigation.navArgument
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
-import com.google.jetpackcamera.feature.preview.PreviewScreen
-import com.google.jetpackcamera.feature.preview.navigation.PreviewRoute.ARG_CAPTURE_URIS
-import com.google.jetpackcamera.feature.preview.navigation.PreviewRoute.ARG_DEBUG_SETTINGS
-import com.google.jetpackcamera.feature.preview.navigation.PreviewRoute.ARG_EXTERNAL_CAPTURE_MODE
-import com.google.jetpackcamera.feature.preview.navigation.PreviewRoute.ARG_REVIEW_AFTER_CAPTURE
-import com.google.jetpackcamera.model.CaptureEvent
-import com.google.jetpackcamera.model.DebugSettings
-import com.google.jetpackcamera.model.ExternalCaptureMode
-import com.google.jetpackcamera.model.SaveMode
+import co.dmnk.filmic.feature.preview.PreviewScreen
+import co.dmnk.filmic.feature.preview.navigation.PreviewRoute.ARG_CAPTURE_URIS
+import co.dmnk.filmic.feature.preview.navigation.PreviewRoute.ARG_DEBUG_SETTINGS
+import co.dmnk.filmic.feature.preview.navigation.PreviewRoute.ARG_EXTERNAL_CAPTURE_MODE
+import co.dmnk.filmic.feature.preview.navigation.PreviewRoute.ARG_REVIEW_AFTER_CAPTURE
+import co.dmnk.filmic.model.CaptureEvent
+import co.dmnk.filmic.model.DebugSettings
+import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.model.SaveMode
 
 object PreviewRoute {
     internal const val ARG_EXTERNAL_CAPTURE_MODE: String = "externalCaptureMode"

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.benchmark
+package co.dmnk.filmic.benchmark
 
 import android.content.Intent
 import androidx.benchmark.macro.ExperimentalMetricApi
@@ -23,15 +23,15 @@ import androidx.benchmark.macro.StartupTimingMetric
 import androidx.benchmark.macro.TraceSectionMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.jetpackcamera.benchmark.utils.APP_REQUIRED_PERMISSIONS
-import com.google.jetpackcamera.benchmark.utils.DEFAULT_TEST_ITERATIONS
-import com.google.jetpackcamera.benchmark.utils.FIRST_FRAME_TRACE_MAIN_ACTIVITY
-import com.google.jetpackcamera.benchmark.utils.FIRST_FRAME_TRACE_PREVIEW
-import com.google.jetpackcamera.benchmark.utils.IMAGE_CAPTURE_SUCCESS_TAG
-import com.google.jetpackcamera.benchmark.utils.JCA_PACKAGE_NAME
-import com.google.jetpackcamera.benchmark.utils.allowAllRequiredPerms
-import com.google.jetpackcamera.benchmark.utils.clickCaptureButton
-import com.google.jetpackcamera.benchmark.utils.findObjectByRes
+import co.dmnk.filmic.benchmark.utils.APP_REQUIRED_PERMISSIONS
+import co.dmnk.filmic.benchmark.utils.DEFAULT_TEST_ITERATIONS
+import co.dmnk.filmic.benchmark.utils.FIRST_FRAME_TRACE_MAIN_ACTIVITY
+import co.dmnk.filmic.benchmark.utils.FIRST_FRAME_TRACE_PREVIEW
+import co.dmnk.filmic.benchmark.utils.IMAGE_CAPTURE_SUCCESS_TAG
+import co.dmnk.filmic.benchmark.utils.JCA_PACKAGE_NAME
+import co.dmnk.filmic.benchmark.utils.allowAllRequiredPerms
+import co.dmnk.filmic.benchmark.utils.clickCaptureButton
+import co.dmnk.filmic.benchmark.utils.findObjectByRes
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

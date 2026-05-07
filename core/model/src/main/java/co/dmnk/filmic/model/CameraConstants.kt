@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.model
+package co.dmnk.filmic.model
 
 const val TARGET_FPS_AUTO = 0
 const val TARGET_FPS_15 = 15

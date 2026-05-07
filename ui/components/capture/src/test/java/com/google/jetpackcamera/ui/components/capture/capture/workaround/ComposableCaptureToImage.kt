@@ -15,7 +15,7 @@
  */
 @file:SuppressLint("UseSdkSuppress")
 
-package com.google.jetpackcamera.ui.components.capture.capture.workaround
+package co.dmnk.filmic.ui.components.capture.capture.workaround
 
 import android.annotation.SuppressLint
 import android.app.Activity

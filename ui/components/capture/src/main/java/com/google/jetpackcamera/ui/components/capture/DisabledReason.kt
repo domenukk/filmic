@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.jetpackcamera.ui.components.capture
+package co.dmnk.filmic.ui.components.capture
 
-import com.google.jetpackcamera.ui.uistate.DisableRationale
+import co.dmnk.filmic.ui.uistate.DisableRationale
 
 /**
  * Represents reasons why a UI component or functionality might be disabled, providing a test tag
