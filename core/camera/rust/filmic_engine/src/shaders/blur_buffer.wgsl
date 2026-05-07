@@ -1,5 +1,5 @@
-@group(0) @binding(0) var<storage, read> input_pixels: array<f32>;
-@group(0) @binding(1) var<storage, read_write> output_pixels: array<f32>;
+@group(0) @binding(__BINDING_INPUT__) var<storage, read> input_pixels: array<f32>;
+@group(0) @binding(__BINDING_OUTPUT__) var<storage, read_write> output_pixels: array<f32>;
 
 struct PushConstants {
     width: f32,

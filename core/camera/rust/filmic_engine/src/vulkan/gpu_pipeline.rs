@@ -246,6 +246,15 @@ impl Drop for ProcessResources {
     }
 }
 
+#[repr(C)]
+#[derive(Copy, Clone, Debug)]
+pub struct BlurPushConstants {
+    pub width: f32,
+    pub height: f32,
+    pub direction_x: i32,
+    pub direction_y: i32,
+}
+
 pub struct GpuPipeline {
     pub common: crate::vulkan::common::VulkanCommon,
 
@@ -256,6 +265,10 @@ pub struct GpuPipeline {
     main_layout: vk::DescriptorSetLayout,
     main_pipeline_layout: vk::PipelineLayout,
     main_pipeline: vk::Pipeline,
+
+    _blur_layout: vk::DescriptorSetLayout,
+    _blur_pipeline_layout: vk::PipelineLayout,
+    _blur_pipeline: vk::Pipeline,
 }
 
 impl std::fmt::Debug for GpuPipeline {
@@ -337,6 +350,7 @@ impl GpuPipeline {
             film_grade_buffer::OUTPUT_PIXELS => vk::DescriptorType::STORAGE_BUFFER,
             film_grade_buffer::LUT_TEX => vk::DescriptorType::SAMPLED_IMAGE,
             film_grade_buffer::LUT_SAMP => vk::DescriptorType::SAMPLER,
+            film_grade_buffer::BLURRED_PIXELS => vk::DescriptorType::STORAGE_BUFFER,
         ];
         let main_layout_info =
             vk::DescriptorSetLayoutCreateInfo::builder().bindings(&main_bindings);
@@ -385,6 +399,56 @@ impl GpuPipeline {
         Ok((main_layout, main_pipeline_layout, main_pipeline))
     }
 
+    fn create_blur_pipeline(
+        device: &Device,
+        push_constant_ranges: &[vk::PushConstantRange],
+    ) -> Result<(vk::DescriptorSetLayout, vk::PipelineLayout, vk::Pipeline), String> {
+        let blur_bindings = compute_bindings![
+            0 => vk::DescriptorType::STORAGE_BUFFER, // INPUT
+            1 => vk::DescriptorType::STORAGE_BUFFER, // OUTPUT
+        ];
+        let blur_layout_info =
+            vk::DescriptorSetLayoutCreateInfo::builder().bindings(&blur_bindings);
+        let blur_layout = unsafe {
+            device
+                .create_descriptor_set_layout(&blur_layout_info, None)
+                .map_err(|e| format!("Failed to create blur layout: {:?}", e))?
+        };
+
+        let blur_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
+            .set_layouts(std::slice::from_ref(&blur_layout))
+            .push_constant_ranges(push_constant_ranges);
+        let blur_pipeline_layout = unsafe {
+            device
+                .create_pipeline_layout(&blur_pipeline_layout_info, None)
+                .map_err(|e| format!("Failed to create blur pipeline layout: {:?}", e))?
+        };
+
+        let shader_source = include_str!("../shaders/blur_buffer.wgsl");
+        let blur_shader = crate::vulkan::pipeline::create_compute_shader(device, shader_source)
+            .map_err(|e| format!("Failed to create blur shader: {}", e))?;
+
+        let main_name = c"main";
+        let blur_stage = vk::PipelineShaderStageCreateInfo::builder()
+            .stage(vk::ShaderStageFlags::COMPUTE)
+            .module(blur_shader.module())
+            .name(main_name);
+        let blur_pipe_info = vk::ComputePipelineCreateInfo::builder()
+            .stage(blur_stage.build())
+            .layout(blur_pipeline_layout);
+        let blur_pipeline = unsafe {
+            device
+                .create_compute_pipelines(
+                    vk::PipelineCache::null(),
+                    &[blur_pipe_info.build()],
+                    None,
+                )
+                .map_err(|(_, err)| format!("Failed to create blur pipeline: {:?}", err))?[0]
+        };
+
+        Ok((blur_layout, blur_pipeline_layout, blur_pipeline))
+    }
+
     pub fn new(
         instance: &Instance,
         pdevice: vk::PhysicalDevice,
@@ -398,11 +462,20 @@ impl GpuPipeline {
             .size(std::mem::size_of::<PushConstants>() as u32)
             .build()];
 
+        let blur_push_constant_ranges = [vk::PushConstantRange::builder()
+            .stage_flags(vk::ShaderStageFlags::COMPUTE)
+            .offset(0)
+            .size(std::mem::size_of::<BlurPushConstants>() as u32)
+            .build()];
+
         let (demosaic_layout, demosaic_pipeline_layout, demosaic_pipeline) =
             Self::create_demosaic_pipeline(device, &push_constant_ranges)?;
 
         let (main_layout, main_pipeline_layout, main_pipeline) =
             Self::create_main_pipeline(device, &push_constant_ranges)?;
+
+        let (blur_layout, blur_pipeline_layout, blur_pipeline) =
+            Self::create_blur_pipeline(device, &blur_push_constant_ranges)?;
 
         Ok(Self {
             common,
@@ -412,6 +485,9 @@ impl GpuPipeline {
             main_layout,
             main_pipeline_layout,
             main_pipeline,
+            _blur_layout: blur_layout,
+            _blur_pipeline_layout: blur_pipeline_layout,
+            _blur_pipeline: blur_pipeline,
         })
     }
 
@@ -531,6 +607,97 @@ impl GpuPipeline {
         }
     }
 
+    unsafe fn record_blur_pass(
+        &self,
+        command_buffer: vk::CommandBuffer,
+        input_buffer: vk::Buffer,
+        output_buffer: vk::Buffer,
+        width: u32,
+        height: u32,
+        direction_x: i32,
+        direction_y: i32,
+    ) -> Result<vk::DescriptorSet, String> {
+        unsafe {
+            let alloc_info = vk::DescriptorSetAllocateInfo::builder()
+                .descriptor_pool(self.common.descriptor_pool)
+                .set_layouts(std::slice::from_ref(&self.blur_layout));
+            let blur_set = self
+                .common
+                .device
+                .allocate_descriptor_sets(&alloc_info)
+                .map_err(|e| format!("Failed to allocate descriptor sets: {:?}", e))?[0];
+
+            let in_buffer_info = [vk::DescriptorBufferInfo::builder()
+                .buffer(input_buffer)
+                .offset(0)
+                .range(vk::WHOLE_SIZE)
+                .build()];
+            let out_buffer_info = [vk::DescriptorBufferInfo::builder()
+                .buffer(output_buffer)
+                .offset(0)
+                .range(vk::WHOLE_SIZE)
+                .build()];
+
+            let writes = [
+                vk::WriteDescriptorSet::builder()
+                    .dst_set(blur_set)
+                    .dst_binding(0)
+                    .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                    .buffer_info(&in_buffer_info)
+                    .build(),
+                vk::WriteDescriptorSet::builder()
+                    .dst_set(blur_set)
+                    .dst_binding(1)
+                    .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                    .buffer_info(&out_buffer_info)
+                    .build(),
+            ];
+            self.common.device.update_descriptor_sets(&writes, &[]);
+
+            self.common.device.cmd_bind_pipeline(
+                command_buffer,
+                vk::PipelineBindPoint::COMPUTE,
+                self.blur_pipeline,
+            );
+            self.common.device.cmd_bind_descriptor_sets(
+                command_buffer,
+                vk::PipelineBindPoint::COMPUTE,
+                self.blur_pipeline_layout,
+                0,
+                &[blur_set],
+                &[],
+            );
+
+            let pc = BlurPushConstants {
+                width: width as f32,
+                height: height as f32,
+                direction_x,
+                direction_y,
+            };
+            let pc_slice = std::slice::from_raw_parts(
+                std::ptr::from_ref(&pc).cast::<u8>(),
+                std::mem::size_of::<BlurPushConstants>(),
+            );
+
+            self.common.device.cmd_push_constants(
+                command_buffer,
+                self.blur_pipeline_layout,
+                vk::ShaderStageFlags::COMPUTE,
+                0,
+                pc_slice,
+            );
+
+            self.common.device.cmd_dispatch(
+                command_buffer,
+                width.div_ceil(16),
+                height.div_ceil(16),
+                1,
+            );
+
+            Ok(blur_set)
+        }
+    }
+
     unsafe fn record_main_pass(
         &self,
         command_buffer: vk::CommandBuffer,
@@ -574,6 +741,12 @@ impl GpuPipeline {
                 .sampler(self.common.lut_sampler)
                 .build()];
 
+            let blurred_buffer_info = [vk::DescriptorBufferInfo::builder()
+                .buffer(resources.blurred_rgb_buffer.buffer)
+                .offset(0)
+                .range(vk::WHOLE_SIZE)
+                .build()];
+
             let writes2 = [
                 vk::WriteDescriptorSet::builder()
                     .dst_set(main_set)
@@ -598,6 +771,12 @@ impl GpuPipeline {
                     .dst_binding(film_grade_buffer::LUT_SAMP)
                     .descriptor_type(vk::DescriptorType::SAMPLER)
                     .image_info(&samp_info)
+                    .build(),
+                vk::WriteDescriptorSet::builder()
+                    .dst_set(main_set)
+                    .dst_binding(film_grade_buffer::BLURRED_PIXELS)
+                    .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                    .buffer_info(&blurred_buffer_info)
                     .build(),
             ];
             self.common.device.update_descriptor_sets(&writes2, &[]);
@@ -735,6 +914,50 @@ impl GpuPipeline {
                 &[],
             );
 
+            // Blur Pass 1: Horizontal
+            let blur_set1 = self.record_blur_pass(
+                command_buffer,
+                resources.intermediate_rgb_buffer.buffer,
+                resources.temp_blur_buffer.buffer,
+                width,
+                height,
+                1,
+                0,
+            )?;
+
+            // Memory barrier between blur passes
+            self.common.device.cmd_pipeline_barrier(
+                command_buffer,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::DependencyFlags::empty(),
+                &[barrier.build()],
+                &[],
+                &[],
+            );
+
+            // Blur Pass 2: Vertical
+            let blur_set2 = self.record_blur_pass(
+                command_buffer,
+                resources.temp_blur_buffer.buffer,
+                resources.blurred_rgb_buffer.buffer,
+                width,
+                height,
+                0,
+                1,
+            )?;
+
+            // Memory barrier to ensure blur completes before main pass
+            self.common.device.cmd_pipeline_barrier(
+                command_buffer,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::DependencyFlags::empty(),
+                &[barrier.build()],
+                &[],
+                &[],
+            );
+
             let main_set =
                 self.record_main_pass(command_buffer, &resources, lut, pc_slice, width, height)?;
 
@@ -762,7 +985,10 @@ impl GpuPipeline {
             self.common.device.destroy_fence(fence, None);
             self.common
                 .device
-                .free_descriptor_sets(self.common.descriptor_pool, &[demosaic_set, main_set])
+                .free_descriptor_sets(
+                    self.common.descriptor_pool,
+                    &[demosaic_set, main_set, blur_set1, blur_set2],
+                )
                 .map_err(|e| format!("Failed to free descriptor sets: {:?}", e))?;
             self.common
                 .device

@@ -21,7 +21,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
-import androidx.exifinterface.media.ExifInterface
+import ExifInterface
 import co.dmnk.filmic.data.media.MediaDescriptor
 import co.dmnk.filmic.feature.postcapture.R
 import java.io.File
@@ -70,7 +70,10 @@ object MediaSharing {
                             if (!comment.isNullOrEmpty() && comment.contains("{")) {
                                 val encoded = android.net.Uri.encode(comment)
                                 val deepLink = "filmic://recipe?json=$encoded"
-                                putExtra(Intent.EXTRA_TEXT, "Shot on Filmic. Try this look: $deepLink")
+                                putExtra(
+                                    Intent.EXTRA_TEXT,
+                                    "Shot on Filmic. Try this look: $deepLink"
+                                )
                             }
                         }
                     } catch (e: Exception) {

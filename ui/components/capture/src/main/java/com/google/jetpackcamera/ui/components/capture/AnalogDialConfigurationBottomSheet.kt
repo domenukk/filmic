@@ -537,7 +537,11 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Grain" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Grain") 0.0f else 1f
+                    if (draggedSliderLabel != null && draggedSliderLabel != "Grain") {
+                        0.0f
+                    } else {
+                        1f
+                    }
                 )
             )
 
@@ -551,7 +555,11 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Grain Roughness" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Grain Roughness") 0.0f else 1f
+                    if (draggedSliderLabel != null && draggedSliderLabel != "Grain Roughness") {
+                        0.0f
+                    } else {
+                        1f
+                    }
                 )
             )
 
@@ -565,7 +573,11 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Grain Color" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Grain Color") 0.0f else 1f
+                    if (draggedSliderLabel != null && draggedSliderLabel != "Grain Color") {
+                        0.0f
+                    } else {
+                        1f
+                    }
                 )
             )
 
@@ -649,7 +661,11 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Sharpening" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Sharpening") 0.0f else 1f
+                    if (draggedSliderLabel != null && draggedSliderLabel != "Sharpening") {
+                        0.0f
+                    } else {
+                        1f
+                    }
                 )
             )
 
@@ -663,7 +679,11 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Denoise Chroma" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Denoise Chroma") 0.0f else 1f
+                    if (draggedSliderLabel != null && draggedSliderLabel != "Denoise Chroma") {
+                        0.0f
+                    } else {
+                        1f
+                    }
                 )
             )
 
@@ -677,7 +697,11 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Denoise Luma" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Denoise Luma") 0.0f else 1f
+                    if (draggedSliderLabel != null && draggedSliderLabel != "Denoise Luma") {
+                        0.0f
+                    } else {
+                        1f
+                    }
                 )
             )
 
@@ -691,7 +715,11 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Face Priority" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Face Priority") 0.0f else 1f
+                    if (draggedSliderLabel != null && draggedSliderLabel != "Face Priority") {
+                        0.0f
+                    } else {
+                        1f
+                    }
                 )
             )
 

@@ -2,6 +2,7 @@
 @group(0) @binding(__BINDING_OUTPUT__) var<storage, read_write> output_pixels: array<f32>;
 @group(0) @binding(__BINDING_LUT_TEX__) var lut_tex: texture_3d<f32>;
 @group(0) @binding(__BINDING_LUT_SAMP__) var lut_samp: sampler;
+@group(0) @binding(__BINDING_BLURRED__) var<storage, read> blurred_pixels: array<f32>;
 
 struct PushConstants {
     curves_midpoint: f32,
@@ -75,6 +76,11 @@ fn apply_s_curve(color: vec3<f32>, midpoint: f32) -> vec3<f32> {
 fn get_pixel_color(coords: vec2<i32>) -> vec3<f32> {
     let index = (u32(coords.y) * u32(pc.width) + u32(coords.x)) * 4u;
     return vec3<f32>(input_pixels[index], input_pixels[index + 1u], input_pixels[index + 2u]);
+}
+
+fn get_blurred_pixel_color(coords: vec2<i32>) -> vec3<f32> {
+    let index = (u32(coords.y) * u32(pc.width) + u32(coords.x)) * 4u;
+    return vec3<f32>(blurred_pixels[index], blurred_pixels[index + 1u], blurred_pixels[index + 2u]);
 }
 
 fn get_pixel_color_bilinear(uv: vec2<f32>) -> vec3<f32> {
@@ -280,10 +286,14 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
             center_color += vec3<f32>(amount * detail);
         }
         
-        if (pc.halation_amount > 0.0 && blur_luma > 0.6) {
-            let bloom = (blur_luma - 0.6) * pc.halation_amount * 0.7;
-            center_color.r += bloom;
-            center_color.g += bloom * 0.25; // Warm tint
+        if (pc.halation_amount > 0.0) {
+            let blurred_color = get_blurred_pixel_color(coords);
+            let blur_luma = get_luma(blurred_color);
+            if (blur_luma > 0.6) {
+                let bloom = (blur_luma - 0.6) * pc.halation_amount * 0.7;
+                center_color.r += bloom;
+                center_color.g += bloom * 0.25; // Warm tint
+            }
         }
     }
     
