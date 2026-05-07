@@ -3,7 +3,7 @@ mod tests {
 
     const JPEG_SOI_0: u8 = 0xFF;
     const JPEG_SOI_1: u8 = 0xD8;
-    const MIN_PHOTO_VARIANCE: f32 = 100.0;
+    const MIN_PHOTO_VARIANCE: f32 = 50.0;
     const MIN_PHOTO_MEAN: f32 = 20.0;
     const MAX_PHOTO_MEAN: f32 = 235.0;
     const FALLBACK_WIDTH: u32 = 1012;

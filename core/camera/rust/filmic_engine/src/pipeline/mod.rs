@@ -54,7 +54,8 @@ impl RgbBuffer {
 pub fn encode_jpeg(buffer: &RgbBuffer) -> Result<Vec<u8>, String> {
     let mut jpeg_bytes = Vec::new();
     let mut cursor = Cursor::new(&mut jpeg_bytes);
-    let mut encoder = JpegEncoder::new(&mut cursor);
+    // Use high quality for photo output
+    let mut encoder = JpegEncoder::new_with_quality(&mut cursor, 95);
 
     encoder
         .encode(

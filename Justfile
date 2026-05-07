@@ -13,7 +13,6 @@ lint: lint-rust lint-kotlin-java lint-toml lint-markdown lint-sh lint-wgsl
 # Lint WGSL files by running static validation tests
 lint-wgsl: test-shaders
 
-
 # Format Rust code using nightly toolchain where needed, or standard fmt
 fmt-rust:
     cargo +nightly fmt --manifest-path core/camera/rust/filmic_engine/Cargo.toml

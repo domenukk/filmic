@@ -35,7 +35,7 @@ rootProject {
             // limit format enforcement to just the files changed by this feature branch
             ratchetFrom("origin/main")
             kotlin {
-                target("**/*.kt")
+                target("src/**/*.kt")
                 targetExclude("**/build/**/*.kt", "**/out_test/**/*.kt", "**/generated/**/*.kt", "**/filmic_engine.kt", "**/generated/source/uniffi/**/*.kt")
                 ktlint(ktlintVersion)
                     .setEditorConfigPath(rootProject.file(".editorconfig"))

@@ -191,7 +191,6 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
             }
         }
     }
-    }
     if (ndkHome != null) {
         println("NDK Home for Cargo: $ndkHome")
         environment("ANDROID_NDK_HOME", ndkHome)
@@ -208,10 +207,18 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
 
 val generateUniffiBindings = tasks.register<Exec>("generateUniffiBindings") {
     workingDir = file("rust/filmic_engine")
-    commandLine(
-        "/Users/dmnk/.cargo/bin/cargo", "run", "--bin", "uniffi-bindgen", "generate", "src/filmic_engine.udl",
-        "--language", "kotlin", "--out-dir", file("build/generated/source/uniffi").absolutePath
-    )
+    commandLine(listOf(
+        "/Users/dmnk/.cargo/bin/cargo",
+        "run",
+        "--bin",
+        "uniffi-bindgen",
+        "generate",
+        "src/filmic_engine.udl",
+        "--language",
+        "kotlin",
+        "--out-dir",
+        file("build/generated/source/uniffi").absolutePath
+    ))
 }
 
 tasks.named("preBuild") {
@@ -229,6 +236,6 @@ android {
 }
 
 // Allow references to generated code
-kapt {
-    correctErrorTypes = true
-}
+// kapt {
+//     correctErrorTypes = true
+// }

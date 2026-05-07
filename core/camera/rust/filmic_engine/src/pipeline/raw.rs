@@ -31,6 +31,29 @@ pub fn demosaic_raw<'a>(
 
         match image.data {
             rawloader::RawImageData::Integer(data) => {
+                let mut data = data; // Make it mutable
+
+                // Normalize raw data using black/white levels
+                for y in 0..h as usize {
+                    for x in 0..w as usize {
+                        let idx = y * w as usize + x;
+                        let val = data[idx];
+                        let color = image.cfa.color_at(y, x);
+                        let black = image.blacklevels[color];
+                        let white = image.whitelevels[color];
+
+                        let normalized = if val <= black {
+                            0
+                        } else if val >= white {
+                            u16::MAX
+                        } else {
+                            let range = white - black;
+                            ((val - black) as u32 * u16::MAX as u32 / range as u32) as u16
+                        };
+                        data[idx] = normalized;
+                    }
+                }
+
                 let mut u16_pixels = vec![0u8; (w * h * 3 * 2) as usize];
                 let mut raster = RasterMut::new(
                     w as usize,
@@ -52,23 +75,10 @@ pub fn demosaic_raw<'a>(
                     &mut raster,
                 )?;
 
-                // Scale 16-bit to 8-bit
-                let mut max_val = 0u16;
-                for chunk in u16_pixels.chunks_exact(2) {
-                    let val = u16::from_le_bytes([chunk[0], chunk[1]]);
-                    if val > max_val {
-                        max_val = val;
-                    }
-                }
-
-                if max_val > 0 {
-                    let scale = 255.0 / f64::from(max_val);
-                    for (i, chunk) in u16_pixels.chunks_exact(2).enumerate() {
-                        let val = u16::from_le_bytes([chunk[0], chunk[1]]);
-                        buffer.pixels[i] = (f64::from(val) * scale).clamp(0.0, 255.0) as u8;
-                    }
-                } else {
-                    buffer.pixels.fill(0);
+                // Convert 16-bit to 8-bit by taking high byte
+                for (i, chunk) in u16_pixels.chunks_exact(2).enumerate() {
+                    let val = u16::from_ne_bytes([chunk[0], chunk[1]]);
+                    buffer.pixels[i] = (val >> 8) as u8;
                 }
 
                 return Ok(Cow::Owned(buffer.pixels.clone()));
@@ -224,23 +234,39 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
 ) -> Result<(), Box<dyn std::error::Error>> {
     use tiff::encoder::{TiffEncoder, colortype};
 
+    let is_16bit = raw_data.len() == (width * height * 2) as usize;
     let mut encoder = TiffEncoder::new(writer)?;
-    let mut image = encoder.new_image::<colortype::Gray8>(width, height)?;
 
-    let dir = image.encoder();
+    if is_16bit {
+        let mut image = encoder.new_image::<colortype::Gray16>(width, height)?;
+        let dir = image.encoder();
 
-    // DNG specific tags
-    // DNGVersion
-    dir.write_tag(tiff::tags::Tag::Unknown(50706), &[1u8, 4, 0, 0][..])?;
-    // CFARepeatPatternDim
-    dir.write_tag(tiff::tags::Tag::Unknown(33421), &[2u16, 2u16][..])?;
-    // CFAPattern (RGGB)
-    dir.write_tag(tiff::tags::Tag::Unknown(33422), &[0u8, 1, 1, 2][..])?;
+        // DNG specific tags
+        dir.write_tag(tiff::tags::Tag::Unknown(0xC612), &[1u8, 4, 0, 0][..])?; // DNGVersion
+        dir.write_tag(tiff::tags::Tag::Unknown(0x828E), &[0u8, 1, 1, 2][..])?; // CFAPattern (RGGB)
+        dir.write_tag(tiff::tags::Tag::Unknown(0xC61D), 65535u32)?; // WhiteLevel
 
-    // Override PhotometricInterpretation to CFA
-    dir.write_tag(tiff::tags::Tag::PhotometricInterpretation, 32803u16)?;
+        // Override PhotometricInterpretation to CFA
+        dir.write_tag(tiff::tags::Tag::PhotometricInterpretation, 32803u16)?;
 
-    image.write_data(raw_data)?;
+        let u16_data: &[u16] = unsafe {
+            std::slice::from_raw_parts(raw_data.as_ptr() as *const u16, raw_data.len() / 2)
+        };
+        image.write_data(u16_data)?;
+    } else {
+        let mut image = encoder.new_image::<colortype::Gray8>(width, height)?;
+        let dir = image.encoder();
+
+        // DNG specific tags
+        dir.write_tag(tiff::tags::Tag::Unknown(0xC612), &[1u8, 4, 0, 0][..])?; // DNGVersion
+        dir.write_tag(tiff::tags::Tag::Unknown(0x828E), &[0u8, 1, 1, 2][..])?; // CFAPattern (RGGB)
+        dir.write_tag(tiff::tags::Tag::Unknown(0xC61D), 255u32)?; // WhiteLevel
+
+        // Override PhotometricInterpretation to CFA
+        dir.write_tag(tiff::tags::Tag::PhotometricInterpretation, 32803u16)?;
+
+        image.write_data(raw_data)?;
+    }
 
     Ok(())
 }

@@ -15,6 +15,8 @@
  */
 package co.dmnk.filmic.ui.components.capture
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -194,18 +196,18 @@ class AnalogDialConfigurationBottomSheetTest {
         var finalTint = 0.5f
 
         composeTestRule.setContent {
-            val temperatureState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(5500f) }
-            val tintState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0.5f) }
-            
+            val temperatureState = remember { mutableStateOf(5500f) }
+            val tintState = remember { mutableStateOf(0.5f) }
+
             AnalogDialConfigurationBottomSheet(
                 onDismiss = {},
                 temperature = temperatureState.value,
-                onTemperatureChange = { 
-                    temperatureState.value = it 
+                onTemperatureChange = {
+                    temperatureState.value = it
                     finalTemperature = it
                 },
                 tint = tintState.value,
-                onTintChange = { 
+                onTintChange = {
                     tintState.value = it
                     finalTint = it
                 },
