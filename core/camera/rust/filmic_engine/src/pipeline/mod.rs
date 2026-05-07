@@ -92,6 +92,8 @@ pub fn process_external_raw_bytes_slice(
     format: OutputFormat,
 ) -> Result<PipelineOutput, Box<dyn std::error::Error>> {
     // GPU acceleration check
+    // GPU processing disabled to test CPU fallback
+    /*
     #[cfg(any(target_os = "android", target_os = "macos"))]
     {
         if let Some(jpeg) = gpu::try_gpu_processing(file_bytes, &recipe, width, height) {
@@ -102,6 +104,7 @@ pub fn process_external_raw_bytes_slice(
             });
         }
     }
+    */
 
     let mut buffer = RgbBuffer::new(width, height);
 

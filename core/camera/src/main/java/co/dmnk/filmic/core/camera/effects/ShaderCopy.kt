@@ -532,6 +532,8 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         
         void main() {
             vec4 color = texture2D($VAR_TEXTURE, $VAR_TEXTURE_COORD);
+            color.r *= 0.5;
+            color.b *= 0.5;
             
             color.rgb *= pow(2.0, uExposureCompensation);
             

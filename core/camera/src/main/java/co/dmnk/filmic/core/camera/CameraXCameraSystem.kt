@@ -523,7 +523,10 @@ class CameraXCameraSystem(
                             when (sessionSettings) {
                                 is PerpetualSessionSettings.SingleCamera -> runSingleCameraSession(
                                     sessionSettings,
-                                    systemConstraints.forCurrentLens(currentSettings.value!!)
+                                    systemConstraints.forCurrentLens(currentSettings.value!!),
+                                    onImageCaptureCreated = { imageCapture ->
+                                        imageCaptureUseCase = imageCapture
+                                    }
                                 )
 
                                 is PerpetualSessionSettings.ConcurrentCamera ->

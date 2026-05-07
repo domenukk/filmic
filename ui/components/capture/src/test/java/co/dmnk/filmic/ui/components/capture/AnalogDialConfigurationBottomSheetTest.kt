@@ -344,7 +344,7 @@ class AnalogDialConfigurationBottomSheetTest {
         }
 
         composeTestRule.onNodeWithTag("SWITCH_LOG_MODE").assertExists()
-        
+
         composeTestRule.onNodeWithTag("SWITCH_LOG_MODE").performSemanticsAction(
             SemanticsActions.OnClick
         )

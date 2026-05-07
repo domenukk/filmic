@@ -340,3 +340,34 @@ fn test_pixel_outputs_and_color_science() {
         "Color science should alter pixel outputs"
     );
 }
+
+#[test]
+fn test_export_dng_produces_valid_file() {
+    let width = 4;
+    let height = 4;
+    let raw_data = vec![100u8; (width * height) as usize]; // 8-bit data
+    let mut output = std::io::Cursor::new(Vec::new());
+
+    let result = super::raw::export_dng(&mut output, &raw_data, width, height);
+    assert!(result.is_ok());
+
+    let written_bytes = output.into_inner();
+    assert!(!written_bytes.is_empty());
+    // Check for TIFF header (II or MM)
+    assert!(written_bytes.starts_with(b"II\x2A\x00") || written_bytes.starts_with(b"MM\x00\x2A"));
+}
+
+#[test]
+fn test_export_dng_16bit() {
+    let width = 4;
+    let height = 4;
+    let raw_data = vec![100u8; (width * height * 2) as usize]; // 16-bit data
+    let mut output = std::io::Cursor::new(Vec::new());
+
+    let result = super::raw::export_dng(&mut output, &raw_data, width, height);
+    assert!(result.is_ok());
+
+    let written_bytes = output.into_inner();
+    assert!(!written_bytes.is_empty());
+    assert!(written_bytes.starts_with(b"II\x2A\x00") || written_bytes.starts_with(b"MM\x00\x2A"));
+}

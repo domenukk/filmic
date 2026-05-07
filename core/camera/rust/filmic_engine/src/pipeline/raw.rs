@@ -12,6 +12,12 @@ pub fn demosaic_raw<'a>(
     height: u32,
     buffer: &'a mut RgbBuffer,
 ) -> Result<Cow<'a, [u8]>, Box<dyn std::error::Error>> {
+    if file_bytes.starts_with(&[0xFF, 0xD8]) {
+        let img = image::load_from_memory(file_bytes).map_err(|e| e.to_string())?;
+        let rgb = img.to_rgb8();
+        buffer.pixels = rgb.into_raw();
+        return Ok(Cow::Borrowed(&buffer.pixels));
+    }
     let expected_rgba_len = (width * height * 3) as usize;
     let expected_bayer16_len = (width * height * 2) as usize;
     let expected_bayer8_len = (width * height) as usize;
@@ -103,11 +109,18 @@ pub fn demosaic_raw<'a>(
         bayer::run_demosaic(
             &mut cursor,
             BayerDepth::Depth8,
-            CFA::RGGB,
+            CFA::BGGR,
             Demosaic::Cubic,
             &mut raster,
         )?;
-        raw_bytes = Cow::Owned(buffer.pixels.clone());
+        // Swap R and B channels to fix colors
+        for chunk in buffer.pixels.chunks_exact_mut(3) {
+            let r = chunk[0];
+            let b = chunk[2];
+            chunk[0] = b;
+            chunk[2] = r;
+        }
+        return Ok(Cow::Owned(buffer.pixels.clone()));
     } else if raw_bytes.len() == expected_bayer16_len {
         let mut cursor = std::io::Cursor::new(raw_bytes.as_ref());
         let mut u16_pixels = vec![0u8; (width * height * 3 * 2) as usize];
@@ -120,7 +133,7 @@ pub fn demosaic_raw<'a>(
         bayer::run_demosaic(
             &mut cursor,
             BayerDepth::Depth16LE,
-            CFA::RGGB,
+            CFA::GBRG,
             Demosaic::Cubic,
             &mut raster,
         )?;
@@ -142,7 +155,7 @@ pub fn demosaic_raw<'a>(
         } else {
             buffer.pixels.fill(0);
         }
-        raw_bytes = Cow::Owned(buffer.pixels.clone());
+        return Ok(Cow::Owned(buffer.pixels.clone()));
     } else {
         if raw_bytes.len() < expected_rgba_len {
             let mut owned = raw_bytes.into_owned();
@@ -164,7 +177,7 @@ pub fn demosaic_raw<'a>(
     bayer::demosaic::linear::run(
         &mut cursor,
         bayer::BayerDepth::Depth8,
-        CFA::RGGB,
+        CFA::GBRG,
         &mut raster,
     )?;
 
@@ -225,6 +238,15 @@ pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Cow<'_,
     Cow::Owned(merged)
 }
 
+const DNG_VERSION_TAG: u16 = 0xC612;
+const CFA_PATTERN_TAG: u16 = 0x828E;
+const WHITE_LEVEL_TAG: u16 = 0xC61D;
+const CFA_PHOTOMETRIC_INTERPRETATION: u16 = 32803;
+const DNG_VERSION_VALUE: &[u8] = &[1, 4, 0, 0];
+const CFA_PATTERN_RGGB: &[u8] = &[0, 1, 1, 2];
+const WHITE_LEVEL_16BIT: u32 = 65535;
+const WHITE_LEVEL_8BIT: u32 = 255;
+
 /// Exports raw Bayer data as a DNG file.
 pub fn export_dng<W: std::io::Write + std::io::Seek>(
     writer: W,
@@ -242,12 +264,15 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
         let dir = image.encoder();
 
         // DNG specific tags
-        dir.write_tag(tiff::tags::Tag::Unknown(0xC612), &[1u8, 4, 0, 0][..])?; // DNGVersion
-        dir.write_tag(tiff::tags::Tag::Unknown(0x828E), &[0u8, 1, 1, 2][..])?; // CFAPattern (RGGB)
-        dir.write_tag(tiff::tags::Tag::Unknown(0xC61D), 65535u32)?; // WhiteLevel
+        dir.write_tag(tiff::tags::Tag::Unknown(DNG_VERSION_TAG), DNG_VERSION_VALUE)?;
+        dir.write_tag(tiff::tags::Tag::Unknown(CFA_PATTERN_TAG), CFA_PATTERN_RGGB)?;
+        dir.write_tag(tiff::tags::Tag::Unknown(WHITE_LEVEL_TAG), WHITE_LEVEL_16BIT)?;
 
         // Override PhotometricInterpretation to CFA
-        dir.write_tag(tiff::tags::Tag::PhotometricInterpretation, 32803u16)?;
+        dir.write_tag(
+            tiff::tags::Tag::PhotometricInterpretation,
+            CFA_PHOTOMETRIC_INTERPRETATION,
+        )?;
 
         let u16_data: &[u16] = unsafe {
             std::slice::from_raw_parts(raw_data.as_ptr() as *const u16, raw_data.len() / 2)
@@ -258,12 +283,15 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
         let dir = image.encoder();
 
         // DNG specific tags
-        dir.write_tag(tiff::tags::Tag::Unknown(0xC612), &[1u8, 4, 0, 0][..])?; // DNGVersion
-        dir.write_tag(tiff::tags::Tag::Unknown(0x828E), &[0u8, 1, 1, 2][..])?; // CFAPattern (RGGB)
-        dir.write_tag(tiff::tags::Tag::Unknown(0xC61D), 255u32)?; // WhiteLevel
+        dir.write_tag(tiff::tags::Tag::Unknown(DNG_VERSION_TAG), DNG_VERSION_VALUE)?;
+        dir.write_tag(tiff::tags::Tag::Unknown(CFA_PATTERN_TAG), CFA_PATTERN_RGGB)?;
+        dir.write_tag(tiff::tags::Tag::Unknown(WHITE_LEVEL_TAG), WHITE_LEVEL_8BIT)?;
 
         // Override PhotometricInterpretation to CFA
-        dir.write_tag(tiff::tags::Tag::PhotometricInterpretation, 32803u16)?;
+        dir.write_tag(
+            tiff::tags::Tag::PhotometricInterpretation,
+            CFA_PHOTOMETRIC_INTERPRETATION,
+        )?;
 
         image.write_data(raw_data)?;
     }
