@@ -63,6 +63,7 @@ class FilmRecipeState {
     var grainColorCorrelation by mutableStateOf(0f)
     var chromaticAberrationAmount by mutableStateOf(0f)
     var lensDistortionAmount by mutableStateOf(0f)
+    var logMode by mutableStateOf(false)
 
     var showAnalogConfig by mutableStateOf(false)
     var processedBitmap by mutableStateOf<android.graphics.Bitmap?>(null)
@@ -106,6 +107,7 @@ fun FilmRecipeEffect(
     peakingSensitivity: Float,
     peakingColor: Int,
     zebraStripesEnabled: Boolean,
+    logMode: Boolean,
     context: Context = LocalContext.current
 ) {
     // Handle Film Stock change (load corresponding LUT asset)
@@ -159,7 +161,8 @@ fun FilmRecipeEffect(
             filmStock = filmStock,
             peakingSensitivity = peakingSensitivity,
             peakingColor = peakingColor,
-            zebraStripesEnabled = zebraStripesEnabled
+            zebraStripesEnabled = zebraStripesEnabled,
+            logMode = logMode
         )
         try {
             FilmicEngine.updateRecipe(recipe)

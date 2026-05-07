@@ -183,6 +183,7 @@ fun ContentScreen(
         grainColorCorrelation = filmRecipeState.grainColorCorrelation,
         chromaticAberrationAmount = filmRecipeState.chromaticAberrationAmount,
         lensDistortionAmount = filmRecipeState.lensDistortionAmount,
+        logMode = filmRecipeState.logMode,
 
         iso = iso,
         exposureBias = exposureBias,
@@ -515,6 +516,8 @@ fun ContentScreen(
             onChromaticAberrationAmountChange = { filmRecipeState.chromaticAberrationAmount = it },
             lensDistortionAmount = filmRecipeState.lensDistortionAmount,
             onLensDistortionAmountChange = { filmRecipeState.lensDistortionAmount = it },
+            logMode = filmRecipeState.logMode,
+            onLogModeChange = { filmRecipeState.logMode = it },
             filmStock = filmRecipeState.filmStock,
             onFilmStockChange = { filmRecipeState.filmStock = it },
             onSavePreset = { name: String ->

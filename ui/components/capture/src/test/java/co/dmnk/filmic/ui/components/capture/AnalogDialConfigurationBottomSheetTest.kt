@@ -282,4 +282,73 @@ class AnalogDialConfigurationBottomSheetTest {
         composeTestRule.waitForIdle()
         assertThat(finalTint).isLessThan(0.5f)
     }
+
+    @Test
+    fun bottomSheet_canToggleLogMode() {
+        var logMode = false
+
+        composeTestRule.setContent {
+            AnalogDialConfigurationBottomSheet(
+                onDismiss = {},
+                temperature = 5500f,
+                onTemperatureChange = {},
+                tint = 0f,
+                onTintChange = {},
+                shadowLift = 0f,
+                onShadowLiftChange = {},
+                highlightRolloff = 0f,
+                onHighlightRolloffChange = {},
+                saturation = 1.0f,
+                onSaturationChange = {},
+                contrast = 1.0f,
+                onContrastChange = {},
+                clarity = 0f,
+                onClarityChange = {},
+                grain = 0f,
+                onGrainChange = {},
+                vignetteAmount = 0f,
+                onVignetteAmountChange = {},
+                hdrIntensity = 0f,
+                onHdrIntensityChange = {},
+                curvesMidpoint = 0.5f,
+                onCurvesMidpointChange = {},
+                lightLeakIntensity = 0f,
+                onLightLeakIntensityChange = {},
+                halationAmount = 0f,
+                onHalationAmountChange = {},
+                denoiseChroma = 1.0f,
+                onDenoiseChromaChange = {},
+                sharpening = 0.0f,
+                onSharpeningChange = {},
+                denoiseLuma = 1.0f,
+                onDenoiseLumaChange = {},
+                facePriorityWeight = 0.0f,
+                onFacePriorityWeightChange = {},
+                grainRoughness = 0.5f,
+                onGrainRoughnessChange = {},
+                grainColorCorrelation = 0.0f,
+                onGrainColorCorrelationChange = {},
+                chromaticAberrationAmount = 0.0f,
+                onChromaticAberrationAmountChange = {},
+                lensDistortionAmount = 0.0f,
+                onLensDistortionAmountChange = {},
+                logMode = logMode,
+                onLogModeChange = { logMode = it },
+                filmStock = "",
+                onFilmStockChange = {},
+                onSavePreset = {},
+                onLaunchRawPicker = {},
+                onExportRecipe = {},
+                onImportRecipe = {}
+            )
+        }
+
+        composeTestRule.onNodeWithTag("SWITCH_LOG_MODE").assertExists()
+        
+        composeTestRule.onNodeWithTag("SWITCH_LOG_MODE").performSemanticsAction(
+            SemanticsActions.OnClick
+        )
+        composeTestRule.waitForIdle()
+        assertEquals(true, logMode)
+    }
 }

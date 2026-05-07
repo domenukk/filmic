@@ -150,6 +150,8 @@ fun AnalogDialConfigurationBottomSheet(
     onChromaticAberrationAmountChange: (Float) -> Unit,
     lensDistortionAmount: Float,
     onLensDistortionAmountChange: (Float) -> Unit,
+    logMode: Boolean,
+    onLogModeChange: (Boolean) -> Unit,
     filmStock: String,
     onFilmStockChange: (String) -> Unit,
     onSavePreset: (String) -> Unit,
@@ -303,6 +305,20 @@ fun AnalogDialConfigurationBottomSheet(
             ) {
                 Text(text = "Process External Storage RAW/DNG")
             }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "Log Mode", style = MaterialTheme.typography.labelLarge)
+                androidx.compose.material3.Switch(
+                    checked = logMode,
+                    onCheckedChange = onLogModeChange,
+                    modifier = Modifier.testTag("SWITCH_LOG_MODE")
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
 
             OutlinedTextField(
                 value = presetName,
