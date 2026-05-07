@@ -24,6 +24,7 @@ plugins {
 android {
     namespace = "com.google.jetpackcamera.core.camera"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    ndkVersion = "27.0.12077973"
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
@@ -171,17 +172,12 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
     workingDir = file("rust/filmic_engine")
     // Use cargo-ndk to build the native libraries dynamically into the standard jniLibs directory
     val ndkHome = run {
-        val envHome = System.getenv("ANDROID_NDK_HOME")
-        if (envHome != null && file(envHome).exists()) {
-            envHome
-        } else {
-            val localProperties = Properties()
-            val localPropertiesFile = project.rootProject.file("local.properties")
-            if (localPropertiesFile.exists()) {
-                localProperties.load(localPropertiesFile.inputStream())
-            }
-            localProperties.getProperty("ndk.dir")
+        val localProperties = Properties()
+        val localPropertiesFile = project.rootProject.file("local.properties")
+        if (localPropertiesFile.exists()) {
+            localProperties.load(localPropertiesFile.inputStream())
         }
+        localProperties.getProperty("ndk.dir")
     }
     if (ndkHome != null) {
         println("NDK Home for Cargo: $ndkHome")

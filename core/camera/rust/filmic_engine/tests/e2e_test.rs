@@ -1,9 +1,14 @@
 use filmic_engine::{FilmRecipe, process_external_raw_bytes};
 
+const JPEG_SOI_0: u8 = 0xFF;
+const JPEG_SOI_1: u8 = 0xD8;
+const TEST_E2E_WIDTH: u32 = 100;
+const TEST_E2E_HEIGHT: u32 = 100;
+
 #[test]
 fn test_e2e_raw_to_jpeg_gradient() {
-    let width = 100;
-    let height = 100;
+    let width = TEST_E2E_WIDTH as usize;
+    let height = TEST_E2E_HEIGHT as usize;
     let mut raw_bytes = vec![0u8; width * height];
 
     // Fill with a gradient or pattern
@@ -19,8 +24,8 @@ fn test_e2e_raw_to_jpeg_gradient() {
         process_external_raw_bytes(raw_bytes, recipe, width as u32, height as u32).unwrap();
 
     assert!(!jpeg_bytes.is_empty(), "JPEG output is empty");
-    assert_eq!(jpeg_bytes[0], 0xFF);
-    assert_eq!(jpeg_bytes[1], 0xD8);
+    assert_eq!(jpeg_bytes[0], JPEG_SOI_0);
+    assert_eq!(jpeg_bytes[1], JPEG_SOI_1);
 
     // Decode JPEG back to RGB using image crate
     let img = image::load_from_memory(&jpeg_bytes).expect("Failed to decode JPEG");
@@ -37,8 +42,8 @@ fn test_e2e_raw_to_jpeg_gradient() {
 
 #[test]
 fn test_e2e_recipe_changes() {
-    let width = 100;
-    let height = 100;
+    let width = TEST_E2E_WIDTH as usize;
+    let height = TEST_E2E_HEIGHT as usize;
     let raw_bytes = vec![128u8; width * height];
 
     let recipe_default = FilmRecipe::default();

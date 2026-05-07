@@ -9,6 +9,12 @@ use filmic_engine::{
     },
 };
 
+const MIN_GRAIN_VARIANCE_INCREASE: f64 = 50.0;
+const TEST_WIDTH: u32 = 16;
+const TEST_HEIGHT: u32 = 16;
+const TEST_GRAY_VALUE: u8 = 128;
+const TEST_WHITE_VALUE: u8 = 255;
+
 #[test]
 fn test_wgsl_compute_pipeline_execution() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
@@ -45,8 +51,11 @@ fn test_wgsl_compute_pipeline_execution() {
     gpu_buffer.write_data(&device, &original_pixels).unwrap();
 
     // 3. Create the Shader (Naga transpiles WGSL -> SPIR-V correctly)
-    let wgsl_code = include_str!("../src/shaders/film_grade.wgsl");
-    let shader_module = create_compute_shader(&device, wgsl_code).expect("Failed to create shader");
+    let shader_module = create_compute_shader(
+        &device,
+        filmic_engine::vulkan::shader_bindings::film_grade::SOURCE,
+    )
+    .expect("Failed to create shader");
 
     // 4. Create Pipeline & Dispatch
     let compute_dispatcher =
@@ -77,6 +86,8 @@ fn test_wgsl_compute_pipeline_execution() {
         denoise_chroma: 0.0,
         denoise_luma: 0.0,
         halation_amount: 0.0,
+        grain_roughness: 0.0,
+        grain_color_correlation: 0.0,
         transform_matrix: [
             1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ],
@@ -119,9 +130,7 @@ fn test_wgsl_compute_pipeline_execution() {
 
     // 6. Cleanup
     compute_dispatcher.destroy(&device);
-    unsafe {
-        device.destroy_shader_module(shader_module, None);
-    }
+    // Shader module is automatically destroyed when shader_module goes out of scope.
     gpu_buffer.destroy(&device);
     unsafe {
         device.destroy_device(None);
@@ -204,6 +213,8 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         denoise_chroma: 0.0,
         denoise_luma: 0.0,
         halation_amount: 0.0,
+        grain_roughness: 0.0,
+        grain_color_correlation: 0.0,
         transform_matrix: [
             1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ],
@@ -238,9 +249,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     );
 
     compute_dispatcher.destroy(&device);
-    unsafe {
-        device.destroy_shader_module(shader_module, None);
-    }
+    // Shader module is automatically destroyed when shader_module goes out of scope.
     gpu_buffer.destroy(&device);
     unsafe {
         device.destroy_device(None);
@@ -338,6 +347,8 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         denoise_chroma: 0.0,
         denoise_luma: 0.0,
         halation_amount: 0.0,
+        grain_roughness: 0.0,
+        grain_color_correlation: 0.0,
         transform_matrix: [
             1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ],
@@ -391,9 +402,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     println!("SUCCESS! Demosaic mock shader executed on {}!", dev_name);
 
     compute_dispatcher.destroy(&device);
-    unsafe {
-        device.destroy_shader_module(shader_module, None);
-    }
+    // Shader module is automatically destroyed when shader_module goes out of scope.
     gpu_buffer.destroy(&device);
     unsafe {
         device.destroy_device(None);
@@ -440,9 +449,9 @@ fn test_gpu_pipeline_ignores_preview_features() {
     recipe_disabled.peaking_color = 0;
     recipe_disabled.zebra_stripes_enabled = false;
 
-    let width = 16;
-    let height = 16;
-    let raw_data = vec![128u8; (width * height) as usize]; // Flat gray image
+    let width = TEST_WIDTH;
+    let height = TEST_HEIGHT;
+    let raw_data = vec![TEST_GRAY_VALUE; (width * height) as usize]; // Flat gray image
 
     let result_enabled = pipeline
         .process(&ctx, &raw_data, width, height, &recipe_enabled, None)
@@ -494,7 +503,8 @@ fn test_grain_effect_adds_noise() {
     let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
     let mut recipe_grain = FilmRecipe::default();
-    recipe_grain.grain_amount = 0.5;
+    recipe_grain.grain_amount = 0.1;
+    recipe_grain.grain_roughness = 1.0;
     recipe_grain.denoise_chroma = 0.0;
     recipe_grain.smart_awb = false;
     recipe_grain.smart_exposure = false;
@@ -504,9 +514,9 @@ fn test_grain_effect_adds_noise() {
     recipe_no_grain.smart_awb = false;
     recipe_no_grain.smart_exposure = false;
 
-    let width = 16;
-    let height = 16;
-    let raw_data = vec![128u8; (width * height) as usize]; // Flat gray image
+    let width = TEST_WIDTH;
+    let height = TEST_HEIGHT;
+    let raw_data = vec![TEST_GRAY_VALUE; (width * height) as usize]; // Flat gray image
 
     let result_grain = pipeline
         .process(&ctx, &raw_data, width, height, &recipe_grain, None)
@@ -515,41 +525,55 @@ fn test_grain_effect_adds_noise() {
         .process(&ctx, &raw_data, width, height, &recipe_no_grain, None)
         .unwrap();
 
-    // Calculate variance of result_grain
-    let mean = result_grain.iter().map(|&x| f64::from(x)).sum::<f64>() / result_grain.len() as f64;
-    let variance = result_grain
+    // Filter out Alpha channel (every 4th byte) to calculate variance on RGB only
+    let rgb_grain: Vec<f64> = result_grain
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| i % 4 != 3)
+        .map(|(_, &x)| f64::from(x))
+        .collect();
+    let rgb_no_grain: Vec<f64> = result_no_grain
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| i % 4 != 3)
+        .map(|(_, &x)| f64::from(x))
+        .collect();
+
+    // Calculate variance of rgb_grain
+    let mean = rgb_grain.iter().sum::<f64>() / rgb_grain.len() as f64;
+    let variance = rgb_grain
         .iter()
         .map(|&x| {
-            let diff = f64::from(x) - mean;
+            let diff = x - mean;
             diff * diff
         })
         .sum::<f64>()
-        / result_grain.len() as f64;
+        / rgb_grain.len() as f64;
 
     // Without grain, a flat image should remain flat (variance close to 0)
-    let mean_no_grain =
-        result_no_grain.iter().map(|&x| f64::from(x)).sum::<f64>() / result_no_grain.len() as f64;
-    let variance_no_grain = result_no_grain
+    let mean_no_grain = rgb_no_grain.iter().sum::<f64>() / rgb_no_grain.len() as f64;
+    let variance_no_grain = rgb_no_grain
         .iter()
         .map(|&x| {
-            let diff = f64::from(x) - mean_no_grain;
+            let diff = x - mean_no_grain;
             diff * diff
         })
         .sum::<f64>()
-        / result_no_grain.len() as f64;
+        / rgb_no_grain.len() as f64;
 
-    assert!(
-        variance > variance_no_grain + 50.0,
-        "Grain effect should add significant variance! Grain Var: {}, No Grain Var: {}",
-        variance,
-        variance_no_grain
-    );
+    let has_variance_increased = variance > variance_no_grain + MIN_GRAIN_VARIANCE_INCREASE;
 
     pipeline.destroy();
     unsafe {
         device.destroy_command_pool(command_pool, None);
         device.destroy_device(None);
     }
+
+    assert!(
+        has_variance_increased,
+        "Grain effect should add significant variance! Grain Var: {}, No Grain Var: {}",
+        variance, variance_no_grain
+    );
 }
 
 #[test]
@@ -591,9 +615,9 @@ fn test_vignette_darkens_corners() {
     recipe_no_vignette.denoise_chroma = 0.0;
     recipe_no_vignette.smart_awb = false;
 
-    let width = 16;
-    let height = 16;
-    let raw_data = vec![255u8; (width * height) as usize]; // Flat white image
+    let width = TEST_WIDTH;
+    let height = TEST_HEIGHT;
+    let raw_data = vec![TEST_WHITE_VALUE; (width * height) as usize]; // Flat white image
 
     let result_vignette = pipeline
         .process(&ctx, &raw_data, width, height, &recipe_vignette, None)
@@ -624,6 +648,327 @@ fn test_vignette_darkens_corners() {
         "Vignette did not darken corners! Center: {}, Corner: {}",
         center_val,
         corner_val
+    );
+
+    pipeline.destroy();
+    unsafe {
+        device.destroy_command_pool(command_pool, None);
+        device.destroy_device(None);
+    }
+}
+
+#[test]
+fn test_light_leak_brightens_left_edge() {
+    let engine = VulkanEngine::new().expect("No vulkan instance");
+    let (p_device, _) = engine.pick_physical_device().unwrap();
+
+    let queue_family_index = 0;
+    let queue_info = vk::DeviceQueueCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .queue_priorities(&[1.0])
+        .build();
+    let create_info =
+        vk::DeviceCreateInfo::builder().queue_create_infos(std::slice::from_ref(&queue_info));
+    let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.unwrap();
+    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+
+    let pool_info = vk::CommandPoolCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .flags(vk::CommandPoolCreateFlags::TRANSIENT);
+    let command_pool = unsafe { device.create_command_pool(&pool_info, None) }.unwrap();
+
+    let ctx = UploadContext {
+        instance: &engine.instance,
+        p_device,
+        device: &device,
+        queue,
+        command_pool,
+    };
+
+    let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
+
+    let mut recipe_leak = FilmRecipe::default();
+    recipe_leak.light_leak_intensity = 1.0;
+    recipe_leak.denoise_chroma = 0.0;
+    recipe_leak.smart_awb = false;
+
+    let width = TEST_WIDTH;
+    let height = TEST_HEIGHT;
+    let raw_data = vec![TEST_GRAY_VALUE; (width * height) as usize];
+
+    let result_leak = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_leak, None)
+        .unwrap();
+
+    let left_idx = 0;
+    let right_idx = (width - 1) * 4;
+
+    let left_val_r = result_leak[left_idx as usize];
+    let right_val_r = result_leak[right_idx as usize];
+
+    assert!(
+        left_val_r > right_val_r,
+        "Light leak should brighten left edge more than right! Left: {}, Right: {}",
+        left_val_r,
+        right_val_r
+    );
+
+    pipeline.destroy();
+    unsafe {
+        device.destroy_command_pool(command_pool, None);
+        device.destroy_device(None);
+    }
+}
+
+#[test]
+fn test_exposure_compensation_scales_brightness() {
+    let engine = VulkanEngine::new().expect("No vulkan instance");
+    let (p_device, _) = engine.pick_physical_device().unwrap();
+
+    let queue_family_index = 0;
+    let queue_info = vk::DeviceQueueCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .queue_priorities(&[1.0])
+        .build();
+    let create_info =
+        vk::DeviceCreateInfo::builder().queue_create_infos(std::slice::from_ref(&queue_info));
+    let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.unwrap();
+    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+
+    let pool_info = vk::CommandPoolCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .flags(vk::CommandPoolCreateFlags::TRANSIENT);
+    let command_pool = unsafe { device.create_command_pool(&pool_info, None) }.unwrap();
+
+    let ctx = UploadContext {
+        instance: &engine.instance,
+        p_device,
+        device: &device,
+        queue,
+        command_pool,
+    };
+
+    let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
+
+    let mut recipe_exp = FilmRecipe::default();
+    recipe_exp.exposure_compensation = 1.0; // +1 EV
+    recipe_exp.denoise_chroma = 0.0;
+    recipe_exp.smart_awb = false;
+
+    let mut recipe_no_exp = FilmRecipe::default();
+    recipe_no_exp.denoise_chroma = 0.0;
+    recipe_no_exp.smart_awb = false;
+
+    let width = TEST_WIDTH;
+    let height = TEST_HEIGHT;
+    let raw_data = vec![TEST_GRAY_VALUE; (width * height) as usize];
+
+    let result_exp = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_exp, None)
+        .unwrap();
+    let result_no_exp = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_no_exp, None)
+        .unwrap();
+
+    let sum_exp: u64 = result_exp.iter().map(|&x| x as u64).sum();
+    let sum_no_exp: u64 = result_no_exp.iter().map(|&x| x as u64).sum();
+
+    assert!(
+        sum_exp > sum_no_exp,
+        "Exposure compensation did not increase brightness! Exp: {}, No Exp: {}",
+        sum_exp,
+        sum_no_exp
+    );
+
+    pipeline.destroy();
+    unsafe {
+        device.destroy_command_pool(command_pool, None);
+        device.destroy_device(None);
+    }
+}
+
+#[test]
+fn test_saturation_increases_color_variance() {
+    let engine = VulkanEngine::new().expect("No vulkan instance");
+    let (p_device, _) = engine.pick_physical_device().unwrap();
+
+    let queue_family_index = 0;
+    let queue_info = vk::DeviceQueueCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .queue_priorities(&[1.0])
+        .build();
+    let create_info =
+        vk::DeviceCreateInfo::builder().queue_create_infos(std::slice::from_ref(&queue_info));
+    let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.unwrap();
+    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+
+    let pool_info = vk::CommandPoolCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .flags(vk::CommandPoolCreateFlags::TRANSIENT);
+    let command_pool = unsafe { device.create_command_pool(&pool_info, None) }.unwrap();
+
+    let ctx = UploadContext {
+        instance: &engine.instance,
+        p_device,
+        device: &device,
+        queue,
+        command_pool,
+    };
+
+    let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
+
+    let mut recipe_sat = FilmRecipe::default();
+    recipe_sat.saturation = 2.0; // High saturation
+    recipe_sat.denoise_chroma = 0.0;
+    recipe_sat.smart_awb = false;
+
+    let mut recipe_no_sat = FilmRecipe::default();
+    recipe_no_sat.denoise_chroma = 0.0;
+    recipe_no_sat.smart_awb = false;
+
+    let width = TEST_WIDTH;
+    let height = TEST_HEIGHT;
+
+    // Create a non-grayscale input to see saturation effect
+    // We need a pattern that produces non-gray colors after demosaic.
+    // A simple pattern of alternating values in Bayer grid should work.
+    let mut raw_data = vec![0u8; (width * height) as usize];
+    for i in 0..raw_data.len() {
+        raw_data[i] = if i % 2 == 0 { 200 } else { 50 };
+    }
+
+    let result_sat = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_sat, None)
+        .unwrap();
+    let result_no_sat = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_no_sat, None)
+        .unwrap();
+
+    // Calculate color variance (variance of differences between channels)
+    // If image is grayscale, differences are 0, variance is 0.
+    // Saturation should increase these differences.
+
+    fn calculate_color_variance(data: &[u8]) -> f64 {
+        let mut diffs = Vec::new();
+        for chunk in data.chunks_exact(4) {
+            let r = f64::from(chunk[0]);
+            let g = f64::from(chunk[1]);
+            let b = f64::from(chunk[2]);
+            diffs.push(r - g);
+            diffs.push(g - b);
+            diffs.push(b - r);
+        }
+        let mean = diffs.iter().sum::<f64>() / diffs.len() as f64;
+        diffs
+            .iter()
+            .map(|&x| {
+                let diff = x - mean;
+                diff * diff
+            })
+            .sum::<f64>()
+            / diffs.len() as f64
+    }
+
+    let var_sat = calculate_color_variance(&result_sat);
+    let var_no_sat = calculate_color_variance(&result_no_sat);
+
+    assert!(
+        var_sat > var_no_sat,
+        "Saturation did not increase color variance! Sat: {}, No Sat: {}",
+        var_sat,
+        var_no_sat
+    );
+
+    pipeline.destroy();
+    unsafe {
+        device.destroy_command_pool(command_pool, None);
+        device.destroy_device(None);
+    }
+}
+
+#[test]
+fn test_contrast_increases_luminance_variance() {
+    let engine = VulkanEngine::new().expect("No vulkan instance");
+    let (p_device, _) = engine.pick_physical_device().unwrap();
+
+    let queue_family_index = 0;
+    let queue_info = vk::DeviceQueueCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .queue_priorities(&[1.0])
+        .build();
+    let create_info =
+        vk::DeviceCreateInfo::builder().queue_create_infos(std::slice::from_ref(&queue_info));
+    let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.unwrap();
+    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+
+    let pool_info = vk::CommandPoolCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .flags(vk::CommandPoolCreateFlags::TRANSIENT);
+    let command_pool = unsafe { device.create_command_pool(&pool_info, None) }.unwrap();
+
+    let ctx = UploadContext {
+        instance: &engine.instance,
+        p_device,
+        device: &device,
+        queue,
+        command_pool,
+    };
+
+    let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
+
+    let mut recipe_contrast = FilmRecipe::default();
+    recipe_contrast.contrast = 2.0; // High contrast
+    recipe_contrast.denoise_chroma = 0.0;
+    recipe_contrast.smart_awb = false;
+
+    let mut recipe_no_contrast = FilmRecipe::default();
+    recipe_no_contrast.denoise_chroma = 0.0;
+    recipe_no_contrast.smart_awb = false;
+
+    let width = TEST_WIDTH;
+    let height = TEST_HEIGHT;
+
+    // Create a pattern with varying brightness
+    let mut raw_data = vec![0u8; (width * height) as usize];
+    for i in 0..raw_data.len() {
+        raw_data[i] = (i % 256) as u8;
+    }
+
+    let result_contrast = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_contrast, None)
+        .unwrap();
+    let result_no_contrast = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_no_contrast, None)
+        .unwrap();
+
+    // Calculate luminance variance
+    fn calculate_luminance_variance(data: &[u8]) -> f64 {
+        let mut lumas = Vec::new();
+        for chunk in data.chunks_exact(4) {
+            let r = f64::from(chunk[0]);
+            let g = f64::from(chunk[1]);
+            let b = f64::from(chunk[2]);
+            lumas.push(0.299 * r + 0.587 * g + 0.114 * b);
+        }
+        let mean = lumas.iter().sum::<f64>() / lumas.len() as f64;
+        lumas
+            .iter()
+            .map(|&x| {
+                let diff = x - mean;
+                diff * diff
+            })
+            .sum::<f64>()
+            / lumas.len() as f64
+    }
+
+    let var_contrast = calculate_luminance_variance(&result_contrast);
+    let var_no_contrast = calculate_luminance_variance(&result_no_contrast);
+
+    assert!(
+        var_contrast > var_no_contrast,
+        "Contrast did not increase luminance variance! Contrast: {}, No Contrast: {}",
+        var_contrast,
+        var_no_contrast
     );
 
     pipeline.destroy();

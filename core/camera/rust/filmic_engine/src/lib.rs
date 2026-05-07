@@ -1,3 +1,4 @@
+#![deny(warnings)]
 use std::{
     collections::VecDeque,
     sync::{Mutex, OnceLock, atomic::AtomicUsize},

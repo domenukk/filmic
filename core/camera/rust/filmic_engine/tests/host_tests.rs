@@ -1,6 +1,14 @@
 #[cfg(test)]
 mod tests {
 
+    const JPEG_SOI_0: u8 = 0xFF;
+    const JPEG_SOI_1: u8 = 0xD8;
+    const MIN_PHOTO_VARIANCE: f32 = 100.0;
+    const MIN_PHOTO_MEAN: f32 = 20.0;
+    const MAX_PHOTO_MEAN: f32 = 235.0;
+    const FALLBACK_WIDTH: u32 = 1012;
+    const FALLBACK_HEIGHT: u32 = 759;
+
     // Mock AHardwareBuffer boundary
     pub struct MockAHardwareBuffer {
         data: Vec<u8>,
@@ -85,27 +93,30 @@ mod tests {
 
     #[test]
     fn test_wgsl_shader_compilation() {
-        use filmic_engine::shaders::{
-            BLUR_SHADER_WGSL, DEMOSAIC_SHADER_WGSL, GRAIN_SHADER_WGSL, LUT_SHADER_WGSL,
-            compile_wgsl_to_spirv,
+        use filmic_engine::{
+            shaders::{
+                BLUR_SHADER_WGSL, DEMOSAIC_SHADER_WGSL, GRAIN_SHADER_WGSL, LUT_SHADER_WGSL,
+                compile_wgsl_to_spirv,
+            },
+            vulkan::shader::preprocess_shader,
         };
 
         // 5.1 Demosaic Compute Shader test
-        let demosaic_spv = compile_wgsl_to_spirv(DEMOSAIC_SHADER_WGSL)
+        let demosaic_spv = compile_wgsl_to_spirv(&preprocess_shader(DEMOSAIC_SHADER_WGSL))
             .expect("Failed to compile Demosaic WGSL to SPIR-V");
         assert!(!demosaic_spv.is_empty());
 
         // 5.2 Apply Film Science test
-        let lut_spv =
-            compile_wgsl_to_spirv(LUT_SHADER_WGSL).expect("Failed to compile LUT WGSL to SPIR-V");
+        let lut_spv = compile_wgsl_to_spirv(&preprocess_shader(LUT_SHADER_WGSL))
+            .expect("Failed to compile LUT WGSL to SPIR-V");
         assert!(!lut_spv.is_empty());
 
         // 5.3 Halation & Grain Shader tests
-        let blur_spv =
-            compile_wgsl_to_spirv(BLUR_SHADER_WGSL).expect("Failed to compile Blur WGSL to SPIR-V");
+        let blur_spv = compile_wgsl_to_spirv(&preprocess_shader(BLUR_SHADER_WGSL))
+            .expect("Failed to compile Blur WGSL to SPIR-V");
         assert!(!blur_spv.is_empty());
 
-        let grain_spv = compile_wgsl_to_spirv(GRAIN_SHADER_WGSL)
+        let grain_spv = compile_wgsl_to_spirv(&preprocess_shader(GRAIN_SHADER_WGSL))
             .expect("Failed to compile Grain WGSL to SPIR-V");
         assert!(!grain_spv.is_empty());
     }
@@ -122,8 +133,8 @@ mod tests {
         let raw_opt = rawloader::decode(&mut cursor).ok();
 
         let mut extracted_cfa = file_bytes.as_slice();
-        let mut width = 1012;
-        let mut height = 759;
+        let mut width = FALLBACK_WIDTH;
+        let mut height = FALLBACK_HEIGHT;
 
         if let Some(raw) = &raw_opt {
             width = raw.width as u32;
@@ -140,8 +151,8 @@ mod tests {
             process_external_raw_bytes(extracted_cfa.to_vec(), recipe, width, height).unwrap();
 
         assert!(!jpeg_bytes.is_empty());
-        assert_eq!(jpeg_bytes[0], 0xFF);
-        assert_eq!(jpeg_bytes[1], 0xD8);
+        assert_eq!(jpeg_bytes[0], JPEG_SOI_0);
+        assert_eq!(jpeg_bytes[1], JPEG_SOI_1);
 
         // Decode JPEG to verify content makes sense
         let img = image::load_from_memory(&jpeg_bytes).expect("Failed to decode produced JPEG");
@@ -175,7 +186,50 @@ mod tests {
 
         // Assert that the image is not flat (variance should be non-zero for a real photo)
         assert!(
-            variance > 100.0,
+            variance > MIN_PHOTO_VARIANCE,
+            "Image is too uniform! Variance: {}",
+            variance
+        );
+        // Assert that it's not completely black or white
+        assert!(
+            mean > MIN_PHOTO_MEAN && mean < MAX_PHOTO_MEAN,
+            "Image brightness is outside reasonable range! Mean: {}",
+            mean
+        );
+
+        // Decode JPEG to verify content makes sense
+        let img = image::load_from_memory(&jpeg_bytes).expect("Failed to decode produced JPEG");
+        let rgb = img.to_rgb8();
+
+        // Calculate mean and variance of a sample of pixels
+        let mut sum = 0.0;
+        let mut count = 0;
+        let mut pixels = Vec::new();
+
+        for y in (0..height).step_by(10) {
+            for x in (0..width).step_by(10) {
+                let pixel = rgb.get_pixel(x, y);
+                let luma =
+                    0.299 * pixel[0] as f32 + 0.587 * pixel[1] as f32 + 0.114 * pixel[2] as f32;
+                sum += luma;
+                pixels.push(luma);
+                count += 1;
+            }
+        }
+        let mean = sum / count as f32;
+
+        let mut var_sum = 0.0;
+        for luma in &pixels {
+            let diff = luma - mean;
+            var_sum += diff * diff;
+        }
+        let variance = var_sum / count as f32;
+
+        println!("Decoded image mean: {}, variance: {}", mean, variance);
+
+        // Assert that the image is not flat (variance should be non-zero for a real photo)
+        assert!(
+            variance > MIN_PHOTO_VARIANCE,
             "Image is too uniform! Variance: {}",
             variance
         );
@@ -219,7 +273,7 @@ mod tests {
         .unwrap();
 
         assert!(!jpeg_bytes.is_empty());
-        assert_eq!(jpeg_bytes[0], 0xFF);
-        assert_eq!(jpeg_bytes[1], 0xD8);
+        assert_eq!(jpeg_bytes[0], JPEG_SOI_0);
+        assert_eq!(jpeg_bytes[1], JPEG_SOI_1);
     }
 }

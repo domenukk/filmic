@@ -52,8 +52,9 @@ fn test_pass_through_compute_shader_compilation() {
     // Test that WGSL properly translates to Vulkan SPIR-V for surface rendering
     let shader = create_compute_shader(&device, wgsl_source).expect("Failed to create shader");
 
+    drop(shader);
+
     unsafe {
-        device.destroy_shader_module(shader, None);
         device.destroy_device(None);
     }
 }

@@ -136,25 +136,25 @@ impl PreviewPipeline {
 
         let descriptor_set_layout_bindings = [
             vk::DescriptorSetLayoutBinding::builder()
-                .binding(0)
+                .binding(crate::vulkan::shader_bindings::film_grade_image::INPUT_TEX)
                 .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                 .descriptor_count(1)
                 .stage_flags(vk::ShaderStageFlags::COMPUTE)
                 .build(),
             vk::DescriptorSetLayoutBinding::builder()
-                .binding(1)
+                .binding(crate::vulkan::shader_bindings::film_grade_image::OUTPUT_TEX)
                 .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
                 .descriptor_count(1)
                 .stage_flags(vk::ShaderStageFlags::COMPUTE)
                 .build(),
             vk::DescriptorSetLayoutBinding::builder()
-                .binding(2)
+                .binding(crate::vulkan::shader_bindings::film_grade_image::LUT_TEX)
                 .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                 .descriptor_count(1)
                 .stage_flags(vk::ShaderStageFlags::COMPUTE)
                 .build(),
             vk::DescriptorSetLayoutBinding::builder()
-                .binding(3)
+                .binding(crate::vulkan::shader_bindings::film_grade_image::LUT_SAMP)
                 .descriptor_type(vk::DescriptorType::SAMPLER)
                 .descriptor_count(1)
                 .stage_flags(vk::ShaderStageFlags::COMPUTE)
@@ -193,11 +193,10 @@ impl PreviewPipeline {
                 .map_err(|e| format!("Failed to create descriptor pool: {:?}", e))?
         };
 
-        let shader_module = crate::vulkan::pipeline::create_compute_shader(
-            device,
-            crate::vulkan::shader::WGSL_SOURCE,
-        )
-        .map_err(|e| format!("Failed to create compute shader: {:?}", e))?;
+        let shader_source = crate::vulkan::shader_bindings::film_grade_image::SOURCE;
+
+        let shader_module = crate::vulkan::pipeline::create_compute_shader(device, &shader_source)
+            .map_err(|e| format!("Failed to create compute shader: {:?}", e))?;
 
         let push_constant_ranges = [vk::PushConstantRange::builder()
             .stage_flags(vk::ShaderStageFlags::COMPUTE)
@@ -218,7 +217,7 @@ impl PreviewPipeline {
         let main_name = c"main";
         let shader_stage_info = vk::PipelineShaderStageCreateInfo::builder()
             .stage(vk::ShaderStageFlags::COMPUTE)
-            .module(shader_module)
+            .module(shader_module.module())
             .name(main_name);
 
         let pipeline_info = vk::ComputePipelineCreateInfo::builder()
@@ -230,8 +229,6 @@ impl PreviewPipeline {
                 .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info.build()], None)
                 .map_err(|e| format!("Failed to create compute pipelines: {:?}", e))?[0]
         };
-
-        unsafe { device.destroy_shader_module(shader_module, None) };
 
         let queue_family_index = 0;
         let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
@@ -444,25 +441,25 @@ impl PreviewPipeline {
             let immutable_samplers = [self.ycbcr_sampler];
             let mut bindings = vec![
                 vk::DescriptorSetLayoutBinding::builder()
-                    .binding(0)
+                    .binding(crate::vulkan::shader_bindings::film_grade_image::INPUT_TEX)
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                     .descriptor_count(1)
                     .stage_flags(vk::ShaderStageFlags::COMPUTE)
                     .build(),
                 vk::DescriptorSetLayoutBinding::builder()
-                    .binding(1)
+                    .binding(crate::vulkan::shader_bindings::film_grade_image::OUTPUT_TEX)
                     .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
                     .descriptor_count(1)
                     .stage_flags(vk::ShaderStageFlags::COMPUTE)
                     .build(),
                 vk::DescriptorSetLayoutBinding::builder()
-                    .binding(2)
+                    .binding(crate::vulkan::shader_bindings::film_grade_image::LUT_TEX)
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                     .descriptor_count(1)
                     .stage_flags(vk::ShaderStageFlags::COMPUTE)
                     .build(),
                 vk::DescriptorSetLayoutBinding::builder()
-                    .binding(3)
+                    .binding(crate::vulkan::shader_bindings::film_grade_image::LUT_SAMP)
                     .descriptor_type(vk::DescriptorType::SAMPLER)
                     .descriptor_count(1)
                     .stage_flags(vk::ShaderStageFlags::COMPUTE)
@@ -503,16 +500,17 @@ impl PreviewPipeline {
                 .map_err(|e| format!("Failed to create pipeline layout: {:?}", e))?;
 
             // Recreate Pipeline
-            let shader_module = crate::vulkan::pipeline::create_compute_shader(
-                &self.device,
-                crate::vulkan::shader::WGSL_SOURCE,
-            )
-            .map_err(|e| format!("Failed to create shader module: {:?}", e))?;
+            let shader_source =
+                crate::vulkan::shader::preprocess_shader(crate::vulkan::shader::WGSL_SOURCE_IMAGE);
+
+            let shader_module =
+                crate::vulkan::pipeline::create_compute_shader(&self.device, &shader_source)
+                    .map_err(|e| format!("Failed to create shader module: {:?}", e))?;
 
             let main_name = std::ffi::CString::new("main").unwrap();
             let shader_stage_info = vk::PipelineShaderStageCreateInfo::builder()
                 .stage(vk::ShaderStageFlags::COMPUTE)
-                .module(shader_module)
+                .module(shader_module.module())
                 .name(&main_name);
 
             let pipeline_info = vk::ComputePipelineCreateInfo::builder()
@@ -523,8 +521,6 @@ impl PreviewPipeline {
                 .device
                 .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info.build()], None)
                 .map_err(|(_, err)| format!("Failed to create Compute Pipeline: {:?}", err))?[0];
-
-            self.device.destroy_shader_module(shader_module, None);
 
             self.current_external_format = external_format;
         }
@@ -677,10 +673,15 @@ impl PreviewPipeline {
                 .allocate_descriptor_sets(&alloc_info)
                 .map_err(|e| format!("Failed to allocate descriptor sets: {:?}", e))?[0];
 
-            let input_image_info = [vk::DescriptorImageInfo::builder()
+            let mut input_image_info_builder = vk::DescriptorImageInfo::builder()
                 .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
-                .image_view(ahb_view)
-                .build()];
+                .image_view(ahb_view);
+
+            if self.ycbcr_sampler != vk::Sampler::null() {
+                input_image_info_builder = input_image_info_builder.sampler(self.ycbcr_sampler);
+            }
+
+            let input_image_info = [input_image_info_builder.build()];
 
             let output_image_info = [vk::DescriptorImageInfo::builder()
                 .image_layout(vk::ImageLayout::GENERAL)
@@ -704,25 +705,25 @@ impl PreviewPipeline {
             let write_descriptor_sets = [
                 vk::WriteDescriptorSet::builder()
                     .dst_set(descriptor_set)
-                    .dst_binding(0)
+                    .dst_binding(crate::vulkan::shader_bindings::film_grade_image::INPUT_TEX)
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                     .image_info(&input_image_info)
                     .build(),
                 vk::WriteDescriptorSet::builder()
                     .dst_set(descriptor_set)
-                    .dst_binding(1)
+                    .dst_binding(crate::vulkan::shader_bindings::film_grade_image::OUTPUT_TEX)
                     .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
                     .image_info(&output_image_info)
                     .build(),
                 vk::WriteDescriptorSet::builder()
                     .dst_set(descriptor_set)
-                    .dst_binding(2)
+                    .dst_binding(crate::vulkan::shader_bindings::film_grade_image::LUT_TEX)
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                     .image_info(&lut_image_info)
                     .build(),
                 vk::WriteDescriptorSet::builder()
                     .dst_set(descriptor_set)
-                    .dst_binding(3)
+                    .dst_binding(crate::vulkan::shader_bindings::film_grade_image::LUT_SAMP)
                     .descriptor_type(vk::DescriptorType::SAMPLER)
                     .image_info(&sampler_info)
                     .build(),
@@ -801,35 +802,15 @@ impl PreviewPipeline {
             );
 
             let recipe = crate::recipe::get_active_recipe();
-            let push_constants = PushConstants {
-                curves_midpoint: recipe.curves_midpoint,
-                vignette_amount: recipe.vignette_amount,
-                grain_amount: recipe.grain_amount,
-                light_leak_intensity: recipe.light_leak_intensity,
-                hdr_intensity: recipe.hdr_intensity,
-                shadow_lift: recipe.shadow_lift,
-                highlight_rolloff: recipe.highlight_rolloff,
-                width: self.swapchain_extent.width as f32,
-                height: self.swapchain_extent.height as f32,
-                peaking_sensitivity: recipe.peaking_sensitivity,
-                peaking_color: recipe.peaking_color,
-                zebra_stripes_enabled: if recipe.zebra_stripes_enabled { 1 } else { 0 },
-                time: std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .map_err(|e| format!("Time went backwards: {:?}", e))?
-                    .as_secs_f32(),
-                exposure_compensation: recipe.exposure_compensation,
-                temperature: recipe.temperature,
-                tint: recipe.tint,
-                saturation: recipe.saturation,
-                contrast: recipe.contrast,
-                clarity: recipe.clarity,
-                sharpening: recipe.sharpening,
-                denoise_chroma: recipe.denoise_chroma,
-                denoise_luma: recipe.denoise_luma,
-                halation_amount: recipe.halation_amount,
-                transform_matrix: self.transform_matrix.clone().try_into().unwrap(),
-            };
+            let time = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_err(|e| format!("Time went backwards: {:?}", e))?
+                .as_secs_f32();
+            let mut push_constants =
+                crate::vulkan::gpu_pipeline::GpuPipeline::create_push_constants(
+                    width, height, &recipe, time,
+                );
+            push_constants.transform_matrix = self.transform_matrix.clone().try_into().unwrap();
 
             let push_constants_ptr =
                 std::ptr::from_ref::<PushConstants>(&push_constants).cast::<u8>();
@@ -1007,6 +988,13 @@ impl PreviewPipeline {
             });
 
             self.current_frame = (self.current_frame + 1) % MAX_FRAMES_IN_FLIGHT;
+            ndk_sys::__android_log_print(
+                6,
+                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                std::ffi::CString::new("Frame rendered and presented")
+                    .unwrap()
+                    .as_ptr(),
+            );
             Ok(())
         }
     }

@@ -57,7 +57,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     let uv = vec2<f32>(coords) / vec2<f32>(f32(size.x), f32(size.y));
     let transformed_uv = pc.transform_matrix * vec4<f32>(uv, 0.0, 1.0);
     
-    var center_color = textureSampleLevel(input_tex, input_samp, uv, 0.0).rgb; // Bypass matrix transform
+    var center_color = textureSampleLevel(input_tex, input_samp, transformed_uv.xy, 0.0).rgb;
     let center_luma = get_luma(center_color);
     
     // 3x3 Spatial Pass
@@ -78,7 +78,8 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         for (var dy: i32 = -1; dy <= 1; dy++) {
             for (var dx: i32 = -1; dx <= 1; dx++) {
                 let n_coords = clamp(coords + vec2<i32>(dx, dy), vec2<i32>(0), vec2<i32>(size) - vec2<i32>(1));
-                let n_color = textureLoad(input_tex, n_coords, 0).rgb;
+                let n_uv = vec2<f32>(n_coords) / vec2<f32>(f32(size.x), f32(size.y));
+                let n_color = textureSampleLevel(input_tex, input_samp, n_uv, 0.0).rgb;
                 let n_luma = get_luma(n_color);
                 
                 let dist2 = f32(dx * dx + dy * dy);
@@ -203,10 +204,15 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     
     // Focus peaking
     if (pc.peaking_sensitivity > 0.0) {
-        let lumaL = get_luma(textureLoad(input_tex, coords + vec2<i32>(-1, 0), 0).rgb);
-        let lumaR = get_luma(textureLoad(input_tex, coords + vec2<i32>(1, 0), 0).rgb);
-        let lumaU = get_luma(textureLoad(input_tex, coords + vec2<i32>(0, -1), 0).rgb);
-        let lumaD = get_luma(textureLoad(input_tex, coords + vec2<i32>(0, 1), 0).rgb);
+        let coordsL = clamp(coords + vec2<i32>(-1, 0), vec2<i32>(0), vec2<i32>(size) - vec2<i32>(1));
+        let coordsR = clamp(coords + vec2<i32>(1, 0), vec2<i32>(0), vec2<i32>(size) - vec2<i32>(1));
+        let coordsU = clamp(coords + vec2<i32>(0, -1), vec2<i32>(0), vec2<i32>(size) - vec2<i32>(1));
+        let coordsD = clamp(coords + vec2<i32>(0, 1), vec2<i32>(0), vec2<i32>(size) - vec2<i32>(1));
+        
+        let lumaL = get_luma(textureSampleLevel(input_tex, input_samp, vec2<f32>(coordsL) / vec2<f32>(f32(size.x), f32(size.y)), 0.0).rgb);
+        let lumaR = get_luma(textureSampleLevel(input_tex, input_samp, vec2<f32>(coordsR) / vec2<f32>(f32(size.x), f32(size.y)), 0.0).rgb);
+        let lumaU = get_luma(textureSampleLevel(input_tex, input_samp, vec2<f32>(coordsU) / vec2<f32>(f32(size.x), f32(size.y)), 0.0).rgb);
+        let lumaD = get_luma(textureSampleLevel(input_tex, input_samp, vec2<f32>(coordsD) / vec2<f32>(f32(size.x), f32(size.y)), 0.0).rgb);
         let edgeX = lumaL - lumaR;
         let edgeY = lumaU - lumaD;
         let edge = sqrt(edgeX * edgeX + edgeY * edgeY);

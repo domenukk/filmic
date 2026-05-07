@@ -38,24 +38,32 @@ fn test_wgsl_shader_compilation() {
     let (_engine, device, _) = setup_vulkan();
 
     let shaders_to_test = [
-        ("grain", filmic_engine::shaders::GRAIN_SHADER_WGSL),
-        ("lut", filmic_engine::shaders::LUT_SHADER_WGSL),
-        ("demosaic", filmic_engine::shaders::DEMOSAIC_SHADER_WGSL),
-        ("blur", filmic_engine::shaders::BLUR_SHADER_WGSL),
-        ("film_grade", include_str!("../src/vulkan/film_grade.wgsl")),
+        (
+            "grain",
+            filmic_engine::vulkan::shader_bindings::grain::SOURCE,
+        ),
+        ("lut", filmic_engine::vulkan::shader_bindings::lut::SOURCE),
+        (
+            "demosaic",
+            filmic_engine::vulkan::shader_bindings::demosaic::SOURCE,
+        ),
+        ("blur", filmic_engine::vulkan::shader_bindings::blur::SOURCE),
+        (
+            "film_grade",
+            filmic_engine::vulkan::shader_bindings::film_grade::SOURCE,
+        ),
     ];
 
     for (name, source) in shaders_to_test {
-        let shader_module =
-            pipeline::create_compute_shader(&device, source).expect("Failed to create shader");
+        let preprocessed_source = filmic_engine::vulkan::shader::preprocess_shader(source);
+        let shader_module = pipeline::create_compute_shader(&device, &preprocessed_source)
+            .expect("Failed to create shader");
         assert!(
-            shader_module != vk::ShaderModule::null(),
+            shader_module.module() != vk::ShaderModule::null(),
             "Shader {} failed to compile",
             name
         );
-        unsafe {
-            device.destroy_shader_module(shader_module, None);
-        }
+        // Shader module is automatically destroyed when shader_module goes out of scope.
     }
 
     unsafe {

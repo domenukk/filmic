@@ -1,6 +1,6 @@
-@group(0) @binding(0) var input_texture: texture_2d<f32>;
-@group(0) @binding(1) var output_texture: texture_storage_2d<rgba8unorm, write>;
-@group(0) @binding(2) var<uniform> direction: vec2<i32>; // (1, 0) for horizontal, (0, 1) for vertical
+@group(0) @binding(__BINDING_INPUT__) var input_texture: texture_2d<f32>;
+@group(0) @binding(__BINDING_OUTPUT__) var output_texture: texture_storage_2d<rgba8unorm, write>;
+@group(0) @binding(__BINDING_DIRECTION__) var<uniform> direction: vec2<i32>;
 
 @compute @workgroup_size(16, 16)
 fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
@@ -11,17 +11,20 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         return;
     }
     
-    var kernel = array<f32, 5>(0.06136, 0.24477, 0.38774, 0.24477, 0.06136);
+    let k0 = 0.06136;
+    let k1 = 0.24477;
+    let k2 = 0.38774;
+    let k3 = 0.24477;
+    let k4 = 0.06136;
     
     var color = vec4<f32>(0.0);
+    let dims_i = vec2<i32>(dims);
     
-    for (var i: i32 = -2; i <= 2; i = i + 1) {
-        let offset = direction * i;
-        let sample_coords = coords + offset;
-        // Clamp to edge
-        let clamped_coords = clamp(sample_coords, vec2<i32>(0), dims - vec2<i32>(1));
-        color = color + textureLoad(input_texture, clamped_coords, 0) * kernel[i + 2];
-    }
+    color = color + textureLoad(input_texture, clamp(coords + direction * -2, vec2<i32>(0), dims_i - vec2<i32>(1)), 0) * k0;
+    color = color + textureLoad(input_texture, clamp(coords + direction * -1, vec2<i32>(0), dims_i - vec2<i32>(1)), 0) * k1;
+    color = color + textureLoad(input_texture, clamp(coords + direction * 0, vec2<i32>(0), dims_i - vec2<i32>(1)), 0) * k2;
+    color = color + textureLoad(input_texture, clamp(coords + direction * 1, vec2<i32>(0), dims_i - vec2<i32>(1)), 0) * k3;
+    color = color + textureLoad(input_texture, clamp(coords + direction * 2, vec2<i32>(0), dims_i - vec2<i32>(1)), 0) * k4;
     
     textureStore(output_texture, coords, color);
 }

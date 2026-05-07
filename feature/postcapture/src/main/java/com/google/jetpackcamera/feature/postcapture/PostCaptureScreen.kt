@@ -27,7 +27,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import com.google.jetpackcamera.feature.postcapture.PostCaptureViewModel.PostCaptureEvent
-import com.google.jetpackcamera.feature.postcapture.ui.AudioToMidiButton
 import com.google.jetpackcamera.feature.postcapture.ui.DeleteCurrentMediaButton
 import com.google.jetpackcamera.feature.postcapture.ui.EditCurrentMediaButton
 import com.google.jetpackcamera.feature.postcapture.ui.ExitPostCaptureButton
@@ -77,7 +76,7 @@ fun PostCaptureScreen(
         onShareCurrentMedia = viewModel::onShareCurrentMedia,
         onLoadVideo = viewModel::loadCurrentVideo,
         onEditMedia = viewModel::onEditCurrentMedia,
-        onAudioToMidi = viewModel::onConvertAudioToMidi,
+
         snackBarUiState = snackBarUiState,
         snackBarController = viewModel.snackBarController
     )
@@ -94,8 +93,7 @@ fun PostCaptureComponent(
     onLoadVideo: () -> Unit,
     snackBarUiState: SnackBarUiState = SnackBarUiState.Disabled,
     snackBarController: SnackBarController? = null,
-    onEditMedia: () -> Unit = {},
-    onAudioToMidi: () -> Unit = {}
+    onEditMedia: () -> Unit = {}
 ) {
     when (uiState) {
         PostCaptureUiState.Loading -> {
@@ -146,7 +144,7 @@ fun PostCaptureComponent(
                     EditCurrentMediaButton(modifier = it, onClick = onEditMedia)
                 },
                 audioToMidiButton = {
-                    AudioToMidiButton(modifier = it, onClick = onAudioToMidi)
+                    // Removed AudioToMidiButton
                 },
                 snackBar = { modifier, snackbarHostState ->
                     if (snackBarUiState is SnackBarUiState.Enabled) {

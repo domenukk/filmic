@@ -209,11 +209,13 @@ impl VulkanContext {
 #[cfg(target_os = "android")]
 impl Drop for VulkanContext {
     fn drop(&mut self) {
+        if let Some(pipeline) = self.gpu_pipeline.take() {
+            pipeline.destroy();
+        }
+        self.preview_pipeline.take();
+
+        // SAFETY: The handles are valid and owned by this context.
         unsafe {
-            if let Some(pipeline) = self.gpu_pipeline.take() {
-                pipeline.destroy();
-            }
-            self.preview_pipeline.take();
             self.device.destroy_command_pool(self.command_pool, None);
             self.device.destroy_device(None);
             let surface_loader =

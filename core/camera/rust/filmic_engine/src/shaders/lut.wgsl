@@ -1,7 +1,7 @@
-@group(0) @binding(0) var input_texture: texture_2d<f32>;
-@group(0) @binding(1) var lut_texture: texture_3d<f32>;
-@group(0) @binding(2) var output_texture: texture_storage_2d<rgba8unorm, write>;
-@group(0) @binding(3) var lut_sampler: sampler;
+@group(0) @binding(__BINDING_INPUT__) var input_texture: texture_2d<f32>;
+@group(0) @binding(__BINDING_LUT_TEX__) var lut_texture: texture_3d<f32>;
+@group(0) @binding(__BINDING_OUTPUT__) var output_texture: texture_storage_2d<rgba8unorm, write>;
+@group(0) @binding(__BINDING_LUT_SAMP__) var lut_sampler: sampler;
 
 @compute @workgroup_size(16, 16)
 fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {

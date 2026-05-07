@@ -35,5 +35,6 @@ ndk-sys = "0.5.0"
 uniffi = { version = "0.31.1", features = ["build", "bindgen"] }
 uniffi_bindgen = "0.31.1"
 camino = "1.1"
+naga = { version = "0.12", features = ["wgsl-in"] }
 
 [dev-dependencies]

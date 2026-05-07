@@ -36,7 +36,7 @@ class FilmicEngineTest {
         val surface = Surface(surfaceTexture)
 
         // This validates bindSurface acts on stubbed SurfaceRequests without touching GPUs
-        FilmicEngine.bindSurface(surface)
+        FilmicEngine.bindSurface(surface = surface, matrix = FloatArray(16))
 
         surface.release()
         surfaceTexture.release()
@@ -49,7 +49,7 @@ class FilmicEngineTest {
         val surface = Surface(surfaceTexture)
 
         // Passing a real stub should reach JNI successfully and attempt NativeWindow translation
-        FilmicEngine.bindSurface(surface)
+        FilmicEngine.bindSurface(surface = surface, matrix = FloatArray(16))
 
         surface.release()
         surfaceTexture.release()

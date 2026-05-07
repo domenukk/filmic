@@ -1,4 +1,4 @@
-@group(0) @binding(0)
+@group(0) @binding(__BINDING_INPUT__)
 var<storage, read_write> pixels: array<f32>;
 
 // Config offsets injected as compilation uniforms
@@ -13,16 +13,20 @@ const highlight_rolloff: f32 = 0.0;
 const width: f32 = 800.0;
 const height: f32 = 600.0;
 
+const LUMINANCE_COEFF: vec3<f32> = vec3<f32>(0.299, 0.587, 0.114);
+const PRNG_A: vec2<f32> = vec2<f32>(12.9898, 78.233);
+const PRNG_B: f32 = 43758.5453123;
+
 // Deterministic Pseudo-Random Noise Generator for GPU
 fn random(st: vec2<f32>) -> f32 {
-    return fract(sin(dot(st.xy, vec2<f32>(12.9898, 78.233))) * 43758.5453123) * 2.0 - 1.0;
+    return fract(sin(dot(st.xy, PRNG_A)) * PRNG_B) * 2.0 - 1.0;
 }
 
 fn apply_hdr(color: vec3<f32>, intensity: f32) -> vec3<f32> {
     if (intensity <= 0.0) {
         return color;
     }
-    let luminance = 0.299 * color.r + 0.587 * color.g + 0.114 * color.b;
+    let luminance = dot(color, LUMINANCE_COEFF);
     let mid_gray = 0.5;
     let diff = luminance - mid_gray;
     let compressed = mid_gray + (diff / (1.0 + abs(diff) * 2.55)) * (1.0 - intensity * 0.5);
@@ -31,7 +35,7 @@ fn apply_hdr(color: vec3<f32>, intensity: f32) -> vec3<f32> {
 }
 
 fn apply_aces(color: vec3<f32>, lift: f32, rolloff: f32) -> vec3<f32> {
-    let luminance = 0.299 * color.r + 0.587 * color.g + 0.114 * color.b;
+    let luminance = dot(color, LUMINANCE_COEFF);
     var x_param = luminance;
     if (lift > 0.0) {
         x_param = x_param + lift * pow(1.0 - luminance, 3.0);
@@ -55,8 +59,15 @@ fn apply_bezier_curve(color: vec3<f32>, midpoint: f32) -> vec3<f32> {
     if (abs(midpoint - 0.5) <= 0.01) {
         return color;
     }
-    let curve = midpoint * 2.0;
-    return pow(color, vec3<f32>(1.0 / curve));
+    
+    let k = midpoint / max(1.0 - midpoint, 0.001);
+    
+    let condition = color < vec3<f32>(0.5);
+    
+    let toe = 0.5 * pow(2.0 * color, vec3<f32>(k));
+    let shoulder = 1.0 - 0.5 * pow(2.0 * (1.0 - color), vec3<f32>(k));
+    
+    return select(shoulder, toe, condition);
 }
 
 fn apply_vignette(color: vec3<f32>, coords: vec2<f32>, amount: f32) -> vec3<f32> {
@@ -76,8 +87,13 @@ fn apply_grain(color: vec3<f32>, coords: vec2<f32>, amount: f32) -> vec3<f32> {
     if (amount <= 0.0) {
         return color;
     }
+    let luminance = dot(color, LUMINANCE_COEFF);
     let noise = random(coords);
-    let grain = noise * 0.15 * amount;
+    
+    // Bell curve for grain visibility (max at 0.5 luminance)
+    let grain_scale = max(0.0, 1.0 - 4.0 * (luminance - 0.5) * (luminance - 0.5));
+    
+    let grain = noise * 0.15 * amount * grain_scale;
     return color + vec3<f32>(grain);
 }
 

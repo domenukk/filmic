@@ -28,7 +28,7 @@ import androidx.camera.core.SurfaceOrientedMeteringPointFactory
  * @param sensorRect The rectangle representing the sensor's active array.
  * @param sensorToBufferTransform The transform from sensor coordinates to buffer coordinates.
  */
-class SurfaceToSensorMeteringPointFactory(
+class SurfaceToSensorMeteringPointFactory( // Force recompile
     private val sensorRect: Rect,
     private val sensorToBufferTransform: Matrix
 ) {

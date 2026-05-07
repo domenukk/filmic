@@ -9,4 +9,7 @@ pub mod gpu_pipeline;
 #[cfg(target_os = "android")]
 pub mod preview;
 pub mod shader;
+pub mod shader_bindings {
+    include!(concat!(env!("OUT_DIR"), "/shader_bindings.rs"));
+}
 pub mod swapchain;

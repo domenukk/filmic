@@ -26,6 +26,12 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SurfaceToSensorMeteringPointFactoryTest {
+    companion object {
+        init {
+            System.setProperty("java.io.tmpdir", "/tmp")
+            System.setProperty("skip_native_lib_load", "true")
+        }
+    }
 
     private val sensorRect = Rect(0, 0, 4000, 3000) // 4:3 aspect ratio
     private var bufferWidth: Int = 0

@@ -27,6 +27,9 @@ pub const DEMOSAIC_SHADER_WGSL: &str = include_str!("demosaic.wgsl");
 pub const BLUR_SHADER_WGSL: &str = include_str!("blur.wgsl");
 
 #[cfg(test)]
+mod isolated_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -38,10 +41,19 @@ mod tests {
             ("demosaic.wgsl", DEMOSAIC_SHADER_WGSL),
             ("blur.wgsl", BLUR_SHADER_WGSL),
             ("film_grade.wgsl", include_str!("../vulkan/film_grade.wgsl")),
+            (
+                "film_grade_buffer.wgsl",
+                include_str!("film_grade_buffer.wgsl"),
+            ),
+            (
+                "film_grade_image.wgsl",
+                include_str!("film_grade_image.wgsl"),
+            ),
         ];
 
         for (name, source) in shaders {
-            match compile_wgsl_to_spirv(source) {
+            let processed_source = crate::vulkan::shader::preprocess_shader(source);
+            match compile_wgsl_to_spirv(&processed_source) {
                 Ok(_) => println!(
                     "Shader {} statically validated and compiled to SPIR-V successfully.",
                     name

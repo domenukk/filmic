@@ -22,6 +22,8 @@ dictionary FilmRecipe {
     f32 light_leak_intensity = 0.0;
     f32 halation_amount = 0.0;
     f32 grain_amount = 0.0;
+    f32 grain_roughness = 1.0;
+    f32 grain_color_correlation = 0.5;
 
     u32 iso = 400;
     u64 exposure_time_ns = 16666666;
