@@ -182,32 +182,29 @@ impl VulkanContext {
     pub fn set_thermal_throttling(&mut self, _throttled: bool) {}
 
     pub fn load_lut(&mut self, data: Vec<u8>) {
-        if let Ok(content) = std::str::from_utf8(&data) {
-            if let Ok(preset) = crate::color_science::lut::FilmPreset::from_cube(content) {
-                if let Ok((p_device, _)) = self.engine.pick_physical_device() {
-                    let image_size = preset.size as u32;
-                    let num_elements = (image_size * image_size * image_size * 4) as usize;
-                    if preset.raw_floats.len() == num_elements {
-                        if let Ok(gpu_image) = crate::vulkan::memory::GpuImage3D::new(
-                            &self.engine.instance,
-                            p_device,
-                            &self.device,
-                            image_size,
-                        ) {
-                            let data_bytes = num_elements as u64 * 4; // 4 bytes per f32
-                            if let Err(e) =
-                                gpu_image.write_data(&self.device, &preset.raw_floats, data_bytes)
-                            {
-                                println!("Failed to write lut data to GPU: {:?}", e);
-                            }
-
-                            if let Some(old) = self.lut_image.take() {
-                                old.destroy(&self.device);
-                            }
-                            self.lut_image = Some(gpu_image);
-                        }
-                    }
+        if let Ok(content) = std::str::from_utf8(&data)
+            && let Ok(preset) = crate::color_science::lut::FilmPreset::from_cube(content)
+            && let Ok((p_device, _)) = self.engine.pick_physical_device()
+        {
+            let image_size = preset.size as u32;
+            let num_elements = (image_size * image_size * image_size * 4) as usize;
+            if preset.raw_floats.len() == num_elements
+                && let Ok(gpu_image) = crate::vulkan::memory::GpuImage3D::new(
+                    &self.engine.instance,
+                    p_device,
+                    &self.device,
+                    image_size,
+                )
+            {
+                let data_bytes = num_elements as u64 * 4; // 4 bytes per f32
+                if let Err(e) = gpu_image.write_data(&self.device, &preset.raw_floats, data_bytes) {
+                    println!("Failed to write lut data to GPU: {:?}", e);
                 }
+
+                if let Some(old) = self.lut_image.take() {
+                    old.destroy(&self.device);
+                }
+                self.lut_image = Some(gpu_image);
             }
         }
     }

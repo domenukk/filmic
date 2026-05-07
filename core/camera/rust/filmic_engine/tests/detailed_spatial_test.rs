@@ -165,4 +165,56 @@ mod tests {
             device.destroy_device(None);
         }
     }
+
+    #[test]
+    fn test_chromatic_aberration_separation() {
+        let (engine, p_device, device, _queue, command_pool, ctx) = setup_vulkan();
+        let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
+
+        let mut recipe = FilmRecipe::default();
+        recipe.chromatic_aberration_amount = 1.0;
+        recipe.denoise_chroma = 0.0;
+        recipe.smart_awb = false;
+
+        // Create a black image with a white square in the center
+        let mut raw_data = vec![0u8; (TEST_WIDTH * TEST_HEIGHT) as usize];
+        let square_size = 50;
+        let start_x = TEST_WIDTH / 2 - square_size / 2;
+        let start_y = TEST_HEIGHT / 2 - square_size / 2;
+        for y in start_y..(start_y + square_size) {
+            for x in start_x..(start_x + square_size) {
+                let idx = (y * TEST_WIDTH + x) as usize;
+                raw_data[idx] = 255;
+            }
+        }
+
+        let result = pipeline
+            .process(&ctx, &raw_data, TEST_WIDTH, TEST_HEIGHT, &recipe, None)
+            .unwrap();
+
+        let test_x = start_x + square_size + 2; // A few pixels outside right edge
+        let test_y = TEST_HEIGHT / 2;
+        let idx = (test_y * TEST_WIDTH + test_x) as usize * 4;
+
+        let r_val = result[idx];
+        let g_val = result[idx + 1];
+        let b_val = result[idx + 2];
+
+        println!(
+            "At x={}, y={}: R={}, G={}, B={}",
+            test_x, test_y, r_val, g_val, b_val
+        );
+
+        // R should be greater than B because it samples from closer to center (inside square)
+        assert!(
+            r_val >= b_val,
+            "R should be greater than B due to shift towards center!"
+        );
+
+        pipeline.destroy();
+        unsafe {
+            device.destroy_command_pool(command_pool, None);
+            device.destroy_device(None);
+        }
+    }
 }

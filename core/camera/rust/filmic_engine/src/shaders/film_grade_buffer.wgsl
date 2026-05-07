@@ -29,6 +29,8 @@ struct PushConstants {
     halation_amount: f32,
     grain_roughness: f32,
     grain_color_correlation: f32,
+    chromatic_aberration_amount: f32,
+    lens_distortion_amount: f32,
     transform_matrix: mat4x4<f32>,
 };
 var<push_constant> pc: PushConstants;
@@ -75,6 +77,30 @@ fn get_pixel_color(coords: vec2<i32>) -> vec3<f32> {
     return vec3<f32>(input_pixels[index], input_pixels[index + 1u], input_pixels[index + 2u]);
 }
 
+fn get_pixel_color_bilinear(uv: vec2<f32>) -> vec3<f32> {
+    let coords = uv * vec2<f32>(pc.width, pc.height) - 0.5;
+    let f = fract(coords);
+    let i = vec2<i32>(floor(coords));
+    
+    let c00 = get_pixel_color(clamp(i, vec2<i32>(0), vec2<i32>(i32(pc.width)-1, i32(pc.height)-1)));
+    let c10 = get_pixel_color(clamp(i + vec2<i32>(1, 0), vec2<i32>(0), vec2<i32>(i32(pc.width)-1, i32(pc.height)-1)));
+    let c01 = get_pixel_color(clamp(i + vec2<i32>(0, 1), vec2<i32>(0), vec2<i32>(i32(pc.width)-1, i32(pc.height)-1)));
+    let c11 = get_pixel_color(clamp(i + vec2<i32>(1, 1), vec2<i32>(0), vec2<i32>(i32(pc.width)-1, i32(pc.height)-1)));
+    
+    let c0 = mix(c00, c10, f.x);
+    let c1 = mix(c01, c11, f.x);
+    return mix(c0, c1, f.y);
+}
+
+fn apply_lens_distortion(uv: vec2<f32>, amount: f32) -> vec2<f32> {
+    if (amount == 0.0) {
+        return uv;
+    }
+    let cc = uv - 0.5;
+    let dist = dot(cc, cc);
+    return uv + cc * (dist * amount);
+}
+
 fn apply_light_leak(color: vec3<f32>, uv: vec2<f32>, intensity: f32) -> vec3<f32> {
     if (intensity <= 0.0) {
         return color;
@@ -84,6 +110,23 @@ fn apply_light_leak(color: vec3<f32>, uv: vec2<f32>, intensity: f32) -> vec3<f32
     result.r += LIGHT_LEAK_RED * leak_factor * intensity;
     result.g += LIGHT_LEAK_GREEN * leak_factor * intensity;
     return result;
+}
+
+fn apply_chromatic_aberration(uv: vec2<f32>, amount: f32) -> vec3<f32> {
+    if (amount <= 0.0) {
+        return get_pixel_color_bilinear(uv);
+    }
+    let cc = uv - 0.5;
+    let shift = cc * amount * 0.01;
+    
+    let uv_r = uv + shift;
+    let uv_b = uv - shift;
+    
+    let color_r = get_pixel_color_bilinear(uv_r).r;
+    let color_g = get_pixel_color_bilinear(uv).g;
+    let color_b = get_pixel_color_bilinear(uv_b).b;
+    
+    return vec3<f32>(color_r, color_g, color_b);
 }
 
 fn random(st: vec2<f32>) -> f32 {
@@ -170,8 +213,8 @@ fn apply_zebra_stripes(color: vec3<f32>, coords: vec2<i32>, time: f32, enabled: 
 fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     let size = vec2<i32>(i32(pc.width), i32(pc.height));
     let uv = (vec2<f32>(coords) + 0.5) / vec2<f32>(pc.width, pc.height);
-    
-    var center_color = get_pixel_color(coords);
+    let distorted_uv = apply_lens_distortion(uv, pc.lens_distortion_amount);
+    var center_color = apply_chromatic_aberration(distorted_uv, pc.chromatic_aberration_amount);
     let center_luma = get_luma(center_color);
     
     // 3x3 Spatial Pass

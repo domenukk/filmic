@@ -423,6 +423,8 @@ impl GpuPipeline {
             halation_amount: recipe.halation_amount,
             grain_roughness: recipe.grain_roughness,
             grain_color_correlation: recipe.grain_color_correlation,
+            chromatic_aberration_amount: recipe.chromatic_aberration_amount,
+            lens_distortion_amount: recipe.lens_distortion_amount,
             transform_matrix: IDENTITY_MATRIX,
         }
     }
@@ -626,7 +628,6 @@ impl GpuPipeline {
             width,
             height,
         )?;
-        println!("Buffers created successfully");
 
         resources
             .staging_buffer
@@ -733,7 +734,6 @@ impl GpuPipeline {
                 .device
                 .wait_for_fences(&[fence], true, u64::MAX)
                 .map_err(|e| format!("Failed to wait for fences: {:?}", e))?;
-            println!("Processing commands submitted and waited for");
 
             self.common.device.destroy_fence(fence, None);
             self.common
@@ -760,17 +760,12 @@ impl GpuPipeline {
                 as *const f32;
 
             let slice = std::slice::from_raw_parts(data_ptr, (width * height * 4) as usize);
-            println!(
-                "First 10 floats from GPU: {:?}",
-                &slice[..10.min(slice.len())]
-            );
             for (i, &f) in slice.iter().enumerate() {
                 out_data[i] = (f.clamp(0.0, 1.0) * 255.0) as u8;
             }
             self.common
                 .device
                 .unmap_memory(resources.output_rgb_buffer.memory);
-            println!("Data read back from GPU, out_data len: {}", out_data.len());
         }
 
         Ok(out_data)

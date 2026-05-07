@@ -55,6 +55,12 @@ class FilmRecipeState {
     var curvesMidpoint by mutableStateOf(0.5f)
     var lightLeakIntensity by mutableStateOf(0f)
     var halationAmount by mutableStateOf(0f)
+    var denoiseChroma by mutableStateOf(1.0f)
+    var sharpening by mutableStateOf(0f)
+    var denoiseLuma by mutableStateOf(1.0f)
+    var facePriorityWeight by mutableStateOf(0f)
+    var grainRoughness by mutableStateOf(0.5f)
+    var grainColorCorrelation by mutableStateOf(0f)
 
     var showAnalogConfig by mutableStateOf(false)
     var processedBitmap by mutableStateOf<android.graphics.Bitmap?>(null)
@@ -95,7 +101,9 @@ fun FilmRecipeEffect(
         state.temperature, state.tint, state.shadowLift, state.highlightRolloff,
         state.saturation, state.contrast, state.clarity, state.grain,
         state.vignetteAmount, state.hdrIntensity, state.curvesMidpoint,
-        state.lightLeakIntensity, state.halationAmount,
+        state.lightLeakIntensity, state.halationAmount, state.denoiseChroma,
+        state.sharpening, state.denoiseLuma, state.facePriorityWeight,
+        state.grainRoughness, state.grainColorCorrelation,
         iso, exposureBias, state.filmStock, peakingSensitivity,
         peakingColor, zebraStripesEnabled
     ) {
@@ -107,7 +115,12 @@ fun FilmRecipeEffect(
             saturation = state.saturation,
             contrast = state.contrast,
             clarity = state.clarity,
-            denoiseChroma = 1.0f,
+            denoiseChroma = state.denoiseChroma,
+            sharpening = state.sharpening,
+            denoiseLuma = state.denoiseLuma,
+            facePriorityWeight = state.facePriorityWeight,
+            grainRoughness = state.grainRoughness,
+            grainColorCorrelation = state.grainColorCorrelation,
             vignetteAmount = state.vignetteAmount,
             hdrIntensity = state.hdrIntensity,
             curvesMidpoint = state.curvesMidpoint,
@@ -152,6 +165,12 @@ fun filmRecipeExportLauncher(
                             saturation = state.saturation,
                             contrast = state.contrast,
                             clarity = state.clarity,
+                            denoiseChroma = state.denoiseChroma,
+                            sharpening = state.sharpening,
+                            denoiseLuma = state.denoiseLuma,
+                            facePriorityWeight = state.facePriorityWeight,
+                            grainRoughness = state.grainRoughness,
+                            grainColorCorrelation = state.grainColorCorrelation,
                             grain = state.grain,
                             vignetteAmount = state.vignetteAmount,
                             hdrIntensity = state.hdrIntensity,
@@ -197,6 +216,12 @@ fun filmRecipeImportLauncher(
                                 state.saturation = preset.saturation
                                 state.contrast = preset.contrast
                                 state.clarity = preset.clarity
+                                state.denoiseChroma = preset.denoiseChroma
+                                state.sharpening = preset.sharpening
+                                state.denoiseLuma = preset.denoiseLuma
+                                state.facePriorityWeight = preset.facePriorityWeight
+                                state.grainRoughness = preset.grainRoughness
+                                state.grainColorCorrelation = preset.grainColorCorrelation
                                 state.grain = preset.grain
                                 state.vignetteAmount = preset.vignetteAmount
                                 state.hdrIntensity = preset.hdrIntensity

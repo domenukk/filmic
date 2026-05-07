@@ -6,7 +6,7 @@ echo "Running FrameDumpDeviceTest via Espresso..."
 
 echo "Pulling frame dump from Android device..."
 mkdir -p build/test-results/frame-dumps
-adb pull /data/data/com.google.jetpackcamera/cache/frame_dump_0.jpeg build/test-results/frame-dumps/
+adb pull /data/data/co.dmnk.filmic/cache/frame_dump_0.jpeg build/test-results/frame-dumps/
 
 # Assuming we have expected.jpeg somewhere in the project for diffing.
 # If not, we just demonstrate the imagemagick command which the user can use later.

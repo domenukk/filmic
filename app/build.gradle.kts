@@ -28,7 +28,7 @@ android {
     namespace = "com.google.jetpackcamera.manual"
 
     defaultConfig {
-        applicationId = "com.google.jetpackcamera.manual"
+        applicationId = "co.dmnk.filmic"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1

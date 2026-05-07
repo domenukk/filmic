@@ -92,6 +92,8 @@ pub struct PushConstants {
     pub halation_amount: f32,
     pub grain_roughness: f32,
     pub grain_color_correlation: f32,
+    pub chromatic_aberration_amount: f32,
+    pub lens_distortion_amount: f32,
     pub transform_matrix: [f32; 16],
 }
 

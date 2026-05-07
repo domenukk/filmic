@@ -93,7 +93,7 @@ const val FOCUS_METERING_INDICATOR_TIMEOUT_MILLIS = 10_000L
 const val FILE_PREFIX = "JCA"
 const val VIDEO_PREFIX = "video"
 const val IMAGE_PREFIX = "image"
-const val COMPONENT_PACKAGE_NAME = "com.google.jetpackcamera"
+const val COMPONENT_PACKAGE_NAME = "co.dmnk.filmic"
 const val COMPONENT_CLASS = "com.google.jetpackcamera.MainActivity"
 private const val TAG = "UiTestUtil"
 

@@ -30,6 +30,8 @@ pub struct FilmRecipe {
     pub grain_amount: f32,
     pub grain_roughness: f32,
     pub grain_color_correlation: f32,
+    pub chromatic_aberration_amount: f32,
+    pub lens_distortion_amount: f32,
 
     pub iso: u32,
     pub exposure_time_ns: u64,
@@ -72,6 +74,8 @@ impl Default for FilmRecipe {
             grain_amount: 0.0,
             grain_roughness: 1.0,
             grain_color_correlation: 0.5,
+            chromatic_aberration_amount: 0.0,
+            lens_distortion_amount: 0.0,
             iso: 400,
             exposure_time_ns: 16_666_666,
             exposure_compensation: 0.0,

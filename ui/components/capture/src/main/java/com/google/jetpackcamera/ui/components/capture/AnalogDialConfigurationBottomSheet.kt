@@ -134,6 +134,18 @@ fun AnalogDialConfigurationBottomSheet(
     onLightLeakIntensityChange: (Float) -> Unit,
     halationAmount: Float,
     onHalationAmountChange: (Float) -> Unit,
+    denoiseChroma: Float,
+    onDenoiseChromaChange: (Float) -> Unit,
+    sharpening: Float,
+    onSharpeningChange: (Float) -> Unit,
+    denoiseLuma: Float,
+    onDenoiseLumaChange: (Float) -> Unit,
+    facePriorityWeight: Float,
+    onFacePriorityWeightChange: (Float) -> Unit,
+    grainRoughness: Float,
+    onGrainRoughnessChange: (Float) -> Unit,
+    grainColorCorrelation: Float,
+    onGrainColorCorrelationChange: (Float) -> Unit,
     filmStock: String,
     onFilmStockChange: (String) -> Unit,
     onSavePreset: (String) -> Unit,
@@ -189,6 +201,12 @@ fun AnalogDialConfigurationBottomSheet(
                         onCurvesMidpointChange(defaultRecipe.curvesMidpoint)
                         onHalationAmountChange(defaultRecipe.halationAmount)
                         onLightLeakIntensityChange(defaultRecipe.lightLeakIntensity)
+                        onDenoiseChromaChange(1.0f)
+                        onSharpeningChange(0.0f)
+                        onDenoiseLumaChange(1.0f)
+                        onFacePriorityWeightChange(0.0f)
+                        onGrainRoughnessChange(0.5f)
+                        onGrainColorCorrelationChange(0.0f)
                     }
                 ) {
                     Text("Reset Stock Defaults", color = AnalogRed, fontSize = 12.sp)
@@ -225,6 +243,12 @@ fun AnalogDialConfigurationBottomSheet(
                                 onCurvesMidpointChange(recipe.curvesMidpoint)
                                 onHalationAmountChange(recipe.halationAmount)
                                 onLightLeakIntensityChange(recipe.lightLeakIntensity)
+                                onDenoiseChromaChange(1.0f)
+                                onSharpeningChange(0.0f)
+                                onDenoiseLumaChange(1.0f)
+                                onFacePriorityWeightChange(0.0f)
+                                onGrainRoughnessChange(0.5f)
+                                onGrainColorCorrelationChange(0.0f)
                                 onFilmStockChange(recipe.filmStock)
                                 presetName = "${recipe.filmStock} Variant"
                             },
@@ -518,6 +542,34 @@ fun AnalogDialConfigurationBottomSheet(
             )
 
             LabeledManualDial(
+                value = (grainRoughness * 100).toInt(),
+                onValueChange = { onGrainRoughnessChange(it.toFloat() / 100f) },
+                range = 0..100,
+                label = "Grain Roughness",
+                testTag = "SLIDER_GRAIN_ROUGHNESS",
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Grain Roughness" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null && draggedSliderLabel != "Grain Roughness") 0.0f else 1f
+                )
+            )
+
+            LabeledManualDial(
+                value = (grainColorCorrelation * 100).toInt(),
+                onValueChange = { onGrainColorCorrelationChange(it.toFloat() / 100f) },
+                range = 0..100,
+                label = "Grain Color",
+                testTag = "SLIDER_GRAIN_COLOR",
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Grain Color" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null && draggedSliderLabel != "Grain Color") 0.0f else 1f
+                )
+            )
+
+            LabeledManualDial(
                 value = (vignetteAmount * 100).toInt(),
                 onValueChange = { onVignetteAmountChange(it.toFloat() / 100f) },
                 range = 0..200,
@@ -574,6 +626,72 @@ fun AnalogDialConfigurationBottomSheet(
                     } else {
                         1f
                     }
+                )
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // --- Details Group ---
+            Text(
+                text = "Details Settings",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            LabeledManualDial(
+                value = (sharpening * 100).toInt(),
+                onValueChange = { onSharpeningChange(it.toFloat() / 100f) },
+                range = 0..200,
+                label = "Sharpening",
+                testTag = "SLIDER_SHARPENING",
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Sharpening" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null && draggedSliderLabel != "Sharpening") 0.0f else 1f
+                )
+            )
+
+            LabeledManualDial(
+                value = (denoiseChroma * 100).toInt(),
+                onValueChange = { onDenoiseChromaChange(it.toFloat() / 100f) },
+                range = 0..200,
+                label = "Denoise Chroma",
+                testTag = "SLIDER_DENOISE_CHROMA",
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Denoise Chroma" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null && draggedSliderLabel != "Denoise Chroma") 0.0f else 1f
+                )
+            )
+
+            LabeledManualDial(
+                value = (denoiseLuma * 100).toInt(),
+                onValueChange = { onDenoiseLumaChange(it.toFloat() / 100f) },
+                range = 0..200,
+                label = "Denoise Luma",
+                testTag = "SLIDER_DENOISE_LUMA",
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Denoise Luma" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null && draggedSliderLabel != "Denoise Luma") 0.0f else 1f
+                )
+            )
+
+            LabeledManualDial(
+                value = (facePriorityWeight * 100).toInt(),
+                onValueChange = { onFacePriorityWeightChange(it.toFloat() / 100f) },
+                range = 0..100,
+                label = "Face Priority",
+                testTag = "SLIDER_FACE_PRIORITY",
+                onDraggingChanged = { dragging ->
+                    draggedSliderLabel = if (dragging) "Face Priority" else null
+                },
+                modifier = Modifier.alpha(
+                    if (draggedSliderLabel != null && draggedSliderLabel != "Face Priority") 0.0f else 1f
                 )
             )
 

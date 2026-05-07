@@ -794,51 +794,19 @@ impl PreviewPipeline {
                 &[],
             );
 
-            let pc = crate::vulkan::pipeline::PushConstants {
-                width: desc.width as f32,
-                height: desc.height as f32,
-                curves_midpoint: 0.5,
-                vignette_amount: 0.2,
-                grain_amount: 0.1,
-                light_leak_intensity: 0.0,
-                hdr_intensity: 0.0,
-                peaking_sensitivity: 0.0,
-                peaking_color: 0,
-                zebra_stripes_enabled: 0,
-                time: 0.0,
-                shadow_lift: 0.0,
-                highlight_rolloff: 0.0,
-                exposure_compensation: 0.0,
-                temperature: 5000.0,
-                tint: 0.0,
-                saturation: 1.0,
-                contrast: 1.0,
-                clarity: 0.0,
-                sharpening: 0.0,
-                denoise_chroma: 0.0,
-                denoise_luma: 0.0,
-                halation_amount: 0.0,
-                grain_roughness: 0.5,
-                grain_color_correlation: 0.5,
-                transform_matrix: [
-                    self.transform_matrix[0],
-                    self.transform_matrix[1],
-                    self.transform_matrix[2],
-                    self.transform_matrix[3],
-                    self.transform_matrix[4],
-                    self.transform_matrix[5],
-                    self.transform_matrix[6],
-                    self.transform_matrix[7],
-                    self.transform_matrix[8],
-                    self.transform_matrix[9],
-                    self.transform_matrix[10],
-                    self.transform_matrix[11],
-                    self.transform_matrix[12],
-                    self.transform_matrix[13],
-                    self.transform_matrix[14],
-                    self.transform_matrix[15],
-                ],
-            };
+            let recipe = crate::recipe::get_active_recipe();
+            let time = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_err(|e| format!("Time went backwards: {:?}", e))?
+                .as_secs_f32()
+                % 1000.0;
+            let mut pc = crate::vulkan::gpu_pipeline::GpuPipeline::create_push_constants(
+                desc.width,
+                desc.height,
+                &recipe,
+                time,
+            );
+            pc.transform_matrix = self.transform_matrix.clone().try_into().unwrap();
 
             let pc_slice = std::slice::from_raw_parts(
                 std::ptr::from_ref(&pc).cast::<u8>(),
@@ -998,13 +966,13 @@ impl PreviewPipeline {
             if let Err(e) = self
                 .swapchain_loader
                 .queue_present(self.queue, &present_info)
+                && e != vk::Result::ERROR_OUT_OF_DATE_KHR
+                && e != vk::Result::SUBOPTIMAL_KHR
             {
-                if e != vk::Result::ERROR_OUT_OF_DATE_KHR && e != vk::Result::SUBOPTIMAL_KHR {
-                    return Err(format!(
-                        "Vulkan: Failed to present swapchain image: {:?}",
-                        e
-                    ));
-                }
+                return Err(format!(
+                    "Vulkan: Failed to present swapchain image: {:?}",
+                    e
+                ));
             }
 
             self.frame_data[self.current_frame] = Some(FrameData {

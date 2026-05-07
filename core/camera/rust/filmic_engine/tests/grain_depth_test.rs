@@ -92,17 +92,17 @@ mod tests {
         let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
         let mut recipe_1 = FilmRecipe::default();
-        recipe_1.grain_amount = 0.1;
+        recipe_1.grain_amount = 0.01;
         recipe_1.grain_roughness = 1.0;
         recipe_1.denoise_chroma = 0.0;
 
         let mut recipe_2 = FilmRecipe::default();
-        recipe_2.grain_amount = 0.2;
+        recipe_2.grain_amount = 0.02;
         recipe_2.grain_roughness = 1.0;
         recipe_2.denoise_chroma = 0.0;
 
         let mut recipe_3 = FilmRecipe::default();
-        recipe_3.grain_amount = 0.3;
+        recipe_3.grain_amount = 0.03;
         recipe_3.grain_roughness = 1.0;
         recipe_3.denoise_chroma = 0.0;
 
@@ -226,7 +226,7 @@ mod tests {
         let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
         let mut recipe = FilmRecipe::default();
-        recipe.grain_amount = 0.2;
+        recipe.grain_amount = 0.02;
         recipe.grain_roughness = 1.0;
         recipe.denoise_chroma = 0.0;
         recipe.smart_awb = false;

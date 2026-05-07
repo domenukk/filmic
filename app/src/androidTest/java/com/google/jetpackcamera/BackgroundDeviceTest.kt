@@ -60,7 +60,7 @@ class BackgroundDeviceTest {
 
         // Wait for the app to return to the foreground
         uiDevice.wait(
-            Until.hasObject(By.pkg("com.google.jetpackcamera")),
+            Until.hasObject(By.pkg("co.dmnk.filmic")),
             APP_START_TIMEOUT_MILLIS
         )
     }

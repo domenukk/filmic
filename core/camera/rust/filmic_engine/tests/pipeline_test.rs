@@ -88,6 +88,7 @@ fn test_wgsl_compute_pipeline_execution() {
         halation_amount: 0.0,
         grain_roughness: 0.0,
         grain_color_correlation: 0.0,
+        chromatic_aberration_amount: 0.0,
         transform_matrix: [
             1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ],
@@ -215,6 +216,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         halation_amount: 0.0,
         grain_roughness: 0.0,
         grain_color_correlation: 0.0,
+        chromatic_aberration_amount: 0.0,
         transform_matrix: [
             1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ],
@@ -349,6 +351,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         halation_amount: 0.0,
         grain_roughness: 0.0,
         grain_color_correlation: 0.0,
+        chromatic_aberration_amount: 0.0,
         transform_matrix: [
             1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ],
