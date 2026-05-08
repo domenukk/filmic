@@ -27,6 +27,7 @@ interface MediaRepository {
     val currentMedia: StateFlow<MediaDescriptor>
     suspend fun setCurrentMedia(pendingMedia: MediaDescriptor)
     suspend fun getLastCapturedMedia(): MediaDescriptor
+    suspend fun getMediaDescriptor(uri: Uri, isVideo: Boolean): MediaDescriptor
 
     suspend fun deleteMedia(mediaDescriptor: MediaDescriptor.Content): Boolean
 

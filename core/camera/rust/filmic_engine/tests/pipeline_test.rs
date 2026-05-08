@@ -1139,3 +1139,49 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         device.destroy_device(None);
     }
 }
+
+#[test]
+fn test_cpu_log_curve_math() {
+    use filmic_engine::{
+        pipeline::color::{self, TransformContext},
+        recipe::FilmRecipe,
+    };
+
+    let mut buffer = vec![0u8; 12]; // 4 pixels, RGB
+    buffer[0] = 0; // R
+    buffer[1] = 128; // G
+    buffer[2] = 255; // B
+
+    let recipe = FilmRecipe {
+        log_mode: true,
+        smart_awb: false,
+        exposure_compensation: 0.0,
+        ..FilmRecipe::default()
+    };
+
+    let gamma_lut = color::build_gamma_lut(recipe.curves_midpoint);
+    let leak_lut = color::build_light_leak_lut(2, recipe.light_leak_intensity);
+
+    let ctx = TransformContext {
+        recipe: &recipe,
+        gamma_lut: &gamma_lut,
+        leak_lut: &leak_lut,
+        awb_gains: filmic_engine::color_science::awb::AwbGains {
+            r: 1.0,
+            g: 1.0,
+            b: 1.0,
+        },
+        width: 2,
+        height: 2,
+    };
+
+    color::apply_per_pixel_transforms(&mut buffer, ctx);
+
+    let expected_r = ((0.0f32 / 255.0 + 1.0).log2() * 255.0) as u8;
+    let expected_g = ((128.0f32 / 255.0 + 1.0).log2() * 255.0) as u8;
+    let expected_b = ((255.0f32 / 255.0 + 1.0).log2() * 255.0) as u8;
+
+    assert_eq!(buffer[0], expected_r);
+    assert_eq!(buffer[1], expected_g);
+    assert_eq!(buffer[2], expected_b);
+}

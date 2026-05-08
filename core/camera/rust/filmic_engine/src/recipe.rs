@@ -38,6 +38,7 @@ pub struct FilmRecipe {
     pub exposure_compensation: f32,
 
     pub film_stock: String,
+    pub color_matrix: [f32; 16],
 
     // Metadata
     pub name: String,
@@ -65,7 +66,7 @@ impl Default for FilmRecipe {
             contrast: 1.0,
             clarity: 0.0,
             sharpening: 0.0,
-            denoise_chroma: 1.0,
+            denoise_chroma: 0.0,
             denoise_luma: 0.0,
             face_priority_weight: 1.0,
             vignette_amount: 0.0,
@@ -75,13 +76,16 @@ impl Default for FilmRecipe {
             halation_amount: 0.0,
             grain_amount: 0.0,
             grain_roughness: 1.0,
-            grain_color_correlation: 0.5,
+            grain_color_correlation: 1.0,
             chromatic_aberration_amount: 0.0,
             lens_distortion_amount: 0.0,
             iso: 400,
             exposure_time_ns: 16_666_666,
             exposure_compensation: 0.0,
             film_stock: "Standard".to_string(),
+            color_matrix: [
+                1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+            ],
             name: "Default Pro".to_string(),
             author: "Camera Zero".to_string(),
             description: "".to_string(),

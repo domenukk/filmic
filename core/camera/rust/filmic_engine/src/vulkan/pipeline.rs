@@ -96,9 +96,28 @@ pub struct PushConstants {
     pub lens_distortion_amount: f32,
     pub log_mode: i32,
     pub lut_enabled: i32,
-    pub padding1: f32,
-    pub padding2: f32,
+    pub padding2: [i32; 3], // Repurposed film_stock_id for padding
     pub transform_matrix: [f32; 16],
+}
+
+#[derive(Debug, Copy, Clone)]
+#[repr(C)]
+pub struct FilmSimUniforms {
+    pub matrix: [f32; 16], // 4x4 matrix for film simulation
+    pub saturation: f32,
+    pub padding: [f32; 3], // Align to 16 bytes
+}
+
+impl Default for FilmSimUniforms {
+    fn default() -> Self {
+        Self {
+            matrix: [
+                1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+            ],
+            saturation: 1.0,
+            padding: [0.0; 3],
+        }
+    }
 }
 
 impl Default for PushConstants {
@@ -128,13 +147,12 @@ impl Default for PushConstants {
             denoise_luma: 0.0,
             halation_amount: 0.0,
             grain_roughness: 1.0,
-            grain_color_correlation: 0.5,
+            grain_color_correlation: 1.0,
             chromatic_aberration_amount: 0.0,
             lens_distortion_amount: 0.0,
             log_mode: 0,
             lut_enabled: 0,
-            padding1: 0.0,
-            padding2: 0.0,
+            padding2: [0; 3],
             transform_matrix: [
                 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
             ],

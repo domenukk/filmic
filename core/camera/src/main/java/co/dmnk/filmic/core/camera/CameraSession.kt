@@ -62,6 +62,7 @@ import co.dmnk.filmic.core.common.FilePathGenerator
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.Illuminant
+import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
 import co.dmnk.filmic.model.LowLightBoostState
 import co.dmnk.filmic.model.SaveLocation
@@ -172,8 +173,14 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
                 } else {
                     CameraEffect.PREVIEW or CameraEffect.VIDEO_CAPTURE
                 }
+                Log.d(TAG, "Image format in session: ${sessionSettings.imageFormat}")
                 var cameraEffect: CameraEffect? =
-                    SingleSurfaceForcingEffect(this@sessionScope, targets = targets)
+                    if (sessionSettings.imageFormat == ImageOutputFormat.JPEG_ULTRA_HDR) {
+                        Log.d(TAG, "Disabling CameraEffect for Ultra HDR to prevent crash")
+                        null
+                    } else {
+                        SingleSurfaceForcingEffect(this@sessionScope, targets = targets)
+                    }
                 var captureResults = results
                 val useCaseGroup = createUseCaseGroup(
                     this@runSingleCameraSession,
@@ -481,7 +488,8 @@ private fun getPendingRecording(
                         } else {
                             Log.d(
                                 TAG,
-                                "API 28- Fix: Could not determine volume path, cannot set _DATA column"
+                                "API 28- Fix: Could not determine volume path, " +
+                                    "cannot set _DATA column"
                             )
                         }
                     }
@@ -725,7 +733,9 @@ private suspend fun CameraSessionContext.runVideoRecording(
                 ?: throw RuntimeException("Failed to open file descriptor")
         }
         else -> {
-            throw UnsupportedOperationException("Only SaveLocation.Explicit is supported for custom video encoder currently")
+            throw UnsupportedOperationException(
+                "Only SaveLocation.Explicit is supported for custom video encoder currently"
+            )
         }
     }
 
@@ -733,27 +743,23 @@ private suspend fun CameraSessionContext.runVideoRecording(
         val width = 1920 // Default to 1080p for now, should get from settings
         val height = 1080
         val videoEncoder = VideoEncoder(it.fileDescriptor, width, height)
-        
+
         val surface = videoEncoder.getSurface()
-        val matrix = FloatArray(16).apply {
-            this[0] = 1.0f
-            this[5] = 1.0f
-            this[10] = 1.0f
-            this[15] = 1.0f
-        }
-        
-        android.util.Log.d("CameraSession", "Binding surface for video encoding")
-        FilmicEngine.bindSurface(surface, matrix)
-        
+
+        android.util.Log.d("CameraSession", "Binding encoder surface for video recording")
+        FilmicEngine.bindEncoderSurface(surface)
+
         videoEncoder.start()
-        
+
         // Update camera state to recording
         currentCameraState.update { old ->
-            old.copy(videoRecordingState = VideoRecordingState.Active.Recording(
-                audioAmplitude = 0.0.toDouble(),
-                maxDurationMillis = maxDurationMillis,
-                elapsedTimeNanos = 0L
-            ))
+            old.copy(
+                videoRecordingState = VideoRecordingState.Active.Recording(
+                    audioAmplitude = 0.0.toDouble(),
+                    maxDurationMillis = maxDurationMillis,
+                    elapsedTimeNanos = 0L
+                )
+            )
         }
 
         for (event in videoControlEvents) {
@@ -765,17 +771,20 @@ private suspend fun CameraSessionContext.runVideoRecording(
                     break
                 }
                 VideoCaptureControlEvent.PauseRecordingEvent -> { /* Handle pause if supported */ }
-                VideoCaptureControlEvent.ResumeRecordingEvent -> { /* Handle resume if supported */ }
+                VideoCaptureControlEvent.ResumeRecordingEvent -> {
+                    /* Handle resume if supported */
+                }
             }
         }
-        
+
         android.util.Log.d("CameraSession", "Stopping video encoding")
+        FilmicEngine.unbindEncoderSurface()
         videoEncoder.stop()
-        
+
         currentCameraState.update { old ->
             old.copy(videoRecordingState = VideoRecordingState.Inactive(finalElapsedTimeNanos = 0L))
         }
-        
+
         onVideoRecord(OnVideoRecordEvent.OnVideoRecorded(saveLocation.locationUri))
     }
 }

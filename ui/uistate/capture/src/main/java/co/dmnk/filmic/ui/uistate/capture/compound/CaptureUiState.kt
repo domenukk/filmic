@@ -23,6 +23,7 @@ import co.dmnk.filmic.ui.uistate.capture.AudioUiState
 import co.dmnk.filmic.ui.uistate.capture.CaptureButtonUiState
 import co.dmnk.filmic.ui.uistate.capture.CaptureModeToggleUiState
 import co.dmnk.filmic.ui.uistate.capture.ElapsedTimeUiState
+import co.dmnk.filmic.ui.uistate.capture.FilmRecipeUiState
 import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
 import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
 import co.dmnk.filmic.ui.uistate.capture.FocusMeteringUiState
@@ -108,7 +109,10 @@ sealed interface CaptureUiState {
         val zslEnabled: Boolean = false,
         val hiResEnabled: Boolean = false,
         val burstCount: Int = 1,
-        val screenFlashUiState: ScreenFlashUiState = ScreenFlashUiState()
+        val screenFlashUiState: ScreenFlashUiState = ScreenFlashUiState(),
+        val currentFocusDistance: Float? = null,
+        val filmRecipeUiState: FilmRecipeUiState = FilmRecipeUiState(),
+        val isCaptureInProgress: Boolean = false
     ) : CaptureUiState
 
     companion object

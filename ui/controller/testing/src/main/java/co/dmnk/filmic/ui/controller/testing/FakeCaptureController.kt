@@ -36,6 +36,7 @@ import kotlinx.coroutines.channels.ReceiveChannel
  */
 class FakeCaptureController(
     override val captureEvents: ReceiveChannel<CaptureEvent> = Channel(Channel.UNLIMITED),
+    override var isCapturing: Boolean = false,
     var captureImageAction: (ContentResolver) -> Unit = {},
     var captureZslImageAction: (ContentResolver) -> Unit = {},
     var captureHiResBurstAction: (Int, ContentResolver) -> Unit = { _, _ -> },

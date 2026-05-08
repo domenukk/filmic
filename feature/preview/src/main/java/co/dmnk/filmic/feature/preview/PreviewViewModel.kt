@@ -24,6 +24,7 @@ import androidx.lifecycle.viewModelScope
 import co.dmnk.filmic.core.camera.CameraSystem.Companion.applyDiffs
 import co.dmnk.filmic.core.common.DefaultSaveMode
 import co.dmnk.filmic.data.camera.CameraSystemRepository
+import co.dmnk.filmic.data.media.MediaDescriptor
 import co.dmnk.filmic.data.media.MediaRepository
 import co.dmnk.filmic.feature.preview.navigation.getCaptureUris
 import co.dmnk.filmic.feature.preview.navigation.getDebugSettings
@@ -59,6 +60,8 @@ import co.dmnk.filmic.ui.controller.impl.ScreenFlashControllerImpl
 import co.dmnk.filmic.ui.controller.impl.SnackBarControllerImpl
 import co.dmnk.filmic.ui.controller.impl.ZoomControllerImpl
 import co.dmnk.filmic.ui.controller.quicksettings.QuickSettingsController
+import co.dmnk.filmic.ui.controller.recipe.FilmRecipeController
+import co.dmnk.filmic.ui.controller.recipe.FilmRecipeControllerImpl
 import co.dmnk.filmic.ui.uistate.SnackBarUiState
 import co.dmnk.filmic.ui.uistate.SnackbarData
 import co.dmnk.filmic.ui.uistate.capture.DebugUiState
@@ -76,6 +79,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -83,6 +87,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import uniffi.filmic_engine.FilmRecipe
 
 private const val TAG = "PreviewViewModel"
 
@@ -169,6 +174,10 @@ class PreviewViewModel @Inject constructor(
         coroutineContext = viewModelScope.coroutineContext
     )
 
+    val filmRecipeController: FilmRecipeController = FilmRecipeControllerImpl(
+        trackedCaptureUiState = trackedCaptureUiState
+    )
+
     val debugController: DebugController = DebugControllerImpl(
         cameraSystem = cameraSystemRepository.cameraSystem,
         trackedCaptureUiState = trackedCaptureUiState
@@ -186,11 +195,9 @@ class PreviewViewModel @Inject constructor(
 
     val imageWellController: ImageWellController = ImageWellControllerImpl(
         mediaRepository = mediaRepository,
-        updateLastCapturedMediaCallback = {
-            viewModelScope.launch {
-                trackedCaptureUiState.update { old ->
-                    old.copy(recentCapturedMedia = mediaRepository.getLastCapturedMedia())
-                }
+        updateLastCapturedMediaCallback = { mediaDescriptor ->
+            trackedCaptureUiState.update { old ->
+                old.copy(recentCapturedMedia = mediaDescriptor ?: MediaDescriptor.None)
             }
         },
         coroutineContext = viewModelScope.coroutineContext
@@ -285,6 +292,52 @@ class PreviewViewModel @Inject constructor(
                             )
                         }
                     }
+            }
+
+            launch {
+                combine(
+                    trackedCaptureUiState.map { it.filmRecipeUiState }.distinctUntilChanged(),
+                    cameraSystemRepository.cameraSystem.getCurrentSettings().filterNotNull()
+                ) { recipeUiState, settings ->
+                    val isoValues = listOf("Auto", "100", "200", "400", "800", "1600", "3200")
+                    val isoStr = isoValues.getOrNull(recipeUiState.iso) ?: "Auto"
+
+                    FilmRecipe(
+                        temperature = recipeUiState.temperature,
+                        tint = recipeUiState.tint,
+                        shadowLift = recipeUiState.shadowLift,
+                        highlightRolloff = recipeUiState.highlightRolloff,
+                        clarity = recipeUiState.clarity,
+                        grainRoughness = recipeUiState.grainRoughness,
+                        grainColorCorrelation = recipeUiState.grainColorCorrelation,
+                        chromaticAberrationAmount = recipeUiState.chromaticAberrationAmount,
+                        lensDistortionAmount = recipeUiState.lensDistortionAmount,
+                        vignetteAmount = recipeUiState.vignetteAmount,
+                        hdrIntensity = recipeUiState.hdrIntensity,
+                        curvesMidpoint = recipeUiState.curvesMidpoint,
+                        lightLeakIntensity = recipeUiState.lightLeakIntensity,
+                        halationAmount = recipeUiState.halationAmount,
+                        grainAmount = recipeUiState.grain,
+                        saturation = recipeUiState.saturation,
+                        contrast = recipeUiState.contrast,
+                        denoiseChroma = recipeUiState.denoiseChroma,
+                        sharpening = recipeUiState.sharpening,
+                        denoiseLuma = recipeUiState.denoiseLuma,
+                        facePriorityWeight = recipeUiState.facePriorityWeight,
+
+                        smartExposure = isoStr == "Auto",
+                        iso = (isoStr.toIntOrNull() ?: 400).toUInt(),
+                        exposureCompensation = recipeUiState.exposureBias / 3f,
+                        filmStock = recipeUiState.filmStock,
+
+                        peakingSensitivity = settings.peakingSensitivity,
+                        peakingColor = settings.peakingColor,
+                        zebraStripesEnabled = settings.zebraStripesEnabled,
+                        logMode = recipeUiState.logMode
+                    )
+                }.collect { recipe ->
+                    cameraSystemRepository.cameraSystem.setFilmRecipe(recipe)
+                }
             }
         }
     }

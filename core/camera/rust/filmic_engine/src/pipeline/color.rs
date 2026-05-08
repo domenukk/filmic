@@ -9,8 +9,6 @@ const ACES_C: f32 = 2.43;
 const ACES_D: f32 = 0.59;
 const ACES_E: f32 = 0.14;
 
-const CHROME_SAT: f32 = 0.7;
-const CHROME_LUMA: f32 = 0.3;
 const SHADOW_LIFT_POW: f32 = 3.0;
 const CONTRAST_PIVOT: f32 = 128.0;
 const GRAIN_PRNG_PRIME_1: usize = 137;
@@ -87,54 +85,26 @@ pub fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 g *= ctx.awb_gains.g;
                 b *= ctx.awb_gains.b;
 
-                // --- FILM STOCK SIMULATION & COLOR GRADING PROFILES ---
-                match ctx.recipe.film_stock.to_lowercase().as_str() {
-                    "chrome 64" => {
-                        let luma = LUMA_R * r + LUMA_G * g + LUMA_B * b;
+                if ctx.recipe.log_mode {
+                    // Apply log curve: y = log2(x/255.0 + 1.0) * 255.0
+                    r = (r / 255.0 + 1.0).log2() * 255.0;
+                    g = (g / 255.0 + 1.0).log2() * 255.0;
+                    b = (b / 255.0 + 1.0).log2() * 255.0;
 
-                        r = r * CHROME_SAT + luma * CHROME_LUMA;
-                        g = g * CHROME_SAT + luma * CHROME_LUMA;
-                        b = b * CHROME_SAT + luma * CHROME_LUMA;
-
-                        let new_r = r * 1.02 + g * 0.02 - b * 0.04;
-                        let new_g = -r * 0.02 + g * 1.04 - b * 0.02;
-                        let new_b = -r * 0.05 - g * 0.05 + b * 1.10;
-                        r = new_r;
-                        g = new_g;
-                        b = new_b;
-                    }
-                    "portra soft" | "portra 400" => {
-                        let new_r = r * 1.05 + g * 0.01;
-                        let new_g = r * 0.02 + g * 1.01 + b * 0.01;
-                        let new_b = -r * 0.02 + g * 0.02 + b * 0.98;
-                        r = new_r;
-                        g = new_g;
-                        b = new_b;
-                    }
-                    "m-monochrome" | "monochrome" | "b&w" => {
-                        let luma = LUMA_R * r + LUMA_G * g + LUMA_B * b;
-                        r = luma;
-                        g = luma;
-                        b = luma;
-                    }
-                    "velvia" | "fujifilm velvia" => {
-                        let new_r = r * 1.08 - g * 0.04 - b * 0.04;
-                        let new_g = -r * 0.05 + g * 1.15 - b * 0.05;
-                        let new_b = -r * 0.05 - g * 0.05 + b * 1.12;
-                        r = new_r;
-                        g = new_g;
-                        b = new_b;
-                    }
-                    "cinestill 800t" | "cinestill" => {
-                        let new_r = r * 0.90 + b * 0.05;
-                        let new_g = g * 0.95 + b * 0.05;
-                        let new_b = r * 0.05 + g * 0.05 + b * 1.15;
-                        r = new_r;
-                        g = new_g;
-                        b = new_b;
-                    }
-                    _ => {}
+                    pixel[0] = r.clamp(0.0, RGB_MAX) as u8;
+                    pixel[1] = g.clamp(0.0, RGB_MAX) as u8;
+                    pixel[2] = b.clamp(0.0, RGB_MAX) as u8;
+                    continue; // Skip the rest of processing for this pixel
                 }
+
+                // --- FILM STOCK SIMULATION & COLOR GRADING PROFILES ---
+                let m = &ctx.recipe.color_matrix;
+                let new_r = m[0] * r + m[4] * g + m[8] * b + m[12];
+                let new_g = m[1] * r + m[5] * g + m[9] * b + m[13];
+                let new_b = m[2] * r + m[6] * g + m[10] * b + m[14];
+                r = new_r;
+                g = new_g;
+                b = new_b;
                 // ------------------------------------------------------
 
                 // Luminance mapping

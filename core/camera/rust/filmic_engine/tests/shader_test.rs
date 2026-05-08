@@ -39,15 +39,9 @@ fn test_wgsl_shader_compilation() {
 
     let shaders_to_test = [
         (
-            "grain",
-            filmic_engine::vulkan::shader_bindings::grain::SOURCE,
-        ),
-        ("lut", filmic_engine::vulkan::shader_bindings::lut::SOURCE),
-        (
             "demosaic",
             filmic_engine::vulkan::shader_bindings::demosaic::SOURCE,
         ),
-        ("blur", filmic_engine::vulkan::shader_bindings::blur::SOURCE),
         (
             "film_grade_preview",
             filmic_engine::vulkan::shader_bindings::film_grade_image_preview::SOURCE,

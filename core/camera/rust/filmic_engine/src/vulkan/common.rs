@@ -48,20 +48,30 @@ impl VulkanCommon {
                 .build(),
             vk::DescriptorPoolSize::builder()
                 .ty(vk::DescriptorType::STORAGE_IMAGE)
-                .descriptor_count(10)
+                .descriptor_count(100)
                 .build(),
             vk::DescriptorPoolSize::builder()
                 .ty(vk::DescriptorType::SAMPLED_IMAGE)
-                .descriptor_count(10)
+                .descriptor_count(100)
                 .build(),
             vk::DescriptorPoolSize::builder()
                 .ty(vk::DescriptorType::SAMPLER)
+                .descriptor_count(100)
+                .build(),
+            // Required for YCbCr conversion pass (GLSL shader with combined image sampler)
+            vk::DescriptorPoolSize::builder()
+                .ty(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
+                .descriptor_count(10)
+                .build(),
+            // Required for FilmSimUniforms in the film_grade preview pipeline
+            vk::DescriptorPoolSize::builder()
+                .ty(vk::DescriptorType::UNIFORM_BUFFER)
                 .descriptor_count(10)
                 .build(),
         ];
         let pool_info = vk::DescriptorPoolCreateInfo::builder()
             .pool_sizes(&pool_sizes)
-            .max_sets(10)
+            .max_sets(100)
             .flags(vk::DescriptorPoolCreateFlags::FREE_DESCRIPTOR_SET);
 
         let descriptor_pool = unsafe {
@@ -157,6 +167,63 @@ impl VulkanCommon {
         Ok((demosaic_layout, demosaic_pipeline_layout, demosaic_pipeline))
     }
 
+    pub fn create_passthrough_pipeline(
+        &self,
+        push_constant_ranges: &[vk::PushConstantRange],
+    ) -> Result<(vk::DescriptorSetLayout, vk::PipelineLayout, vk::Pipeline), String> {
+        let device = &self.device;
+        let passthrough_bindings = compute_bindings![
+            passthrough::INPUT_PIXELS => vk::DescriptorType::STORAGE_BUFFER,
+            passthrough::OUTPUT_TEX => vk::DescriptorType::STORAGE_IMAGE,
+        ];
+        let passthrough_layout_info =
+            vk::DescriptorSetLayoutCreateInfo::builder().bindings(&passthrough_bindings);
+        let passthrough_layout = unsafe {
+            device
+                .create_descriptor_set_layout(&passthrough_layout_info, None)
+                .map_err(|e| format!("Failed to create passthrough layout: {:?}", e))?
+        };
+
+        let passthrough_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
+            .set_layouts(std::slice::from_ref(&passthrough_layout))
+            .push_constant_ranges(push_constant_ranges);
+        let passthrough_pipeline_layout = unsafe {
+            device
+                .create_pipeline_layout(&passthrough_pipeline_layout_info, None)
+                .map_err(|e| format!("Failed to create passthrough pipeline layout: {:?}", e))?
+        };
+
+        let shader_source = passthrough::SOURCE;
+
+        let passthrough_shader =
+            crate::vulkan::pipeline::create_compute_shader(device, shader_source)
+                .map_err(|e| format!("Failed to create passthrough shader: {}", e))?;
+
+        let main_name = c"main";
+        let passthrough_stage = vk::PipelineShaderStageCreateInfo::builder()
+            .stage(vk::ShaderStageFlags::COMPUTE)
+            .module(passthrough_shader.module())
+            .name(main_name);
+        let passthrough_pipe_info = vk::ComputePipelineCreateInfo::builder()
+            .stage(passthrough_stage.build())
+            .layout(passthrough_pipeline_layout);
+        let passthrough_pipeline = unsafe {
+            device
+                .create_compute_pipelines(
+                    vk::PipelineCache::null(),
+                    &[passthrough_pipe_info.build()],
+                    None,
+                )
+                .map_err(|(_, err)| format!("Failed to create passthrough pipeline: {:?}", err))?[0]
+        };
+
+        Ok((
+            passthrough_layout,
+            passthrough_pipeline_layout,
+            passthrough_pipeline,
+        ))
+    }
+
     pub fn create_blur_pipeline(
         &self,
         push_constant_ranges: &[vk::PushConstantRange],
@@ -244,6 +311,12 @@ impl VulkanCommon {
             vk::DescriptorSetLayoutBinding::builder()
                 .binding(crate::vulkan::shader_bindings::film_grade_image_preview::BLURRED_TEX)
                 .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE)
+                .build(),
+            vk::DescriptorSetLayoutBinding::builder()
+                .binding(crate::vulkan::shader_bindings::film_grade_image_preview::FILM_SIM)
+                .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
                 .descriptor_count(1)
                 .stage_flags(vk::ShaderStageFlags::COMPUTE)
                 .build(),

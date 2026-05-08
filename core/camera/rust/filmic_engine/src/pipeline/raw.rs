@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use bayer::{BayerDepth, CFA, Demosaic, RasterDepth, RasterMut};
+use bayer::{BayerDepth, Demosaic, RasterDepth, RasterMut};
 use rayon::prelude::*;
 
 use super::RgbBuffer;
@@ -12,9 +12,15 @@ pub fn demosaic_raw<'a>(
     height: u32,
     buffer: &'a mut RgbBuffer,
 ) -> Result<Cow<'a, [u8]>, Box<dyn std::error::Error>> {
-    let expected_rgba_len = (width * height * 3) as usize;
-    let expected_bayer16_len = (width * height * 2) as usize;
-    let expected_bayer8_len = (width * height) as usize;
+    if file_bytes.starts_with(&[0xFF, 0xD8]) {
+        let img = image::load_from_memory(file_bytes).map_err(|e| e.to_string())?;
+        let rgb = img.to_rgb8();
+        let (w, h) = (rgb.width(), rgb.height());
+        buffer.width = w;
+        buffer.height = h;
+        buffer.pixels = rgb.into_raw();
+        return Ok(Cow::Borrowed(&buffer.pixels));
+    }
 
     let mut cursor = std::io::Cursor::new(file_bytes);
     if let Ok(image) = rawloader::decode(&mut cursor) {
@@ -84,32 +90,17 @@ pub fn demosaic_raw<'a>(
                 return Ok(Cow::Owned(buffer.pixels.clone()));
             }
             rawloader::RawImageData::Float(_) => {
-                return Err("Float raw data not supported yet".into());
+                return Err("Float raw data not supported".into());
             }
         }
     }
 
-    // Fallback for raw bytes without headers
-    let mut raw_bytes: Cow<[u8]> = Cow::Borrowed(file_bytes);
+    // Direct Bayer CFA data: exactly width*height bytes (8-bit) or width*height*2 (16-bit)
+    let expected_8bit = (width * height) as usize;
+    let expected_16bit = expected_8bit * 2;
 
-    if raw_bytes.len() == expected_bayer8_len {
-        let mut cursor = std::io::Cursor::new(raw_bytes.as_ref());
-        let mut raster = RasterMut::new(
-            width as usize,
-            height as usize,
-            RasterDepth::Depth8,
-            &mut buffer.pixels,
-        );
-        bayer::run_demosaic(
-            &mut cursor,
-            BayerDepth::Depth8,
-            CFA::RGGB,
-            Demosaic::Cubic,
-            &mut raster,
-        )?;
-        raw_bytes = Cow::Owned(buffer.pixels.clone());
-    } else if raw_bytes.len() == expected_bayer16_len {
-        let mut cursor = std::io::Cursor::new(raw_bytes.as_ref());
+    if file_bytes.len() == expected_16bit {
+        // 16-bit Bayer: demosaic via the bayer crate
         let mut u16_pixels = vec![0u8; (width * height * 3 * 2) as usize];
         let mut raster = RasterMut::new(
             width as usize,
@@ -117,58 +108,51 @@ pub fn demosaic_raw<'a>(
             RasterDepth::Depth16,
             &mut u16_pixels,
         );
+        let mut input_cursor = std::io::Cursor::new(file_bytes);
         bayer::run_demosaic(
-            &mut cursor,
+            &mut input_cursor,
             BayerDepth::Depth16LE,
-            CFA::RGGB,
+            bayer::CFA::RGGB,
             Demosaic::Cubic,
             &mut raster,
         )?;
-
-        let mut max_val = 0u16;
-        for chunk in u16_pixels.chunks_exact(2) {
-            let val = u16::from_le_bytes([chunk[0], chunk[1]]);
-            if val > max_val {
-                max_val = val;
-            }
+        for (i, chunk) in u16_pixels.chunks_exact(2).enumerate() {
+            let val = u16::from_ne_bytes([chunk[0], chunk[1]]);
+            buffer.pixels[i] = (val >> 8) as u8;
         }
-
-        if max_val > 0 {
-            let scale = 255.0 / f64::from(max_val);
-            for (i, chunk) in u16_pixels.chunks_exact(2).enumerate() {
-                let val = u16::from_le_bytes([chunk[0], chunk[1]]);
-                buffer.pixels[i] = (f64::from(val) * scale).clamp(0.0, 255.0) as u8;
-            }
-        } else {
-            buffer.pixels.fill(0);
+        return Ok(Cow::Owned(buffer.pixels.clone()));
+    } else if file_bytes.len() == expected_8bit {
+        // 8-bit Bayer: upscale to 16-bit and demosaic
+        let data_16: Vec<u16> = file_bytes.iter().map(|&b| (b as u16) << 8).collect();
+        let bytes_16: &[u8] =
+            unsafe { std::slice::from_raw_parts(data_16.as_ptr() as *const u8, data_16.len() * 2) };
+        let mut u16_pixels = vec![0u8; (width * height * 3 * 2) as usize];
+        let mut raster = RasterMut::new(
+            width as usize,
+            height as usize,
+            RasterDepth::Depth16,
+            &mut u16_pixels,
+        );
+        let mut input_cursor = std::io::Cursor::new(bytes_16);
+        bayer::run_demosaic(
+            &mut input_cursor,
+            BayerDepth::Depth16LE,
+            bayer::CFA::RGGB,
+            Demosaic::Cubic,
+            &mut raster,
+        )?;
+        for (i, chunk) in u16_pixels.chunks_exact(2).enumerate() {
+            let val = u16::from_ne_bytes([chunk[0], chunk[1]]);
+            buffer.pixels[i] = (val >> 8) as u8;
         }
-        raw_bytes = Cow::Owned(buffer.pixels.clone());
-    } else {
-        if raw_bytes.len() < expected_rgba_len {
-            let mut owned = raw_bytes.into_owned();
-            owned.resize(expected_rgba_len, 128);
-            raw_bytes = Cow::Owned(owned);
-        }
+        return Ok(Cow::Owned(buffer.pixels.clone()));
     }
 
-    // Use bayer crate to demosaic
-    // Assuming RGGB pattern.
-    let mut cursor = std::io::Cursor::new(raw_bytes.as_ref());
-    let mut raster = RasterMut::new(
-        width as usize,
-        height as usize,
-        RasterDepth::Depth8,
-        &mut buffer.pixels,
-    );
-
-    bayer::demosaic::linear::run(
-        &mut cursor,
-        bayer::BayerDepth::Depth8,
-        CFA::RGGB,
-        &mut raster,
-    )?;
-
-    Ok(raw_bytes)
+    Err(format!(
+        "Unrecognized raw format: {} bytes (expected DNG/TIFF header, JPEG SOI, or {}×{}={} Bayer bytes)",
+        file_bytes.len(), width, height, expected_8bit
+    )
+    .into())
 }
 
 /// Merges multiple Bayer RAW frames into a single high-SNR frame.
@@ -225,6 +209,15 @@ pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Cow<'_,
     Cow::Owned(merged)
 }
 
+const DNG_VERSION_TAG: u16 = 0xC612;
+const CFA_PATTERN_TAG: u16 = 0x828E;
+const WHITE_LEVEL_TAG: u16 = 0xC61D;
+const CFA_PHOTOMETRIC_INTERPRETATION: u16 = 32803;
+const DNG_VERSION_VALUE: &[u8] = &[1, 4, 0, 0];
+const CFA_PATTERN_RGGB: &[u8] = &[0, 1, 1, 2];
+const WHITE_LEVEL_16BIT: u32 = 65535;
+const WHITE_LEVEL_8BIT: u32 = 255;
+
 /// Exports raw Bayer data as a DNG file.
 pub fn export_dng<W: std::io::Write + std::io::Seek>(
     writer: W,
@@ -242,12 +235,15 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
         let dir = image.encoder();
 
         // DNG specific tags
-        dir.write_tag(tiff::tags::Tag::Unknown(0xC612), &[1u8, 4, 0, 0][..])?; // DNGVersion
-        dir.write_tag(tiff::tags::Tag::Unknown(0x828E), &[0u8, 1, 1, 2][..])?; // CFAPattern (RGGB)
-        dir.write_tag(tiff::tags::Tag::Unknown(0xC61D), 65535u32)?; // WhiteLevel
+        dir.write_tag(tiff::tags::Tag::Unknown(DNG_VERSION_TAG), DNG_VERSION_VALUE)?;
+        dir.write_tag(tiff::tags::Tag::Unknown(CFA_PATTERN_TAG), CFA_PATTERN_RGGB)?;
+        dir.write_tag(tiff::tags::Tag::Unknown(WHITE_LEVEL_TAG), WHITE_LEVEL_16BIT)?;
 
         // Override PhotometricInterpretation to CFA
-        dir.write_tag(tiff::tags::Tag::PhotometricInterpretation, 32803u16)?;
+        dir.write_tag(
+            tiff::tags::Tag::PhotometricInterpretation,
+            CFA_PHOTOMETRIC_INTERPRETATION,
+        )?;
 
         let u16_data: &[u16] = unsafe {
             std::slice::from_raw_parts(raw_data.as_ptr() as *const u16, raw_data.len() / 2)
@@ -258,12 +254,15 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
         let dir = image.encoder();
 
         // DNG specific tags
-        dir.write_tag(tiff::tags::Tag::Unknown(0xC612), &[1u8, 4, 0, 0][..])?; // DNGVersion
-        dir.write_tag(tiff::tags::Tag::Unknown(0x828E), &[0u8, 1, 1, 2][..])?; // CFAPattern (RGGB)
-        dir.write_tag(tiff::tags::Tag::Unknown(0xC61D), 255u32)?; // WhiteLevel
+        dir.write_tag(tiff::tags::Tag::Unknown(DNG_VERSION_TAG), DNG_VERSION_VALUE)?;
+        dir.write_tag(tiff::tags::Tag::Unknown(CFA_PATTERN_TAG), CFA_PATTERN_RGGB)?;
+        dir.write_tag(tiff::tags::Tag::Unknown(WHITE_LEVEL_TAG), WHITE_LEVEL_8BIT)?;
 
         // Override PhotometricInterpretation to CFA
-        dir.write_tag(tiff::tags::Tag::PhotometricInterpretation, 32803u16)?;
+        dir.write_tag(
+            tiff::tags::Tag::PhotometricInterpretation,
+            CFA_PHOTOMETRIC_INTERPRETATION,
+        )?;
 
         image.write_data(raw_data)?;
     }

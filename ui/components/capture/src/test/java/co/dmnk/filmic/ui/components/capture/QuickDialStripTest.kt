@@ -15,8 +15,10 @@
  */
 package co.dmnk.filmic.ui.components.capture
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +33,7 @@ class QuickDialStripTest {
     fun quickDialStrip_displaysItems() {
         composeTestRule.setContent {
             QuickDialStrip(
-                iso = 100,
+                iso = 0,
                 onIsoChange = {},
                 exposureCompensation = 0,
                 onExposureCompensationChange = {},
@@ -45,5 +47,53 @@ class QuickDialStripTest {
         composeTestRule.onNodeWithText("EV").assertExists()
         composeTestRule.onNodeWithText("WB").assertExists()
         composeTestRule.onNodeWithText("MF").assertExists()
+    }
+
+    @Test
+    fun quickDialStrip_swipeUpOnIso_resetsToAuto() {
+        var isoValue = 1 // 100
+        composeTestRule.setContent {
+            QuickDialStrip(
+                iso = isoValue,
+                onIsoChange = { isoValue = it },
+                exposureCompensation = 0,
+                onExposureCompensationChange = {},
+                whiteBalance = 5000,
+                onWhiteBalanceChange = {},
+                onDialDrag = { _, _ -> }
+            )
+        }
+
+        composeTestRule.onNodeWithText("ISO:100").performTouchInput {
+            down(center)
+            moveTo(center - androidx.compose.ui.geometry.Offset(0f, 200f))
+            up()
+        }
+
+        assert(isoValue == 0)
+    }
+
+    @Test
+    fun quickDialStrip_swipeLeftOnIso_increasesValue() {
+        var isoValue = 1 // 100
+        composeTestRule.setContent {
+            QuickDialStrip(
+                iso = isoValue,
+                onIsoChange = { isoValue = it },
+                exposureCompensation = 0,
+                onExposureCompensationChange = {},
+                whiteBalance = 5000,
+                onWhiteBalanceChange = {},
+                onDialDrag = { _, _ -> }
+            )
+        }
+
+        composeTestRule.onNodeWithText("ISO:100").performTouchInput {
+            down(center)
+            moveTo(center - androidx.compose.ui.geometry.Offset(200f, 0f))
+            up()
+        }
+
+        assert(isoValue == 5) // 1 - (-200/50) = 1 + 4 = 5
     }
 }

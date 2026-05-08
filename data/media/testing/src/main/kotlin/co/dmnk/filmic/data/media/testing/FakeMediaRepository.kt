@@ -37,6 +37,13 @@ class FakeMediaRepository : MediaRepository {
         }
     }
     var deleteMediaHandler: (MediaDescriptor.Content) -> Boolean = { true }
+    var getMediaDescriptorHandler: (Uri, Boolean) -> MediaDescriptor = { uri, isVideo ->
+        if (isVideo) {
+            MediaDescriptor.Content.Video(uri, null)
+        } else {
+            MediaDescriptor.Content.Image(uri, null)
+        }
+    }
 
     override suspend fun setCurrentMedia(pendingMedia: MediaDescriptor) {
         _currentMedia.update { pendingMedia }
@@ -44,6 +51,10 @@ class FakeMediaRepository : MediaRepository {
 
     override suspend fun getLastCapturedMedia(): MediaDescriptor {
         return MediaDescriptor.None
+    }
+
+    override suspend fun getMediaDescriptor(uri: Uri, isVideo: Boolean): MediaDescriptor {
+        return getMediaDescriptorHandler(uri, isVideo)
     }
 
     override suspend fun load(mediaDescriptor: MediaDescriptor): Media {

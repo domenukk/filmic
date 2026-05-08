@@ -1,4 +1,4 @@
-set unstable := true
+set unstable
 
 # Default recipe to list all available tasks
 default:

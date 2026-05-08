@@ -28,6 +28,7 @@ import androidx.camera.viewfinder.core.ImplementationMode
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutExpo
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -81,6 +82,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.input.pointer.pointerInput
@@ -118,11 +120,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.launch
 
 private const val TAG = "PreviewScreen"
-private const val BLINK_TIME = 100L
+private const val SHUTTER_FLASH_DURATION = 150L
 private val TAP_TO_FOCUS_INDICATOR_SIZE = 56.dp
-private const val FOCUS_INDICATOR_RESULT_DELAY = 100L
+private const val FOCUS_INDICATOR_RESULT_DELAY = 500L
 
 /**
  * A composable that displays the elapsed time of a video recording in a "MM:SS" format.
@@ -522,22 +525,22 @@ private fun ScaledPreviewContainer(
     val shouldUseMaxWidth = maxAspectRatio <= aspectRatioFloat
     val width = if (shouldUseMaxWidth) maxWidth else maxHeight * aspectRatioFloat
     val height = if (!shouldUseMaxWidth) maxHeight else maxWidth / aspectRatioFloat
-    var imageVisible by remember { mutableStateOf(true) }
+    // Shutter flash overlay: quick white flash instead of blanking the viewfinder
+    val shutterFlashAlpha = remember { Animatable(0f) }
 
-    val imageAlpha: Float by animateFloatAsState(
-        targetValue = if (imageVisible) 1f else 0f,
-        animationSpec = tween(
-            durationMillis = (BLINK_TIME / 2).toInt(),
-            easing = LinearEasing
-        ),
-        label = ""
-    )
+    // Subtle scale bounce on capture
+    val scaleAnim = remember { Animatable(1f) }
 
     LaunchedEffect(previewDisplayUiState.lastBlinkTimeStamp) {
         if (previewDisplayUiState.lastBlinkTimeStamp != 0L) {
-            imageVisible = false
-            delay(BLINK_TIME)
-            imageVisible = true
+            kotlinx.coroutines.coroutineScope {
+                this.launch {
+                    animateShutterFlash(shutterFlashAlpha)
+                }
+                this.launch {
+                    animateScalePunch(scaleAnim)
+                }
+            }
         }
     }
 
@@ -546,7 +549,7 @@ private fun ScaledPreviewContainer(
             .width(width)
             .height(height)
             .transformable(state = transformableState)
-            .alpha(imageAlpha)
+            .scale(scaleAnim.value)
             .clip(RoundedCornerShape(16.dp))
     ) {
         val implementationMode = when {
@@ -586,6 +589,15 @@ private fun ScaledPreviewContainer(
             implementationMode = implementationMode,
             coordinateTransformer = coordinateTransformer
         )
+
+        // White flash overlay — appears on top of the viewfinder
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(shutterFlashAlpha.value)
+                .background(Color.White)
+        )
+
         FocusMeteringIndicator(
             focusMeteringUiState = focusMeteringUiState,
             coordinateTransformer = coordinateTransformer
@@ -938,4 +950,44 @@ private fun FocusMeteringIndicator(
             )
         }
     }
+}
+
+private suspend fun animateShutterFlash(
+    shutterFlashAlpha: androidx.compose.animation.core.Animatable<Float, *>
+) {
+    shutterFlashAlpha.snapTo(0f)
+    shutterFlashAlpha.animateTo(
+        targetValue = 0.7f,
+        animationSpec = androidx.compose.animation.core.tween(
+            durationMillis = 50,
+            easing = androidx.compose.animation.core.LinearEasing
+        )
+    )
+    shutterFlashAlpha.animateTo(
+        targetValue = 0f,
+        animationSpec = androidx.compose.animation.core.tween(
+            durationMillis = SHUTTER_FLASH_DURATION.toInt(),
+            easing = androidx.compose.animation.core.FastOutSlowInEasing
+        )
+    )
+}
+
+private suspend fun animateScalePunch(
+    scaleAnim: androidx.compose.animation.core.Animatable<Float, *>
+) {
+    scaleAnim.snapTo(1f)
+    scaleAnim.animateTo(
+        targetValue = 0.97f,
+        animationSpec = androidx.compose.animation.core.tween(
+            durationMillis = 60,
+            easing = androidx.compose.animation.core.LinearEasing
+        )
+    )
+    scaleAnim.animateTo(
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+            stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+        )
+    )
 }

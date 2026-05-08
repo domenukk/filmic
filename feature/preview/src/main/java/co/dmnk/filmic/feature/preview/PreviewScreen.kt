@@ -35,10 +35,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.tracing.Trace
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.PermissionState
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
 import co.dmnk.filmic.core.camera.InitialRecordingSettings
 import co.dmnk.filmic.core.camera.VideoRecordingState
 import co.dmnk.filmic.model.CaptureEvent
@@ -54,6 +50,10 @@ import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
 import co.dmnk.filmic.ui.uistate.capture.ZoomControlUiState
 import co.dmnk.filmic.ui.uistate.capture.ZoomUiState
 import co.dmnk.filmic.ui.uistate.capture.compound.CaptureUiState
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.PermissionState
+import com.google.accompanist.permissions.isGranted
+import com.google.accompanist.permissions.rememberPermissionState
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 
@@ -263,6 +263,7 @@ fun PreviewScreen(
                 debugController = viewModel.debugController,
                 snackBarController = viewModel.snackBarController,
                 quickSettingsController = viewModel.quickSettingsController,
+                filmRecipeController = viewModel.filmRecipeController,
                 captureController = viewModel.captureController,
                 imageWellController = viewModel.imageWellController,
                 cameraController = viewModel.cameraController,
@@ -277,7 +278,7 @@ fun PreviewScreen(
                 if (Build.VERSION.SDK_INT > Build.VERSION_CODES.P ||
                     readStoragePermission.status.isGranted
                 ) {
-                    viewModel.imageWellController.updateLastCapturedMedia()
+                    viewModel.imageWellController.refreshLastCapturedMedia()
                 }
             }
         }

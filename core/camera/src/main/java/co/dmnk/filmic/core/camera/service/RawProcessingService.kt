@@ -26,8 +26,8 @@ import android.os.IBinder
 import android.provider.MediaStore
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.exifinterface.media.ExifInterface
 import co.dmnk.filmic.core.camera.FilmicEngine
-import java.io.FileOutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -81,7 +81,8 @@ class RawProcessingService : Service() {
         try {
             Log.d(
                 TAG,
-                "Background processing true sensor bounds: ${frame.width}x${frame.height} native resolution."
+                "Background processing true sensor bounds: " +
+                    "${frame.width}x${frame.height} native resolution."
             )
             val jpegOut = FilmicEngine.processExternalRawBytes(
                 frame.data,
@@ -106,6 +107,22 @@ class RawProcessingService : Service() {
                 if (uri != null) {
                     contentResolver.openOutputStream(uri)?.use { outputStream ->
                         outputStream.write(jpegOut)
+                    }
+
+                    // Write EXIF orientation to correct the rotation
+                    try {
+                        contentResolver.openFileDescriptor(uri, "rw")?.use { pfd ->
+                            val exif = ExifInterface(pfd.fileDescriptor)
+                            exif.setAttribute(
+                                ExifInterface.TAG_ORIENTATION,
+                                rotationDegreesToExifOrientation(
+                                    frame.rotationDegrees
+                                ).toString()
+                            )
+                            exif.saveAttributes()
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to write EXIF orientation", e)
                     }
 
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -137,7 +154,7 @@ class RawProcessingService : Service() {
                 val rawBytes = ByteArray(frame.data.remaining())
                 frame.data.get(rawBytes)
                 frame.data.rewind()
-                
+
                 val dngBytes = FilmicEngine.exportDng(rawBytes, frame.width, frame.height)
                 if (dngBytes != null) {
                     contentResolver.openOutputStream(dngUri)?.use { outputStream ->
@@ -194,7 +211,8 @@ class RawProcessingService : Service() {
 data class RawFrame(
     val data: java.nio.ByteBuffer,
     val width: Int,
-    val height: Int
+    val height: Int,
+    val rotationDegrees: Int = 0
 )
 
 object ByteBufferPool {
@@ -214,5 +232,20 @@ object ByteBufferPool {
         if (pool.size < MAX_POOL_SIZE) {
             pool.offer(buffer)
         }
+    }
+}
+
+/**
+ * Converts rotation degrees (0, 90, 180, 270) to the corresponding EXIF orientation constant.
+ * Accounts for the sensor orientation on Android devices where the sensor is typically
+ * mounted at 90 degrees from the natural phone orientation.
+ */
+internal fun rotationDegreesToExifOrientation(degrees: Int): Int {
+    return when (degrees) {
+        0 -> ExifInterface.ORIENTATION_NORMAL
+        90 -> ExifInterface.ORIENTATION_ROTATE_90
+        180 -> ExifInterface.ORIENTATION_ROTATE_180
+        270 -> ExifInterface.ORIENTATION_ROTATE_270
+        else -> ExifInterface.ORIENTATION_NORMAL
     }
 }

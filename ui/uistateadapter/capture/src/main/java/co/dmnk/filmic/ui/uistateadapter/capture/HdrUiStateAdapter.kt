@@ -15,6 +15,7 @@
  */
 package co.dmnk.filmic.ui.uistateadapter.capture
 
+import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.ExternalCaptureMode
@@ -85,20 +86,22 @@ fun HdrUiState.Companion.from(
             HdrUiState.Unavailable
         }
 
-        ExternalCaptureMode.Standard -> if ((
-                cameraConstraints?.supportedDynamicRanges?.contains(DynamicRange.HLG10) ==
-                    true ||
-                    cameraConstraints?.supportedImageFormatsMap?.get(
-                        cameraAppSettings.streamConfig
-                    )
-                        ?.contains(ImageOutputFormat.JPEG_ULTRA_HDR) ?: false
-                ) &&
-            cameraAppSettings.concurrentCameraMode != ConcurrentCameraMode.DUAL &&
-            cameraAppSettings.flashMode != FlashMode.LOW_LIGHT_BOOST
-        ) {
-            HdrUiState.Available(cameraAppSettings.imageFormat, cameraAppSettings.dynamicRange)
-        } else {
-            HdrUiState.Unavailable
+        ExternalCaptureMode.Standard -> {
+            val supportsVideoHdr = cameraAppSettings.captureMode != CaptureMode.IMAGE_ONLY &&
+                cameraConstraints?.supportedDynamicRanges?.contains(DynamicRange.HLG10) == true
+
+            val supportsImageHdr = cameraAppSettings.captureMode != CaptureMode.VIDEO_ONLY &&
+                cameraConstraints?.supportedImageFormatsMap?.get(cameraAppSettings.streamConfig)
+                    ?.contains(ImageOutputFormat.JPEG_ULTRA_HDR) == true
+
+            if ((supportsVideoHdr || supportsImageHdr) &&
+                cameraAppSettings.concurrentCameraMode != ConcurrentCameraMode.DUAL &&
+                cameraAppSettings.flashMode != FlashMode.LOW_LIGHT_BOOST
+            ) {
+                HdrUiState.Available(cameraAppSettings.imageFormat, cameraAppSettings.dynamicRange)
+            } else {
+                HdrUiState.Unavailable
+            }
         }
 
         ExternalCaptureMode.EditMedia -> HdrUiState.Unavailable

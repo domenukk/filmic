@@ -99,6 +99,7 @@ import co.dmnk.filmic.ui.controller.ScreenFlashController
 import co.dmnk.filmic.ui.controller.SnackBarController
 import co.dmnk.filmic.ui.controller.debug.DebugController
 import co.dmnk.filmic.ui.controller.quicksettings.QuickSettingsController
+import co.dmnk.filmic.ui.controller.recipe.FilmRecipeController
 import co.dmnk.filmic.ui.uistate.SnackBarUiState
 import co.dmnk.filmic.ui.uistate.capture.AudioUiState
 import co.dmnk.filmic.ui.uistate.capture.CaptureButtonUiState
@@ -140,15 +141,12 @@ fun ContentScreen(
     captureController: CaptureController? = null,
     imageWellController: ImageWellController? = null,
     cameraController: CameraController? = null,
+    filmRecipeController: FilmRecipeController? = null,
     externalUris: List<android.net.Uri> = emptyList()
 ) {
-    var exposureBias by remember { mutableStateOf(0) }
-    var iso by remember { mutableStateOf(0) } // Index in list
     var focus by remember { mutableStateOf(0) }
     // Include Auto for Smart Exposure
     val isoValues = listOf("Auto", "100", "200", "400", "800", "1600", "3200")
-
-    val filmRecipeState = rememberFilmRecipeState()
 
     var draggedLabel by remember { mutableStateOf<String?>(null) }
     var draggedValue by remember { mutableStateOf<String?>(null) }
@@ -156,52 +154,35 @@ fun ContentScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    val exportLauncher = filmRecipeExportLauncher(filmRecipeState, context)
-    val importLauncher = filmRecipeImportLauncher(filmRecipeState, context)
-    val launcher = rawPickerLauncher(filmRecipeState, context)
+    val exportLauncher = filmRecipeExportLauncher(captureUiState.filmRecipeUiState, context)
+    val importLauncher = filmRecipeImportLauncher(filmRecipeController, context)
+    val launcher = rawPickerLauncher(filmRecipeController, context)
 
-    FilmRecipeEffect(
-        temperature = filmRecipeState.temperature,
-        tint = filmRecipeState.tint,
-        shadowLift = filmRecipeState.shadowLift,
-        highlightRolloff = filmRecipeState.highlightRolloff,
-        clarity = filmRecipeState.clarity,
-        grain = filmRecipeState.grain,
-        vignetteAmount = filmRecipeState.vignetteAmount,
-        saturation = filmRecipeState.saturation,
-        contrast = filmRecipeState.contrast,
-        filmStock = filmRecipeState.filmStock,
-        hdrIntensity = filmRecipeState.hdrIntensity,
-        curvesMidpoint = filmRecipeState.curvesMidpoint,
-        lightLeakIntensity = filmRecipeState.lightLeakIntensity,
-        halationAmount = filmRecipeState.halationAmount,
-        denoiseChroma = filmRecipeState.denoiseChroma,
-        sharpening = filmRecipeState.sharpening,
-        denoiseLuma = filmRecipeState.denoiseLuma,
-        facePriorityWeight = filmRecipeState.facePriorityWeight,
-        grainRoughness = filmRecipeState.grainRoughness,
-        grainColorCorrelation = filmRecipeState.grainColorCorrelation,
-        chromaticAberrationAmount = filmRecipeState.chromaticAberrationAmount,
-        lensDistortionAmount = filmRecipeState.lensDistortionAmount,
-
-        iso = iso,
-        exposureBias = exposureBias,
-        isoValues = isoValues,
-        cameraController = cameraController,
-        peakingSensitivity = captureUiState.peakingSensitivity,
-        peakingColor = captureUiState.peakingColor,
-        zebraStripesEnabled = captureUiState.zebraStripesEnabled,
-        context = context
-    )
+    var cachedRawBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var cachedRawWidth by remember { mutableStateOf(4000) }
+    var cachedRawHeight by remember { mutableStateOf(3000) }
 
     // Handle external intent EditMedia raw loading
-    LaunchedEffect(captureUiState.externalCaptureMode) {
+    val recipeState = captureUiState.filmRecipeUiState
+    val recipeHash = remember(recipeState) {
+        with(recipeState) {
+            listOf(
+                temperature, tint, shadowLift, highlightRolloff, clarity, grain,
+                vignetteAmount, saturation, contrast, filmStock, hdrIntensity,
+                curvesMidpoint, lightLeakIntensity, halationAmount, denoiseChroma,
+                sharpening, denoiseLuma, facePriorityWeight, grainRoughness,
+                grainColorCorrelation, chromaticAberrationAmount, lensDistortionAmount,
+                logMode
+            ).hashCode()
+        }
+    }
+    LaunchedEffect(captureUiState.externalCaptureMode, recipeHash) {
         if (captureUiState.externalCaptureMode == ExternalCaptureMode.Standard ||
             captureUiState.externalCaptureMode == ExternalCaptureMode.EditMedia
         ) {
             val uri = externalUris.firstOrNull()
             if (uri != null) {
-                scope.launch(Dispatchers.IO) {
+                kotlinx.coroutines.withContext(Dispatchers.IO) {
                     try {
                         val inputStream = context.contentResolver.openInputStream(uri)
                         val byteArray = inputStream?.readBytes() ?: ByteArray(0)
@@ -215,26 +196,42 @@ fun ContentScreen(
                             byteArray.size,
                             options
                         )
-                        val width = if (options.outWidth > 0) options.outWidth else 4000
-                        val height = if (options.outHeight > 0) options.outHeight else 3000
-
-                        val byteBuffer = ByteBuffer.allocateDirect(byteArray.size)
-                        byteBuffer.put(byteArray)
-
-                        val resultBytes = FilmicEngine
-                            .processExternalRawBytesNative(byteBuffer, width, height)
-
-                        if (resultBytes != null && resultBytes.isNotEmpty()) {
-                            val resultBitmap = BitmapFactory.decodeByteArray(
-                                resultBytes,
-                                0,
-                                resultBytes.size
-                            )
-                            filmRecipeState.processedBitmap = resultBitmap
-                        }
+                        cachedRawWidth = if (options.outWidth > 0) options.outWidth else 4000
+                        cachedRawHeight = if (options.outHeight > 0) options.outHeight else 3000
+                        cachedRawBytes = byteArray
                     } catch (e: Exception) {
-                        Log.e(TAG, "Failed to process external RAW", e)
+                        Log.e(TAG, "Failed to load external RAW", e)
                     }
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(
+        cachedRawBytes,
+        captureUiState.filmRecipeUiState.copy(processedBitmap = null, showAnalogConfig = false)
+    ) {
+        val bytes = cachedRawBytes
+        if (bytes != null) {
+            kotlinx.coroutines.delay(100) // debounce
+            kotlinx.coroutines.withContext(Dispatchers.IO) {
+                try {
+                    val byteBuffer = ByteBuffer.allocateDirect(bytes.size)
+                    byteBuffer.put(bytes)
+
+                    val resultBytes = FilmicEngine
+                        .processExternalRawBytesNative(byteBuffer, cachedRawWidth, cachedRawHeight)
+
+                    if (resultBytes != null && resultBytes.isNotEmpty()) {
+                        val resultBitmap = BitmapFactory.decodeByteArray(
+                            resultBytes,
+                            0,
+                            resultBytes.size
+                        )
+                        filmRecipeController?.setProcessedBitmap(resultBitmap)
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to process external RAW", e)
                 }
             }
         }
@@ -270,6 +267,7 @@ fun ContentScreen(
             .testTag("ContentScreen")
             .focusRequester(focusRequester)
             .focusable(),
+        isCaptureInProgress = captureUiState.isCaptureInProgress,
         gridOverlay = {
             if (captureUiState.gridLinesEnabled) {
                 co.dmnk.filmic.ui.components.capture.GridOverlay(it)
@@ -297,17 +295,27 @@ fun ContentScreen(
 
         viewfinder = {
             Box(contentAlignment = Alignment.Center) {
-                PreviewDisplay(
-                    previewDisplayUiState = captureUiState.previewDisplayUiState,
-                    onFlipCamera = onFlipCamera,
-                    onTapToFocus = cameraController?.let { it::tapToFocus } ?: { _, _ -> },
-                    onScaleZoom = { onScaleZoom(it, LensToZoom.PRIMARY) },
-                    surfaceRequest = surfaceRequest,
-                    onRequestWindowColorMode = onRequestWindowColorMode,
-                    focusMeteringUiState = captureUiState.focusMeteringUiState
-                )
+                if (captureUiState.externalCaptureMode == ExternalCaptureMode.EditMedia &&
+                    captureUiState.filmRecipeUiState.processedBitmap != null
+                ) {
+                    Image(
+                        bitmap = captureUiState.filmRecipeUiState.processedBitmap!!.asImageBitmap(),
+                        contentDescription = "Processed Image",
+                        modifier = Modifier.fillMaxSize().testTag("EDIT_MEDIA_PREVIEW")
+                    )
+                } else {
+                    PreviewDisplay(
+                        previewDisplayUiState = captureUiState.previewDisplayUiState,
+                        onFlipCamera = onFlipCamera,
+                        onTapToFocus = cameraController?.let { it::tapToFocus } ?: { _, _ -> },
+                        onScaleZoom = { onScaleZoom(it, LensToZoom.PRIMARY) },
+                        surfaceRequest = surfaceRequest,
+                        onRequestWindowColorMode = onRequestWindowColorMode,
+                        focusMeteringUiState = captureUiState.focusMeteringUiState
+                    )
 
-                NumericalOverlay(draggedLabel, draggedValue)
+                    NumericalOverlay(draggedLabel, draggedValue)
+                }
 
                 MonitoringToolStatusIndicators(
                     peakingSensitivity = captureUiState.peakingSensitivity,
@@ -333,15 +341,52 @@ fun ContentScreen(
             }
         },
         captureButton = {
-            CaptureButtonContainer(
-                captureUiState = captureUiState,
-                quickSettingsController = quickSettingsController,
-                captureController = captureController,
-                onIncrementZoom = onIncrementZoom,
-                zslEnabled = captureUiState.zslEnabled,
-                hiResEnabled = captureUiState.hiResEnabled,
-                burstCount = captureUiState.burstCount
-            )
+            if (captureUiState.externalCaptureMode == ExternalCaptureMode.EditMedia) {
+                Button(
+                    onClick = {
+                        val bitmap = captureUiState.filmRecipeUiState.processedBitmap
+                        if (bitmap != null) {
+                            val values = android.content.ContentValues().apply {
+                                put(
+                                    android.provider.MediaStore.Images.Media.DISPLAY_NAME,
+                                    "Edited_${System.currentTimeMillis()}.jpg"
+                                )
+                                put(
+                                    android.provider.MediaStore.Images.Media.MIME_TYPE,
+                                    "image/jpeg"
+                                )
+                            }
+                            val uri = context.contentResolver.insert(
+                                android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                                values
+                            )
+                            if (uri != null) {
+                                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                                    bitmap.compress(
+                                        android.graphics.Bitmap.CompressFormat.JPEG,
+                                        95,
+                                        stream
+                                    )
+                                }
+                                Log.d(TAG, "Saved edited image to $uri")
+                            }
+                        }
+                    },
+                    modifier = Modifier.testTag("SAVE_EDIT_BUTTON")
+                ) {
+                    Text("Save")
+                }
+            } else {
+                CaptureButtonContainer(
+                    captureUiState = captureUiState,
+                    quickSettingsController = quickSettingsController,
+                    captureController = captureController,
+                    onIncrementZoom = onIncrementZoom,
+                    zslEnabled = captureUiState.zslEnabled,
+                    hiResEnabled = captureUiState.hiResEnabled,
+                    burstCount = captureUiState.burstCount
+                )
+            }
         },
         flipCameraButton = {
             FlipCameraContainer(onFlipCamera = onFlipCamera, captureUiState = captureUiState)
@@ -360,8 +405,8 @@ fun ContentScreen(
         },
         filmSimulationButton = {
             FilmSimulationButtonContainer(
-                showAnalogConfig = filmRecipeState.showAnalogConfig,
-                onShowAnalogConfigChange = { filmRecipeState.showAnalogConfig = it },
+                showAnalogConfig = captureUiState.filmRecipeUiState.showAnalogConfig,
+                onShowAnalogConfigChange = { filmRecipeController?.setShowAnalogConfig(it) },
                 captureUiState = captureUiState
             )
         },
@@ -396,12 +441,12 @@ fun ContentScreen(
             ) {
                 co.dmnk.filmic.ui.components.capture.QuickDialStrip(
                     modifier = modifier,
-                    iso = iso,
-                    onIsoChange = { iso = it },
-                    exposureCompensation = exposureBias,
-                    onExposureCompensationChange = { exposureBias = it },
-                    whiteBalance = filmRecipeState.temperature.toInt(),
-                    onWhiteBalanceChange = { filmRecipeState.temperature = it.toFloat() },
+                    iso = captureUiState.filmRecipeUiState.iso,
+                    onIsoChange = { filmRecipeController?.setIso(it) },
+                    exposureCompensation = captureUiState.filmRecipeUiState.exposureBias,
+                    onExposureCompensationChange = { filmRecipeController?.setExposureBias(it) },
+                    whiteBalance = captureUiState.filmRecipeUiState.temperature.toInt(),
+                    onWhiteBalanceChange = { filmRecipeController?.setTemperature(it.toFloat()) },
                     focus = focus,
                     onFocusChange = {
                         focus = it
@@ -409,6 +454,9 @@ fun ContentScreen(
                     },
                     onMfToggled = { isMf ->
                         if (isMf) {
+                            captureUiState.currentFocusDistance?.let { diopters ->
+                                focus = (100f - (diopters * 10f)).toInt().coerceIn(0, 100)
+                            }
                             cameraController?.setManualFocus(focus.toFloat())
                         } else {
                             cameraController?.setManualFocus(null)
@@ -470,85 +518,90 @@ fun ContentScreen(
         }
     )
 
-    if (filmRecipeState.showAnalogConfig) {
+    val recipeUiState = captureUiState.filmRecipeUiState
+    if (recipeUiState.showAnalogConfig) {
         AnalogDialConfigurationBottomSheet(
-            onDismiss = { filmRecipeState.showAnalogConfig = false },
-            temperature = filmRecipeState.temperature,
-            onTemperatureChange = { filmRecipeState.temperature = it },
-            tint = filmRecipeState.tint,
-            onTintChange = { filmRecipeState.tint = it },
-            shadowLift = filmRecipeState.shadowLift,
-            onShadowLiftChange = { filmRecipeState.shadowLift = it },
-            highlightRolloff = filmRecipeState.highlightRolloff,
-            onHighlightRolloffChange = { filmRecipeState.highlightRolloff = it },
-            saturation = filmRecipeState.saturation,
-            onSaturationChange = { filmRecipeState.saturation = it },
-            contrast = filmRecipeState.contrast,
-            onContrastChange = { filmRecipeState.contrast = it },
-            clarity = filmRecipeState.clarity,
-            onClarityChange = { filmRecipeState.clarity = it },
-            grain = filmRecipeState.grain,
-            onGrainChange = { filmRecipeState.grain = it },
-            vignetteAmount = filmRecipeState.vignetteAmount,
-            onVignetteAmountChange = { filmRecipeState.vignetteAmount = it },
-            hdrIntensity = filmRecipeState.hdrIntensity,
-            onHdrIntensityChange = { filmRecipeState.hdrIntensity = it },
-            curvesMidpoint = filmRecipeState.curvesMidpoint,
-            onCurvesMidpointChange = { filmRecipeState.curvesMidpoint = it },
-            lightLeakIntensity = filmRecipeState.lightLeakIntensity,
-            onLightLeakIntensityChange = { filmRecipeState.lightLeakIntensity = it },
-            halationAmount = filmRecipeState.halationAmount,
-            onHalationAmountChange = { filmRecipeState.halationAmount = it },
-            denoiseChroma = filmRecipeState.denoiseChroma,
-            onDenoiseChromaChange = { filmRecipeState.denoiseChroma = it },
-            sharpening = filmRecipeState.sharpening,
-            onSharpeningChange = { filmRecipeState.sharpening = it },
-            denoiseLuma = filmRecipeState.denoiseLuma,
-            onDenoiseLumaChange = { filmRecipeState.denoiseLuma = it },
-            facePriorityWeight = filmRecipeState.facePriorityWeight,
-            onFacePriorityWeightChange = { filmRecipeState.facePriorityWeight = it },
-            grainRoughness = filmRecipeState.grainRoughness,
-            onGrainRoughnessChange = { filmRecipeState.grainRoughness = it },
-            grainColorCorrelation = filmRecipeState.grainColorCorrelation,
-            onGrainColorCorrelationChange = { filmRecipeState.grainColorCorrelation = it },
-            chromaticAberrationAmount = filmRecipeState.chromaticAberrationAmount,
-            onChromaticAberrationAmountChange = { filmRecipeState.chromaticAberrationAmount = it },
-            lensDistortionAmount = filmRecipeState.lensDistortionAmount,
-            onLensDistortionAmountChange = { filmRecipeState.lensDistortionAmount = it },
-            filmStock = filmRecipeState.filmStock,
-            onFilmStockChange = { filmRecipeState.filmStock = it },
+            onDismiss = { filmRecipeController?.setShowAnalogConfig(false) },
+            temperature = recipeUiState.temperature,
+            onTemperatureChange = { filmRecipeController?.setTemperature(it) },
+            tint = recipeUiState.tint,
+            onTintChange = { filmRecipeController?.setTint(it) },
+            shadowLift = recipeUiState.shadowLift,
+            onShadowLiftChange = { filmRecipeController?.setShadowLift(it) },
+            highlightRolloff = recipeUiState.highlightRolloff,
+            onHighlightRolloffChange = { filmRecipeController?.setHighlightRolloff(it) },
+            saturation = recipeUiState.saturation,
+            onSaturationChange = { filmRecipeController?.setSaturation(it) },
+            contrast = recipeUiState.contrast,
+            onContrastChange = { filmRecipeController?.setContrast(it) },
+            clarity = recipeUiState.clarity,
+            onClarityChange = { filmRecipeController?.setClarity(it) },
+            grain = recipeUiState.grain,
+            onGrainChange = { filmRecipeController?.setGrain(it) },
+            vignetteAmount = recipeUiState.vignetteAmount,
+            onVignetteAmountChange = { filmRecipeController?.setVignetteAmount(it) },
+            hdrIntensity = recipeUiState.hdrIntensity,
+            onHdrIntensityChange = { filmRecipeController?.setHdrIntensity(it) },
+            curvesMidpoint = recipeUiState.curvesMidpoint,
+            onCurvesMidpointChange = { filmRecipeController?.setCurvesMidpoint(it) },
+            lightLeakIntensity = recipeUiState.lightLeakIntensity,
+            onLightLeakIntensityChange = { filmRecipeController?.setLightLeakIntensity(it) },
+            halationAmount = recipeUiState.halationAmount,
+            onHalationAmountChange = { filmRecipeController?.setHalationAmount(it) },
+            denoiseChroma = recipeUiState.denoiseChroma,
+            onDenoiseChromaChange = { filmRecipeController?.setDenoiseChroma(it) },
+            sharpening = recipeUiState.sharpening,
+            onSharpeningChange = { filmRecipeController?.setSharpening(it) },
+            denoiseLuma = recipeUiState.denoiseLuma,
+            onDenoiseLumaChange = { filmRecipeController?.setDenoiseLuma(it) },
+            facePriorityWeight = recipeUiState.facePriorityWeight,
+            onFacePriorityWeightChange = { filmRecipeController?.setFacePriorityWeight(it) },
+            grainRoughness = recipeUiState.grainRoughness,
+            onGrainRoughnessChange = { filmRecipeController?.setGrainRoughness(it) },
+            grainColorCorrelation = recipeUiState.grainColorCorrelation,
+            onGrainColorCorrelationChange = { filmRecipeController?.setGrainColorCorrelation(it) },
+            chromaticAberrationAmount = recipeUiState.chromaticAberrationAmount,
+            onChromaticAberrationAmountChange = {
+                filmRecipeController?.setChromaticAberrationAmount(it)
+            },
+            lensDistortionAmount = recipeUiState.lensDistortionAmount,
+            onLensDistortionAmountChange = { filmRecipeController?.setLensDistortionAmount(it) },
+            logMode = recipeUiState.logMode,
+            onLogModeChange = { filmRecipeController?.setLogMode(it) },
+            filmStock = recipeUiState.filmStock,
+            onFilmStockChange = { filmRecipeController?.setFilmStock(it) },
             onSavePreset = { name: String ->
                 onSaveFilmPreset(
                     FilmPreset(
                         name = name,
-                        temperature = filmRecipeState.temperature,
-                        tint = filmRecipeState.tint,
-                        shadowLift = filmRecipeState.shadowLift,
-                        highlightRolloff = filmRecipeState.highlightRolloff,
-                        saturation = filmRecipeState.saturation,
-                        contrast = filmRecipeState.contrast,
-                        clarity = filmRecipeState.clarity,
-                        denoiseChroma = filmRecipeState.denoiseChroma,
-                        sharpening = filmRecipeState.sharpening,
-                        denoiseLuma = filmRecipeState.denoiseLuma,
-                        facePriorityWeight = filmRecipeState.facePriorityWeight,
-                        grainRoughness = filmRecipeState.grainRoughness,
-                        grainColorCorrelation = filmRecipeState.grainColorCorrelation,
-                        chromaticAberrationAmount = filmRecipeState.chromaticAberrationAmount,
-                        lensDistortionAmount = filmRecipeState.lensDistortionAmount,
-                        grain = filmRecipeState.grain,
-                        vignetteAmount = filmRecipeState.vignetteAmount,
-                        hdrIntensity = filmRecipeState.hdrIntensity,
-                        curvesMidpoint = filmRecipeState.curvesMidpoint,
-                        lightLeakIntensity = filmRecipeState.lightLeakIntensity,
-                        halationAmount = filmRecipeState.halationAmount,
-                        filmStock = filmRecipeState.filmStock
+                        temperature = recipeUiState.temperature,
+                        tint = recipeUiState.tint,
+                        shadowLift = recipeUiState.shadowLift,
+                        highlightRolloff = recipeUiState.highlightRolloff,
+                        saturation = recipeUiState.saturation,
+                        contrast = recipeUiState.contrast,
+                        clarity = recipeUiState.clarity,
+                        denoiseChroma = recipeUiState.denoiseChroma,
+                        sharpening = recipeUiState.sharpening,
+                        denoiseLuma = recipeUiState.denoiseLuma,
+                        facePriorityWeight = recipeUiState.facePriorityWeight,
+                        grainRoughness = recipeUiState.grainRoughness,
+                        grainColorCorrelation = recipeUiState.grainColorCorrelation,
+                        chromaticAberrationAmount = recipeUiState.chromaticAberrationAmount,
+                        lensDistortionAmount = recipeUiState.lensDistortionAmount,
+                        grain = recipeUiState.grain,
+                        vignetteAmount = recipeUiState.vignetteAmount,
+                        hdrIntensity = recipeUiState.hdrIntensity,
+                        curvesMidpoint = recipeUiState.curvesMidpoint,
+                        lightLeakIntensity = recipeUiState.lightLeakIntensity,
+                        halationAmount = recipeUiState.halationAmount,
+                        filmStock = recipeUiState.filmStock
                     )
                 )
             },
             onLaunchRawPicker = {
                 launcher.launch(arrayOf("image/*", "application/octet-stream", "application/dng"))
-                filmRecipeState.showAnalogConfig = false
+                filmRecipeController?.setShowAnalogConfig(false)
             },
             onExportRecipe = { exportLauncher.launch("my_recipe.json") },
             onImportRecipe = { importLauncher.launch(arrayOf("application/json")) }
@@ -556,18 +609,20 @@ fun ContentScreen(
         )
     }
 
-    if (filmRecipeState.processedBitmap != null) {
+    if (captureUiState.externalCaptureMode != ExternalCaptureMode.EditMedia &&
+        captureUiState.filmRecipeUiState.processedBitmap != null
+    ) {
         AlertDialog(
-            onDismissRequest = { filmRecipeState.processedBitmap = null },
+            onDismissRequest = { filmRecipeController?.setProcessedBitmap(null) },
             confirmButton = {
-                Button(onClick = { filmRecipeState.processedBitmap = null }) {
+                Button(onClick = { filmRecipeController?.setProcessedBitmap(null) }) {
                     Text("Close")
                 }
             },
             title = { Text("Processed Image") },
             text = {
                 Image(
-                    bitmap = filmRecipeState.processedBitmap!!.asImageBitmap(),
+                    bitmap = captureUiState.filmRecipeUiState.processedBitmap!!.asImageBitmap(),
                     contentDescription = "Processed Image",
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -593,6 +648,7 @@ fun LoadingScreen(modifier: Modifier = Modifier) {
 @Composable
 fun LayoutWrapper(
     modifier: Modifier = Modifier,
+    isCaptureInProgress: Boolean = false,
     gridOverlay: @Composable (modifier: Modifier) -> Unit,
     viewfinder: @Composable (modifier: Modifier) -> Unit,
     captureButton: @Composable (modifier: Modifier) -> Unit,
@@ -659,6 +715,9 @@ fun LayoutWrapper(
         screenFlashOverlay = screenFlashOverlay,
         snackBar = snackBar
     )
+    if (isCaptureInProgress) {
+        Box(Modifier.testTag("CAPTURE_IN_PROGRESS").size(0.dp))
+    }
 }
 
 @Preview

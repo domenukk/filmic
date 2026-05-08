@@ -170,6 +170,14 @@ class LocalMediaRepository
         }
     }
 
+    override suspend fun getMediaDescriptor(uri: Uri, isVideo: Boolean): MediaDescriptor {
+        return if (isVideo) {
+            getVideoMediaDescriptor(uri)
+        } else {
+            getImageMediaDescriptor(uri)
+        }
+    }
+
     /**
      * Deletes the specified media from either the cache or the MediaStore.
      *

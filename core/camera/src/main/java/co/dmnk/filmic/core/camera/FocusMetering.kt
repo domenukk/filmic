@@ -70,6 +70,9 @@ internal suspend fun CameraSessionContext.processFocusMeteringEvents(
                 }
             }
             .collectLatest { event ->
+                if (meteringPointFactory == null) {
+                    Log.w(TAG, "tapToFocus ignored, meteringPointFactory is null. Event: $event")
+                }
                 meteringPointFactory?.apply {
                     Log.d(TAG, "tapToFocus, processing event: $event")
 

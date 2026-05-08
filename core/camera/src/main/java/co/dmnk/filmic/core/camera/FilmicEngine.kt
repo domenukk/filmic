@@ -60,6 +60,22 @@ object FilmicEngine {
         }
     }
 
+    fun bindEncoderSurface(surface: Surface) {
+        try {
+            bindEncoderSurfaceNative(surface)
+        } catch (e: UnsatisfiedLinkError) {
+            Log.w("FilmicEngine", "bindEncoderSurfaceNative not linked")
+        }
+    }
+
+    fun unbindEncoderSurface() {
+        try {
+            unbindEncoderSurfaceNative()
+        } catch (e: UnsatisfiedLinkError) {
+            Log.w("FilmicEngine", "unbindEncoderSurfaceNative not linked")
+        }
+    }
+
     fun dispatchRawFrame(buffer: android.hardware.HardwareBuffer) {
         try {
             dispatchRawFrameNative(buffer)
@@ -84,8 +100,67 @@ object FilmicEngine {
         }
     }
 
+    /**
+     * Color transformation matrices per film stock.
+     * Column-major 4×4 (matches Vulkan/WGSL convention): multiply vec4(r,g,b,1).
+     * Fourth column encodes additive offset, fourth row is always [0,0,0,1].
+     */
+    private val filmStockColorMatrices = mapOf(
+        "Chrome 64" to floatArrayOf(
+            1.05f, 0.02f, -0.02f, 0f,
+            -0.05f, 1.02f, 0.02f, 0f,
+            -0.03f, -0.04f, 1.08f, 0f,
+            0.01f, 0.005f, -0.01f, 1f
+        ),
+        "Portra Soft" to floatArrayOf(
+            1.10f, 0.05f, 0.00f, 0f,
+            0.02f, 1.00f, 0.01f, 0f,
+            -0.04f, -0.02f, 0.95f, 0f,
+            0.02f, 0.01f, -0.005f, 1f
+        ),
+        "M-Monochrome" to floatArrayOf(
+            0.299f, 0.299f, 0.299f, 0f,
+            0.587f, 0.587f, 0.587f, 0f,
+            0.114f, 0.114f, 0.114f, 0f,
+            0f, 0f, 0f, 1f
+        ),
+        "Vivid 400" to floatArrayOf(
+            1.20f, -0.05f, -0.03f, 0f,
+            -0.02f, 1.15f, -0.02f, 0f,
+            -0.01f, -0.03f, 1.18f, 0f,
+            0f, 0f, 0f, 1f
+        ),
+        "Golden 200" to floatArrayOf(
+            1.08f, 0.06f, 0.00f, 0f,
+            0.03f, 1.05f, 0.02f, 0f,
+            -0.05f, -0.03f, 0.92f, 0f,
+            0.02f, 0.015f, -0.01f, 1f
+        ),
+        "Classic B&W" to floatArrayOf(
+            0.33f, 0.33f, 0.33f, 0f,
+            0.50f, 0.50f, 0.50f, 0f,
+            0.17f, 0.17f, 0.17f, 0f,
+            0f, 0f, 0f, 1f
+        ),
+        "Nostalgic Sun" to floatArrayOf(
+            1.15f, 0.10f, 0.02f, 0f,
+            0.05f, 0.98f, 0.00f, 0f,
+            -0.08f, -0.06f, 0.85f, 0f,
+            0.03f, 0.02f, -0.02f, 1f
+        )
+    )
+
+    /** Identity matrix — no color transformation. */
+    private val IDENTITY_MATRIX = floatArrayOf(
+        1f, 0f, 0f, 0f,
+        0f, 1f, 0f, 0f,
+        0f, 0f, 1f, 0f,
+        0f, 0f, 0f, 1f
+    )
+
     fun updateRecipe(recipe: FilmRecipe) {
         try {
+            val matrix = filmStockColorMatrices[recipe.filmStock] ?: IDENTITY_MATRIX
             updateRecipeNative(
                 temperature = recipe.temperature,
                 tint = recipe.tint,
@@ -111,7 +186,8 @@ object FilmicEngine {
                 peakingSensitivity = recipe.peakingSensitivity,
                 peakingColor = recipe.peakingColor,
                 zebraStripesEnabled = recipe.zebraStripesEnabled,
-                logMode = recipe.logMode
+                logMode = recipe.logMode,
+                colorMatrix = recipe.colorMatrix.toFloatArray()
             )
         } catch (e: UnsatisfiedLinkError) {
             Log.w("FilmicEngine", "updateRecipeNative not linked")
@@ -137,6 +213,8 @@ object FilmicEngine {
     }
 
     private external fun bindSurfaceNative(surface: Surface, matrix: FloatArray)
+    private external fun bindEncoderSurfaceNative(surface: Surface)
+    private external fun unbindEncoderSurfaceNative()
     private external fun dispatchRawFrameNative(buffer: android.hardware.HardwareBuffer)
     private external fun dispatchPreviewFrameNative(
         buffer: android.hardware.HardwareBuffer,
@@ -166,11 +244,7 @@ object FilmicEngine {
         }
     }
 
-    private external fun exportDngNative(
-        bytes: ByteArray,
-        width: Int,
-        height: Int
-    ): ByteArray?
+    private external fun exportDngNative(bytes: ByteArray, width: Int, height: Int): ByteArray?
 
     external fun processExternalRawBytesNative(
         bytes: java.nio.ByteBuffer,
@@ -203,6 +277,7 @@ object FilmicEngine {
         peakingSensitivity: Float,
         peakingColor: Int,
         zebraStripesEnabled: Boolean,
-        logMode: Boolean
+        logMode: Boolean,
+        colorMatrix: FloatArray
     )
 }

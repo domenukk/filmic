@@ -4,9 +4,107 @@ const MAX_FRAMES_IN_FLIGHT: usize = 2;
 
 struct FrameData {
     descriptor_set: vk::DescriptorSet,
+    ycbcr_descriptor_set: vk::DescriptorSet,
     ahb_view: vk::ImageView,
     ahb_image: vk::Image,
     ahb_memory: vk::DeviceMemory,
+    film_sim_buffer: crate::vulkan::memory::GpuBuffer,
+}
+
+/// Holds descriptor sets that have been successfully committed from a
+/// [`DescriptorSetGuard`]. The sets are safe to use for GPU work and can be
+/// stored in long-lived frame data.
+struct CommittedDescriptorSets {
+    descriptor_set: vk::DescriptorSet,
+    ycbcr_descriptor_set: vk::DescriptorSet,
+}
+
+/// RAII guard that owns freshly-allocated descriptor sets.
+///
+/// Descriptor set handles are accessible through [`Self::descriptor_set`] and
+/// [`Self::ycbcr_descriptor_set`] for recording commands, but the sets are
+/// only transferred to long-lived storage via [`Self::commit`]. If the guard
+/// is dropped without committing (e.g. because of an early `?` return), the
+/// sets are freed back to the pool automatically.
+///
+/// Note: `vk::DescriptorSet` is `Copy` so the borrow checker cannot prevent
+/// handle copies escaping. The guard makes ownership semantics *explicit*
+/// rather than relying on ad-hoc local variables.
+struct DescriptorSetGuard<'a> {
+    pool: vk::DescriptorPool,
+    device: &'a Device,
+    descriptor_set: vk::DescriptorSet,
+    ycbcr_descriptor_set: vk::DescriptorSet,
+    committed: bool,
+}
+
+impl<'a> DescriptorSetGuard<'a> {
+    fn new(device: &'a Device, pool: vk::DescriptorPool) -> Self {
+        Self {
+            pool,
+            device,
+            descriptor_set: vk::DescriptorSet::null(),
+            ycbcr_descriptor_set: vk::DescriptorSet::null(),
+            committed: false,
+        }
+    }
+
+    fn set_descriptor_set(&mut self, set: vk::DescriptorSet) {
+        self.descriptor_set = set;
+    }
+
+    fn set_ycbcr_descriptor_set(&mut self, set: vk::DescriptorSet) {
+        self.ycbcr_descriptor_set = set;
+    }
+
+    fn descriptor_set(&self) -> vk::DescriptorSet {
+        self.descriptor_set
+    }
+
+    fn ycbcr_descriptor_set(&self) -> vk::DescriptorSet {
+        self.ycbcr_descriptor_set
+    }
+
+    /// Consume the guard and return the committed descriptor sets.
+    /// After this call the guard will **not** free the sets on drop.
+    fn commit(mut self) -> CommittedDescriptorSets {
+        self.committed = true;
+        CommittedDescriptorSets {
+            descriptor_set: self.descriptor_set,
+            ycbcr_descriptor_set: self.ycbcr_descriptor_set,
+        }
+    }
+}
+
+impl<'a> Drop for DescriptorSetGuard<'a> {
+    fn drop(&mut self) {
+        if !self.committed {
+            let mut sets_to_free = Vec::new();
+            if self.descriptor_set != vk::DescriptorSet::null() {
+                sets_to_free.push(self.descriptor_set);
+            }
+            if self.ycbcr_descriptor_set != vk::DescriptorSet::null() {
+                sets_to_free.push(self.ycbcr_descriptor_set);
+            }
+            if !sets_to_free.is_empty() {
+                unsafe {
+                    if let Err(e) = self.device.free_descriptor_sets(self.pool, &sets_to_free) {
+                        let msg = format!(
+                            "Vulkan: free_descriptor_sets failed in DescriptorSetGuard drop: {:?}",
+                            e
+                        );
+                        if let Ok(c_msg) = std::ffi::CString::new(msg) {
+                            ndk_sys::__android_log_print(
+                                6, // ERROR
+                                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                                c_msg.as_ptr(),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 pub struct SwapchainBundle {
@@ -50,6 +148,10 @@ pub struct PreviewPipeline {
     ahb_fn: vk::AndroidExternalMemoryAndroidHardwareBufferFn,
 
     intermediate_image: crate::vulkan::gpu_pipeline::GpuImage2D,
+    ycbcr_rgba_image: crate::vulkan::gpu_pipeline::GpuImage2D,
+    ycbcr_pipeline: vk::Pipeline,
+    ycbcr_pipeline_layout: vk::PipelineLayout,
+    ycbcr_descriptor_set_layout: vk::DescriptorSetLayout,
     frame_data: [Option<FrameData>; MAX_FRAMES_IN_FLIGHT],
     transform_matrix: Vec<f32>,
     current_external_format: u64,
@@ -70,6 +172,21 @@ impl std::fmt::Debug for PreviewPipeline {
 use crate::vulkan::pipeline::PushConstants;
 
 impl PreviewPipeline {
+    /// Returns the Vulkan image handle for the intermediate (film-graded) output.
+    pub fn intermediate_image(&self) -> vk::Image {
+        self.intermediate_image.image
+    }
+
+    /// Returns the width of the intermediate image.
+    pub fn intermediate_width(&self) -> u32 {
+        self.swapchain_extent.width
+    }
+
+    /// Returns the height of the intermediate image.
+    pub fn intermediate_height(&self) -> u32 {
+        self.swapchain_extent.height
+    }
+
     fn create_swapchain(
         entry: &ash::Entry,
         instance: &ash::Instance,
@@ -189,6 +306,16 @@ impl PreviewPipeline {
             extent.height,
             vk::Format::R8G8B8A8_UNORM,
             vk::ImageUsageFlags::STORAGE | vk::ImageUsageFlags::TRANSFER_SRC,
+        )?;
+
+        let ycbcr_rgba_image = crate::vulkan::gpu_pipeline::GpuImage2D::new(
+            instance,
+            pdevice,
+            device,
+            extent.width,
+            extent.height,
+            vk::Format::R8G8B8A8_UNORM,
+            vk::ImageUsageFlags::STORAGE | vk::ImageUsageFlags::SAMPLED,
         )?;
 
         let descriptor_set_layout_bindings = [
@@ -332,6 +459,10 @@ impl PreviewPipeline {
             ahb_fn,
 
             intermediate_image,
+            ycbcr_rgba_image,
+            ycbcr_pipeline: vk::Pipeline::null(),
+            ycbcr_pipeline_layout: vk::PipelineLayout::null(),
+            ycbcr_descriptor_set_layout: vk::DescriptorSetLayout::null(),
             transform_matrix: matrix,
             current_external_format: 0,
             ycbcr_conversion: vk::SamplerYcbcrConversion::null(),
@@ -340,7 +471,15 @@ impl PreviewPipeline {
         })
     }
 
-    fn recreate_pipeline(&mut self, external_format: u64) -> Result<(), String> {
+    fn recreate_pipeline(
+        &mut self,
+        external_format: u64,
+        ycbcr_model: vk::SamplerYcbcrModelConversion,
+        ycbcr_range: vk::SamplerYcbcrRange,
+        components: vk::ComponentMapping,
+        x_chroma_offset: vk::ChromaLocation,
+        y_chroma_offset: vk::ChromaLocation,
+    ) -> Result<(), String> {
         unsafe {
             self.common
                 .device
@@ -361,6 +500,21 @@ impl PreviewPipeline {
                     .device
                     .destroy_descriptor_set_layout(self.descriptor_set_layout, None);
             }
+            if self.ycbcr_pipeline != vk::Pipeline::null() {
+                self.common
+                    .device
+                    .destroy_pipeline(self.ycbcr_pipeline, None);
+            }
+            if self.ycbcr_pipeline_layout != vk::PipelineLayout::null() {
+                self.common
+                    .device
+                    .destroy_pipeline_layout(self.ycbcr_pipeline_layout, None);
+            }
+            if self.ycbcr_descriptor_set_layout != vk::DescriptorSetLayout::null() {
+                self.common
+                    .device
+                    .destroy_descriptor_set_layout(self.ycbcr_descriptor_set_layout, None);
+            }
             if self.ycbcr_sampler != vk::Sampler::null() {
                 self.common.device.destroy_sampler(self.ycbcr_sampler, None);
             }
@@ -377,17 +531,47 @@ impl PreviewPipeline {
                     .destroy_image_view(old_data.ahb_view, None);
                 self.common.device.destroy_image(old_data.ahb_image, None);
                 self.common.device.free_memory(old_data.ahb_memory, None);
+                old_data.film_sim_buffer.destroy(&self.common.device);
             }
 
             // Create new resources if needed
             if external_format != 0 {
+                let log_msg = format!(
+                    "YCbCr conversion params: model={:?}, range={:?}, ext_fmt={}, x_chroma={:?}, y_chroma={:?}, components: r={:?} g={:?} b={:?} a={:?}",
+                    ycbcr_model,
+                    ycbcr_range,
+                    external_format,
+                    x_chroma_offset,
+                    y_chroma_offset,
+                    components.r,
+                    components.g,
+                    components.b,
+                    components.a
+                );
+                let c_msg = std::ffi::CString::new(log_msg).unwrap();
+                ndk_sys::__android_log_print(
+                    6,
+                    std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                    c_msg.as_ptr(),
+                );
+
+                // The camera ISP outputs BT.601 YCbCr with full range.
+                // Force the correct model since the driver's suggested value
+                // may be RGB_IDENTITY (no conversion), which causes green tint.
+                let actual_model = if ycbcr_model == vk::SamplerYcbcrModelConversion::RGB_IDENTITY {
+                    vk::SamplerYcbcrModelConversion::YCBCR_601
+                } else {
+                    ycbcr_model
+                };
+
                 let mut conversion_info = vk::SamplerYcbcrConversionCreateInfo::builder()
                     .format(vk::Format::UNDEFINED)
-                    .ycbcr_model(vk::SamplerYcbcrModelConversion::YCBCR_709)
-                    .ycbcr_range(vk::SamplerYcbcrRange::ITU_FULL)
+                    .ycbcr_model(actual_model)
+                    .ycbcr_range(ycbcr_range)
+                    .components(components)
                     .chroma_filter(vk::Filter::LINEAR)
-                    .x_chroma_offset(vk::ChromaLocation::MIDPOINT)
-                    .y_chroma_offset(vk::ChromaLocation::MIDPOINT)
+                    .x_chroma_offset(x_chroma_offset)
+                    .y_chroma_offset(y_chroma_offset)
                     .force_explicit_reconstruction(false);
 
                 let mut external_format_info =
@@ -416,6 +600,86 @@ impl PreviewPipeline {
                     .device
                     .create_sampler(&sampler_info, None)
                     .map_err(|e| format!("Failed to create YCbCr sampler: {:?}", e))?;
+                // Create YCbCr conversion compute pipeline
+                let ycbcr_immutable_samplers = [self.ycbcr_sampler];
+                let ycbcr_bindings = [
+                    {
+                        let mut b = vk::DescriptorSetLayoutBinding::builder()
+                            .binding(0)
+                            .descriptor_type(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
+                            .descriptor_count(1)
+                            .stage_flags(vk::ShaderStageFlags::COMPUTE)
+                            .build();
+                        b.p_immutable_samplers = ycbcr_immutable_samplers.as_ptr();
+                        b
+                    },
+                    vk::DescriptorSetLayoutBinding::builder()
+                        .binding(1)
+                        .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
+                        .descriptor_count(1)
+                        .stage_flags(vk::ShaderStageFlags::COMPUTE)
+                        .build(),
+                ];
+                let ycbcr_layout_info =
+                    vk::DescriptorSetLayoutCreateInfo::builder().bindings(&ycbcr_bindings);
+                self.ycbcr_descriptor_set_layout = self
+                    .common
+                    .device
+                    .create_descriptor_set_layout(&ycbcr_layout_info, None)
+                    .map_err(|e| {
+                        format!("Failed to create YCbCr descriptor set layout: {:?}", e)
+                    })?;
+
+                let ycbcr_push_constant_ranges = [vk::PushConstantRange::builder()
+                    .stage_flags(vk::ShaderStageFlags::COMPUTE)
+                    .offset(0)
+                    .size(8) // width: u32 + height: u32
+                    .build()];
+                let ycbcr_layouts = [self.ycbcr_descriptor_set_layout];
+                let ycbcr_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
+                    .set_layouts(&ycbcr_layouts)
+                    .push_constant_ranges(&ycbcr_push_constant_ranges);
+                self.ycbcr_pipeline_layout = self
+                    .common
+                    .device
+                    .create_pipeline_layout(&ycbcr_pipeline_layout_info, None)
+                    .map_err(|e| format!("Failed to create YCbCr pipeline layout: {:?}", e))?;
+
+                // Load pre-compiled SPIR-V for YCbCr conversion shader
+                let ycbcr_spv = include_bytes!(concat!(env!("OUT_DIR"), "/ycbcr_convert.spv"));
+                let ycbcr_spv_words: Vec<u32> = ycbcr_spv
+                    .chunks_exact(4)
+                    .map(|chunk| u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]))
+                    .collect();
+                let ycbcr_shader_info =
+                    vk::ShaderModuleCreateInfo::builder().code(&ycbcr_spv_words);
+                let ycbcr_shader_module = self
+                    .common
+                    .device
+                    .create_shader_module(&ycbcr_shader_info, None)
+                    .map_err(|e| format!("Failed to create YCbCr shader module: {:?}", e))?;
+
+                let ycbcr_main_name = std::ffi::CString::new("main").unwrap();
+                let ycbcr_stage_info = vk::PipelineShaderStageCreateInfo::builder()
+                    .stage(vk::ShaderStageFlags::COMPUTE)
+                    .module(ycbcr_shader_module)
+                    .name(&ycbcr_main_name);
+                let ycbcr_pipeline_info = vk::ComputePipelineCreateInfo::builder()
+                    .stage(ycbcr_stage_info.build())
+                    .layout(self.ycbcr_pipeline_layout);
+                self.ycbcr_pipeline = self
+                    .common
+                    .device
+                    .create_compute_pipelines(
+                        vk::PipelineCache::null(),
+                        &[ycbcr_pipeline_info.build()],
+                        None,
+                    )
+                    .map_err(|e| format!("Failed to create YCbCr pipeline: {:?}", e))?[0];
+
+                self.common
+                    .device
+                    .destroy_shader_module(ycbcr_shader_module, None);
             }
 
             // Recreate DescriptorSetLayout
@@ -447,6 +711,16 @@ impl PreviewPipeline {
                     .build(),
             ];
 
+            bindings.push(
+                vk::DescriptorSetLayoutBinding::builder()
+                    .binding(crate::vulkan::shader_bindings::film_grade_image_preview::FILM_SIM)
+                    .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
+                    .descriptor_count(1)
+                    .stage_flags(vk::ShaderStageFlags::COMPUTE)
+                    .build(),
+            );
+
+            // INPUT_SAMP is still needed for get_blurred_pixel_color's textureSampleLevel
             if external_format != 0 {
                 let mut b4 = vk::DescriptorSetLayoutBinding::builder()
                     .binding(crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_SAMP)
@@ -456,6 +730,17 @@ impl PreviewPipeline {
                     .build();
                 b4.p_immutable_samplers = immutable_samplers.as_ptr();
                 bindings.push(b4);
+            } else {
+                bindings.push(
+                    vk::DescriptorSetLayoutBinding::builder()
+                        .binding(
+                            crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_SAMP,
+                        )
+                        .descriptor_type(vk::DescriptorType::SAMPLER)
+                        .descriptor_count(1)
+                        .stage_flags(vk::ShaderStageFlags::COMPUTE)
+                        .build(),
+                );
             }
 
             let layout_info = vk::DescriptorSetLayoutCreateInfo::builder().bindings(&bindings);
@@ -527,51 +812,6 @@ impl PreviewPipeline {
                 std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                 std::ffi::CString::new("Entering render").unwrap().as_ptr(),
             );
-            self.common
-                .device
-                .wait_for_fences(&[self.in_flight_fences[self.current_frame]], true, u64::MAX)
-                .map_err(|e| format!("Failed to wait for fences: {:?}", e))?;
-            ndk_sys::__android_log_print(
-                6,
-                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
-                std::ffi::CString::new("Fences waited successfully")
-                    .unwrap()
-                    .as_ptr(),
-            );
-
-            if let Some(old_data) = self.frame_data[self.current_frame].take() {
-                self.common
-                    .device
-                    .free_descriptor_sets(self.common.descriptor_pool, &[old_data.descriptor_set])
-                    .map_err(|e| format!("Failed to free descriptor sets: {:?}", e))?;
-                self.common
-                    .device
-                    .destroy_image_view(old_data.ahb_view, None);
-                self.common.device.destroy_image(old_data.ahb_image, None);
-                self.common.device.free_memory(old_data.ahb_memory, None);
-            }
-
-            let (image_index, _is_suboptimal) = match self.swapchain_loader.acquire_next_image(
-                self.swapchain,
-                u64::MAX,
-                self.image_available_semaphores[self.current_frame],
-                vk::Fence::null(),
-            ) {
-                Ok(result) => result,
-                Err(vk::Result::ERROR_OUT_OF_DATE_KHR)
-                | Err(vk::Result::ERROR_SURFACE_LOST_KHR) => return Ok(()),
-                Err(e) => {
-                    return Err(format!(
-                        "Vulkan: Failed to acquire swapchain image: {:?}",
-                        e
-                    ));
-                }
-            };
-
-            self.common
-                .device
-                .reset_fences(&[self.in_flight_fences[self.current_frame]])
-                .map_err(|e| format!("Failed to reset fences: {:?}", e))?;
 
             let mut format_props = vk::AndroidHardwareBufferFormatPropertiesANDROID::default();
             let mut ahb_props = vk::AndroidHardwareBufferPropertiesANDROID::builder()
@@ -597,10 +837,93 @@ impl PreviewPipeline {
                 ));
             }
 
-            let external_format = format_props.external_format;
+            let external_format = if format_props.format == vk::Format::UNDEFINED {
+                format_props.external_format
+            } else {
+                0
+            };
             if external_format != self.current_external_format {
-                self.recreate_pipeline(external_format)?;
+                self.recreate_pipeline(
+                    external_format,
+                    format_props.suggested_ycbcr_model,
+                    format_props.suggested_ycbcr_range,
+                    format_props.sampler_ycbcr_conversion_components,
+                    format_props.suggested_x_chroma_offset,
+                    format_props.suggested_y_chroma_offset,
+                )?;
             }
+
+            self.common
+                .device
+                .wait_for_fences(&[self.in_flight_fences[self.current_frame]], true, u64::MAX)
+                .map_err(|e| format!("Failed to wait for fences: {:?}", e))?;
+            ndk_sys::__android_log_print(
+                6,
+                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                std::ffi::CString::new("Fences waited successfully")
+                    .unwrap()
+                    .as_ptr(),
+            );
+
+            if let Some(old_data) = self.frame_data[self.current_frame].take() {
+                let mut sets_to_free = vec![old_data.descriptor_set];
+                if old_data.ycbcr_descriptor_set != vk::DescriptorSet::null() {
+                    sets_to_free.push(old_data.ycbcr_descriptor_set);
+                }
+                self.common
+                    .device
+                    .free_descriptor_sets(self.common.descriptor_pool, &sets_to_free)
+                    .map_err(|e| format!("Failed to free descriptor sets: {:?}", e))?;
+                self.common
+                    .device
+                    .destroy_image_view(old_data.ahb_view, None);
+                self.common.device.destroy_image(old_data.ahb_image, None);
+                self.common.device.free_memory(old_data.ahb_memory, None);
+            }
+
+            let (image_index, is_suboptimal) = match self.swapchain_loader.acquire_next_image(
+                self.swapchain,
+                u64::MAX,
+                self.image_available_semaphores[self.current_frame],
+                vk::Fence::null(),
+            ) {
+                Ok(result) => result,
+                Err(e)
+                    if e == vk::Result::ERROR_OUT_OF_DATE_KHR
+                        || e == vk::Result::ERROR_SURFACE_LOST_KHR =>
+                {
+                    let msg = format!("Vulkan: acquire_next_image returned {:?}", e);
+                    let c_msg = std::ffi::CString::new(msg).unwrap();
+                    ndk_sys::__android_log_print(
+                        4, // WARNING
+                        std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                        c_msg.as_ptr(),
+                    );
+                    return Ok(());
+                }
+                Err(e) => {
+                    return Err(format!(
+                        "Vulkan: Failed to acquire swapchain image: {:?}",
+                        e
+                    ));
+                }
+            };
+
+            if is_suboptimal {
+                let c_msg =
+                    std::ffi::CString::new("Vulkan: acquire_next_image returned suboptimal")
+                        .unwrap();
+                ndk_sys::__android_log_print(
+                    4, // WARNING
+                    std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                    c_msg.as_ptr(),
+                );
+            }
+
+            self.common
+                .device
+                .reset_fences(&[self.in_flight_fences[self.current_frame]])
+                .map_err(|e| format!("Failed to reset fences: {:?}", e))?;
 
             let mut desc = std::mem::MaybeUninit::uninit();
             ndk_sys::AHardwareBuffer_describe(ahb_ptr, desc.as_mut_ptr());
@@ -610,11 +933,18 @@ impl PreviewPipeline {
                 .handle_types(vk::ExternalMemoryHandleTypeFlags::ANDROID_HARDWARE_BUFFER_ANDROID);
 
             let mut external_format_info =
-                vk::ExternalFormatANDROID::builder().external_format(format_props.external_format);
+                vk::ExternalFormatANDROID::builder().external_format(external_format);
 
-            let image_create_info = vk::ImageCreateInfo::builder()
+            // Use actual Vulkan format when available, UNDEFINED for opaque/YUV
+            let image_format = if external_format == 0 {
+                format_props.format
+            } else {
+                vk::Format::UNDEFINED
+            };
+
+            let mut image_create_info = vk::ImageCreateInfo::builder()
                 .image_type(vk::ImageType::TYPE_2D)
-                .format(vk::Format::UNDEFINED)
+                .format(image_format)
                 .extent(vk::Extent3D {
                     width: desc.width,
                     height: desc.height,
@@ -626,8 +956,12 @@ impl PreviewPipeline {
                 .tiling(vk::ImageTiling::OPTIMAL)
                 .usage(vk::ImageUsageFlags::SAMPLED)
                 .sharing_mode(vk::SharingMode::EXCLUSIVE)
-                .push_next(&mut external_format_info)
                 .push_next(&mut external_memory_info);
+
+            // Only chain external format for opaque/YUV buffers
+            if external_format != 0 {
+                image_create_info = image_create_info.push_next(&mut external_format_info);
+            }
 
             let ahb_image = self
                 .common
@@ -667,18 +1001,22 @@ impl PreviewPipeline {
             let mut conversion_holder =
                 vk::SamplerYcbcrConversionInfo::builder().conversion(self.ycbcr_conversion);
 
-            let view_info = vk::ImageViewCreateInfo::builder()
+            let mut view_info = vk::ImageViewCreateInfo::builder()
                 .image(ahb_image)
                 .view_type(vk::ImageViewType::TYPE_2D)
-                .format(vk::Format::UNDEFINED)
+                .format(image_format)
                 .subresource_range(vk::ImageSubresourceRange {
                     aspect_mask: vk::ImageAspectFlags::COLOR,
                     base_mip_level: 0,
                     level_count: 1,
                     base_array_layer: 0,
                     layer_count: 1,
-                })
-                .push_next(&mut conversion_holder);
+                });
+
+            // Only attach YCbCr conversion for opaque/YUV formats
+            if external_format != 0 {
+                view_info = view_info.push_next(&mut conversion_holder);
+            }
 
             let ahb_view = self
                 .common
@@ -686,25 +1024,74 @@ impl PreviewPipeline {
                 .create_image_view(&view_info, None)
                 .map_err(|e| format!("Failed to create image view: {:?}", e))?;
 
+            let mut descriptor_guard =
+                DescriptorSetGuard::new(&self.common.device, self.common.descriptor_pool);
+            // --- Pass 1: YCbCr conversion (only when external_format != 0) ---
+            if external_format != 0 {
+                let ycbcr_layouts = [self.ycbcr_descriptor_set_layout];
+                let ycbcr_alloc_info = vk::DescriptorSetAllocateInfo::builder()
+                    .descriptor_pool(self.common.descriptor_pool)
+                    .set_layouts(&ycbcr_layouts);
+                let ycbcr_set = self
+                    .common
+                    .device
+                    .allocate_descriptor_sets(&ycbcr_alloc_info)
+                    .map_err(|e| format!("Failed to allocate YCbCr descriptor sets: {:?}", e))?[0];
+                descriptor_guard.set_ycbcr_descriptor_set(ycbcr_set);
+
+                let ycbcr_input_info = [vk::DescriptorImageInfo::builder()
+                    .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+                    .image_view(ahb_view)
+                    .sampler(self.ycbcr_sampler)
+                    .build()];
+                let ycbcr_output_info = [vk::DescriptorImageInfo::builder()
+                    .image_layout(vk::ImageLayout::GENERAL)
+                    .image_view(self.ycbcr_rgba_image.view)
+                    .build()];
+
+                let ycbcr_writes = [
+                    vk::WriteDescriptorSet::builder()
+                        .dst_set(descriptor_guard.ycbcr_descriptor_set())
+                        .dst_binding(0)
+                        .descriptor_type(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
+                        .image_info(&ycbcr_input_info)
+                        .build(),
+                    vk::WriteDescriptorSet::builder()
+                        .dst_set(descriptor_guard.ycbcr_descriptor_set())
+                        .dst_binding(1)
+                        .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
+                        .image_info(&ycbcr_output_info)
+                        .build(),
+                ];
+                self.common
+                    .device
+                    .update_descriptor_sets(&ycbcr_writes, &[]);
+            }
+
+            // --- Pass 2: Film grade descriptor set ---
             let layouts = [self.descriptor_set_layout];
             let alloc_info = vk::DescriptorSetAllocateInfo::builder()
                 .descriptor_pool(self.common.descriptor_pool)
                 .set_layouts(&layouts);
-            let descriptor_set = self
+            let film_grade_set = self
                 .common
                 .device
                 .allocate_descriptor_sets(&alloc_info)
                 .map_err(|e| format!("Failed to allocate descriptor sets: {:?}", e))?[0];
+            descriptor_guard.set_descriptor_set(film_grade_set);
 
-            let mut input_image_info_builder = vk::DescriptorImageInfo::builder()
+            // When external_format != 0, film_grade reads from ycbcr_rgba_image (the RGBA result)
+            // instead of ahb_view directly.
+            let film_grade_input_view = if external_format != 0 {
+                self.ycbcr_rgba_image.view
+            } else {
+                ahb_view
+            };
+
+            let input_image_info = [vk::DescriptorImageInfo::builder()
                 .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
-                .image_view(ahb_view);
-
-            if self.ycbcr_sampler != vk::Sampler::null() {
-                input_image_info_builder = input_image_info_builder.sampler(self.ycbcr_sampler);
-            }
-
-            let input_image_info = [input_image_info_builder.build()];
+                .image_view(film_grade_input_view)
+                .build()];
 
             let output_image_info = [vk::DescriptorImageInfo::builder()
                 .image_layout(vk::ImageLayout::GENERAL)
@@ -726,7 +1113,7 @@ impl PreviewPipeline {
 
             let mut writes = vec![
                 vk::WriteDescriptorSet::builder()
-                    .dst_set(descriptor_set)
+                    .dst_set(descriptor_guard.descriptor_set())
                     .dst_binding(
                         crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_TEX,
                     )
@@ -734,7 +1121,7 @@ impl PreviewPipeline {
                     .image_info(&input_image_info)
                     .build(),
                 vk::WriteDescriptorSet::builder()
-                    .dst_set(descriptor_set)
+                    .dst_set(descriptor_guard.descriptor_set())
                     .dst_binding(
                         crate::vulkan::shader_bindings::film_grade_image_preview::OUTPUT_TEX,
                     )
@@ -742,32 +1129,79 @@ impl PreviewPipeline {
                     .image_info(&output_image_info)
                     .build(),
                 vk::WriteDescriptorSet::builder()
-                    .dst_set(descriptor_set)
+                    .dst_set(descriptor_guard.descriptor_set())
                     .dst_binding(crate::vulkan::shader_bindings::film_grade_image_preview::LUT_TEX)
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                     .image_info(&lut_info)
                     .build(),
                 vk::WriteDescriptorSet::builder()
-                    .dst_set(descriptor_set)
+                    .dst_set(descriptor_guard.descriptor_set())
                     .dst_binding(crate::vulkan::shader_bindings::film_grade_image_preview::LUT_SAMP)
                     .descriptor_type(vk::DescriptorType::SAMPLER)
                     .image_info(&samp_info)
                     .build(),
             ];
 
-            if self.current_external_format != 0 {
-                let ext_info = [vk::DescriptorImageInfo::builder()
-                    .sampler(self.ycbcr_sampler)
+            {
+                let input_sampler = if self.current_external_format != 0 {
+                    self.ycbcr_sampler
+                } else {
+                    self.common.lut_sampler
+                };
+                let input_samp_info = [vk::DescriptorImageInfo::builder()
+                    .sampler(input_sampler)
                     .build()];
                 writes.push(
                     vk::WriteDescriptorSet::builder()
-                        .dst_set(descriptor_set)
-                        .dst_binding(4)
+                        .dst_set(descriptor_guard.descriptor_set())
+                        .dst_binding(
+                            crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_SAMP,
+                        )
                         .descriptor_type(vk::DescriptorType::SAMPLER)
-                        .image_info(&ext_info)
+                        .image_info(&input_samp_info)
                         .build(),
                 );
             }
+
+            // Create FilmSimUniforms buffer for this frame (the old one was freed with frame_data above)
+            let film_sim_buffer = crate::vulkan::memory::GpuBuffer::new(
+                &self.instance,
+                self.pdevice,
+                &self.common.device,
+                80, // Size of FilmSimUniforms
+                vk::BufferUsageFlags::UNIFORM_BUFFER,
+            )
+            .map_err(|e| format!("Failed to create film_sim_buffer: {:?}", e))?;
+
+            // Update FilmSimUniforms buffer
+            let recipe = crate::recipe::get_active_recipe();
+            let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
+                matrix: {
+                    let mut arr = [0.0f32; 16];
+                    let len = recipe.color_matrix.len().min(16);
+                    arr[..len].copy_from_slice(&recipe.color_matrix[..len]);
+                    arr
+                },
+                saturation: recipe.saturation,
+                padding: [0.0; 3],
+            };
+            film_sim_buffer
+                .write_data(&self.common.device, &[uniforms])
+                .map_err(|e| format!("Failed to write film sim uniforms: {:?}", e))?;
+
+            let film_sim_buffer_info = [vk::DescriptorBufferInfo::builder()
+                .buffer(film_sim_buffer.buffer)
+                .offset(0)
+                .range(vk::WHOLE_SIZE)
+                .build()];
+            writes.push(
+                vk::WriteDescriptorSet::builder()
+                    .dst_set(descriptor_guard.descriptor_set())
+                    .dst_binding(crate::vulkan::shader_bindings::film_grade_image_preview::FILM_SIM)
+                    .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
+                    .buffer_info(&film_sim_buffer_info)
+                    .build(),
+            );
 
             self.common.device.update_descriptor_sets(&writes, &[]);
 
@@ -802,6 +1236,94 @@ impl PreviewPipeline {
                 &[barrier.build()],
             );
 
+            // --- Pass 1: YCbCr conversion (only when external_format != 0) ---
+            if external_format != 0 {
+                // Transition ycbcr_rgba_image to GENERAL for storage write
+                let ycbcr_out_barrier = vk::ImageMemoryBarrier::builder()
+                    .src_access_mask(vk::AccessFlags::empty())
+                    .dst_access_mask(vk::AccessFlags::SHADER_WRITE)
+                    .old_layout(vk::ImageLayout::UNDEFINED)
+                    .new_layout(vk::ImageLayout::GENERAL)
+                    .image(self.ycbcr_rgba_image.image)
+                    .subresource_range(vk::ImageSubresourceRange {
+                        aspect_mask: vk::ImageAspectFlags::COLOR,
+                        base_mip_level: 0,
+                        level_count: 1,
+                        base_array_layer: 0,
+                        layer_count: 1,
+                    });
+                self.common.device.cmd_pipeline_barrier(
+                    cmdbuf,
+                    vk::PipelineStageFlags::TOP_OF_PIPE,
+                    vk::PipelineStageFlags::COMPUTE_SHADER,
+                    vk::DependencyFlags::empty(),
+                    &[],
+                    &[],
+                    &[ycbcr_out_barrier.build()],
+                );
+
+                self.common.device.cmd_bind_pipeline(
+                    cmdbuf,
+                    vk::PipelineBindPoint::COMPUTE,
+                    self.ycbcr_pipeline,
+                );
+                self.common.device.cmd_bind_descriptor_sets(
+                    cmdbuf,
+                    vk::PipelineBindPoint::COMPUTE,
+                    self.ycbcr_pipeline_layout,
+                    0,
+                    &[descriptor_guard.ycbcr_descriptor_set()],
+                    &[],
+                );
+
+                // Push width/height for YCbCr shader (2x u32 = 8 bytes)
+                let ycbcr_pc = [desc.width, desc.height];
+                let ycbcr_pc_slice = std::slice::from_raw_parts(
+                    ycbcr_pc.as_ptr().cast::<u8>(),
+                    std::mem::size_of_val(&ycbcr_pc),
+                );
+                self.common.device.cmd_push_constants(
+                    cmdbuf,
+                    self.ycbcr_pipeline_layout,
+                    vk::ShaderStageFlags::COMPUTE,
+                    0,
+                    ycbcr_pc_slice,
+                );
+
+                self.common.device.cmd_dispatch(
+                    cmdbuf,
+                    desc.width.div_ceil(16),
+                    desc.height.div_ceil(16),
+                    1,
+                );
+
+                // Barrier: ycbcr_rgba_image transitions from GENERAL (storage write)
+                // to SHADER_READ_ONLY_OPTIMAL (sampled read by film_grade)
+                let ycbcr_read_barrier = vk::ImageMemoryBarrier::builder()
+                    .src_access_mask(vk::AccessFlags::SHADER_WRITE)
+                    .dst_access_mask(vk::AccessFlags::SHADER_READ)
+                    .old_layout(vk::ImageLayout::GENERAL)
+                    .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+                    .image(self.ycbcr_rgba_image.image)
+                    .subresource_range(vk::ImageSubresourceRange {
+                        aspect_mask: vk::ImageAspectFlags::COLOR,
+                        base_mip_level: 0,
+                        level_count: 1,
+                        base_array_layer: 0,
+                        layer_count: 1,
+                    });
+                self.common.device.cmd_pipeline_barrier(
+                    cmdbuf,
+                    vk::PipelineStageFlags::COMPUTE_SHADER,
+                    vk::PipelineStageFlags::COMPUTE_SHADER,
+                    vk::DependencyFlags::empty(),
+                    &[],
+                    &[],
+                    &[ycbcr_read_barrier.build()],
+                );
+            }
+
+            // --- Pass 2: Film grade ---
             self.common.device.cmd_bind_pipeline(
                 cmdbuf,
                 vk::PipelineBindPoint::COMPUTE,
@@ -812,7 +1334,7 @@ impl PreviewPipeline {
                 vk::PipelineBindPoint::COMPUTE,
                 self.pipeline_layout,
                 0,
-                &[descriptor_set],
+                &[descriptor_guard.descriptor_set()],
                 &[],
             );
 
@@ -989,20 +1511,35 @@ impl PreviewPipeline {
             if let Err(e) = self
                 .swapchain_loader
                 .queue_present(self.queue, &present_info)
-                && e != vk::Result::ERROR_OUT_OF_DATE_KHR
-                && e != vk::Result::SUBOPTIMAL_KHR
             {
-                return Err(format!(
-                    "Vulkan: Failed to present swapchain image: {:?}",
-                    e
-                ));
+                if e != vk::Result::ERROR_OUT_OF_DATE_KHR
+                    && e != vk::Result::SUBOPTIMAL_KHR
+                    && e != vk::Result::ERROR_SURFACE_LOST_KHR
+                {
+                    return Err(format!(
+                        "Vulkan: Failed to present swapchain image: {:?}",
+                        e
+                    ));
+                } else {
+                    let msg = format!("Vulkan: queue_present returned {:?}", e);
+                    let c_msg = std::ffi::CString::new(msg).unwrap();
+                    ndk_sys::__android_log_print(
+                        4, // WARNING
+                        std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                        c_msg.as_ptr(),
+                    );
+                }
             }
 
+            let committed = descriptor_guard.commit();
+
             self.frame_data[self.current_frame] = Some(FrameData {
-                descriptor_set,
+                descriptor_set: committed.descriptor_set,
+                ycbcr_descriptor_set: committed.ycbcr_descriptor_set,
                 ahb_view,
                 ahb_image,
                 ahb_memory,
+                film_sim_buffer,
             });
 
             self.current_frame = (self.current_frame + 1) % MAX_FRAMES_IN_FLIGHT;
@@ -1021,21 +1558,59 @@ impl PreviewPipeline {
 impl Drop for PreviewPipeline {
     fn drop(&mut self) {
         unsafe {
-            let _ = self.common.device.device_wait_idle();
+            if let Err(e) = self.common.device.device_wait_idle() {
+                let msg = format!("Vulkan: device_wait_idle failed in drop: {:?}", e);
+                let c_msg = std::ffi::CString::new(msg).unwrap();
+                ndk_sys::__android_log_print(
+                    6, // ERROR
+                    std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                    c_msg.as_ptr(),
+                );
+            }
 
             for old_data in self.frame_data.iter_mut().filter_map(|d| d.take()) {
-                let _ = self
+                let mut sets_to_free = vec![old_data.descriptor_set];
+                if old_data.ycbcr_descriptor_set != vk::DescriptorSet::null() {
+                    sets_to_free.push(old_data.ycbcr_descriptor_set);
+                }
+                if let Err(e) = self
                     .common
                     .device
-                    .free_descriptor_sets(self.common.descriptor_pool, &[old_data.descriptor_set]);
+                    .free_descriptor_sets(self.common.descriptor_pool, &sets_to_free)
+                {
+                    let msg = format!("Vulkan: free_descriptor_sets failed in drop: {:?}", e);
+                    let c_msg = std::ffi::CString::new(msg).unwrap();
+                    ndk_sys::__android_log_print(
+                        6, // ERROR
+                        std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                        c_msg.as_ptr(),
+                    );
+                }
                 self.common
                     .device
                     .destroy_image_view(old_data.ahb_view, None);
                 self.common.device.destroy_image(old_data.ahb_image, None);
                 self.common.device.free_memory(old_data.ahb_memory, None);
+                old_data.film_sim_buffer.destroy(&self.common.device);
             }
 
             self.intermediate_image.destroy(&self.common.device);
+            self.ycbcr_rgba_image.destroy(&self.common.device);
+            if self.ycbcr_pipeline != vk::Pipeline::null() {
+                self.common
+                    .device
+                    .destroy_pipeline(self.ycbcr_pipeline, None);
+            }
+            if self.ycbcr_pipeline_layout != vk::PipelineLayout::null() {
+                self.common
+                    .device
+                    .destroy_pipeline_layout(self.ycbcr_pipeline_layout, None);
+            }
+            if self.ycbcr_descriptor_set_layout != vk::DescriptorSetLayout::null() {
+                self.common
+                    .device
+                    .destroy_descriptor_set_layout(self.ycbcr_descriptor_set_layout, None);
+            }
             for &fence in &self.in_flight_fences {
                 self.common.device.destroy_fence(fence, None);
             }

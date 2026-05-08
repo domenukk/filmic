@@ -22,9 +22,6 @@ import androidx.camera.core.ImageCapture
 import androidx.camera.core.takePicture
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
-import com.google.common.truth.Truth.assertThat
-import com.google.common.truth.Truth.assertWithMessage
-import com.google.common.truth.TruthJUnit.assume
 import co.dmnk.filmic.core.camera.OnVideoRecordEvent.OnVideoRecordError
 import co.dmnk.filmic.core.camera.OnVideoRecordEvent.OnVideoRecorded
 import co.dmnk.filmic.core.camera.postprocess.ImagePostProcessor
@@ -45,6 +42,9 @@ import co.dmnk.filmic.model.StabilizationMode
 import co.dmnk.filmic.settings.model.CameraAppSettings
 import co.dmnk.filmic.settings.model.DEFAULT_CAMERA_APP_SETTINGS
 import co.dmnk.filmic.settings.model.forCurrentLens
+import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
+import com.google.common.truth.TruthJUnit.assume
 import java.io.File
 import javax.inject.Provider
 import kotlin.time.DurationUnit
@@ -156,7 +156,6 @@ class CameraXCameraSystemTest {
             createAndInitCameraXCameraSystem(fakeImagePostProcessor = imagePostProcessor)
         cameraSystem.startCameraAndWaitUntilRunning()
 
-        // Act.
         try {
             cameraSystem.takePicture(
                 context.contentResolver,
@@ -559,6 +558,8 @@ class CameraXCameraSystemTest {
             val planeMock = io.mockk.mockk<androidx.camera.core.ImageProxy.PlaneProxy>()
             val byteBuffer = java.nio.ByteBuffer.allocate(10)
 
+            io.mockk.mockkStatic("androidx.camera.core.ImageCaptureKt")
+
             // Mock image proxy to return hardware buffer and other properties
             io.mockk.every { imageProxyMock.image } returns imageMock
             io.mockk.every { imageMock.hardwareBuffer } returns hardwareBufferMock
@@ -568,15 +569,9 @@ class CameraXCameraSystemTest {
             io.mockk.every { imageProxyMock.planes } returns arrayOf(planeMock)
             io.mockk.every { planeMock.buffer } returns byteBuffer
 
-            io.mockk.every {
-                imageCaptureMock.takePicture(
-                    any<java.util.concurrent.Executor>(),
-                    any<ImageCapture.OnImageCapturedCallback>()
-                )
-            } answers {
-                val callback = it.invocation.args[1] as ImageCapture.OnImageCapturedCallback
-                callback.onCaptureSuccess(imageProxyMock)
-            }
+            io.mockk.coEvery {
+                imageCaptureMock.takePicture(onCaptureStarted = any<() -> Unit>())
+            } returns imageProxyMock
 
             // Set imageCaptureUseCase via reflection
             val field = CameraXCameraSystem::class.java.getDeclaredField("imageCaptureUseCase")

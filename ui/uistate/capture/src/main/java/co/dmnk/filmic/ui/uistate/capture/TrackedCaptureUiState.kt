@@ -36,5 +36,7 @@ data class TrackedCaptureUiState(
     val debugHidingComponents: Boolean = false,
     val recentCapturedMedia: MediaDescriptor = MediaDescriptor.None,
     val lastBlinkTimeStamp: Long = 0,
-    val screenFlashUiState: ScreenFlashUiState = ScreenFlashUiState()
+    val screenFlashUiState: ScreenFlashUiState = ScreenFlashUiState(),
+    val filmRecipeUiState: FilmRecipeUiState = FilmRecipeUiState(),
+    val isCaptureInProgress: Boolean = false
 )

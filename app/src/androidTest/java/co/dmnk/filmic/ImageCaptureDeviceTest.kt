@@ -31,7 +31,6 @@ import androidx.test.uiautomator.UiDevice
 import co.dmnk.filmic.feature.postcapture.ui.VIEWER_POST_CAPTURE_IMAGE
 import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
 import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_FAILURE_TAG
-import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_SUCCESS_TAG
 import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_EXTERNAL_UNSUPPORTED_TAG
 import co.dmnk.filmic.utils.CacheParam
 import co.dmnk.filmic.utils.FILE_PREFIX
@@ -54,6 +53,7 @@ import co.dmnk.filmic.utils.longClickForVideoRecording
 import co.dmnk.filmic.utils.runMainActivityMediaStoreAutoDeleteScenarioTest
 import co.dmnk.filmic.utils.runMainActivityScenarioTestForResult
 import co.dmnk.filmic.utils.waitForCaptureButton
+import co.dmnk.filmic.utils.waitForCaptureToComplete
 import co.dmnk.filmic.utils.waitForNodeWithTag
 import com.google.common.truth.Truth
 import com.google.testing.junit.testparameterinjector.TestParameter
@@ -246,10 +246,8 @@ internal class ImageCaptureDeviceTest {
                 // Wait for the capture button to be displayed
                 composeTestRule.waitForCaptureButton()
                 repeat(2) {
-                    clickCaptureAndWaitUntilMessageDisappears(
-                        IMAGE_CAPTURE_TIMEOUT_MILLIS,
-                        IMAGE_CAPTURE_SUCCESS_TAG
-                    )
+                    clickCapture()
+                    composeTestRule.waitForCaptureToComplete(IMAGE_CAPTURE_TIMEOUT_MILLIS)
                 }
                 clickCapture()
             }
@@ -274,10 +272,8 @@ internal class ImageCaptureDeviceTest {
                 // Wait for the capture button to be displayed
                 composeTestRule.waitForCaptureButton()
                 repeat(2) {
-                    clickCaptureAndWaitUntilMessageDisappears(
-                        IMAGE_CAPTURE_TIMEOUT_MILLIS,
-                        IMAGE_CAPTURE_SUCCESS_TAG
-                    )
+                    clickCapture()
+                    composeTestRule.waitForCaptureToComplete(IMAGE_CAPTURE_TIMEOUT_MILLIS)
                 }
                 uiDevice.pressBack()
             }
@@ -359,10 +355,7 @@ internal class ImageCaptureDeviceTest {
     private fun verifyImageCaptureSuccess() {
         when (cacheParam) {
             CacheParam.NO_CACHE -> {
-                composeTestRule.waitForNodeWithTag(
-                    IMAGE_CAPTURE_SUCCESS_TAG,
-                    IMAGE_CAPTURE_TIMEOUT_MILLIS
-                )
+                composeTestRule.waitForCaptureToComplete(IMAGE_CAPTURE_TIMEOUT_MILLIS)
             }
 
             CacheParam.WITH_CACHE -> {

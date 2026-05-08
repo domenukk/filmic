@@ -15,6 +15,7 @@
  */
 package co.dmnk.filmic.ui.controller
 
+import android.net.Uri
 import co.dmnk.filmic.data.media.MediaDescriptor
 
 /**
@@ -30,7 +31,17 @@ interface ImageWellController {
     fun imageWellToRepository(mediaDescriptor: MediaDescriptor)
 
     /**
-     * Updates the image well to display the most recently captured media from the repository.
+     * Updates the image well to display the specified media.
+     */
+    fun updateLastCapturedMedia(uri: Uri, isVideo: Boolean)
+
+    /**
+     * Updates the image well to display the last captured media from the repository.
      */
     fun updateLastCapturedMedia()
+
+    /**
+     * Refreshes the image well with the last captured media from the repository.
+     */
+    fun refreshLastCapturedMedia()
 }

@@ -7,6 +7,13 @@
 @group(0) @binding(__BINDING_LUT_SAMP__) var lut_samp: sampler;
 @group(0) @binding(__BINDING_BLURRED__) var blurred_tex: texture_2d<f32>;
 
+struct FilmSimUniforms {
+    matrix: mat4x4<f32>,
+    saturation: f32,
+    padding: vec3<f32>,
+};
+@group(0) @binding(__BINDING_FILM_SIM_UNIFORMS__) var<uniform> film_sim: FilmSimUniforms;
+
 struct PushConstants {
     curves_midpoint: f32,
     vignette_amount: f32,
@@ -37,8 +44,9 @@ struct PushConstants {
     lens_distortion_amount: f32,
     log_mode: i32,
     lut_enabled: i32,
-    padding1: f32,
-    padding2: f32,
+    padding_repurposed_1: i32,
+    padding_repurposed_2: i32,
+    padding_repurposed_3: i32,
     transform_matrix: mat4x4<f32>,
 };
 var<push_constant> pc: PushConstants;
@@ -88,7 +96,8 @@ fn get_blurred_pixel_color(coords: vec2<i32>) -> vec3<f32> {
 // #if PREVIEW
     let uv = (vec2<f32>(coords) + 0.5) / vec2<f32>(pc.width, pc.height);
     return textureSampleLevel(blurred_tex, input_samp, uv, 0.0).rgb;
-// #else
+// #endif
+// #if CAPTURE
     return textureLoad(blurred_tex, coords, 0).rgb;
 // #endif
 }
@@ -146,54 +155,7 @@ fn apply_light_leak(color: vec3<f32>, uv: vec2<f32>, intensity: f32) -> vec3<f32
     return result;
 }
 
-fn random(coords: vec2<i32>) -> f32 {
-    var u = u32(coords.x) ^ u32(coords.y) ^ bitcast<u32>(pc.time);
-    u = u * 0xed5ad4bbu;
-    u = u ^ (u >> 11);
-    u = u * 0xac4c1b51u;
-    u = u ^ (u >> 15);
-    u = u * 0x31848babu;
-    u = u ^ (u >> 14);
-    return f32(u) / f32(0xffffffffu);
-}
-
-fn gaussian_noise(coords: vec2<i32>) -> vec2<f32> {
-    let u1 = max(random(coords), 1e-6); // Avoid log(0)
-    let u2 = random(coords + vec2<i32>(1, 1));
-    let r = sqrt(-2.0 * log(u1));
-    let theta = 2.0 * 3.14159265359 * u2;
-    return vec2<f32>(r * cos(theta), r * sin(theta));
-}
-
-fn grain_luma_curve(luma: f32) -> f32 {
-    let x = luma - 0.5;
-    return exp(-x * x * 4.0);
-}
-
-fn apply_film_grain(color: vec3<f32>, coords: vec2<i32>, amount: f32) -> vec3<f32> {
-    if (amount <= 0.0) {
-        return color;
-    }
-    let luma = get_luma(color);
-    
-    let g_noise = gaussian_noise(coords);
-    
-    let luma_scale = grain_luma_curve(luma);
-    
-    let noise_r = g_noise.x;
-    let noise_g = g_noise.y;
-    let noise_b = gaussian_noise(coords + vec2<i32>(10, 10)).x;
-    
-    let shared_noise = (noise_r + noise_g + noise_b) / 3.0;
-    
-    let final_noise_r = mix(noise_r, shared_noise, pc.grain_color_correlation);
-    let final_noise_g = mix(noise_g, shared_noise, pc.grain_color_correlation);
-    let final_noise_b = mix(noise_b, shared_noise, pc.grain_color_correlation);
-    
-    let grain = vec3<f32>(final_noise_r, final_noise_g, final_noise_b) * amount * luma_scale;
-    
-    return clamp(color + grain, vec3<f32>(0.0), vec3<f32>(1.0));
-}
+// #include "grain_common.wgsl"
 
 fn apply_saturation(color: vec3<f32>, saturation: f32) -> vec3<f32> {
     if (abs(saturation - 1.0) <= 0.01) {
@@ -218,18 +180,14 @@ fn apply_lut(color: vec3<f32>) -> vec3<f32> {
     return color;
 }
 
+
+
 fn apply_log_curve(c: vec3<f32>) -> vec3<f32> {
     return log2(c + vec3<f32>(1.0));
 }
 
-fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
-    let size = vec2<i32>(i32(pc.width), i32(pc.height));
-    let uv = (vec2<f32>(coords) + 0.5) / vec2<f32>(pc.width, pc.height);
-    let distorted_uv = apply_lens_distortion(uv, pc.lens_distortion_amount);
-    var center_color = apply_chromatic_aberration(distorted_uv, pc.chromatic_aberration_amount);
-    let center_luma = get_luma(center_color);
-    
-    // 3x3 Spatial Pass
+fn apply_spatial_pass(coords: vec2<i32>, center_color_in: vec3<f32>, center_luma: f32, size: vec2<i32>) -> vec3<f32> {
+    var center_color = center_color_in;
     var blur_luma = 0.0;
     var sum_color_c = vec3<f32>(0.0);
     var weight_c = 0.0;
@@ -301,12 +259,11 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
             }
         }
     }
-    
-    var color = center_color;
-    
-    if (pc.log_mode > 0) {
-        return vec4<f32>(apply_log_curve(color), 1.0);
-    }
+    return center_color;
+}
+
+fn apply_basic_adjustments(color_in: vec3<f32>) -> vec3<f32> {
+    var color = color_in;
     
     // EV Comp
     if (abs(pc.exposure_compensation) > 0.01) {
@@ -330,23 +287,29 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
         color = (color - 0.5) * pc.contrast + 0.5;
     }
     
-    // HDR Intensity (ACES base scale)
+    return color;
+}
+
+// #if CAPTURE
+fn apply_capture_effects(color_in: vec3<f32>) -> vec3<f32> {
+    var color = color_in;
+    // HDR Intensity (ACES base scale) — only for raw/linear input
     let hdr_contrast = 1.0 + pc.hdr_intensity;
     color = (color - 0.5) * hdr_contrast + 0.5;
     
     // S-Curve
     color = apply_s_curve(color, pc.curves_midpoint);
     
-    // ACES
+    // ACES tonemapping — designed for linear HDR data
     color = ACESFilm(color);
     
-    color = apply_saturation(color, pc.saturation);
-    color = apply_vignette(color, uv, pc.vignette_amount);
-    color = apply_light_leak(color, uv, pc.light_leak_intensity);
-    color = apply_film_grain(color, coords, pc.grain_amount);
-    color = apply_lut(color);
-    
+    return color;
+}
+// #endif
+
 // #if PREVIEW
+fn apply_preview_overlays(color_in: vec3<f32>, coords: vec2<i32>, size: vec2<i32>) -> vec3<f32> {
+    var color = color_in;
     // Zebra stripes
     if (pc.zebra_stripes_enabled > 0) {
         let luma = get_luma(color);
@@ -368,7 +331,7 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
         let lumaL = get_luma(get_pixel_color(coordsL));
         let lumaR = get_luma(get_pixel_color(coordsR));
         let lumaU = get_luma(get_pixel_color(coordsU));
-        let lumaD = get_luma(get_luma(get_pixel_color(coordsD)));
+        let lumaD = get_luma(get_pixel_color(coordsD));
         
         let edgeX = lumaL - lumaR;
         let edgeY = lumaU - lumaD;
@@ -384,6 +347,47 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
             }
         }
     }
+    return color;
+}
+// #endif
+
+fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
+    let size = vec2<i32>(i32(pc.width), i32(pc.height));
+    let uv = (vec2<f32>(coords) + 0.5) / vec2<f32>(pc.width, pc.height);
+    let distorted_uv = apply_lens_distortion(uv, pc.lens_distortion_amount);
+    var center_color = apply_chromatic_aberration(distorted_uv, pc.chromatic_aberration_amount);
+    let center_luma = get_luma(center_color);
+    
+    center_color = apply_spatial_pass(coords, center_color, center_luma, size);
+    
+    var color = center_color;
+    
+    // Apply film simulation matrix from uniform buffer
+// #if PREVIEW
+    color = (film_sim.matrix * vec4<f32>(color, 1.0)).rgb;
+// #endif
+    
+    // Apply color matrix for custom channel mixing
+    color = (pc.transform_matrix * vec4<f32>(color, 1.0)).rgb;
+
+    if (pc.log_mode > 0) {
+        return vec4<f32>(apply_log_curve(color), 1.0);
+    }
+    
+    color = apply_basic_adjustments(color);
+    
+// #if CAPTURE
+    color = apply_capture_effects(color);
+// #endif
+    
+    color = apply_saturation(color, pc.saturation);
+    color = apply_vignette(color, uv, pc.vignette_amount);
+    color = apply_light_leak(color, uv, pc.light_leak_intensity);
+    color = apply_film_grain(color, coords, pc.grain_amount, pc.grain_roughness, pc.grain_color_correlation, pc.time);
+    color = apply_lut(color);
+    
+// #if PREVIEW
+    color = apply_preview_overlays(color, coords, size);
 // #endif
 
     return vec4<f32>(color, 1.0);
