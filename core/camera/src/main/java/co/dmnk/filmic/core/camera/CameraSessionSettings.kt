@@ -79,7 +79,7 @@ internal data class TransientSessionSettings(
     val primaryLensFacing: LensFacing,
     val zoomRatios: Map<LensFacing, Float>,
     val testPattern: TestPattern,
-    val filmRecipe: FilmRecipe = FilmRecipe(),
+    val filmRecipe: FilmRecipe = FilmRecipe(colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)),
     val manualFocusDistance: Float? = null
 )
 

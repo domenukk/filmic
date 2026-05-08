@@ -363,9 +363,7 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     var color = center_color;
     
     // Apply film simulation matrix from uniform buffer
-// #if PREVIEW
     color = (film_sim.matrix * vec4<f32>(color, 1.0)).rgb;
-// #endif
     
     // Apply color matrix for custom channel mixing
     color = (pc.transform_matrix * vec4<f32>(color, 1.0)).rgb;

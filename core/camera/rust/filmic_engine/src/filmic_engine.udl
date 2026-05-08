@@ -32,7 +32,6 @@ dictionary FilmRecipe {
     f32 exposure_compensation = 0.0;
 
     string film_stock = "Standard";
-    sequence<float> color_matrix;
 
     string name = "Default";
     string author = "Author";

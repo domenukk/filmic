@@ -129,7 +129,7 @@ class CameraXCameraSystem(
     private val imageCaptureEvents = Channel<ImageCapture>(capacity = Channel.CONFLATED)
 
     private val currentSettings = MutableStateFlow<CameraAppSettings?>(null)
-    private val currentFilmRecipe = MutableStateFlow(FilmRecipe())
+    private val currentFilmRecipe = MutableStateFlow(FilmRecipe(colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)))
 
     // Could be improved by setting initial value only when camera is initialized
     private var currentCameraState = MutableStateFlow(CameraState())

@@ -201,7 +201,7 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
         "-t", "arm64-v8a",
         "-P", "35",
         "-o", file("src/main/jniLibs").absolutePath, 
-        "build", "--release", "--features", "testing"
+        "build", "--release", "--lib", "--features", "testing"
     )
 }
 

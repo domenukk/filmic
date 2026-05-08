@@ -12,10 +12,6 @@ testing = []
 [lib]
 crate-type = ["cdylib", "lib"]
 
-[[bin]]
-name = "filmic"
-path = "src/bin/filmic.rs"
-
 [dependencies]
 clap = { version = "4", features = ["derive"] }
 log = "0.4"

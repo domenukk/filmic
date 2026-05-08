@@ -5,6 +5,7 @@ mod tests {
     use crate::vulkan::engine::VulkanEngine;
 
     #[test]
+    #[ignore = "Requires Vulkan/MoltenVK"]
     fn test_vulkan_initialization() {
         let engine = VulkanEngine::new().expect("Vulkan should be available on this host");
 

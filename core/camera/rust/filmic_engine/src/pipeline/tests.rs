@@ -6,7 +6,7 @@ use super::{
 use crate::recipe::FilmRecipe;
 
 #[test]
-
+#[ignore = "Requires Vulkan/MoltenVK"]
 fn test_process_burst_internal() {
     let width = 2;
     let height = 2;
@@ -236,7 +236,7 @@ fn test_edge_pixels_are_processed() {
 }
 
 #[test]
-
+#[ignore = "Requires Vulkan/MoltenVK"]
 fn test_process_external_raw_bytes_pipeline() {
     let width = 4;
     let height = 4;
@@ -305,7 +305,7 @@ fn test_histogram_characteristics() {
 }
 
 #[test]
-
+#[ignore = "Requires Vulkan/MoltenVK"]
 fn test_pixel_outputs_and_color_science() {
     let width = 256;
     let height = 256;
@@ -316,8 +316,11 @@ fn test_pixel_outputs_and_color_science() {
     }
 
     let recipe1 = FilmRecipe {
-        color_matrix: vec![
-            2.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        color_matrix: [
+            0.0, 1.0, 0.0, 0.0,
+            1.0, 0.0, 0.0, 0.0,
+            0.0, 0.0, 1.0, 0.0,
+            0.0, 0.0, 0.0, 1.0,
         ],
         ..Default::default()
     };

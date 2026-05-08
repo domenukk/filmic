@@ -4,7 +4,7 @@ use crate::{
     recipe::FilmRecipe,
     vulkan::{
         memory::{GpuBuffer, GpuImage3D, UploadContext},
-        pipeline::PushConstants,
+        pipeline::{PushConstants, FilmSimUniforms},
         shader_bindings::{demosaic, passthrough},
     },
 };
@@ -141,6 +141,7 @@ struct ProcessResources {
     output_rgb_image: GpuImage2D,
     output_rgb_buffer: GpuBuffer,
     staging_buffer: GpuBuffer,
+    film_sim_buffer: GpuBuffer,
 }
 
 impl ProcessResources {
@@ -243,6 +244,15 @@ impl ProcessResources {
         )
         .map_err(|e| e.to_string())?;
 
+        let film_sim_buffer = GpuBuffer::new(
+            instance,
+            p_device,
+            device,
+            80, // Size of FilmSimUniforms
+            vk::BufferUsageFlags::UNIFORM_BUFFER,
+        )
+        .map_err(|e| e.to_string())?;
+
         Ok(Self {
             device: device.clone(),
             input_bayer_buffer,
@@ -253,6 +263,7 @@ impl ProcessResources {
             output_rgb_image,
             output_rgb_buffer,
             staging_buffer,
+            film_sim_buffer,
         })
     }
 }
@@ -267,6 +278,7 @@ impl Drop for ProcessResources {
         self.output_rgb_image.destroy(&self.device);
         self.output_rgb_buffer.destroy(&self.device);
         self.staging_buffer.destroy(&self.device);
+        self.film_sim_buffer.destroy(&self.device);
     }
 }
 
@@ -371,7 +383,7 @@ impl GpuPipeline {
         time: f32,
         lut_enabled: bool,
     ) -> PushConstants {
-        PushConstants {
+        let pc = PushConstants {
             curves_midpoint: recipe.curves_midpoint,
             vignette_amount: recipe.vignette_amount,
             grain_amount: recipe.grain_amount,
@@ -402,13 +414,9 @@ impl GpuPipeline {
             log_mode: if recipe.log_mode { 1 } else { 0 },
             lut_enabled: if lut_enabled { 1 } else { 0 },
             padding2: [0; 3],
-            transform_matrix: {
-                let mut arr = [0.0f32; 16];
-                let len = recipe.color_matrix.len().min(16);
-                arr[..len].copy_from_slice(&recipe.color_matrix[..len]);
-                arr
-            },
-        }
+            transform_matrix: recipe.color_matrix,
+        };
+        pc
     }
 
     unsafe fn record_demosaic_pass(
@@ -704,6 +712,12 @@ impl GpuPipeline {
                 .image_layout(vk::ImageLayout::GENERAL)
                 .build()];
 
+            let film_sim_buffer_info = [vk::DescriptorBufferInfo::builder()
+                .buffer(resources.film_sim_buffer.buffer)
+                .offset(0)
+                .range(vk::WHOLE_SIZE)
+                .build()];
+
             let writes2 = [
                 vk::WriteDescriptorSet::builder()
                     .dst_set(main_set)
@@ -740,6 +754,12 @@ impl GpuPipeline {
                     )
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                     .image_info(&blurred_image_info)
+                    .build(),
+                vk::WriteDescriptorSet::builder()
+                    .dst_set(main_set)
+                    .dst_binding(crate::vulkan::shader_bindings::film_grade_image_preview::FILM_SIM)
+                    .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
+                    .buffer_info(&film_sim_buffer_info)
                     .build(),
             ];
             self.common.device.update_descriptor_sets(&writes2, &[]);
@@ -798,6 +818,21 @@ impl GpuPipeline {
         resources
             .staging_buffer
             .write_data(&self.common.device, &raw_floats)
+            .map_err(|e| e.to_string())?;
+
+        resources
+            .film_sim_buffer
+            .write_data(&self.common.device, &[FilmSimUniforms::default()])
+            .map_err(|e| e.to_string())?;
+
+        let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
+            matrix: recipe.color_matrix,
+            saturation: recipe.saturation,
+            padding: [0.0; 3],
+        };
+        resources
+            .film_sim_buffer
+            .write_data(&self.common.device, &[uniforms])
             .map_err(|e| e.to_string())?;
 
         unsafe {
