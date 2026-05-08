@@ -5,16 +5,12 @@ use crate::{
     vulkan::{
         memory::{GpuBuffer, GpuImage3D, UploadContext},
         pipeline::PushConstants,
-        shader_bindings::demosaic,
+        shader_bindings::{demosaic, passthrough},
     },
 };
 
 const WORKGROUP_SIZE_DEMOSAIC: u32 = 16;
 const WORKGROUP_SIZE_MAIN: u32 = 8;
-
-const IDENTITY_MATRIX: [f32; 16] = [
-    1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
-];
 
 pub const BINDING_INPUT: u32 = 0;
 pub const BINDING_OUTPUT: u32 = 1;
@@ -297,6 +293,10 @@ pub struct GpuPipeline {
     blur_layout: vk::DescriptorSetLayout,
     blur_pipeline_layout: vk::PipelineLayout,
     blur_pipeline: vk::Pipeline,
+
+    passthrough_layout: vk::DescriptorSetLayout,
+    passthrough_pipeline_layout: vk::PipelineLayout,
+    passthrough_pipeline: vk::Pipeline,
 }
 
 impl std::fmt::Debug for GpuPipeline {
@@ -344,6 +344,9 @@ impl GpuPipeline {
         let (blur_layout, blur_pipeline_layout, blur_pipeline) =
             common.create_blur_pipeline(&blur_push_constant_ranges)?;
 
+        let (passthrough_layout, passthrough_pipeline_layout, passthrough_pipeline) =
+            common.create_passthrough_pipeline(&push_constant_ranges)?;
+
         Ok(Self {
             common,
             demosaic_layout,
@@ -355,6 +358,9 @@ impl GpuPipeline {
             blur_layout,
             blur_pipeline_layout,
             blur_pipeline,
+            passthrough_layout,
+            passthrough_pipeline_layout,
+            passthrough_pipeline,
         })
     }
 
@@ -395,9 +401,8 @@ impl GpuPipeline {
             lens_distortion_amount: recipe.lens_distortion_amount,
             log_mode: if recipe.log_mode { 1 } else { 0 },
             lut_enabled: if lut_enabled { 1 } else { 0 },
-            padding1: 0.0,
-            padding2: 0.0,
-            transform_matrix: IDENTITY_MATRIX,
+            padding2: [0; 3],
+            transform_matrix: recipe.color_matrix,
         }
     }
 
@@ -476,6 +481,84 @@ impl GpuPipeline {
             );
 
             Ok(demosaic_set)
+        }
+    }
+
+    unsafe fn record_passthrough_pass(
+        &self,
+        command_buffer: vk::CommandBuffer,
+        input_buffer: vk::Buffer,
+        output_view: vk::ImageView,
+        pc_slice: &[u8],
+        width: u32,
+        height: u32,
+    ) -> Result<vk::DescriptorSet, String> {
+        unsafe {
+            let alloc_info = vk::DescriptorSetAllocateInfo::builder()
+                .descriptor_pool(self.common.descriptor_pool)
+                .set_layouts(std::slice::from_ref(&self.passthrough_layout));
+
+            let passthrough_set = self
+                .common
+                .device
+                .allocate_descriptor_sets(&alloc_info)
+                .map_err(|e| format!("Failed to allocate descriptor sets: {:?}", e))?[0];
+
+            let in_buffer_info = [vk::DescriptorBufferInfo::builder()
+                .buffer(input_buffer)
+                .offset(0)
+                .range(vk::WHOLE_SIZE)
+                .build()];
+
+            let out_image_info = [vk::DescriptorImageInfo::builder()
+                .image_view(output_view)
+                .image_layout(vk::ImageLayout::GENERAL)
+                .build()];
+
+            let writes = [
+                vk::WriteDescriptorSet::builder()
+                    .dst_set(passthrough_set)
+                    .dst_binding(passthrough::INPUT_PIXELS)
+                    .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                    .buffer_info(&in_buffer_info)
+                    .build(),
+                vk::WriteDescriptorSet::builder()
+                    .dst_set(passthrough_set)
+                    .dst_binding(passthrough::OUTPUT_TEX)
+                    .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
+                    .image_info(&out_image_info)
+                    .build(),
+            ];
+            self.common.device.update_descriptor_sets(&writes, &[]);
+
+            self.common.device.cmd_bind_pipeline(
+                command_buffer,
+                vk::PipelineBindPoint::COMPUTE,
+                self.passthrough_pipeline,
+            );
+            self.common.device.cmd_bind_descriptor_sets(
+                command_buffer,
+                vk::PipelineBindPoint::COMPUTE,
+                self.passthrough_pipeline_layout,
+                0,
+                &[passthrough_set],
+                &[],
+            );
+            self.common.device.cmd_push_constants(
+                command_buffer,
+                self.passthrough_pipeline_layout,
+                vk::ShaderStageFlags::COMPUTE,
+                0,
+                pc_slice,
+            );
+            self.common.device.cmd_dispatch(
+                command_buffer,
+                width.div_ceil(16),
+                height.div_ceil(16),
+                1,
+            );
+
+            Ok(passthrough_set)
         }
     }
 
@@ -1008,6 +1091,341 @@ impl GpuPipeline {
                 .free_descriptor_sets(
                     self.common.descriptor_pool,
                     &[demosaic_set, main_set, blur_set1, blur_set2],
+                )
+                .map_err(|e| format!("Failed to free descriptor sets: {:?}", e))?;
+            self.common
+                .device
+                .free_command_buffers(ctx.command_pool, std::slice::from_ref(&command_buffer));
+        }
+
+        let mut out_data = vec![0u8; (width * height * 4) as usize];
+        unsafe {
+            let data_ptr = self
+                .common
+                .device
+                .map_memory(
+                    resources.output_rgb_buffer.memory,
+                    0,
+                    (width * height * 16) as u64,
+                    vk::MemoryMapFlags::empty(),
+                )
+                .map_err(|e| format!("Failed to map memory: {:?}", e))?
+                as *const f32;
+
+            let slice = std::slice::from_raw_parts(data_ptr, (width * height * 4) as usize);
+            for (i, &f) in slice.iter().enumerate() {
+                out_data[i] = (f.clamp(0.0, 1.0) * 255.0) as u8;
+            }
+            self.common
+                .device
+                .unmap_memory(resources.output_rgb_buffer.memory);
+        }
+
+        Ok(out_data)
+    }
+
+    pub fn process_rgb(
+        &self,
+        ctx: &crate::vulkan::memory::UploadContext,
+        rgb_bytes: &[u8],
+        width: u32,
+        height: u32,
+        recipe: &crate::recipe::FilmRecipe,
+        lut: Option<&crate::vulkan::memory::GpuImage3D>,
+    ) -> Result<Vec<u8>, String> {
+        let mut rgb_floats = Vec::with_capacity((width * height * 4) as usize);
+        for chunk in rgb_bytes.chunks_exact(3) {
+            rgb_floats.push(f32::from(chunk[0]) / 255.0);
+            rgb_floats.push(f32::from(chunk[1]) / 255.0);
+            rgb_floats.push(f32::from(chunk[2]) / 255.0);
+            rgb_floats.push(1.0); // Alpha
+        }
+
+        let resources = ProcessResources::new(
+            ctx.instance,
+            ctx.p_device,
+            &self.common.device,
+            rgb_floats.len() as u64,
+            width,
+            height,
+        )?;
+
+        resources
+            .staging_buffer
+            .write_data(&self.common.device, &rgb_floats)
+            .map_err(|e| e.to_string())?;
+
+        unsafe {
+            let alloc_info = vk::CommandBufferAllocateInfo::builder()
+                .command_pool(ctx.command_pool)
+                .level(vk::CommandBufferLevel::PRIMARY)
+                .command_buffer_count(1);
+            let command_buffer = self
+                .common
+                .device
+                .allocate_command_buffers(&alloc_info)
+                .map_err(|e| format!("Failed to allocate command buffers: {:?}", e))?[0];
+            let begin_info = vk::CommandBufferBeginInfo::builder()
+                .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
+            self.common
+                .device
+                .begin_command_buffer(command_buffer, &begin_info)
+                .map_err(|e| format!("Failed to begin command buffer: {:?}", e))?;
+
+            // Copy Staging to Input Buffer
+            let copy_region = vk::BufferCopy::builder()
+                .src_offset(0)
+                .dst_offset(0)
+                .size((rgb_floats.len() * 4) as u64);
+            self.common.device.cmd_copy_buffer(
+                command_buffer,
+                resources.staging_buffer.buffer,
+                resources.input_bayer_buffer.buffer,
+                &[copy_region.build()],
+            );
+
+            // Memory barrier to ensure writes to input buffer are visible to compute
+            let barrier = vk::MemoryBarrier::builder()
+                .src_access_mask(vk::AccessFlags::TRANSFER_WRITE)
+                .dst_access_mask(vk::AccessFlags::SHADER_READ);
+            self.common.device.cmd_pipeline_barrier(
+                command_buffer,
+                vk::PipelineStageFlags::TRANSFER,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::DependencyFlags::empty(),
+                &[barrier.build()],
+                &[],
+                &[],
+            );
+
+            let time = if recipe.time != 0.0 {
+                recipe.time
+            } else {
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_err(|e| format!("Failed to get system time: {}", e))?
+                    .as_secs_f32()
+                    % 1000.0
+            };
+
+            let pc = GpuPipeline::create_push_constants(width, height, recipe, time, lut.is_some());
+            let pc_slice = std::slice::from_raw_parts(
+                std::ptr::from_ref(&pc).cast::<u8>(),
+                std::mem::size_of::<PushConstants>(),
+            );
+
+            // --- PASS 1: Passthrough ---
+            let passthrough_set = self.record_passthrough_pass(
+                command_buffer,
+                resources.input_bayer_buffer.buffer,
+                resources.intermediate_rgb_image.view,
+                pc_slice,
+                width,
+                height,
+            )?;
+
+            // Memory barrier to ensure Pass 1 writes are visible to Pass 2
+            let barrier = vk::ImageMemoryBarrier::builder()
+                .old_layout(vk::ImageLayout::GENERAL)
+                .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .image(resources.intermediate_rgb_image.image)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                })
+                .src_access_mask(vk::AccessFlags::SHADER_WRITE)
+                .dst_access_mask(vk::AccessFlags::SHADER_READ);
+
+            self.common.device.cmd_pipeline_barrier(
+                command_buffer,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::DependencyFlags::empty(),
+                &[],
+                &[],
+                std::slice::from_ref(&barrier),
+            );
+
+            // --- REST OF THE PIPELINE (Blur and Main) ---
+            // Blur Pass 1: Horizontal
+            let blur_set1 = self.record_blur_pass(
+                command_buffer,
+                resources.intermediate_rgb_image.view,
+                resources.temp_blur_image.view,
+                width,
+                height,
+                1,
+                0,
+            )?;
+
+            // Memory barrier between blur passes
+            self.common.device.cmd_pipeline_barrier(
+                command_buffer,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::DependencyFlags::empty(),
+                &[vk::MemoryBarrier::builder()
+                    .src_access_mask(vk::AccessFlags::SHADER_WRITE)
+                    .dst_access_mask(vk::AccessFlags::SHADER_READ)
+                    .build()],
+                &[],
+                &[],
+            );
+
+            // Blur Pass 2: Vertical
+            let blur_set2 = self.record_blur_pass(
+                command_buffer,
+                resources.temp_blur_image.view,
+                resources.blurred_rgb_image.view,
+                width,
+                height,
+                0,
+                1,
+            )?;
+
+            // Memory barrier to ensure blur completes before main pass
+            let barrier = vk::ImageMemoryBarrier::builder()
+                .old_layout(vk::ImageLayout::GENERAL)
+                .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .image(resources.blurred_rgb_image.image)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                })
+                .src_access_mask(vk::AccessFlags::SHADER_WRITE)
+                .dst_access_mask(vk::AccessFlags::SHADER_READ);
+
+            self.common.device.cmd_pipeline_barrier(
+                command_buffer,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::DependencyFlags::empty(),
+                &[],
+                &[],
+                std::slice::from_ref(&barrier),
+            );
+
+            // Transition output_rgb_image to GENERAL layout before Main Pass
+            let out_image_barrier = vk::ImageMemoryBarrier::builder()
+                .old_layout(vk::ImageLayout::UNDEFINED)
+                .new_layout(vk::ImageLayout::GENERAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .image(resources.output_rgb_image.image)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                })
+                .src_access_mask(vk::AccessFlags::empty())
+                .dst_access_mask(vk::AccessFlags::SHADER_WRITE);
+
+            self.common.device.cmd_pipeline_barrier(
+                command_buffer,
+                vk::PipelineStageFlags::TOP_OF_PIPE,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::DependencyFlags::empty(),
+                &[],
+                &[],
+                std::slice::from_ref(&out_image_barrier),
+            );
+
+            let main_set =
+                self.record_main_pass(command_buffer, &resources, lut, pc_slice, width, height)?;
+
+            // Memory barrier to ensure main pass writes are visible to transfer
+            let barrier = vk::ImageMemoryBarrier::builder()
+                .old_layout(vk::ImageLayout::GENERAL)
+                .new_layout(vk::ImageLayout::TRANSFER_SRC_OPTIMAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .image(resources.output_rgb_image.image)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                })
+                .src_access_mask(vk::AccessFlags::SHADER_WRITE)
+                .dst_access_mask(vk::AccessFlags::TRANSFER_READ);
+
+            self.common.device.cmd_pipeline_barrier(
+                command_buffer,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::PipelineStageFlags::TRANSFER,
+                vk::DependencyFlags::empty(),
+                &[],
+                &[],
+                std::slice::from_ref(&barrier),
+            );
+
+            // Copy output_rgb_image to output_rgb_buffer
+            let copy_region = vk::BufferImageCopy::builder()
+                .buffer_offset(0)
+                .buffer_row_length(0)
+                .buffer_image_height(0)
+                .image_subresource(vk::ImageSubresourceLayers {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    mip_level: 0,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                })
+                .image_offset(vk::Offset3D { x: 0, y: 0, z: 0 })
+                .image_extent(vk::Extent3D {
+                    width,
+                    height,
+                    depth: 1,
+                })
+                .build();
+
+            self.common.device.cmd_copy_image_to_buffer(
+                command_buffer,
+                resources.output_rgb_image.image,
+                vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
+                resources.output_rgb_buffer.buffer,
+                std::slice::from_ref(&copy_region),
+            );
+
+            self.common
+                .device
+                .end_command_buffer(command_buffer)
+                .map_err(|e| format!("Failed to end command buffer: {:?}", e))?;
+
+            let submit_info =
+                vk::SubmitInfo::builder().command_buffers(std::slice::from_ref(&command_buffer));
+            let fence = self
+                .common
+                .device
+                .create_fence(&vk::FenceCreateInfo::default(), None)
+                .map_err(|e| format!("Failed to create fence: {:?}", e))?;
+            self.common
+                .device
+                .queue_submit(ctx.queue, std::slice::from_ref(&submit_info), fence)
+                .map_err(|e| format!("Failed to submit queue: {:?}", e))?;
+            self.common
+                .device
+                .wait_for_fences(&[fence], true, u64::MAX)
+                .map_err(|e| format!("Failed to wait for fences: {:?}", e))?;
+
+            self.common.device.destroy_fence(fence, None);
+            self.common
+                .device
+                .free_descriptor_sets(
+                    self.common.descriptor_pool,
+                    &[passthrough_set, main_set, blur_set1, blur_set2],
                 )
                 .map_err(|e| format!("Failed to free descriptor sets: {:?}", e))?;
             self.common

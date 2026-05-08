@@ -151,6 +151,80 @@ pub extern "system" fn java_bind_surface<'local>(
     }
 }
 
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_bindEncoderSurfaceNative")]
+pub extern "system" fn java_bind_encoder_surface<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    surface: JObject<'local>,
+) {
+    if surface.is_null() {
+        env.throw_new(ILLEGAL_ARGUMENT_EXCEPTION, "Encoder surface cannot be null")
+            .unwrap();
+        return;
+    }
+
+    // SAFETY: `surface` is checked for null, and JNI guarantees valid references.
+    let win_ptr =
+        unsafe { ndk_sys::ANativeWindow_fromSurface(env.get_native_interface(), surface.as_raw()) };
+    if win_ptr.is_null() {
+        env.throw_new(
+            RUNTIME_EXCEPTION,
+            "Failed to get NativeWindow from encoder Surface",
+        )
+        .unwrap();
+        return;
+    }
+
+    match get_vulkan_context().lock() {
+        Ok(mut guard) => {
+            if let Some(ctx) = guard.as_mut() {
+                // SAFETY: `win_ptr` is a valid NativeWindow from the encoder surface.
+                if let Err(e) = unsafe { ctx.bind_encoder_surface(win_ptr) } {
+                    env.throw_new(
+                        RUNTIME_EXCEPTION,
+                        format!("Failed to bind encoder surface: {:?}", e),
+                    )
+                    .unwrap();
+                }
+            } else {
+                env.throw_new(
+                    RUNTIME_EXCEPTION,
+                    "VulkanContext not initialized. Call bindSurface first.",
+                )
+                .unwrap();
+            }
+        }
+        Err(e) => {
+            env.throw_new(
+                RUNTIME_EXCEPTION,
+                format!("Failed to lock Vulkan context: {:?}", e),
+            )
+            .unwrap();
+        }
+    }
+}
+
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_unbindEncoderSurfaceNative")]
+pub extern "system" fn java_unbind_encoder_surface<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+) {
+    match get_vulkan_context().lock() {
+        Ok(mut guard) => {
+            if let Some(ctx) = guard.as_mut() {
+                ctx.unbind_encoder_surface();
+            }
+        }
+        Err(e) => {
+            env.throw_new(
+                RUNTIME_EXCEPTION,
+                format!("Failed to lock Vulkan context: {:?}", e),
+            )
+            .unwrap();
+        }
+    }
+}
+
 #[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_dispatchRawFrame")]
 pub extern "system" fn java_dispatch_raw_frame<'local>(
     mut env: JNIEnv<'local>,
@@ -353,6 +427,7 @@ pub extern "system" fn java_update_recipe_native<'local>(
     peaking_sensitivity: f32,
     peaking_color: jni::sys::jint,
     zebra_stripes_enabled: jni::sys::jboolean,
+    log_mode: jni::sys::jboolean,
 ) {
     if temperature <= 0.0 {
         env.throw_new(
@@ -392,6 +467,7 @@ pub extern "system" fn java_update_recipe_native<'local>(
     recipe.peaking_sensitivity = peaking_sensitivity;
     recipe.peaking_color = peaking_color;
     recipe.zebra_stripes_enabled = zebra_stripes_enabled != 0;
+    recipe.log_mode = log_mode != 0;
 }
 
 #[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_loadLutNative")]

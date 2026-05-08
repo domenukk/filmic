@@ -21,10 +21,7 @@ pub fn compile_wgsl_to_spirv(source: &str) -> Result<Vec<u32>, Box<dyn std::erro
     Ok(spv)
 }
 
-pub const GRAIN_SHADER_WGSL: &str = include_str!("grain.wgsl");
-pub const LUT_SHADER_WGSL: &str = include_str!("lut.wgsl");
 pub const DEMOSAIC_SHADER_WGSL: &str = include_str!("demosaic.wgsl");
-pub const BLUR_SHADER_WGSL: &str = include_str!("blur.wgsl");
 pub const BLUR_BUFFER_SHADER_WGSL: &str = include_str!("blur_buffer.wgsl");
 
 #[cfg(test)]
@@ -37,10 +34,7 @@ mod tests {
     #[test]
     fn test_static_shader_validation() {
         let shaders = [
-            ("grain.wgsl", GRAIN_SHADER_WGSL),
-            ("lut.wgsl", LUT_SHADER_WGSL),
             ("demosaic.wgsl", DEMOSAIC_SHADER_WGSL),
-            ("blur.wgsl", BLUR_SHADER_WGSL),
             ("blur_buffer.wgsl", BLUR_BUFFER_SHADER_WGSL),
             (
                 "film_grade_image.wgsl",
@@ -49,7 +43,15 @@ mod tests {
         ];
 
         for (name, source) in shaders {
-            let processed_source = crate::vulkan::shader_bindings::preprocess_shader(source);
+            let mut global_bindings = std::collections::HashMap::new();
+            let mut counter = 0;
+            let processed_source = shader_preprocessor::preprocess_shader(
+                source,
+                std::path::Path::new("src/shaders"),
+                &mut global_bindings,
+                &mut counter,
+                &[],
+            );
             match compile_wgsl_to_spirv(&processed_source) {
                 Ok(_) => println!(
                     "Shader {} statically validated and compiled to SPIR-V successfully.",

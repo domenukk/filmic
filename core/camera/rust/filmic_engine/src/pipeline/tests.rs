@@ -304,25 +304,24 @@ fn test_histogram_characteristics() {
 
 #[test]
 fn test_pixel_outputs_and_color_science() {
-    let width = 16;
-    let height = 16;
+    let width = 256;
+    let height = 256;
     let expected_bayer8_len = (width * height) as usize;
     let mut raw_bytes = vec![0u8; expected_bayer8_len];
     for (i, pixel) in raw_bytes.iter_mut().enumerate().take(expected_bayer8_len) {
         *pixel = ((i * 13) % 255) as u8;
     }
 
-    let mut recipe = FilmRecipe {
-        temperature: 5500.0,
-        tint: 100.0,
-        curves_midpoint: 0.5,
-        film_stock: "chrome 64".to_string(),
+    let recipe1 = FilmRecipe {
+        color_matrix: [
+            2.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        ],
         ..Default::default()
     };
 
-    let jpeg_chrome = process_external_raw_bytes(
+    let jpeg1 = process_external_raw_bytes(
         raw_bytes.clone(),
-        recipe.clone(),
+        recipe1,
         width,
         height,
         95,
@@ -330,14 +329,14 @@ fn test_pixel_outputs_and_color_science() {
     )
     .unwrap();
 
-    recipe.film_stock = "velvia".to_string();
-    let jpeg_velvia =
-        process_external_raw_bytes(raw_bytes, recipe, width, height, 95, OutputFormat::Jpeg)
+    let recipe2 = FilmRecipe::default(); // Uses identity matrix
+    let jpeg2 =
+        process_external_raw_bytes(raw_bytes, recipe2, width, height, 95, OutputFormat::Jpeg)
             .unwrap();
 
     assert!(
-        jpeg_chrome != jpeg_velvia,
-        "Color science should alter pixel outputs"
+        jpeg1 != jpeg2,
+        "Color science with different matrices should alter pixel outputs"
     );
 }
 

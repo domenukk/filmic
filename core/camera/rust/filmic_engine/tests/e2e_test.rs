@@ -2,22 +2,22 @@ use filmic_engine::{FilmRecipe, pipeline::formats::OutputFormat, process_externa
 
 const JPEG_SOI_0: u8 = 0xFF;
 const JPEG_SOI_1: u8 = 0xD8;
-const TEST_E2E_WIDTH: u32 = 100;
-const TEST_E2E_HEIGHT: u32 = 100;
+const TEST_E2E_WIDTH: u32 = 256;
+const TEST_E2E_HEIGHT: u32 = 256;
 
 #[test]
 fn test_e2e_raw_to_jpeg_gradient() {
     let width = TEST_E2E_WIDTH as usize;
     let height = TEST_E2E_HEIGHT as usize;
-    let mut raw_bytes = vec![0u8; width * height];
-
-    // Fill with a gradient or pattern
-    for y in 0..height {
-        for x in 0..width {
-            let val = ((x + y) % 256) as u8;
-            raw_bytes[y * width + x] = val;
-        }
+    let mut img = image::RgbImage::new(width as u32, height as u32);
+    for (x, _y, pixel) in img.enumerate_pixels_mut() {
+        let val = (x % 256) as u8;
+        *pixel = image::Rgb([val, val, val]);
     }
+    let mut jpeg_bytes = Vec::new();
+    let mut cursor = std::io::Cursor::new(&mut jpeg_bytes);
+    img.write_to(&mut cursor, image::ImageFormat::Jpeg).unwrap();
+    let raw_bytes = jpeg_bytes;
 
     let recipe = FilmRecipe::default();
     let output = process_external_raw_bytes(

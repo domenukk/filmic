@@ -32,7 +32,8 @@ data class CameraState(
     val lowLightBoostState: LowLightBoostState = LowLightBoostState.Inactive,
     val debugInfo: DebugInfo = DebugInfo(null, null),
     val videoQualityInfo: VideoQualityInfo = VideoQualityInfo(VideoQuality.UNSPECIFIED, 0, 0),
-    val focusState: FocusState = FocusState.Unspecified
+    val focusState: FocusState = FocusState.Unspecified,
+    val currentFocusDistance: Float? = null
 )
 
 data class DebugInfo(val logicalCameraId: String?, val physicalCameraId: String?)

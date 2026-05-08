@@ -60,6 +60,22 @@ object FilmicEngine {
         }
     }
 
+    fun bindEncoderSurface(surface: Surface) {
+        try {
+            bindEncoderSurfaceNative(surface)
+        } catch (e: UnsatisfiedLinkError) {
+            Log.w("FilmicEngine", "bindEncoderSurfaceNative not linked")
+        }
+    }
+
+    fun unbindEncoderSurface() {
+        try {
+            unbindEncoderSurfaceNative()
+        } catch (e: UnsatisfiedLinkError) {
+            Log.w("FilmicEngine", "unbindEncoderSurfaceNative not linked")
+        }
+    }
+
     fun dispatchRawFrame(buffer: android.hardware.HardwareBuffer) {
         try {
             dispatchRawFrameNative(buffer)
@@ -137,6 +153,8 @@ object FilmicEngine {
     }
 
     private external fun bindSurfaceNative(surface: Surface, matrix: FloatArray)
+    private external fun bindEncoderSurfaceNative(surface: Surface)
+    private external fun unbindEncoderSurfaceNative()
     private external fun dispatchRawFrameNative(buffer: android.hardware.HardwareBuffer)
     private external fun dispatchPreviewFrameNative(
         buffer: android.hardware.HardwareBuffer,
@@ -166,11 +184,7 @@ object FilmicEngine {
         }
     }
 
-    private external fun exportDngNative(
-        bytes: ByteArray,
-        width: Int,
-        height: Int
-    ): ByteArray?
+    private external fun exportDngNative(bytes: ByteArray, width: Int, height: Int): ByteArray?
 
     external fun processExternalRawBytesNative(
         bytes: java.nio.ByteBuffer,

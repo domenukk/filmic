@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use bayer::{BayerDepth, CFA, Demosaic, RasterDepth, RasterMut};
+use bayer::{BayerDepth, Demosaic, RasterDepth, RasterMut};
 use rayon::prelude::*;
 
 use super::RgbBuffer;
@@ -8,19 +8,19 @@ use super::RgbBuffer;
 /// Decodes RAW Bayer bytes into RGB pixels.
 pub fn demosaic_raw<'a>(
     file_bytes: &'a [u8],
-    width: u32,
-    height: u32,
+    _width: u32,
+    _height: u32,
     buffer: &'a mut RgbBuffer,
 ) -> Result<Cow<'a, [u8]>, Box<dyn std::error::Error>> {
     if file_bytes.starts_with(&[0xFF, 0xD8]) {
         let img = image::load_from_memory(file_bytes).map_err(|e| e.to_string())?;
         let rgb = img.to_rgb8();
+        let (w, h) = (rgb.width(), rgb.height());
+        buffer.width = w;
+        buffer.height = h;
         buffer.pixels = rgb.into_raw();
         return Ok(Cow::Borrowed(&buffer.pixels));
     }
-    let expected_rgba_len = (width * height * 3) as usize;
-    let expected_bayer16_len = (width * height * 2) as usize;
-    let expected_bayer8_len = (width * height) as usize;
 
     let mut cursor = std::io::Cursor::new(file_bytes);
     if let Ok(image) = rawloader::decode(&mut cursor) {
@@ -90,98 +90,16 @@ pub fn demosaic_raw<'a>(
                 return Ok(Cow::Owned(buffer.pixels.clone()));
             }
             rawloader::RawImageData::Float(_) => {
-                return Err("Float raw data not supported yet".into());
+                return Err("Float raw data not supported".into());
             }
         }
     }
 
-    // Fallback for raw bytes without headers
-    let mut raw_bytes: Cow<[u8]> = Cow::Borrowed(file_bytes);
-
-    if raw_bytes.len() == expected_bayer8_len {
-        let mut cursor = std::io::Cursor::new(raw_bytes.as_ref());
-        let mut raster = RasterMut::new(
-            width as usize,
-            height as usize,
-            RasterDepth::Depth8,
-            &mut buffer.pixels,
-        );
-        bayer::run_demosaic(
-            &mut cursor,
-            BayerDepth::Depth8,
-            CFA::BGGR,
-            Demosaic::Cubic,
-            &mut raster,
-        )?;
-        // Swap R and B channels to fix colors
-        for chunk in buffer.pixels.chunks_exact_mut(3) {
-            let r = chunk[0];
-            let b = chunk[2];
-            chunk[0] = b;
-            chunk[2] = r;
-        }
-        return Ok(Cow::Owned(buffer.pixels.clone()));
-    } else if raw_bytes.len() == expected_bayer16_len {
-        let mut cursor = std::io::Cursor::new(raw_bytes.as_ref());
-        let mut u16_pixels = vec![0u8; (width * height * 3 * 2) as usize];
-        let mut raster = RasterMut::new(
-            width as usize,
-            height as usize,
-            RasterDepth::Depth16,
-            &mut u16_pixels,
-        );
-        bayer::run_demosaic(
-            &mut cursor,
-            BayerDepth::Depth16LE,
-            CFA::GBRG,
-            Demosaic::Cubic,
-            &mut raster,
-        )?;
-
-        let mut max_val = 0u16;
-        for chunk in u16_pixels.chunks_exact(2) {
-            let val = u16::from_le_bytes([chunk[0], chunk[1]]);
-            if val > max_val {
-                max_val = val;
-            }
-        }
-
-        if max_val > 0 {
-            let scale = 255.0 / f64::from(max_val);
-            for (i, chunk) in u16_pixels.chunks_exact(2).enumerate() {
-                let val = u16::from_le_bytes([chunk[0], chunk[1]]);
-                buffer.pixels[i] = (f64::from(val) * scale).clamp(0.0, 255.0) as u8;
-            }
-        } else {
-            buffer.pixels.fill(0);
-        }
-        return Ok(Cow::Owned(buffer.pixels.clone()));
-    } else {
-        if raw_bytes.len() < expected_rgba_len {
-            let mut owned = raw_bytes.into_owned();
-            owned.resize(expected_rgba_len, 128);
-            raw_bytes = Cow::Owned(owned);
-        }
-    }
-
-    // Use bayer crate to demosaic
-    // Assuming RGGB pattern.
-    let mut cursor = std::io::Cursor::new(raw_bytes.as_ref());
-    let mut raster = RasterMut::new(
-        width as usize,
-        height as usize,
-        RasterDepth::Depth8,
-        &mut buffer.pixels,
-    );
-
-    bayer::demosaic::linear::run(
-        &mut cursor,
-        bayer::BayerDepth::Depth8,
-        CFA::GBRG,
-        &mut raster,
-    )?;
-
-    Ok(raw_bytes)
+    Err(format!(
+        "Unrecognized raw format: {} bytes (expected DNG/TIFF header or JPEG SOI)",
+        file_bytes.len()
+    )
+    .into())
 }
 
 /// Merges multiple Bayer RAW frames into a single high-SNR frame.

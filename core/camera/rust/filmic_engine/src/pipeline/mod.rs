@@ -79,8 +79,14 @@ pub fn process_external_raw_bytes(
     quality: u8,
     format: OutputFormat,
 ) -> Result<PipelineOutput, EngineError> {
-    process_external_raw_bytes_slice(&file_bytes, recipe, width, height, quality, format)
-        .map_err(|e| EngineError::ProcessingError(e.to_string()))
+    let mut output =
+        process_external_raw_bytes_slice(&file_bytes, recipe, width, height, quality, format)
+            .map_err(|e| EngineError::ProcessingError(e.to_string()))?;
+
+    if format == OutputFormat::JpegPlusRaw {
+        output.raw = Some(file_bytes);
+    }
+    Ok(output)
 }
 
 pub fn process_external_raw_bytes_slice(
@@ -91,20 +97,22 @@ pub fn process_external_raw_bytes_slice(
     quality: u8,
     format: OutputFormat,
 ) -> Result<PipelineOutput, Box<dyn std::error::Error>> {
-    // GPU acceleration check
-    // GPU processing disabled to test CPU fallback
-    /*
+    // GPU acceleration for RAW Bayer data — always use Vulkan/MoltenVK.
     #[cfg(any(target_os = "android", target_os = "macos"))]
-    {
-        if let Some(jpeg) = gpu::try_gpu_processing(file_bytes, &recipe, width, height) {
-            return Ok(PipelineOutput {
-                jpeg: Some(jpeg),
-                raw: None,
-                jxl: None,
-            });
-        }
+    let jpeg = if !file_bytes.starts_with(&[0xFF, 0xD8]) {
+        gpu::try_gpu_processing(file_bytes, &recipe, width, height)
+    } else {
+        None
+    };
+
+    if let Some(jpeg) = jpeg {
+        let raw = None;
+        return Ok(PipelineOutput {
+            jpeg: Some(jpeg),
+            raw,
+            jxl: None,
+        });
     }
-    */
 
     let mut buffer = RgbBuffer::new(width, height);
 
@@ -162,22 +170,13 @@ pub fn process_external_raw_bytes_slice(
 
     match format {
         OutputFormat::Jpeg => {
-            output.jpeg = Some(jpeg_res.clone());
+            output.jpeg = Some(jpeg_res);
         }
         OutputFormat::JpegPlusRaw => {
-            output.jpeg = Some(jpeg_res.clone());
-            output.raw = Some(file_bytes.to_vec());
+            output.jpeg = Some(jpeg_res);
         }
         OutputFormat::JpegXl => {
             return Err("JPEG XL not supported yet".into());
-        }
-    }
-
-    #[cfg(feature = "testing")]
-    {
-        let path = "/data/data/com.google.jetpackcamera/cache/frame_dump_0.jpeg";
-        if let Err(e) = std::fs::write(path, &jpeg_res) {
-            eprintln!("Failed to dump frame to {}: {}", path, e);
         }
     }
 

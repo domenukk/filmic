@@ -29,6 +29,11 @@ interface CaptureController {
     val captureEvents: ReceiveChannel<CaptureEvent>
 
     /**
+     * True if a capture operation is currently in progress.
+     */
+    val isCapturing: Boolean
+
+    /**
      * Captures a single image.
      *
      * @param contentResolver The [ContentResolver] to use for saving the image.

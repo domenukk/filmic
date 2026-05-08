@@ -178,7 +178,10 @@ fun captureUiState(
             zslEnabled = cameraAppSettings.zslEnabled,
             hiResEnabled = cameraAppSettings.hiResEnabled,
             burstCount = cameraAppSettings.burstCount,
-            screenFlashUiState = ScreenFlashUiState.from(trackedUiState)
+            screenFlashUiState = ScreenFlashUiState.from(trackedUiState),
+            currentFocusDistance = cameraState.currentFocusDistance,
+            filmRecipeUiState = trackedUiState.filmRecipeUiState,
+            isCaptureInProgress = trackedUiState.isCaptureInProgress
         )
     }
 }

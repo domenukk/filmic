@@ -28,9 +28,6 @@ import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import co.dmnk.filmic.feature.preview.PreviewScreen
 import co.dmnk.filmic.feature.preview.navigation.PreviewRoute.ARG_CAPTURE_URIS
 import co.dmnk.filmic.feature.preview.navigation.PreviewRoute.ARG_DEBUG_SETTINGS
@@ -40,6 +37,9 @@ import co.dmnk.filmic.model.CaptureEvent
 import co.dmnk.filmic.model.DebugSettings
 import co.dmnk.filmic.model.ExternalCaptureMode
 import co.dmnk.filmic.model.SaveMode
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.isGranted
+import com.google.accompanist.permissions.rememberMultiplePermissionsState
 
 object PreviewRoute {
     internal const val ARG_EXTERNAL_CAPTURE_MODE: String = "externalCaptureMode"

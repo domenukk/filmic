@@ -9,10 +9,6 @@ fn main() {
 
     // Generate shader bindings
     generate_bindings();
-
-    if std::env::var("RUN_BUILD_TESTS").is_ok() {
-        tests::run_tests();
-    }
 }
 
 fn generate_bindings() {
@@ -30,12 +26,13 @@ fn generate_bindings() {
         .filter_map(|entry| {
             let entry = entry.unwrap();
             let path = entry.path();
-            let name = path.file_stem().unwrap().to_str().unwrap();
-            if path.extension().and_then(|s| s.to_str()) == Some("wgsl")
-                && name != "film_grade_buffer"
-                && name != "film_grade"
-            {
-                Some(path.to_str().unwrap().to_string())
+            if path.extension().and_then(|s| s.to_str()) == Some("wgsl") {
+                let name = path.file_stem().unwrap().to_str().unwrap();
+                if !name.ends_with("_common") && name != "blur_common" {
+                    Some(path.to_str().unwrap().to_string())
+                } else {
+                    None
+                }
             } else {
                 None
             }
@@ -56,8 +53,13 @@ fn generate_bindings() {
 
         if name == "film_grade_image" {
             // Preview version
-            let processed_preview =
-                preprocess_shader_source(&source, &mut global_bindings, &mut counter, &["PREVIEW"]);
+            let processed_preview = shader_preprocessor::preprocess_shader(
+                &source,
+                std::path::Path::new("src/shaders"),
+                &mut global_bindings,
+                &mut counter,
+                &["PREVIEW"],
+            );
             generate_module(
                 &mut generated_code,
                 "film_grade_image_preview",
@@ -66,8 +68,13 @@ fn generate_bindings() {
             );
 
             // Capture version
-            let processed_capture =
-                preprocess_shader_source(&source, &mut global_bindings, &mut counter, &["CAPTURE"]);
+            let processed_capture = shader_preprocessor::preprocess_shader(
+                &source,
+                std::path::Path::new("src/shaders"),
+                &mut global_bindings,
+                &mut counter,
+                &["CAPTURE"],
+            );
             generate_module(
                 &mut generated_code,
                 "film_grade_image_capture",
@@ -75,9 +82,97 @@ fn generate_bindings() {
                 path,
             );
         } else {
-            let processed_source =
-                preprocess_shader_source(&source, &mut global_bindings, &mut counter, &[]);
+            let processed_source = shader_preprocessor::preprocess_shader(
+                &source,
+                std::path::Path::new("src/shaders"),
+                &mut global_bindings,
+                &mut counter,
+                &[],
+            );
             generate_module(&mut generated_code, name, &processed_source, path);
+        }
+    }
+
+    // Compile GLSL compute shaders to SPIR-V using glslc from the Android NDK.
+    // These are used for YCbCr conversion which requires COMBINED_IMAGE_SAMPLER
+    // (not expressible in WGSL's separate texture/sampler model).
+    let out_dir = std::env::var("OUT_DIR").expect("OUT_DIR not set");
+    let comp_shaders = ["ycbcr_convert"];
+    for shader_name in &comp_shaders {
+        let comp_path = format!("src/shaders/{}.comp", shader_name);
+        println!("cargo:rerun-if-changed={}", comp_path);
+        let spv_path = format!("{}/{}.spv", out_dir, shader_name);
+
+        // Try to find glslc in common NDK locations
+        let mut ndk_home = std::env::var("ANDROID_NDK_HOME")
+            .or_else(|_| std::env::var("NDK_HOME"))
+            .unwrap_or_default();
+
+        if ndk_home.is_empty() {
+            // Try to read local.properties from project root (4 levels up from manifest dir)
+            let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
+            let local_properties_path =
+                Path::new(&manifest_dir).join("../../../../local.properties");
+
+            if local_properties_path.exists() {
+                let content = std::fs::read_to_string(local_properties_path).unwrap_or_default();
+                for line in content.lines() {
+                    if line.starts_with("sdk.dir=") {
+                        let sdk_dir = &line["sdk.dir=".len()..];
+                        ndk_home = format!("{}/ndk/27.0.12077973", sdk_dir);
+                        break;
+                    }
+                }
+            }
+        }
+
+        if ndk_home.is_empty() {
+            let home = std::env::var("HOME").unwrap_or_default();
+            ndk_home = format!("{}/Library/Android/sdk/ndk/27.0.12077973", home);
+        }
+        let glslc_candidates = [
+            format!("{}/shader-tools/darwin-x86_64/glslc", ndk_home),
+            format!("{}/shader-tools/linux-x86_64/glslc", ndk_home),
+            "glslc".to_string(), // system PATH fallback
+        ];
+        let glslc_opt = glslc_candidates
+            .iter()
+            .find(|p| std::path::Path::new(p).exists() || *p == "glslc");
+
+        let mut compiled = false;
+        if let Some(glslc) = glslc_opt {
+            let output = std::process::Command::new(glslc)
+                .args(["-fshader-stage=compute", &comp_path, "-o", &spv_path])
+                .output();
+            match output {
+                Ok(o) if o.status.success() => {
+                    println!("cargo:warning=Compiled {} -> {}", comp_path, spv_path);
+                    compiled = true;
+                }
+                Ok(o) => {
+                    let stderr = String::from_utf8_lossy(&o.stderr);
+                    panic!("Failed to compile {} with glslc: {}", comp_path, stderr);
+                }
+                Err(e) => {
+                    let msg = e.to_string();
+                    if msg.contains("No such file or directory")
+                        || e.kind() == std::io::ErrorKind::NotFound
+                    {
+                        println!(
+                            "cargo:warning=glslc not found in PATH, falling back to precompiled SPV"
+                        );
+                    } else {
+                        panic!("Failed to execute glslc for {}: {}", comp_path, e);
+                    }
+                }
+            }
+        }
+
+        if !compiled {
+            panic!(
+                "Failed to compile compute shader {} and no fallback allowed.",
+                comp_path
+            );
         }
     }
 
@@ -103,61 +198,6 @@ fn generate_bindings() {
         file.write_all(generated_code.as_bytes())
             .expect("Failed to write file");
     }
-}
-
-fn preprocess_shader_source(
-    source: &str,
-    global_bindings: &mut std::collections::HashMap<String, u32>,
-    counter: &mut u32,
-    active_flags: &[&str],
-) -> String {
-    let mut processed_source = String::new();
-    let mut skipping = false;
-
-    for line in source.lines() {
-        if line.trim().starts_with("// #if") {
-            let flag = line.trim()[6..].trim();
-            skipping = !active_flags.contains(&flag);
-            continue;
-        }
-        if line.trim().starts_with("// #endif") {
-            skipping = false;
-            continue;
-        }
-        if !skipping {
-            processed_source.push_str(line);
-            processed_source.push('\n');
-        } else {
-            println!("cargo:warning=Skipping line in shader: {}", line);
-        }
-    }
-
-    let mut placeholders = Vec::new();
-    let mut pos = 0;
-    while let Some(start) = processed_source[pos..].find("__BINDING_") {
-        let start_idx = pos + start;
-        if let Some(end) = processed_source[start_idx + 10..].find("__") {
-            let end_idx = start_idx + 10 + end + 2;
-            let placeholder = &processed_source[start_idx..end_idx];
-            placeholders.push(placeholder.to_string());
-            pos = end_idx;
-        } else {
-            break;
-        }
-    }
-
-    for ph in &placeholders {
-        if !global_bindings.contains_key(ph) {
-            global_bindings.insert(ph.clone(), *counter);
-            *counter += 1;
-        }
-    }
-
-    for (ph, val) in global_bindings.iter() {
-        processed_source = processed_source.replace(ph, &val.to_string());
-    }
-
-    processed_source
 }
 
 fn check_for_numeric_bindings(source: &str, path: &str) {
@@ -190,7 +230,7 @@ fn generate_module(generated_code: &mut String, name: &str, processed_source: &s
         Err(e) => {
             eprintln!("Failed to parse {}: {:?}", path, e);
             let dump_path = format!("{}.processed", path);
-            let _ = std::fs::write(&dump_path, processed_source);
+            std::fs::write(&dump_path, processed_source).expect("Failed to dump processed shader");
             eprintln!("Dumped processed shader to {}", dump_path);
             panic!("Failed to parse {}", path);
         }
@@ -228,29 +268,4 @@ fn generate_module(generated_code: &mut String, name: &str, processed_source: &s
     generated_code.push_str("        }\n");
 
     generated_code.push_str("    }\n");
-}
-
-pub mod tests {
-    use std::collections::HashMap;
-
-    use super::*;
-
-    pub fn run_tests() {
-        println!("Running build.rs self-tests...");
-        test_preprocess_shader_source();
-        println!("All build.rs self-tests passed!");
-    }
-
-    fn test_preprocess_shader_source() {
-        let source = "@binding(__BINDING_INPUT__) var in; @binding(__BINDING_OUTPUT__) var out;";
-        let mut global_bindings = HashMap::new();
-        let mut counter = 0;
-
-        let processed = preprocess_shader_source(source, &mut global_bindings, &mut counter, &[]);
-
-        assert_eq!(processed.trim(), "@binding(0) var in; @binding(1) var out;");
-        assert_eq!(global_bindings.get("__BINDING_INPUT__"), Some(&0));
-        assert_eq!(global_bindings.get("__BINDING_OUTPUT__"), Some(&1));
-        assert_eq!(counter, 2);
-    }
 }

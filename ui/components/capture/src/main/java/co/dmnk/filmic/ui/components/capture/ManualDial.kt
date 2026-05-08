@@ -50,14 +50,18 @@ fun ManualDial(
     indicatorColor: Color = MaterialTheme.colorScheme.primary,
     trackColor: Color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
     tickColorMajor: Color = MaterialTheme.colorScheme.onSurface,
-    tickColorMinor: Color = MaterialTheme.colorScheme.onSurfaceVariant
+    tickColorMinor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    pixelsPerUnit: Float = 20f
 ) {
     val view = LocalView.current
     var floatValue by remember { mutableStateOf(value.toFloat()) }
+    var isDragging by remember { mutableStateOf(false) }
     val updatedOnValueChange by androidx.compose.runtime.rememberUpdatedState(onValueChange)
 
     LaunchedEffect(value) {
-        if (floatValue.toInt() != value) {
+        // Only sync from external state when NOT dragging, to avoid
+        // fighting with the drag gesture's sub-pixel floatValue.
+        if (!isDragging && floatValue.toInt() != value) {
             floatValue = value.toFloat()
         }
     }
@@ -79,11 +83,12 @@ fun ManualDial(
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = {
+                        isDragging = true
                         onDraggingChanged(true)
                     },
                     onHorizontalDrag = { change, dragAmount ->
                         change.consume()
-                        floatValue = (floatValue - dragAmount / 20f).coerceIn(
+                        floatValue = (floatValue - dragAmount / pixelsPerUnit).coerceIn(
                             range.first.toFloat(),
                             range.last.toFloat()
                         )
@@ -94,11 +99,13 @@ fun ManualDial(
                         }
                     },
                     onDragEnd = {
+                        isDragging = false
                         onDraggingChanged(false)
                         // Snap to nearest integer value
                         floatValue = value.toFloat()
                     },
                     onDragCancel = {
+                        isDragging = false
                         onDraggingChanged(false)
                         floatValue = value.toFloat()
                     }
@@ -126,7 +133,7 @@ fun ManualDial(
         )
 
         // Draw ticks
-        val step = 20f // Pixels per unit
+        val step = pixelsPerUnit // Pixels per unit
         val visibleRange = (width / 2 / step).toInt() + 1
 
         for (i in -visibleRange..visibleRange) {

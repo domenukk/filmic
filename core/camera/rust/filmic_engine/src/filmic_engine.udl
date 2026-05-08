@@ -23,7 +23,7 @@ dictionary FilmRecipe {
     f32 halation_amount = 0.0;
     f32 grain_amount = 0.0;
     f32 grain_roughness = 1.0;
-    f32 grain_color_correlation = 0.5;
+    f32 grain_color_correlation = 1.0;
     f32 chromatic_aberration_amount = 0.0;
     f32 lens_distortion_amount = 0.0;
 

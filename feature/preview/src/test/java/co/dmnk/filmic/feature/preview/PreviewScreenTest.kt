@@ -20,7 +20,6 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import com.google.common.truth.Truth.assertThat
 import co.dmnk.filmic.core.camera.VideoRecordingState
 import co.dmnk.filmic.model.CaptureEvent
 import co.dmnk.filmic.model.CaptureMode
@@ -29,6 +28,7 @@ import co.dmnk.filmic.ui.controller.CaptureController
 import co.dmnk.filmic.ui.uistate.capture.CaptureModeToggleUiState
 import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
 import co.dmnk.filmic.ui.uistate.capture.compound.CaptureUiState
+import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import org.junit.Rule
@@ -56,6 +56,7 @@ class PreviewScreenTest {
 
         val dummyCaptureController = object : CaptureController {
             override val captureEvents: ReceiveChannel<CaptureEvent> = Channel()
+            override val isCapturing: Boolean = false
             override fun captureImage(contentResolver: android.content.ContentResolver) {
                 captureCalled = true
             }

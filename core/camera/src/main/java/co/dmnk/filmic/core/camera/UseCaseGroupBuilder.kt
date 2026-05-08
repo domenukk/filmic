@@ -222,10 +222,10 @@ internal fun createImageUseCase(
     builder.setResolutionSelector(
         getResolutionSelector(cameraInfo.sensorLandscapeRatio, aspectRatio)
     )
-    when (imageFormat) {
-        ImageOutputFormat.JPEG -> builder.setOutputFormat(ImageCapture.OUTPUT_FORMAT_JPEG)
-        ImageOutputFormat.JPEG_ULTRA_HDR -> builder.setOutputFormat(ImageCapture.OUTPUT_FORMAT_JPEG_ULTRA_HDR)
-    }
+    // CameraX does not allow OUTPUT_FORMAT_RAW when CameraEffect
+    // (VulkanSurfaceProcessor) is bound. Use JPEG for now; the Rust
+    // pipeline applies film grade to the decoded RGB data.
+    builder.setOutputFormat(ImageCapture.OUTPUT_FORMAT_JPEG)
     return builder.build()
 }
 
@@ -460,6 +460,17 @@ private fun Preview.Builder.updateCameraStateWithCaptureResults(
                                         put(targetCameraInfo.appLensFacing, newZoomRatio)
                                     }.toMap()
                             )
+                        } else {
+                            old
+                        }
+                    }
+                }
+
+                val focusDistance = result.get(CaptureResult.LENS_FOCUS_DISTANCE)
+                if (focusDistance != null) {
+                    ctx.currentCameraState.update { old ->
+                        if (old.currentFocusDistance != focusDistance) {
+                            old.copy(currentFocusDistance = focusDistance)
                         } else {
                             old
                         }

@@ -66,13 +66,15 @@ class VulkanSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor 
             return
         }
         imageReader?.setOnImageAvailableListener({ reader ->
-            Log.d(TAG, "onImageAvailable")
             val image = reader.acquireLatestImage()
             if (image != null) {
-                Log.e(TAG, "onImageAvailable format: ${image.format}")
                 val hardwareBuffer = image.hardwareBuffer
                 if (hardwareBuffer != null) {
-                    FilmicEngine.dispatchRawFrame(hardwareBuffer)
+                    FilmicEngine.dispatchPreviewFrame(
+                        hardwareBuffer,
+                        image.width,
+                        image.height
+                    )
                     hardwareBuffer.close()
                 }
                 image.close()

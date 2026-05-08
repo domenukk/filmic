@@ -53,13 +53,35 @@ pub fn try_gpu_processing(
     let queue_create_info = vk::DeviceQueueCreateInfo::builder()
         .queue_family_index(queue_family_index)
         .queue_priorities(&queue_priorities);
-    let device_extension_names = [
-        ash::extensions::khr::Swapchain::name().as_ptr(),
-        vk::AndroidExternalMemoryAndroidHardwareBufferFn::name().as_ptr(),
-    ];
+
+    // For standalone RAW→JPEG processing we only need compute.
+    // Request AHB/Swapchain only if the device supports them.
+    let available_extensions: Vec<vk::ExtensionProperties> = unsafe {
+        engine
+            .instance
+            .enumerate_device_extension_properties(pdevice)
+            .unwrap_or_default()
+    };
+    let has_ext = |name: &std::ffi::CStr| -> bool {
+        available_extensions.iter().any(|e| {
+            // SAFETY: extension_name is always null-terminated by Vulkan
+            let e_name = unsafe { std::ffi::CStr::from_ptr(e.extension_name.as_ptr()) };
+            e_name == name
+        })
+    };
+
+    let mut device_extension_ptrs = Vec::new();
+    if has_ext(ash::extensions::khr::Swapchain::name()) {
+        device_extension_ptrs.push(ash::extensions::khr::Swapchain::name().as_ptr());
+    }
+    if has_ext(vk::AndroidExternalMemoryAndroidHardwareBufferFn::name()) {
+        device_extension_ptrs
+            .push(vk::AndroidExternalMemoryAndroidHardwareBufferFn::name().as_ptr());
+    }
+
     let device_create_info = vk::DeviceCreateInfo::builder()
         .queue_create_infos(std::slice::from_ref(&queue_create_info))
-        .enabled_extension_names(&device_extension_names);
+        .enabled_extension_names(&device_extension_ptrs);
 
     let device = match create_vulkan_device(&engine.instance, pdevice, &device_create_info) {
         Ok(d) => d,
@@ -110,10 +132,16 @@ pub fn try_gpu_processing(
         }
     };
 
+    // GPU pipeline outputs RGBA (4 bytes/pixel) — strip alpha for RGB JPEG encoding
+    let rgb_pixels: Vec<u8> = result
+        .chunks_exact(4)
+        .flat_map(|rgba| [rgba[0], rgba[1], rgba[2]])
+        .collect();
+
     let buffer = RgbBuffer {
         width,
         height,
-        pixels: result,
+        pixels: rgb_pixels,
     };
 
     let jpeg = match encode_jpeg(&buffer, 95) {

@@ -15,6 +15,8 @@
  */
 package co.dmnk.filmic.ui.components.capture
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -23,8 +25,6 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -261,16 +261,20 @@ class AnalogDialConfigurationBottomSheetTest {
             )
         }
 
-        // Set progress on temperature to 6000
-        composeTestRule.onNodeWithTag("SLIDER_TEMPERATURE").performSemanticsAction(SemanticsActions.SetProgress) {
+        // Set progress on temperature to increase
+        composeTestRule.onNodeWithTag(
+            "SLIDER_TEMPERATURE"
+        ).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) {
             it(6000f)
         }
 
         composeTestRule.waitForIdle()
         assertThat(finalTemperature).isEqualTo(6000f)
 
-        // Set progress on tint to 20 (which maps to 0.2f)
-        composeTestRule.onNodeWithTag("SLIDER_TINT").performSemanticsAction(SemanticsActions.SetProgress) {
+        // Set progress on tint to decrease
+        composeTestRule.onNodeWithTag(
+            "SLIDER_TINT"
+        ).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) {
             it(20f)
         }
 

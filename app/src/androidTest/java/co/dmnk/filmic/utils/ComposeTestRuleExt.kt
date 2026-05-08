@@ -163,6 +163,11 @@ fun ComposeTestRule.waitForNodeWithTagToDisappear(
     }
 }
 
+fun ComposeTestRule.waitForCaptureToComplete(timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS) {
+    waitForNodeWithTag("CAPTURE_IN_PROGRESS")
+    waitForNodeWithTagToDisappear("CAPTURE_IN_PROGRESS", timeoutMillis)
+}
+
 fun ComposeTestRule.waitForNodeWithText(
     @StringRes textResId: Int,
     timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS

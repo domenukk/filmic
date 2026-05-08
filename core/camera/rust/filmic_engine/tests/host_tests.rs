@@ -94,10 +94,7 @@ mod tests {
     #[test]
     fn test_wgsl_shader_compilation() {
         use filmic_engine::{
-            shaders::{
-                BLUR_SHADER_WGSL, DEMOSAIC_SHADER_WGSL, GRAIN_SHADER_WGSL, LUT_SHADER_WGSL,
-                compile_wgsl_to_spirv,
-            },
+            shaders::{DEMOSAIC_SHADER_WGSL, compile_wgsl_to_spirv},
             vulkan::shader_bindings::preprocess_shader,
         };
 
@@ -105,20 +102,6 @@ mod tests {
         let demosaic_spv = compile_wgsl_to_spirv(&preprocess_shader(DEMOSAIC_SHADER_WGSL))
             .expect("Failed to compile Demosaic WGSL to SPIR-V");
         assert!(!demosaic_spv.is_empty());
-
-        // 5.2 Apply Film Science test
-        let lut_spv = compile_wgsl_to_spirv(&preprocess_shader(LUT_SHADER_WGSL))
-            .expect("Failed to compile LUT WGSL to SPIR-V");
-        assert!(!lut_spv.is_empty());
-
-        // 5.3 Halation & Grain Shader tests
-        let blur_spv = compile_wgsl_to_spirv(&preprocess_shader(BLUR_SHADER_WGSL))
-            .expect("Failed to compile Blur WGSL to SPIR-V");
-        assert!(!blur_spv.is_empty());
-
-        let grain_spv = compile_wgsl_to_spirv(&preprocess_shader(GRAIN_SHADER_WGSL))
-            .expect("Failed to compile Grain WGSL to SPIR-V");
-        assert!(!grain_spv.is_empty());
     }
 
     #[test]
@@ -131,27 +114,21 @@ mod tests {
 
         let file_bytes = std::fs::read("test_data/dngs/sample1.dng").expect("Failed to read dng");
 
-        // Emulate the JNI logic that extracts CFA bytes using rawloader
+        // Emulate the JNI logic that extracts dimensions using rawloader
         let mut cursor = std::io::Cursor::new(&file_bytes);
         let raw_opt = rawloader::decode(&mut cursor).ok();
 
-        let mut extracted_cfa = file_bytes.as_slice();
         let mut width = FALLBACK_WIDTH;
         let mut height = FALLBACK_HEIGHT;
 
         if let Some(raw) = &raw_opt {
             width = raw.width as u32;
             height = raw.height as u32;
-            if let rawloader::RawImageData::Integer(data) = &raw.data {
-                extracted_cfa = unsafe {
-                    std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2)
-                };
-            }
         }
 
         let recipe = FilmRecipe::default();
         let output = process_external_raw_bytes(
-            extracted_cfa.to_vec(),
+            file_bytes.clone(),
             recipe,
             width,
             height,

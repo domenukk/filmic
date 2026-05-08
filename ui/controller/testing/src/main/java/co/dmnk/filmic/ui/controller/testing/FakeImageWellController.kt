@@ -15,6 +15,7 @@
  */
 package co.dmnk.filmic.ui.controller.testing
 
+import android.net.Uri
 import co.dmnk.filmic.data.media.MediaDescriptor
 import co.dmnk.filmic.ui.controller.ImageWellController
 
@@ -28,13 +29,13 @@ import co.dmnk.filmic.ui.controller.ImageWellController
  */
 class FakeImageWellController(
     var imageWellToRepositoryAction: (MediaDescriptor) -> Unit = {},
-    var updateLastCapturedMediaAction: () -> Unit = {}
+    var updateLastCapturedMediaAction: (Uri, Boolean) -> Unit = { _, _ -> }
 ) : ImageWellController {
     override fun imageWellToRepository(mediaDescriptor: MediaDescriptor) {
         imageWellToRepositoryAction(mediaDescriptor)
     }
 
-    override fun updateLastCapturedMedia() {
-        updateLastCapturedMediaAction()
+    override fun updateLastCapturedMedia(uri: Uri, isVideo: Boolean) {
+        updateLastCapturedMediaAction(uri, isVideo)
     }
 }

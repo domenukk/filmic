@@ -54,6 +54,7 @@ import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.CameraZoomRatio
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.ConcurrentCameraMode
+import co.dmnk.filmic.model.DebugSettings
 import co.dmnk.filmic.model.DeviceRotation
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.FlashMode
@@ -200,99 +201,11 @@ class CameraXCameraSystem(
                 it.map { cameraInfo -> cameraInfo.appLensFacing }
                     .toSet() == setOf(LensFacing.FRONT, LensFacing.BACK)
             },
-            perLensConstraints = buildMap {
-                val availableCameraInfos = cameraProvider.availableCameraInfos
-                for (lensFacing in availableCameraLenses) {
-                    val selector = lensFacing.toCameraSelector()
-                    selector.filter(availableCameraInfos).firstOrNull()?.let { camInfo ->
-                        val videoCapabilities = Recorder.getVideoCapabilities(camInfo)
-                        val supportedDynamicRanges =
-                            videoCapabilities.supportedDynamicRanges
-                                .mapNotNull(CXDynamicRange::toSupportedAppDynamicRange)
-                                .toSet()
-                        val supportedVideoQualitiesMap =
-                            buildMap {
-                                for (dynamicRange in supportedDynamicRanges) {
-                                    val supportedVideoQualities =
-                                        videoCapabilities.getSupportedQualities(
-                                            dynamicRange.toCXDynamicRange()
-                                        ).map { it.toVideoQuality() }
-                                    put(dynamicRange, supportedVideoQualities)
-                                }
-                            }
-                        val zoomState = camInfo.zoomState.value
-                        val supportedZoomRange: Range<Float>? =
-                            zoomState?.let { Range(it.minZoomRatio, it.maxZoomRatio) }
-
-                        val supportedStabilizationModes = buildSet {
-                            if (camInfo.isPreviewStabilizationSupported) {
-                                add(StabilizationMode.ON)
-                                add(StabilizationMode.AUTO)
-                            }
-
-                            if (camInfo.isVideoStabilizationSupported) {
-                                add(StabilizationMode.HIGH_QUALITY)
-                            }
-
-                            if (camInfo.isOpticalStabilizationSupported) {
-                                add(StabilizationMode.OPTICAL)
-                                add(StabilizationMode.AUTO)
-                            }
-
-                            add(StabilizationMode.OFF)
-                        }
-
-                        val unsupportedStabilizationFpsMap = buildMap {
-                            for (stabilizationMode in supportedStabilizationModes) {
-                                when (stabilizationMode) {
-                                    StabilizationMode.ON -> setOf(TARGET_FPS_15, TARGET_FPS_60)
-                                    StabilizationMode.HIGH_QUALITY -> setOf(TARGET_FPS_60)
-                                    StabilizationMode.OPTICAL -> emptySet()
-                                    else -> null
-                                }?.let { put(stabilizationMode, it) }
-                            }
-                        }
-
-                        val supportedFixedFrameRates =
-                            camInfo.filterSupportedFixedFrameRates(FIXED_FRAME_RATES)
-                        val supportedImageFormats = camInfo.supportedImageFormats
-                        val supportedIlluminants = generateSupportedIlluminants(
-                            camInfo,
-                            lensFacing,
-                            settingsWithVerifiedLens
-                        )
-                        val supportedFlashModes = generateSupportedFlashModes(supportedIlluminants)
-
-                        val supportedTestPatterns = if (debugSettings.isDebugModeEnabled) {
-                            camInfo.availableTestPatterns
-                        } else {
-                            setOf(TestPattern.Off)
-                        }
-
-                        put(
-                            lensFacing,
-                            CameraConstraints(
-                                supportedStabilizationModes = supportedStabilizationModes,
-                                supportedFixedFrameRates = supportedFixedFrameRates,
-                                supportedDynamicRanges = supportedDynamicRanges,
-                                supportedImageFormatsMap = mapOf(
-                                    // Only JPEG is supported in single-stream mode, since
-                                    // single-stream mode uses CameraEffect, which does not support
-                                    // Ultra HDR now.
-                                    Pair(StreamConfig.SINGLE_STREAM, setOf(ImageOutputFormat.JPEG)),
-                                    Pair(StreamConfig.MULTI_STREAM, supportedImageFormats)
-                                ),
-                                supportedVideoQualitiesMap = supportedVideoQualitiesMap,
-                                supportedIlluminants = supportedIlluminants,
-                                supportedFlashModes = supportedFlashModes,
-                                supportedZoomRange = supportedZoomRange,
-                                unsupportedStabilizationFpsMap = unsupportedStabilizationFpsMap,
-                                supportedTestPatterns = supportedTestPatterns
-                            )
-                        )
-                    }
-                }
-            }
+            perLensConstraints = buildPerLensConstraints(
+                availableCameraLenses,
+                settingsWithVerifiedLens,
+                debugSettings
+            )
         )
 
         _systemConstraints.value = systemConstraints
@@ -326,6 +239,162 @@ class CameraXCameraSystem(
                     "JCACameraProperties written to ${file.path}. \n" +
                         cameraPropertiesJSON
                 )
+            }
+        }
+    }
+
+    private suspend fun buildPerLensConstraints(
+        availableCameraLenses: List<LensFacing>,
+        settingsWithVerifiedLens: CameraAppSettings,
+        debugSettings: DebugSettings
+    ): Map<LensFacing, CameraConstraints> = buildMap {
+        val availableCameraInfos = cameraProvider.availableCameraInfos
+        for (lensFacing in availableCameraLenses) {
+            val selector = lensFacing.toCameraSelector()
+            selector.filter(availableCameraInfos).firstOrNull()?.let { camInfo ->
+                val videoCapabilities = Recorder.getVideoCapabilities(camInfo)
+                val supportedDynamicRanges =
+                    videoCapabilities.supportedDynamicRanges
+                        .mapNotNull(CXDynamicRange::toSupportedAppDynamicRange)
+                        .toSet()
+                val supportedVideoQualitiesMap =
+                    buildMap {
+                        for (dynamicRange in supportedDynamicRanges) {
+                            val supportedVideoQualities =
+                                videoCapabilities.getSupportedQualities(
+                                    dynamicRange.toCXDynamicRange()
+                                ).map { it.toVideoQuality() }
+                            put(dynamicRange, supportedVideoQualities)
+                        }
+                    }
+                val zoomState = camInfo.zoomState.value
+                val supportedZoomRange: Range<Float>? =
+                    zoomState?.let { Range(it.minZoomRatio, it.maxZoomRatio) }
+
+                val supportedStabilizationModes = buildSet {
+                    if (camInfo.isPreviewStabilizationSupported) {
+                        add(StabilizationMode.ON)
+                        add(StabilizationMode.AUTO)
+                    }
+
+                    if (camInfo.isVideoStabilizationSupported) {
+                        add(StabilizationMode.HIGH_QUALITY)
+                    }
+
+                    if (camInfo.isOpticalStabilizationSupported) {
+                        add(StabilizationMode.OPTICAL)
+                        add(StabilizationMode.AUTO)
+                    }
+
+                    add(StabilizationMode.OFF)
+                }
+
+                val unsupportedStabilizationFpsMap = buildMap {
+                    for (stabilizationMode in supportedStabilizationModes) {
+                        when (stabilizationMode) {
+                            StabilizationMode.ON -> setOf(TARGET_FPS_15, TARGET_FPS_60)
+                            StabilizationMode.HIGH_QUALITY -> setOf(TARGET_FPS_60)
+                            StabilizationMode.OPTICAL -> emptySet()
+                            else -> null
+                        }?.let { put(stabilizationMode, it) }
+                    }
+                }
+
+                val supportedFixedFrameRates =
+                    camInfo.filterSupportedFixedFrameRates(FIXED_FRAME_RATES)
+                val supportedImageFormats = camInfo.supportedImageFormats
+                val supportedIlluminants = generateSupportedIlluminants(
+                    camInfo,
+                    lensFacing,
+                    settingsWithVerifiedLens
+                )
+                val supportedFlashModes = generateSupportedFlashModes(supportedIlluminants)
+
+                val supportedTestPatterns = if (debugSettings.isDebugModeEnabled) {
+                    camInfo.availableTestPatterns
+                } else {
+                    setOf(TestPattern.Off)
+                }
+
+                put(
+                    lensFacing,
+                    CameraConstraints(
+                        supportedStabilizationModes = supportedStabilizationModes,
+                        supportedFixedFrameRates = supportedFixedFrameRates,
+                        supportedDynamicRanges = supportedDynamicRanges,
+                        supportedImageFormatsMap = mapOf(
+                            // Only JPEG is supported in single-stream mode, since
+                            // single-stream mode uses CameraEffect, which does not support
+                            // Ultra HDR now.
+                            Pair(StreamConfig.SINGLE_STREAM, setOf(ImageOutputFormat.JPEG)),
+                            Pair(StreamConfig.MULTI_STREAM, supportedImageFormats)
+                        ),
+                        supportedVideoQualitiesMap = supportedVideoQualitiesMap,
+                        supportedIlluminants = supportedIlluminants,
+                        supportedFlashModes = supportedFlashModes,
+                        supportedZoomRange = supportedZoomRange,
+                        unsupportedStabilizationFpsMap = unsupportedStabilizationFpsMap,
+                        supportedTestPatterns = supportedTestPatterns
+                    )
+                )
+            }
+        }
+    }
+
+    private fun resolveSessionSettings(
+        currentCameraSettings: CameraAppSettings
+    ): PerpetualSessionSettings = when (currentCameraSettings.concurrentCameraMode) {
+        ConcurrentCameraMode.OFF -> {
+            val cameraConstraints = checkNotNull(
+                systemConstraints.forCurrentLens(currentCameraSettings)
+            ) {
+                "Could not retrieve constraints for " +
+                    "${currentCameraSettings.cameraLensFacing}"
+            }
+
+            val resolvedStabilizationMode = resolveStabilizationMode(
+                requestedStabilizationMode = currentCameraSettings.stabilizationMode,
+                targetFrameRate = currentCameraSettings.targetFrameRate,
+                cameraConstraints = cameraConstraints,
+                concurrentCameraMode = currentCameraSettings.concurrentCameraMode
+            )
+
+            PerpetualSessionSettings.SingleCamera(
+                aspectRatio = currentCameraSettings.aspectRatio,
+                captureMode = currentCameraSettings.captureMode,
+                streamConfig = currentCameraSettings.streamConfig,
+                targetFrameRate = currentCameraSettings.targetFrameRate,
+                stabilizationMode = resolvedStabilizationMode,
+                dynamicRange = currentCameraSettings.dynamicRange,
+                videoQuality = currentCameraSettings.videoQuality,
+                imageFormat = currentCameraSettings.imageFormat,
+                lowLightBoostPriority = currentCameraSettings.lowLightBoostPriority
+            )
+        }
+
+        ConcurrentCameraMode.DUAL -> {
+            val primaryFacing = currentCameraSettings.cameraLensFacing
+            val secondaryFacing = primaryFacing.flip()
+            cameraProvider.availableConcurrentCameraInfos.firstNotNullOf {
+                var primaryCameraInfo: CameraInfo? = null
+                var secondaryCameraInfo: CameraInfo? = null
+                it.forEach { cameraInfo ->
+                    if (cameraInfo.appLensFacing == primaryFacing) {
+                        primaryCameraInfo = cameraInfo
+                    } else if (cameraInfo.appLensFacing == secondaryFacing) {
+                        secondaryCameraInfo = cameraInfo
+                    }
+                }
+
+                primaryCameraInfo?.let { nonNullPrimary ->
+                    secondaryCameraInfo?.let { nonNullSecondary ->
+                        PerpetualSessionSettings.ConcurrentCamera(
+                            primaryCameraInfo = nonNullPrimary,
+                            secondaryCameraInfo = nonNullSecondary,
+                            aspectRatio = currentCameraSettings.aspectRatio
+                        )
+                    }
+                }
             }
         }
     }
@@ -444,61 +513,7 @@ class CameraXCameraSystem(
             currentCameraSettings
         }.map { currentCameraSettings: CameraAppSettings ->
 
-            when (currentCameraSettings.concurrentCameraMode) {
-                ConcurrentCameraMode.OFF -> {
-                    val cameraConstraints = checkNotNull(
-                        systemConstraints.forCurrentLens(currentCameraSettings)
-                    ) {
-                        "Could not retrieve constraints for " +
-                            "${currentCameraSettings.cameraLensFacing}"
-                    }
-
-                    val resolvedStabilizationMode = resolveStabilizationMode(
-                        requestedStabilizationMode = currentCameraSettings.stabilizationMode,
-                        targetFrameRate = currentCameraSettings.targetFrameRate,
-                        cameraConstraints = cameraConstraints,
-                        concurrentCameraMode = currentCameraSettings.concurrentCameraMode
-                    )
-
-                    PerpetualSessionSettings.SingleCamera(
-                        aspectRatio = currentCameraSettings.aspectRatio,
-                        captureMode = currentCameraSettings.captureMode,
-                        streamConfig = currentCameraSettings.streamConfig,
-                        targetFrameRate = currentCameraSettings.targetFrameRate,
-                        stabilizationMode = resolvedStabilizationMode,
-                        dynamicRange = currentCameraSettings.dynamicRange,
-                        videoQuality = currentCameraSettings.videoQuality,
-                        imageFormat = currentCameraSettings.imageFormat,
-                        lowLightBoostPriority = currentCameraSettings.lowLightBoostPriority
-                    )
-                }
-
-                ConcurrentCameraMode.DUAL -> {
-                    val primaryFacing = currentCameraSettings.cameraLensFacing
-                    val secondaryFacing = primaryFacing.flip()
-                    cameraProvider.availableConcurrentCameraInfos.firstNotNullOf {
-                        var primaryCameraInfo: CameraInfo? = null
-                        var secondaryCameraInfo: CameraInfo? = null
-                        it.forEach { cameraInfo ->
-                            if (cameraInfo.appLensFacing == primaryFacing) {
-                                primaryCameraInfo = cameraInfo
-                            } else if (cameraInfo.appLensFacing == secondaryFacing) {
-                                secondaryCameraInfo = cameraInfo
-                            }
-                        }
-
-                        primaryCameraInfo?.let { nonNullPrimary ->
-                            secondaryCameraInfo?.let { nonNullSecondary ->
-                                PerpetualSessionSettings.ConcurrentCamera(
-                                    primaryCameraInfo = nonNullPrimary,
-                                    secondaryCameraInfo = nonNullSecondary,
-                                    aspectRatio = currentCameraSettings.aspectRatio
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            resolveSessionSettings(currentCameraSettings)
         }.distinctUntilChanged()
             .collectLatest { sessionSettings ->
                 coroutineScope {
@@ -607,7 +622,8 @@ class CameraXCameraSystem(
             val frame = co.dmnk.filmic.core.camera.service.RawFrame(
                 directBuffer,
                 width,
-                height
+                height,
+                rotationDegrees = imageProxy.imageInfo.rotationDegrees
             )
             RawProcessingService.memoryQueue.offer(frame)
 
@@ -631,9 +647,31 @@ class CameraXCameraSystem(
             val jpegBytes = FilmicEngine.captureRetroactiveFrame()
             if (jpegBytes != null && jpegBytes.isNotEmpty()) {
                 val filename = "FilmicCapture_ZSL_${System.currentTimeMillis()}.jpg"
-                val outPath = java.io.File(application.cacheDir, filename).absolutePath
-                java.io.FileOutputStream(outPath).use { it.write(jpegBytes) }
-                Log.d(TAG, "Successfully finalized processed ZSL jpeg at: $outPath")
+                val outFile = java.io.File(application.cacheDir, filename)
+                java.io.FileOutputStream(outFile).use { it.write(jpegBytes) }
+
+                // Write EXIF orientation to correct the rotation
+                try {
+                    val rotation = currentSettings.value?.deviceRotation
+                        ?: DeviceRotation.Natural
+                    val degrees = rotation.toClockwiseRotationDegrees()
+                    // CameraX sensor orientation (typically 90°) + device rotation
+                    val exifDegrees = (degrees + 90) % 360
+                    val exif = androidx.exifinterface.media.ExifInterface(
+                        outFile.absolutePath
+                    )
+                    exif.setAttribute(
+                        androidx.exifinterface.media.ExifInterface.TAG_ORIENTATION,
+                        co.dmnk.filmic.core.camera.service.rotationDegreesToExifOrientation(
+                            exifDegrees
+                        ).toString()
+                    )
+                    exif.saveAttributes()
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to write EXIF orientation", e)
+                }
+
+                Log.d(TAG, "Successfully finalized processed ZSL jpeg at: ${outFile.absolutePath}")
             } else {
                 Log.w(TAG, "Failed to capture retroactive frame (null or empty)")
             }

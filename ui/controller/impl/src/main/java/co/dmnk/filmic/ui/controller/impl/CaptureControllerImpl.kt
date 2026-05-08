@@ -31,7 +31,6 @@ import co.dmnk.filmic.model.SaveMode
 import co.dmnk.filmic.model.VideoCaptureEvent
 import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_EXTERNAL_UNSUPPORTED_TAG
 import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_FAILURE_TAG
-import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_SUCCESS_TAG
 import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_EXTERNAL_UNSUPPORTED_TAG
 import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_FAILURE_TAG
 import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_SUCCESS_TAG
@@ -86,9 +85,13 @@ class CaptureControllerImpl(
 
     private val traceCookie = atomic(0)
     private val videoCaptureStartedCount = atomic(0)
+    private val captureInProgressCount = atomic(0)
     private var recordingJob: Job? = null
     private val job = Job(parent = coroutineContext[Job])
     private val scope = CoroutineScope(coroutineContext + job)
+
+    override val isCapturing: Boolean
+        get() = captureInProgressCount.value > 0
 
     override fun captureImage(contentResolver: ContentResolver) {
         if (externalCaptureMode == ExternalCaptureMode.VideoCapture) {
@@ -103,7 +106,9 @@ class CaptureControllerImpl(
             return
         }
         Log.d(TAG, "captureImage")
+        captureInProgressCount.incrementAndGet()
         scope.launch {
+            trackedCaptureUiState.update { old -> old.copy(isCaptureInProgress = true) }
             val (saveLocation, progress) = nextSaveLocation(
                 saveMode,
                 externalCaptureMode,
@@ -112,12 +117,12 @@ class CaptureControllerImpl(
             captureImageInternal(
                 saveLocation = saveLocation,
                 doTakePicture = {
-                    cameraSystem.takePicture {
+                    val results = cameraSystem.takePicture(contentResolver, saveLocation) {
                         trackedCaptureUiState.update { old ->
                             old.copy(lastBlinkTimeStamp = System.currentTimeMillis())
                         }
                     }
-                    android.net.Uri.EMPTY
+                    results.savedUri ?: android.net.Uri.EMPTY
                 },
                 onSuccess = { savedUri ->
                     val event = if (progress != null) {
@@ -130,7 +135,7 @@ class CaptureControllerImpl(
                         }
                     }
                     if (saveLocation !is SaveLocation.Cache) {
-                        imageWellController.updateLastCapturedMedia()
+                        imageWellController.updateLastCapturedMedia(savedUri, isVideo = false)
                     } else {
                         savedUri?.let {
                             scope.launch {
@@ -142,6 +147,8 @@ class CaptureControllerImpl(
                         }
                     }
                     captureEvents.trySend(event)
+                    captureInProgressCount.decrementAndGet()
+                    trackedCaptureUiState.update { old -> old.copy(isCaptureInProgress = false) }
                 },
                 onFailure = { exception ->
                     val event = if (progress != null) {
@@ -151,6 +158,8 @@ class CaptureControllerImpl(
                     }
 
                     captureEvents.trySend(event)
+                    captureInProgressCount.decrementAndGet()
+                    trackedCaptureUiState.update { old -> old.copy(isCaptureInProgress = false) }
                 }
             )
         }
@@ -158,7 +167,9 @@ class CaptureControllerImpl(
 
     override fun captureZslImage(contentResolver: ContentResolver) {
         Log.d(TAG, "captureZslImage")
+        captureInProgressCount.incrementAndGet()
         scope.launch {
+            trackedCaptureUiState.update { old -> old.copy(isCaptureInProgress = true) }
             val (saveLocation, progress) = nextSaveLocation(
                 saveMode,
                 externalCaptureMode,
@@ -184,6 +195,8 @@ class CaptureControllerImpl(
                         }
                     }
                     captureEvents.trySend(event)
+                    captureInProgressCount.decrementAndGet()
+                    trackedCaptureUiState.update { old -> old.copy(isCaptureInProgress = false) }
                 },
                 onFailure = { exception ->
                     val event = if (progress != null) {
@@ -192,6 +205,8 @@ class CaptureControllerImpl(
                         ImageCaptureEvent.SingleImageCaptureError(exception)
                     }
                     captureEvents.trySend(event)
+                    captureInProgressCount.decrementAndGet()
+                    trackedCaptureUiState.update { old -> old.copy(isCaptureInProgress = false) }
                 }
             )
         }
@@ -199,7 +214,9 @@ class CaptureControllerImpl(
 
     override fun captureHiResBurst(count: Int, contentResolver: ContentResolver) {
         Log.d(TAG, "captureHiResBurst: $count frames")
+        captureInProgressCount.incrementAndGet()
         scope.launch {
+            trackedCaptureUiState.update { old -> old.copy(isCaptureInProgress = true) }
             val (saveLocation, progress) = nextSaveLocation(
                 saveMode,
                 externalCaptureMode,
@@ -232,6 +249,8 @@ class CaptureControllerImpl(
                         }
                     }
                     captureEvents.trySend(event)
+                    captureInProgressCount.decrementAndGet()
+                    trackedCaptureUiState.update { old -> old.copy(isCaptureInProgress = false) }
                 },
                 onFailure = { exception ->
                     val event = if (progress != null) {
@@ -240,6 +259,8 @@ class CaptureControllerImpl(
                         ImageCaptureEvent.SingleImageCaptureError(exception)
                     }
                     captureEvents.trySend(event)
+                    captureInProgressCount.decrementAndGet()
+                    trackedCaptureUiState.update { old -> old.copy(isCaptureInProgress = false) }
                 }
             )
         }
@@ -279,7 +300,10 @@ class CaptureControllerImpl(
                             }
 
                             if (saveLocation !is SaveLocation.Cache) {
-                                imageWellController.updateLastCapturedMedia()
+                                imageWellController.updateLastCapturedMedia(
+                                    it.savedUri,
+                                    isVideo = true
+                                )
                             } else {
                                 scope.launch {
                                     postCurrentMediaToMediaRepository(
@@ -350,17 +374,9 @@ class CaptureControllerImpl(
                 onSuccess(result)
             }
             Log.d(TAG, "cameraSystem.takePicture success")
-            // don't display snackbar for successful capture
-            if (saveLocation is SaveLocation.Cache) {
-                null
-            } else {
-                SnackbarData(
-                    cookie = cookie,
-                    stringResource = R.string.toast_image_capture_success,
-                    withDismissAction = true,
-                    testTag = IMAGE_CAPTURE_SUCCESS_TAG
-                )
-            }
+            // No snackbar for successful capture — the shutter flash animation
+            // provides sufficient visual feedback without obstructing the UI
+            null
         } catch (exception: Exception) {
             onFailure(exception)
             Log.d(TAG, "cameraSystem.takePicture error", exception)
