@@ -231,7 +231,7 @@ class PreviewViewModel @Inject constructor(
                     progress
                 )
             } else {
-                Pair(SaveLocation.Default, null)
+                Pair(SaveLocation.Cache(), null)
             }
         },
         captureEvents = _captureEvents,

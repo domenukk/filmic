@@ -357,6 +357,17 @@ fun getSingleImageCaptureIntent(uri: Uri, action: String): Intent {
     return intent
 }
 
+fun getSingleImageCaptureIntentWithoutUri(action: String): Intent {
+    val intent = Intent(action)
+    intent.setComponent(
+        ComponentName(
+            COMPONENT_PACKAGE_NAME,
+            COMPONENT_CLASS
+        )
+    )
+    return intent
+}
+
 fun getMultipleImageCaptureIntent(uriStrings: ArrayList<String>?, action: String): Intent {
     val intent = Intent(action)
     intent.setComponent(

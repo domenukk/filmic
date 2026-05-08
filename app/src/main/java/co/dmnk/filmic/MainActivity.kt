@@ -18,6 +18,8 @@ package co.dmnk.filmic
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -69,6 +71,7 @@ import co.dmnk.filmic.model.VideoCaptureEvent
 import co.dmnk.filmic.ui.JcaApp
 import co.dmnk.filmic.ui.theme.JetpackCameraTheme
 import dagger.hilt.android.AndroidEntryPoint
+import java.io.File
 import kotlin.collections.emptyList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.collect
@@ -266,7 +269,18 @@ class MainActivity : ComponentActivity() {
                     Log.d(TAG, "onImageCapture, event: $event")
                     if (event is ImageCaptureEvent.ImageCaptured) {
                         val resultIntent = Intent()
-                        resultIntent.putExtra(MediaStore.EXTRA_OUTPUT, event.capturedUri)
+                        if (captureUris.isEmpty() && event.capturedUri != null) {
+                            try {
+                                val bitmap = BitmapFactory.decodeFile(event.capturedUri!!.path)
+                                val thumbnail = Bitmap.createScaledBitmap(bitmap, 120, 120, true)
+                                resultIntent.putExtra("data", thumbnail)
+                                File(event.capturedUri!!.path).delete()
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Failed to create bitmap from cache file", e)
+                            }
+                        } else {
+                            resultIntent.putExtra(MediaStore.EXTRA_OUTPUT, event.capturedUri)
+                        }
                         setResult(RESULT_OK, resultIntent)
                         Log.d(TAG, "onImageCapture, finish()")
                         finish()

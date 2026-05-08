@@ -94,7 +94,12 @@ class LocalMediaRepository
                 if (!exists(mediaDescriptor.uri)) {
                     return Media.Error
                 }
-                Media.Video(mediaDescriptor.uri)
+                val file = if (mediaDescriptor.uri.scheme == ContentResolver.SCHEME_FILE) {
+                    mediaDescriptor.uri.path?.let { File(it) }
+                } else {
+                    null
+                }
+                Media.Video(mediaDescriptor.uri, file)
             }
 
             MediaDescriptor.None -> Media.None

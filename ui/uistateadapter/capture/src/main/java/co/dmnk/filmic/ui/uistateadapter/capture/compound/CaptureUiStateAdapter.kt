@@ -68,6 +68,8 @@ fun captureUiState(
 ): Flow<CaptureUiState> {
     var flashModeUiState: FlashModeUiState? = null
     var focusMeteringUiState: FocusMeteringUiState? = null
+    var flipLensUiState: FlipLensUiState? = null
+    var aspectRatioUiState: AspectRatioUiState? = null
 
     return combine(
         cameraSystem.getCurrentSettings().filterNotNull(),
@@ -80,11 +82,14 @@ fun captureUiState(
             cameraAppSettings,
             externalCaptureMode
         )
-        val flipLensUiState = FlipLensUiState.from(
-            cameraAppSettings,
-            systemConstraints
-        )
-        val aspectRatioUiState = AspectRatioUiState.from(cameraAppSettings)
+        flipLensUiState = flipLensUiState?.updateFrom(
+            cameraAppSettings = cameraAppSettings,
+            systemConstraints = systemConstraints
+        ) ?: FlipLensUiState.from(cameraAppSettings, systemConstraints)
+
+        aspectRatioUiState = aspectRatioUiState?.updateFrom(cameraAppSettings)
+            ?: AspectRatioUiState.from(cameraAppSettings)
+
         val hdrUiState = HdrUiState.from(
             cameraAppSettings,
             systemConstraints,

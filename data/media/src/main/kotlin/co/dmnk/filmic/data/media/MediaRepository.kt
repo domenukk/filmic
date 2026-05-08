@@ -17,6 +17,7 @@ package co.dmnk.filmic.data.media
 
 import android.graphics.Bitmap
 import android.net.Uri
+import java.io.File
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -76,5 +77,5 @@ sealed interface Media {
     data object None : Media
     data object Error : Media
     class Image(val bitmap: Bitmap) : Media
-    class Video(val uri: Uri) : Media
+    class Video(val uri: Uri, val file: File? = null) : Media
 }

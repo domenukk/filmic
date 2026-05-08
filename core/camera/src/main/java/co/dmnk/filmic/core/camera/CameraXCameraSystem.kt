@@ -32,6 +32,7 @@ import androidx.camera.core.CameraXConfig
 import androidx.camera.core.DynamicRange as CXDynamicRange
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCapture.OutputFileOptions
+import androidx.camera.core.ImageProxy
 import androidx.camera.core.SurfaceRequest
 import androidx.camera.lifecycle.ExperimentalCameraProviderConfiguration
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -82,6 +83,7 @@ import co.dmnk.filmic.settings.model.forCurrentLens
 import java.io.File
 import java.io.FileNotFoundException
 import javax.inject.Provider
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -125,7 +127,7 @@ class CameraXCameraSystem(
     private val focusMeteringEvents =
         Channel<CameraEvent.FocusMeteringEvent>(capacity = Channel.CONFLATED)
     private val videoCaptureControlEvents = Channel<VideoCaptureControlEvent>()
-    private val imageCaptureEvents = Channel<ImageCapture>(capacity = Channel.CONFLATED)
+    private val imageCaptureEvents = Channel<ImageCaptureControlEvent>()
 
     private val currentSettings = MutableStateFlow<CameraAppSettings?>(null)
     private val currentFilmRecipe = MutableStateFlow(FilmRecipe())
@@ -584,11 +586,10 @@ class CameraXCameraSystem(
             throw RuntimeException("Out of storage space")
         }
 
-        if (imageCaptureUseCase == null) {
-            throw RuntimeException("Attempted take picture with null imageCapture use case")
-        }
         try {
-            val imageProxy = imageCaptureUseCase!!.takePicture(onCaptureStarted)
+            val response = CompletableDeferred<ImageProxy>()
+            imageCaptureEvents.send(ImageCaptureControlEvent.TakePicture(onCaptureStarted, response))
+            val imageProxy = response.await()
             Log.d(TAG, "onCaptureSuccess")
 
             val width = imageProxy.width
@@ -641,7 +642,7 @@ class CameraXCameraSystem(
         contentResolver: ContentResolver,
         saveLocation: SaveLocation,
         onCaptureStarted: (() -> Unit)
-    ): ImageCapture.OutputFileResults = imageCaptureUseCase?.let { imageCaptureUseCase ->
+    ): ImageCapture.OutputFileResults {
         val (outputFileOptions, closeable) = when (saveLocation) {
             is SaveLocation.Default -> {
                 val filename = filePathGenerator.generateImageFilename()
@@ -697,23 +698,30 @@ class CameraXCameraSystem(
             }
         }
 
-        try {
-            imageCaptureUseCase.takePicture(
-                outputFileOptions,
-                onCaptureStarted
+        val outputFileResults = try {
+            val response = CompletableDeferred<ImageCapture.OutputFileResults>()
+            imageCaptureEvents.send(
+                ImageCaptureControlEvent.TakePictureToFile(
+                    outputFileOptions,
+                    onCaptureStarted,
+                    response
+                )
             )
+            response.await()
         } finally {
             closeable?.close()
-        }.also { outputFileResults ->
-            outputFileResults.savedUri?.let {
+        }
+
+        return outputFileResults.also { results ->
+            results.savedUri?.let { uri ->
                 for ((key, value) in imagePostProcessors) {
-                    value.get().postProcessImage(it)
+                    value.get().postProcessImage(uri)
                     Log.d(TAG, "Post processed image with $key")
                 }
-                Log.d(TAG, "Saved image to $it")
+                Log.d(TAG, "Saved image to $uri")
             }
         }
-    } ?: throw RuntimeException("Attempted take picture with null imageCapture use case")
+    }
 
     override suspend fun startVideoRecording(
         saveLocation: SaveLocation,

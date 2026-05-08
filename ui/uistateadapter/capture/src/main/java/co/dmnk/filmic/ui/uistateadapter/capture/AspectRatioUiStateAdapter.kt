@@ -53,3 +53,25 @@ fun AspectRatioUiState.Companion.from(cameraAppSettings: CameraAppSettings): Asp
         )
     }
 }
+
+/**
+ * Updates an existing [AspectRatioUiState] based on new camera settings.
+ *
+ * @param cameraAppSettings The current camera application settings.
+ * @return An updated [AspectRatioUiState].
+ */
+fun AspectRatioUiState.updateFrom(cameraAppSettings: CameraAppSettings): AspectRatioUiState {
+    return when (this) {
+        is AspectRatioUiState.Unavailable -> {
+            AspectRatioUiState.Companion.from(cameraAppSettings)
+        }
+
+        is AspectRatioUiState.Available -> {
+            if (this.selectedAspectRatio != cameraAppSettings.aspectRatio) {
+                copy(selectedAspectRatio = cameraAppSettings.aspectRatio)
+            } else {
+                this
+            }
+        }
+    }
+}

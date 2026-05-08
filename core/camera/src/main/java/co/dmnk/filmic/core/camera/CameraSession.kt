@@ -107,9 +107,7 @@ private val QUALITY_RANGE_MAP = mapOf(
 @ExperimentalCamera2Interop
 internal suspend fun CameraSessionContext.runSingleCameraSession(
     sessionSettings: PerpetualSessionSettings.SingleCamera,
-    cameraConstraints: CameraConstraints?,
-    // TODO(tm): ImageCapture should go through an event channel like VideoCapture
-    onImageCaptureCreated: (ImageCapture) -> Unit = {}
+    cameraConstraints: CameraConstraints?
 ) = coroutineScope {
     Log.d(TAG, "Starting new single camera session")
     val initialCameraSelector = transientSettings.filterNotNull().first()
@@ -190,7 +188,10 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
                     effect = cameraEffect,
                     captureResults = captureResults
                 ).apply {
-                    getImageCapture()?.let(onImageCaptureCreated)
+                    val imageCapture = getImageCapture()
+                    this@sessionScope.launch {
+                        processImageCaptureControlEvents(imageCapture)
+                    }
                 }
 
                 cameraProvider.runWith(
@@ -805,6 +806,43 @@ internal suspend fun CameraSessionContext.processVideoControlEvents(
             }
 
             else -> {}
+        }
+    }
+}
+
+internal suspend fun CameraSessionContext.processImageCaptureControlEvents(
+    imageCapture: ImageCapture?
+) = coroutineScope {
+    for (event in imageCaptureEvents) {
+        when (event) {
+            is ImageCaptureControlEvent.TakePicture -> {
+                if (imageCapture == null) {
+                    event.response.completeExceptionally(
+                        RuntimeException("Attempted to take picture with null imageCapture")
+                    )
+                } else {
+                    try {
+                        val imageProxy = imageCapture.takePicture(event.onCaptureStarted)
+                        event.response.complete(imageProxy)
+                    } catch (e: Exception) {
+                        event.response.completeExceptionally(e)
+                    }
+                }
+            }
+            is ImageCaptureControlEvent.TakePictureToFile -> {
+                if (imageCapture == null) {
+                    event.response.completeExceptionally(
+                        RuntimeException("Attempted to take picture with null imageCapture")
+                    )
+                } else {
+                    try {
+                        val results = imageCapture.takePicture(event.outputFileOptions, event.onCaptureStarted)
+                        event.response.complete(results)
+                    } catch (e: Exception) {
+                        event.response.completeExceptionally(e)
+                    }
+                }
+            }
         }
     }
 }

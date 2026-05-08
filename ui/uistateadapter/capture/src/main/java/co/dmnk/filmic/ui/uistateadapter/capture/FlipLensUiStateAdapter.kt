@@ -57,3 +57,36 @@ fun FlipLensUiState.Companion.from(
         availableLensFacings = availableLensFacings
     )
 }
+
+/**
+ * Updates an existing [FlipLensUiState] based on new camera settings and system constraints.
+ *
+ * @param cameraAppSettings The current camera application settings.
+ * @param systemConstraints The hardware capabilities of the camera system.
+ * @return An updated [FlipLensUiState].
+ */
+fun FlipLensUiState.updateFrom(
+    cameraAppSettings: CameraAppSettings,
+    systemConstraints: CameraSystemConstraints
+): FlipLensUiState {
+    return when (this) {
+        is FlipLensUiState.Unavailable -> {
+            FlipLensUiState.Companion.from(cameraAppSettings, systemConstraints)
+        }
+
+        is FlipLensUiState.Available -> {
+            val supportedLensFacings = systemConstraints.availableLenses.toSet()
+            val availableModesChanged =
+                this.availableLensFacings.size != supportedLensFacings.size ||
+                    this.availableLensFacings.any { !supportedLensFacings.contains(it.value) }
+
+            if (availableModesChanged) {
+                FlipLensUiState.Companion.from(cameraAppSettings, systemConstraints)
+            } else if (this.selectedLensFacing != cameraAppSettings.cameraLensFacing) {
+                copy(selectedLensFacing = cameraAppSettings.cameraLensFacing)
+            } else {
+                this
+            }
+        }
+    }
+}

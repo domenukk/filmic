@@ -422,7 +422,7 @@ internal class CaptureModeSettingsTest {
         val captureToggleNode = composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON)
         val toggleNodeWidth = captureToggleNode.fetchSemanticsNode().size.width.toFloat()
         val offsetToSwitch = when (initialCaptureMode) {
-            CaptureMode.STANDARD -> TODO("App should not be in Standard Capture Mode")
+            CaptureMode.STANDARD -> throw IllegalStateException("App should not be in Standard Capture Mode for this test")
             CaptureMode.VIDEO_ONLY -> -(toggleNodeWidth) // move left to switch to image
             CaptureMode.IMAGE_ONLY -> toggleNodeWidth // move right to switch to video
         }

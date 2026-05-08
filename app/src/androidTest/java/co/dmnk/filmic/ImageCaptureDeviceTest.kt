@@ -153,6 +153,29 @@ internal class ImageCaptureDeviceTest {
     }
 
     @Test
+    fun image_capture_external_no_uri() {
+        val result =
+            runMainActivityScenarioTestForResult(
+                getSingleImageCaptureIntentWithoutUri(MediaStore.ACTION_IMAGE_CAPTURE),
+                extras = cacheParam.extras
+            ) {
+                // Wait for the capture button to be displayed
+                composeTestRule.waitForCaptureButton()
+
+                composeTestRule.onNodeWithTag(CAPTURE_BUTTON)
+                    .assertExists()
+                    .performClick()
+            }
+
+        Truth.assertThat(result.resultCode).isEqualTo(Activity.RESULT_OK)
+        
+        val extras = result.resultData.extras
+        Truth.assertThat(extras).isNotNull()
+        Truth.assertThat(extras!!.containsKey("data")).isTrue()
+        Truth.assertThat(extras.get("data")).isInstanceOf(android.graphics.Bitmap::class.java)
+    }
+
+    @Test
     fun image_capture_external_illegal_uri() {
         val uri = Uri.parse("asdfasdf")
         val result =

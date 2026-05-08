@@ -267,3 +267,22 @@ _Goal: Fix critical issues and missing tests identified in the audit._
   - [x] Implement `RecipeLibraryTest`.
   - [x] Implement `CaptureControllerTest`.
   - [x] Implement `SettingsViewModelTest`.
+
+## Phase 17: Codebase TODO Cleanup
+
+_Goal: Address TODOs found across the codebase that were not covered by previous phases._
+
+- [ ] **17.1 Resolve Enum Exhaustiveness in Tests**
+  - [ ] In `ProtoConversionTest.kt` (lines 37, 59, 78, 99) and `CaptureModeSettingsTest.kt` (line 425), `TODO()` is used as a fallback in `when` expressions. Replace with exhaustive `when` without default or throw specific descriptive exceptions.
+- [ ] **17.2 Investigate Zoom State Checks**
+  - [ ] `ConcurrentCameraSession.kt` (line 165) and `CameraSession.kt` (line 283) have TODOs to remove checks after buggy zoomState is fixed (b/405987189).
+- [ ] **17.3 External MediaStore Capture**
+  - [ ] `CameraXCameraSystem.kt` (line 639) and `ImageCaptureDeviceTest.kt` (line 67) mention returning a bitmap for external capture without URI (b/319733374).
+- [ ] **17.4 ImageCapture Event Channel**
+  - [ ] `CameraSession.kt` (line 111) suggests `ImageCapture` should go through an event channel like `VideoCapture`.
+- [ ] **17.5 Low Light Boost Beta Fixes**
+  - [ ] `PlayServicesLowLightBoostAvailabilityChecker.kt` (lines 48, 78) TODOs to remove workarounds when Google LLB beta07 is available.
+- [ ] **17.6 UI State Update Optimization**
+  - [ ] `CaptureUiStateAdapter.kt` (line 118) TODO to add `updateFrom()` to prevent re-updating.
+- [ ] **17.7 MediaRepository Video Loading**
+  - [ ] `MediaRepository.kt` (line 73) TODO to load video data to the Video object.
