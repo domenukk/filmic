@@ -6,6 +6,7 @@ use super::{
 use crate::recipe::FilmRecipe;
 
 #[test]
+
 fn test_process_burst_internal() {
     let width = 2;
     let height = 2;
@@ -15,7 +16,7 @@ fn test_process_burst_internal() {
     let recipe = FilmRecipe::default();
 
     let result =
-        process_burst_internal(slices, recipe, width, height, 95, OutputFormat::Jpeg).unwrap();
+        process_burst_internal(slices, &recipe, width, height, 95, OutputFormat::Jpeg).unwrap();
     let jpeg_bytes = result.jpeg.unwrap();
 
     assert!(!jpeg_bytes.is_empty());
@@ -235,6 +236,7 @@ fn test_edge_pixels_are_processed() {
 }
 
 #[test]
+
 fn test_process_external_raw_bytes_pipeline() {
     let width = 4;
     let height = 4;
@@ -303,6 +305,7 @@ fn test_histogram_characteristics() {
 }
 
 #[test]
+
 fn test_pixel_outputs_and_color_science() {
     let width = 256;
     let height = 256;
@@ -313,7 +316,7 @@ fn test_pixel_outputs_and_color_science() {
     }
 
     let recipe1 = FilmRecipe {
-        color_matrix: [
+        color_matrix: vec![
             2.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ],
         ..Default::default()

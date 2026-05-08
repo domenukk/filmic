@@ -8,8 +8,8 @@ use super::RgbBuffer;
 /// Decodes RAW Bayer bytes into RGB pixels.
 pub fn demosaic_raw<'a>(
     file_bytes: &'a [u8],
-    _width: u32,
-    _height: u32,
+    width: u32,
+    height: u32,
     buffer: &'a mut RgbBuffer,
 ) -> Result<Cow<'a, [u8]>, Box<dyn std::error::Error>> {
     if file_bytes.starts_with(&[0xFF, 0xD8]) {
@@ -95,9 +95,62 @@ pub fn demosaic_raw<'a>(
         }
     }
 
+    // Direct Bayer CFA data: exactly width*height bytes (8-bit) or width*height*2 (16-bit)
+    let expected_8bit = (width * height) as usize;
+    let expected_16bit = expected_8bit * 2;
+
+    if file_bytes.len() == expected_16bit {
+        // 16-bit Bayer: demosaic via the bayer crate
+        let mut u16_pixels = vec![0u8; (width * height * 3 * 2) as usize];
+        let mut raster = RasterMut::new(
+            width as usize,
+            height as usize,
+            RasterDepth::Depth16,
+            &mut u16_pixels,
+        );
+        let mut input_cursor = std::io::Cursor::new(file_bytes);
+        bayer::run_demosaic(
+            &mut input_cursor,
+            BayerDepth::Depth16LE,
+            bayer::CFA::RGGB,
+            Demosaic::Cubic,
+            &mut raster,
+        )?;
+        for (i, chunk) in u16_pixels.chunks_exact(2).enumerate() {
+            let val = u16::from_ne_bytes([chunk[0], chunk[1]]);
+            buffer.pixels[i] = (val >> 8) as u8;
+        }
+        return Ok(Cow::Owned(buffer.pixels.clone()));
+    } else if file_bytes.len() == expected_8bit {
+        // 8-bit Bayer: upscale to 16-bit and demosaic
+        let data_16: Vec<u16> = file_bytes.iter().map(|&b| (b as u16) << 8).collect();
+        let bytes_16: &[u8] =
+            unsafe { std::slice::from_raw_parts(data_16.as_ptr() as *const u8, data_16.len() * 2) };
+        let mut u16_pixels = vec![0u8; (width * height * 3 * 2) as usize];
+        let mut raster = RasterMut::new(
+            width as usize,
+            height as usize,
+            RasterDepth::Depth16,
+            &mut u16_pixels,
+        );
+        let mut input_cursor = std::io::Cursor::new(bytes_16);
+        bayer::run_demosaic(
+            &mut input_cursor,
+            BayerDepth::Depth16LE,
+            bayer::CFA::RGGB,
+            Demosaic::Cubic,
+            &mut raster,
+        )?;
+        for (i, chunk) in u16_pixels.chunks_exact(2).enumerate() {
+            let val = u16::from_ne_bytes([chunk[0], chunk[1]]);
+            buffer.pixels[i] = (val >> 8) as u8;
+        }
+        return Ok(Cow::Owned(buffer.pixels.clone()));
+    }
+
     Err(format!(
-        "Unrecognized raw format: {} bytes (expected DNG/TIFF header or JPEG SOI)",
-        file_bytes.len()
+        "Unrecognized raw format: {} bytes (expected DNG/TIFF header, JPEG SOI, or {}×{}={} Bayer bytes)",
+        file_bytes.len(), width, height, expected_8bit
     )
     .into())
 }

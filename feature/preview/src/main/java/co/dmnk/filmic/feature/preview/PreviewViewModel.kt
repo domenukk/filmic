@@ -24,6 +24,7 @@ import androidx.lifecycle.viewModelScope
 import co.dmnk.filmic.core.camera.CameraSystem.Companion.applyDiffs
 import co.dmnk.filmic.core.common.DefaultSaveMode
 import co.dmnk.filmic.data.camera.CameraSystemRepository
+import co.dmnk.filmic.data.media.MediaDescriptor
 import co.dmnk.filmic.data.media.MediaRepository
 import co.dmnk.filmic.feature.preview.navigation.getCaptureUris
 import co.dmnk.filmic.feature.preview.navigation.getDebugSettings
@@ -196,7 +197,7 @@ class PreviewViewModel @Inject constructor(
         mediaRepository = mediaRepository,
         updateLastCapturedMediaCallback = { mediaDescriptor ->
             trackedCaptureUiState.update { old ->
-                old.copy(recentCapturedMedia = mediaDescriptor)
+                old.copy(recentCapturedMedia = mediaDescriptor ?: MediaDescriptor.None)
             }
         },
         coroutineContext = viewModelScope.coroutineContext

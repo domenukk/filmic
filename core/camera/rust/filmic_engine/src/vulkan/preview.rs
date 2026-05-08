@@ -11,6 +11,102 @@ struct FrameData {
     film_sim_buffer: crate::vulkan::memory::GpuBuffer,
 }
 
+/// Holds descriptor sets that have been successfully committed from a
+/// [`DescriptorSetGuard`]. The sets are safe to use for GPU work and can be
+/// stored in long-lived frame data.
+struct CommittedDescriptorSets {
+    descriptor_set: vk::DescriptorSet,
+    ycbcr_descriptor_set: vk::DescriptorSet,
+}
+
+/// RAII guard that owns freshly-allocated descriptor sets.
+///
+/// Descriptor set handles are accessible through [`Self::descriptor_set`] and
+/// [`Self::ycbcr_descriptor_set`] for recording commands, but the sets are
+/// only transferred to long-lived storage via [`Self::commit`]. If the guard
+/// is dropped without committing (e.g. because of an early `?` return), the
+/// sets are freed back to the pool automatically.
+///
+/// Note: `vk::DescriptorSet` is `Copy` so the borrow checker cannot prevent
+/// handle copies escaping. The guard makes ownership semantics *explicit*
+/// rather than relying on ad-hoc local variables.
+struct DescriptorSetGuard<'a> {
+    pool: vk::DescriptorPool,
+    device: &'a Device,
+    descriptor_set: vk::DescriptorSet,
+    ycbcr_descriptor_set: vk::DescriptorSet,
+    committed: bool,
+}
+
+impl<'a> DescriptorSetGuard<'a> {
+    fn new(device: &'a Device, pool: vk::DescriptorPool) -> Self {
+        Self {
+            pool,
+            device,
+            descriptor_set: vk::DescriptorSet::null(),
+            ycbcr_descriptor_set: vk::DescriptorSet::null(),
+            committed: false,
+        }
+    }
+
+    fn set_descriptor_set(&mut self, set: vk::DescriptorSet) {
+        self.descriptor_set = set;
+    }
+
+    fn set_ycbcr_descriptor_set(&mut self, set: vk::DescriptorSet) {
+        self.ycbcr_descriptor_set = set;
+    }
+
+    fn descriptor_set(&self) -> vk::DescriptorSet {
+        self.descriptor_set
+    }
+
+    fn ycbcr_descriptor_set(&self) -> vk::DescriptorSet {
+        self.ycbcr_descriptor_set
+    }
+
+    /// Consume the guard and return the committed descriptor sets.
+    /// After this call the guard will **not** free the sets on drop.
+    fn commit(mut self) -> CommittedDescriptorSets {
+        self.committed = true;
+        CommittedDescriptorSets {
+            descriptor_set: self.descriptor_set,
+            ycbcr_descriptor_set: self.ycbcr_descriptor_set,
+        }
+    }
+}
+
+impl<'a> Drop for DescriptorSetGuard<'a> {
+    fn drop(&mut self) {
+        if !self.committed {
+            let mut sets_to_free = Vec::new();
+            if self.descriptor_set != vk::DescriptorSet::null() {
+                sets_to_free.push(self.descriptor_set);
+            }
+            if self.ycbcr_descriptor_set != vk::DescriptorSet::null() {
+                sets_to_free.push(self.ycbcr_descriptor_set);
+            }
+            if !sets_to_free.is_empty() {
+                unsafe {
+                    if let Err(e) = self.device.free_descriptor_sets(self.pool, &sets_to_free) {
+                        let msg = format!(
+                            "Vulkan: free_descriptor_sets failed in DescriptorSetGuard drop: {:?}",
+                            e
+                        );
+                        if let Ok(c_msg) = std::ffi::CString::new(msg) {
+                            ndk_sys::__android_log_print(
+                                6, // ERROR
+                                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                                c_msg.as_ptr(),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 pub struct SwapchainBundle {
     pub swapchain: vk::SwapchainKHR,
     pub loader: ash::extensions::khr::Swapchain,
@@ -716,6 +812,47 @@ impl PreviewPipeline {
                 std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                 std::ffi::CString::new("Entering render").unwrap().as_ptr(),
             );
+
+            let mut format_props = vk::AndroidHardwareBufferFormatPropertiesANDROID::default();
+            let mut ahb_props = vk::AndroidHardwareBufferPropertiesANDROID::builder()
+                .push_next(&mut format_props)
+                .build();
+
+            let fn_ptr = self.ahb_fn.get_android_hardware_buffer_properties_android as *const ();
+            if fn_ptr.is_null() {
+                return Err(
+                    "Vulkan: get_android_hardware_buffer_properties_android is null".to_string(),
+                );
+            }
+
+            let result = (self.ahb_fn.get_android_hardware_buffer_properties_android)(
+                self.common.device.handle(),
+                ahb_ptr as *const _,
+                &mut ahb_props as *mut _,
+            );
+            if result != vk::Result::SUCCESS {
+                return Err(format!(
+                    "Failed to get AHardwareBuffer properties: {:?}",
+                    result
+                ));
+            }
+
+            let external_format = if format_props.format == vk::Format::UNDEFINED {
+                format_props.external_format
+            } else {
+                0
+            };
+            if external_format != self.current_external_format {
+                self.recreate_pipeline(
+                    external_format,
+                    format_props.suggested_ycbcr_model,
+                    format_props.suggested_ycbcr_range,
+                    format_props.sampler_ycbcr_conversion_components,
+                    format_props.suggested_x_chroma_offset,
+                    format_props.suggested_y_chroma_offset,
+                )?;
+            }
+
             self.common
                 .device
                 .wait_for_fences(&[self.in_flight_fences[self.current_frame]], true, u64::MAX)
@@ -787,48 +924,6 @@ impl PreviewPipeline {
                 .device
                 .reset_fences(&[self.in_flight_fences[self.current_frame]])
                 .map_err(|e| format!("Failed to reset fences: {:?}", e))?;
-
-            let mut format_props = vk::AndroidHardwareBufferFormatPropertiesANDROID::default();
-            let mut ahb_props = vk::AndroidHardwareBufferPropertiesANDROID::builder()
-                .push_next(&mut format_props)
-                .build();
-
-            let fn_ptr = self.ahb_fn.get_android_hardware_buffer_properties_android as *const ();
-            if fn_ptr.is_null() {
-                return Err(
-                    "Vulkan: get_android_hardware_buffer_properties_android is null".to_string(),
-                );
-            }
-
-            let result = (self.ahb_fn.get_android_hardware_buffer_properties_android)(
-                self.common.device.handle(),
-                ahb_ptr as *const _,
-                &mut ahb_props as *mut _,
-            );
-            if result != vk::Result::SUCCESS {
-                return Err(format!(
-                    "Failed to get AHardwareBuffer properties: {:?}",
-                    result
-                ));
-            }
-
-            // If the AHB has a known Vulkan format (e.g. R8G8B8A8_UNORM for RGBA),
-            // we don't need external format or YCbCr conversion.
-            let external_format = if format_props.format == vk::Format::UNDEFINED {
-                format_props.external_format
-            } else {
-                0
-            };
-            if external_format != self.current_external_format {
-                self.recreate_pipeline(
-                    external_format,
-                    format_props.suggested_ycbcr_model,
-                    format_props.suggested_ycbcr_range,
-                    format_props.sampler_ycbcr_conversion_components,
-                    format_props.suggested_x_chroma_offset,
-                    format_props.suggested_y_chroma_offset,
-                )?;
-            }
 
             let mut desc = std::mem::MaybeUninit::uninit();
             ndk_sys::AHardwareBuffer_describe(ahb_ptr, desc.as_mut_ptr());
@@ -929,18 +1024,20 @@ impl PreviewPipeline {
                 .create_image_view(&view_info, None)
                 .map_err(|e| format!("Failed to create image view: {:?}", e))?;
 
+            let mut descriptor_guard =
+                DescriptorSetGuard::new(&self.common.device, self.common.descriptor_pool);
             // --- Pass 1: YCbCr conversion (only when external_format != 0) ---
-            let mut ycbcr_descriptor_set = vk::DescriptorSet::null();
             if external_format != 0 {
                 let ycbcr_layouts = [self.ycbcr_descriptor_set_layout];
                 let ycbcr_alloc_info = vk::DescriptorSetAllocateInfo::builder()
                     .descriptor_pool(self.common.descriptor_pool)
                     .set_layouts(&ycbcr_layouts);
-                ycbcr_descriptor_set = self
+                let ycbcr_set = self
                     .common
                     .device
                     .allocate_descriptor_sets(&ycbcr_alloc_info)
                     .map_err(|e| format!("Failed to allocate YCbCr descriptor sets: {:?}", e))?[0];
+                descriptor_guard.set_ycbcr_descriptor_set(ycbcr_set);
 
                 let ycbcr_input_info = [vk::DescriptorImageInfo::builder()
                     .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
@@ -954,13 +1051,13 @@ impl PreviewPipeline {
 
                 let ycbcr_writes = [
                     vk::WriteDescriptorSet::builder()
-                        .dst_set(ycbcr_descriptor_set)
+                        .dst_set(descriptor_guard.ycbcr_descriptor_set())
                         .dst_binding(0)
                         .descriptor_type(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
                         .image_info(&ycbcr_input_info)
                         .build(),
                     vk::WriteDescriptorSet::builder()
-                        .dst_set(ycbcr_descriptor_set)
+                        .dst_set(descriptor_guard.ycbcr_descriptor_set())
                         .dst_binding(1)
                         .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
                         .image_info(&ycbcr_output_info)
@@ -976,11 +1073,12 @@ impl PreviewPipeline {
             let alloc_info = vk::DescriptorSetAllocateInfo::builder()
                 .descriptor_pool(self.common.descriptor_pool)
                 .set_layouts(&layouts);
-            let descriptor_set = self
+            let film_grade_set = self
                 .common
                 .device
                 .allocate_descriptor_sets(&alloc_info)
                 .map_err(|e| format!("Failed to allocate descriptor sets: {:?}", e))?[0];
+            descriptor_guard.set_descriptor_set(film_grade_set);
 
             // When external_format != 0, film_grade reads from ycbcr_rgba_image (the RGBA result)
             // instead of ahb_view directly.
@@ -1015,7 +1113,7 @@ impl PreviewPipeline {
 
             let mut writes = vec![
                 vk::WriteDescriptorSet::builder()
-                    .dst_set(descriptor_set)
+                    .dst_set(descriptor_guard.descriptor_set())
                     .dst_binding(
                         crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_TEX,
                     )
@@ -1023,7 +1121,7 @@ impl PreviewPipeline {
                     .image_info(&input_image_info)
                     .build(),
                 vk::WriteDescriptorSet::builder()
-                    .dst_set(descriptor_set)
+                    .dst_set(descriptor_guard.descriptor_set())
                     .dst_binding(
                         crate::vulkan::shader_bindings::film_grade_image_preview::OUTPUT_TEX,
                     )
@@ -1031,13 +1129,13 @@ impl PreviewPipeline {
                     .image_info(&output_image_info)
                     .build(),
                 vk::WriteDescriptorSet::builder()
-                    .dst_set(descriptor_set)
+                    .dst_set(descriptor_guard.descriptor_set())
                     .dst_binding(crate::vulkan::shader_bindings::film_grade_image_preview::LUT_TEX)
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                     .image_info(&lut_info)
                     .build(),
                 vk::WriteDescriptorSet::builder()
-                    .dst_set(descriptor_set)
+                    .dst_set(descriptor_guard.descriptor_set())
                     .dst_binding(crate::vulkan::shader_bindings::film_grade_image_preview::LUT_SAMP)
                     .descriptor_type(vk::DescriptorType::SAMPLER)
                     .image_info(&samp_info)
@@ -1055,7 +1153,7 @@ impl PreviewPipeline {
                     .build()];
                 writes.push(
                     vk::WriteDescriptorSet::builder()
-                        .dst_set(descriptor_set)
+                        .dst_set(descriptor_guard.descriptor_set())
                         .dst_binding(
                             crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_SAMP,
                         )
@@ -1064,6 +1162,46 @@ impl PreviewPipeline {
                         .build(),
                 );
             }
+
+            // Create FilmSimUniforms buffer for this frame (the old one was freed with frame_data above)
+            let film_sim_buffer = crate::vulkan::memory::GpuBuffer::new(
+                &self.instance,
+                self.pdevice,
+                &self.common.device,
+                80, // Size of FilmSimUniforms
+                vk::BufferUsageFlags::UNIFORM_BUFFER,
+            )
+            .map_err(|e| format!("Failed to create film_sim_buffer: {:?}", e))?;
+
+            // Update FilmSimUniforms buffer
+            let recipe = crate::recipe::get_active_recipe();
+            let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
+                matrix: {
+                    let mut arr = [0.0f32; 16];
+                    let len = recipe.color_matrix.len().min(16);
+                    arr[..len].copy_from_slice(&recipe.color_matrix[..len]);
+                    arr
+                },
+                saturation: recipe.saturation,
+                padding: [0.0; 3],
+            };
+            film_sim_buffer
+                .write_data(&self.common.device, &[uniforms])
+                .map_err(|e| format!("Failed to write film sim uniforms: {:?}", e))?;
+
+            let film_sim_buffer_info = [vk::DescriptorBufferInfo::builder()
+                .buffer(film_sim_buffer.buffer)
+                .offset(0)
+                .range(vk::WHOLE_SIZE)
+                .build()];
+            writes.push(
+                vk::WriteDescriptorSet::builder()
+                    .dst_set(descriptor_guard.descriptor_set())
+                    .dst_binding(crate::vulkan::shader_bindings::film_grade_image_preview::FILM_SIM)
+                    .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
+                    .buffer_info(&film_sim_buffer_info)
+                    .build(),
+            );
 
             self.common.device.update_descriptor_sets(&writes, &[]);
 
@@ -1134,7 +1272,7 @@ impl PreviewPipeline {
                     vk::PipelineBindPoint::COMPUTE,
                     self.ycbcr_pipeline_layout,
                     0,
-                    &[ycbcr_descriptor_set],
+                    &[descriptor_guard.ycbcr_descriptor_set()],
                     &[],
                 );
 
@@ -1196,7 +1334,7 @@ impl PreviewPipeline {
                 vk::PipelineBindPoint::COMPUTE,
                 self.pipeline_layout,
                 0,
-                &[descriptor_set],
+                &[descriptor_guard.descriptor_set()],
                 &[],
             );
 
@@ -1393,18 +1531,11 @@ impl PreviewPipeline {
                 }
             }
 
-            let film_sim_buffer = crate::vulkan::memory::GpuBuffer::new(
-                &self.instance,
-                self.pdevice,
-                &self.common.device,
-                80, // Size of FilmSimUniforms
-                vk::BufferUsageFlags::UNIFORM_BUFFER,
-            )
-            .map_err(|e| format!("Failed to create film_sim_buffer: {:?}", e))?;
+            let committed = descriptor_guard.commit();
 
             self.frame_data[self.current_frame] = Some(FrameData {
-                descriptor_set,
-                ycbcr_descriptor_set,
+                descriptor_set: committed.descriptor_set,
+                ycbcr_descriptor_set: committed.ycbcr_descriptor_set,
                 ahb_view,
                 ahb_image,
                 ahb_memory,

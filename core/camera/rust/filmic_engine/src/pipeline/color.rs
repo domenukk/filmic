@@ -98,7 +98,7 @@ pub fn apply_per_pixel_transforms(rgb_data: &mut [u8], ctx: TransformContext) {
                 }
 
                 // --- FILM STOCK SIMULATION & COLOR GRADING PROFILES ---
-                let m = ctx.recipe.color_matrix;
+                let m = &ctx.recipe.color_matrix;
                 let new_r = m[0] * r + m[4] * g + m[8] * b + m[12];
                 let new_g = m[1] * r + m[5] * g + m[9] * b + m[13];
                 let new_b = m[2] * r + m[6] * g + m[10] * b + m[14];

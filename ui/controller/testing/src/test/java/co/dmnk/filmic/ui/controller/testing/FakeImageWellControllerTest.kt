@@ -16,8 +16,8 @@
 package co.dmnk.filmic.ui.controller.testing
 
 import android.net.Uri
-import com.google.common.truth.Truth.assertThat
 import co.dmnk.filmic.data.media.MediaDescriptor
+import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -38,8 +38,9 @@ class FakeImageWellControllerTest {
     @Test
     fun updateLastCapturedMedia_invokesAction() {
         var called = false
-        val controller = FakeImageWellController(updateLastCapturedMediaAction = { called = true })
-        controller.updateLastCapturedMedia()
+        val controller =
+            FakeImageWellController(updateLastCapturedMediaAction = { _, _ -> called = true })
+        controller.updateLastCapturedMedia(Uri.EMPTY, false)
         assertThat(called).isTrue()
     }
 }

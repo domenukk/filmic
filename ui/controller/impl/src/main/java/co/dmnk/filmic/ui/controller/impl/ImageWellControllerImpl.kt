@@ -49,15 +49,15 @@ class ImageWellControllerImpl(
             )
         }
     }
-    override fun updateLastCapturedMedia(uri: Uri?, isVideo: Boolean) {
+    override fun updateLastCapturedMedia(uri: Uri, isVideo: Boolean) {
         scope.launch {
-            val mediaDescriptor = if (uri != null) {
-                mediaRepository.getMediaDescriptor(uri, isVideo)
-            } else {
-                mediaRepository.getLastCapturedMedia()
-            }
+            val mediaDescriptor = mediaRepository.getMediaDescriptor(uri, isVideo)
             updateLastCapturedMediaCallback(mediaDescriptor)
         }
+    }
+
+    override fun updateLastCapturedMedia() {
+        refreshLastCapturedMedia()
     }
 
     override fun refreshLastCapturedMedia() {

@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.text.font.FontFamily
@@ -139,7 +140,11 @@ fun QuickDialStrip(
                                         color = if (isSelected) Color.Black else Color.White,
                                         fontSize = 14.sp,
                                         fontFamily = FontFamily.Monospace,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                        fontWeight = if (isSelected) {
+                                            FontWeight.Bold
+                                        } else {
+                                            FontWeight.Normal
+                                        }
                                     )
                                 }
                             }
@@ -403,59 +408,79 @@ internal fun Modifier.dialGestures(
     onShowAutoIndicatorChange: (Boolean) -> Unit
 ): Modifier = this.pointerInput(Unit) {
     awaitEachGesture {
-        val down = awaitFirstDown()
-        var totalOffset = androidx.compose.ui.geometry.Offset.Zero
-        var isDrag = false
-        var isHorizontalDrag = false
-        var dragStartedCalled = false
-        do {
-            val event = awaitPointerEvent()
-            event.changes.forEach { change ->
-                if (change.id == down.id) {
-                    val positionChange = change.positionChange()
-                    totalOffset += positionChange
+        this.detectDialGestures(
+            onClick,
+            onSwipeUp,
+            onSwipeDown,
+            onHorizontalDrag,
+            onDragStart,
+            onDragEnd,
+            onShowAutoIndicatorChange
+        )
+    }
+}
 
-                    if (!isDrag && positionChange.getDistance() > 10f) {
-                        isDrag = true
-                        isHorizontalDrag = totalOffset.x.absoluteValue > totalOffset.y.absoluteValue
+private suspend fun AwaitPointerEventScope.detectDialGestures(
+    onClick: () -> Unit,
+    onSwipeUp: (() -> Unit)?,
+    onSwipeDown: (() -> Unit)?,
+    onHorizontalDrag: ((Float) -> Unit)?,
+    onDragStart: (() -> Unit)?,
+    onDragEnd: (() -> Unit)?,
+    onShowAutoIndicatorChange: (Boolean) -> Unit
+) {
+    val down = awaitFirstDown()
+    var totalOffset = androidx.compose.ui.geometry.Offset.Zero
+    var isDrag = false
+    var isHorizontalDrag = false
+    var dragStartedCalled = false
+    do {
+        val event = awaitPointerEvent()
+        event.changes.forEach { change ->
+            if (change.id == down.id) {
+                val positionChange = change.positionChange()
+                totalOffset += positionChange
+
+                if (!isDrag && positionChange.getDistance() > 10f) {
+                    isDrag = true
+                    isHorizontalDrag = totalOffset.x.absoluteValue > totalOffset.y.absoluteValue
+                }
+
+                if (isDrag) {
+                    if (!dragStartedCalled) {
+                        onDragStart?.invoke()
+                        dragStartedCalled = true
                     }
 
-                    if (isDrag) {
-                        if (!dragStartedCalled) {
-                            onDragStart?.invoke()
-                            dragStartedCalled = true
-                        }
-
-                        if (isHorizontalDrag) {
-                            onHorizontalDrag?.invoke(positionChange.x)
-                        }
+                    if (isHorizontalDrag) {
+                        onHorizontalDrag?.invoke(positionChange.x)
                     }
-                    change.consume()
                 }
+                change.consume()
             }
-
-            // Show indicator if swiping up/down past a threshold
-            if (isDrag && !isHorizontalDrag) {
-                if (totalOffset.y < -30f || totalOffset.y > 30f) {
-                    onShowAutoIndicatorChange(true)
-                }
-            }
-        } while (event.changes.any { it.pressed })
-
-        onShowAutoIndicatorChange(false)
-        if (dragStartedCalled) {
-            onDragEnd?.invoke()
         }
 
-        if (!isDrag) {
-            onClick()
-        } else if (!isHorizontalDrag) {
-            // Determine direction and trigger action for vertical swipe
-            if (totalOffset.y < -50f) { // Swipe up
-                onSwipeUp?.invoke()
-            } else if (totalOffset.y > 50f) { // Swipe down
-                onSwipeDown?.invoke()
+        // Show indicator if swiping up/down past a threshold
+        if (isDrag && !isHorizontalDrag) {
+            if (totalOffset.y < -30f || totalOffset.y > 30f) {
+                onShowAutoIndicatorChange(true)
             }
+        }
+    } while (event.changes.any { it.pressed })
+
+    onShowAutoIndicatorChange(false)
+    if (dragStartedCalled) {
+        onDragEnd?.invoke()
+    }
+
+    if (!isDrag) {
+        onClick()
+    } else if (!isHorizontalDrag) {
+        // Determine direction and trigger action for vertical swipe
+        if (totalOffset.y < -50f) { // Swipe up
+            onSwipeUp?.invoke()
+        } else if (totalOffset.y > 50f) { // Swipe down
+            onSwipeDown?.invoke()
         }
     }
 }

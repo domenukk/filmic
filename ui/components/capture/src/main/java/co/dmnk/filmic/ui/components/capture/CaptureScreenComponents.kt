@@ -534,41 +534,11 @@ private fun ScaledPreviewContainer(
     LaunchedEffect(previewDisplayUiState.lastBlinkTimeStamp) {
         if (previewDisplayUiState.lastBlinkTimeStamp != 0L) {
             kotlinx.coroutines.coroutineScope {
-                // Flash in quickly, fade out smoothly
                 this.launch {
-                    shutterFlashAlpha.snapTo(0f)
-                    shutterFlashAlpha.animateTo(
-                        targetValue = 0.7f,
-                        animationSpec = tween(
-                            durationMillis = 50,
-                            easing = LinearEasing
-                        )
-                    )
-                    shutterFlashAlpha.animateTo(
-                        targetValue = 0f,
-                        animationSpec = tween(
-                            durationMillis = SHUTTER_FLASH_DURATION.toInt(),
-                            easing = FastOutSlowInEasing
-                        )
-                    )
+                    animateShutterFlash(shutterFlashAlpha)
                 }
-                // Simultaneous subtle scale punch
                 this.launch {
-                    scaleAnim.snapTo(1f)
-                    scaleAnim.animateTo(
-                        targetValue = 0.97f,
-                        animationSpec = tween(
-                            durationMillis = 60,
-                            easing = LinearEasing
-                        )
-                    )
-                    scaleAnim.animateTo(
-                        targetValue = 1f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        )
-                    )
+                    animateScalePunch(scaleAnim)
                 }
             }
         }
@@ -980,4 +950,44 @@ private fun FocusMeteringIndicator(
             )
         }
     }
+}
+
+private suspend fun animateShutterFlash(
+    shutterFlashAlpha: androidx.compose.animation.core.Animatable<Float, *>
+) {
+    shutterFlashAlpha.snapTo(0f)
+    shutterFlashAlpha.animateTo(
+        targetValue = 0.7f,
+        animationSpec = androidx.compose.animation.core.tween(
+            durationMillis = 50,
+            easing = androidx.compose.animation.core.LinearEasing
+        )
+    )
+    shutterFlashAlpha.animateTo(
+        targetValue = 0f,
+        animationSpec = androidx.compose.animation.core.tween(
+            durationMillis = SHUTTER_FLASH_DURATION.toInt(),
+            easing = androidx.compose.animation.core.FastOutSlowInEasing
+        )
+    )
+}
+
+private suspend fun animateScalePunch(
+    scaleAnim: androidx.compose.animation.core.Animatable<Float, *>
+) {
+    scaleAnim.snapTo(1f)
+    scaleAnim.animateTo(
+        targetValue = 0.97f,
+        animationSpec = androidx.compose.animation.core.tween(
+            durationMillis = 60,
+            easing = androidx.compose.animation.core.LinearEasing
+        )
+    )
+    scaleAnim.animateTo(
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+            stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+        )
+    )
 }

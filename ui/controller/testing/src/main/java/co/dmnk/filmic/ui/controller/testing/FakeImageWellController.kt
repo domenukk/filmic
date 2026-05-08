@@ -28,7 +28,7 @@ import co.dmnk.filmic.ui.controller.ImageWellController
  * called.
  */
 class FakeImageWellController(
-    var imageWellToRepositoryAction: (MediaDescriptor) -> Unit = {},
+    var imageWellToRepositoryAction: (MediaDescriptor) -> Unit = { _ -> },
     var updateLastCapturedMediaAction: (Uri, Boolean) -> Unit = { _, _ -> }
 ) : ImageWellController {
     override fun imageWellToRepository(mediaDescriptor: MediaDescriptor) {
@@ -37,5 +37,13 @@ class FakeImageWellController(
 
     override fun updateLastCapturedMedia(uri: Uri, isVideo: Boolean) {
         updateLastCapturedMediaAction(uri, isVideo)
+    }
+
+    override fun updateLastCapturedMedia() {
+        // Fake implementation
+    }
+
+    override fun refreshLastCapturedMedia() {
+        // Fake implementation
     }
 }

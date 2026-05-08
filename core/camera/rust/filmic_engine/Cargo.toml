@@ -12,7 +12,12 @@ testing = []
 [lib]
 crate-type = ["cdylib", "lib"]
 
+[[bin]]
+name = "filmic"
+path = "src/bin/filmic.rs"
+
 [dependencies]
+clap = { version = "4", features = ["derive"] }
 log = "0.4"
 uniffi = { version = "0.31.1", features = ["cli"] }
 ash = "0.37"

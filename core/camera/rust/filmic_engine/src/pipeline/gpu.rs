@@ -26,27 +26,34 @@ fn create_vulkan_command_pool(
     unsafe { Ok(device.create_command_pool(&pool_info, None)?) }
 }
 
-pub fn try_gpu_processing(
+/// RAII guard that ensures Vulkan resources are destroyed even on early return.
+struct StandaloneGpuGuard {
+    device: ash::Device,
+    command_pool: vk::CommandPool,
+}
+
+impl Drop for StandaloneGpuGuard {
+    fn drop(&mut self) {
+        unsafe {
+            self.device.destroy_command_pool(self.command_pool, None);
+            self.device.destroy_device(None);
+        }
+    }
+}
+
+pub fn gpu_processing(
     file_bytes: &[u8],
     recipe: &FilmRecipe,
     width: u32,
     height: u32,
-) -> Option<Vec<u8>> {
-    let engine = match crate::vulkan::engine::VulkanEngine::new() {
-        Ok(e) => e,
-        Err(e) => {
-            println!("VulkanEngine::new failed: {:?}", e);
-            return None;
-        }
-    };
+    quality: u8,
+) -> Result<Vec<u8>, String> {
+    let engine = crate::vulkan::engine::VulkanEngine::new()
+        .map_err(|e| format!("VulkanEngine init failed: {:?}", e))?;
 
-    let (pdevice, _) = match engine.pick_physical_device() {
-        Ok(p) => p,
-        Err(e) => {
-            println!("pick_physical_device failed: {:?}", e);
-            return None;
-        }
-    };
+    let (pdevice, _) = engine
+        .pick_physical_device()
+        .map_err(|e| format!("No suitable GPU device: {:?}", e))?;
 
     let queue_family_index = 0;
     let queue_priorities = [1.0];
@@ -54,8 +61,7 @@ pub fn try_gpu_processing(
         .queue_family_index(queue_family_index)
         .queue_priorities(&queue_priorities);
 
-    // For standalone RAW→JPEG processing we only need compute.
-    // Request AHB/Swapchain only if the device supports them.
+    // Request only the extensions the device actually supports.
     let available_extensions: Vec<vk::ExtensionProperties> = unsafe {
         engine
             .instance
@@ -83,35 +89,28 @@ pub fn try_gpu_processing(
         .queue_create_infos(std::slice::from_ref(&queue_create_info))
         .enabled_extension_names(&device_extension_ptrs);
 
-    let device = match create_vulkan_device(&engine.instance, pdevice, &device_create_info) {
-        Ok(d) => d,
-        Err(e) => {
-            println!("create_vulkan_device failed: {:?}", e);
-            return None;
-        }
-    };
+    let device = create_vulkan_device(&engine.instance, pdevice, &device_create_info)
+        .map_err(|e| format!("Vulkan device creation failed: {:?}", e))?;
 
     let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
 
-    let command_pool = match create_vulkan_command_pool(&device, queue_family_index) {
-        Ok(cp) => cp,
-        Err(e) => {
-            println!("create_vulkan_command_pool failed: {:?}", e);
-            return None;
+    let command_pool = create_vulkan_command_pool(&device, queue_family_index).map_err(|e| {
+        // Device must be destroyed on this early-return path
+        unsafe {
+            device.destroy_device(None);
         }
+        format!("Command pool creation failed: {:?}", e)
+    })?;
+
+    // RAII guard ensures command_pool + device are destroyed on any exit path
+    let guard = StandaloneGpuGuard {
+        device: device.clone(),
+        command_pool,
     };
 
     let pipeline =
-        match crate::vulkan::gpu_pipeline::GpuPipeline::new(&engine.instance, pdevice, &device) {
-            Ok(p) => p,
-            Err(e) => {
-                println!("GpuPipeline::new failed: {:?}", e);
-                unsafe {
-                    device.destroy_command_pool(command_pool, None);
-                }
-                return None;
-            }
-        };
+        crate::vulkan::gpu_pipeline::GpuPipeline::new(&engine.instance, pdevice, &device)
+            .map_err(|e| format!("GPU pipeline creation failed: {:?}", e))?;
 
     let ctx = crate::vulkan::memory::UploadContext {
         instance: &engine.instance,
@@ -121,22 +120,22 @@ pub fn try_gpu_processing(
         command_pool,
     };
 
-    let result = match pipeline.process(&ctx, file_bytes, width, height, recipe, None) {
-        Ok(r) => r,
-        Err(e) => {
-            println!("pipeline.process failed: {:?}", e);
-            unsafe {
-                device.destroy_command_pool(command_pool, None);
-            }
-            return None;
-        }
-    };
+    let result = pipeline
+        .process(&ctx, file_bytes, width, height, recipe, None)
+        .map_err(|e| {
+            pipeline.destroy();
+            format!("GPU processing failed: {:?}", e)
+        })?;
+
+    pipeline.destroy();
 
     // GPU pipeline outputs RGBA (4 bytes/pixel) — strip alpha for RGB JPEG encoding
-    let rgb_pixels: Vec<u8> = result
-        .chunks_exact(4)
-        .flat_map(|rgba| [rgba[0], rgba[1], rgba[2]])
-        .collect();
+    let pixel_count = (width * height) as usize;
+    let mut rgb_pixels = Vec::with_capacity(pixel_count * 3);
+    for rgba in result.chunks_exact(4) {
+        rgb_pixels.extend_from_slice(&rgba[..3]);
+    }
+    drop(result); // Free RGBA buffer immediately
 
     let buffer = RgbBuffer {
         width,
@@ -144,19 +143,10 @@ pub fn try_gpu_processing(
         pixels: rgb_pixels,
     };
 
-    let jpeg = match encode_jpeg(&buffer, 95) {
-        Ok(j) => j,
-        Err(e) => {
-            println!("encode_jpeg failed: {:?}", e);
-            unsafe {
-                device.destroy_command_pool(command_pool, None);
-            }
-            return None;
-        }
-    };
+    let jpeg = encode_jpeg(&buffer, quality).map_err(|e| format!("JPEG encoding failed: {e}"))?;
 
-    unsafe {
-        device.destroy_command_pool(command_pool, None);
-    }
-    Some(jpeg)
+    // guard dropped here: destroys command_pool and device
+    drop(guard);
+
+    Ok(jpeg)
 }

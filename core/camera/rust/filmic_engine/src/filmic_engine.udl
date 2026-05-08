@@ -32,6 +32,7 @@ dictionary FilmRecipe {
     f32 exposure_compensation = 0.0;
 
     string film_stock = "Standard";
+    sequence<float> color_matrix;
 
     string name = "Default";
     string author = "Author";
@@ -42,6 +43,7 @@ dictionary FilmRecipe {
     i32 peaking_color = 0;
     boolean zebra_stripes_enabled = false;
     boolean log_mode = false;
+    sequence<f32> color_matrix;
 };
 
 [Error]

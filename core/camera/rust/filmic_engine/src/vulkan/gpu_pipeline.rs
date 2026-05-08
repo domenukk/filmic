@@ -402,7 +402,12 @@ impl GpuPipeline {
             log_mode: if recipe.log_mode { 1 } else { 0 },
             lut_enabled: if lut_enabled { 1 } else { 0 },
             padding2: [0; 3],
-            transform_matrix: recipe.color_matrix,
+            transform_matrix: {
+                let mut arr = [0.0f32; 16];
+                let len = recipe.color_matrix.len().min(16);
+                arr[..len].copy_from_slice(&recipe.color_matrix[..len]);
+                arr
+            },
         }
     }
 

@@ -40,7 +40,8 @@ object RecipeLibrary {
         curvesMidpoint = 0.45f,
         halationAmount = 0.05f,
         grainAmount = 0.08f,
-        lightLeakIntensity = 0.01f
+        lightLeakIntensity = 0.01f,
+        colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
     )
 
     val PORTRA_SOFT = uniffi.filmic_engine.FilmRecipe(
@@ -61,7 +62,8 @@ object RecipeLibrary {
         curvesMidpoint = 0.55f,
         halationAmount = 0.25f,
         grainAmount = 0.15f,
-        lightLeakIntensity = 0.05f
+        lightLeakIntensity = 0.05f,
+        colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
     )
 
     val M_MONOCHROME = uniffi.filmic_engine.FilmRecipe(
@@ -82,14 +84,16 @@ object RecipeLibrary {
         curvesMidpoint = 0.5f,
         halationAmount = 0.05f,
         grainAmount = 0.3f,
-        lightLeakIntensity = 0.0f
+        lightLeakIntensity = 0.0f,
+        colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
     )
 
     val STANDARD = uniffi.filmic_engine.FilmRecipe(
         filmStock = "Standard",
         description = "Close to zero post processing. Neutral colors and standard digital curve.",
         denoiseChroma = 1.0f,
-        facePriorityWeight = 1.0f
+        facePriorityWeight = 1.0f,
+        colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
     )
 
     val NOSTALGIC_SUN = uniffi.filmic_engine.FilmRecipe(
@@ -106,7 +110,8 @@ object RecipeLibrary {
         hdrIntensity = 0.4f,
         curvesMidpoint = 0.4f,
         lightLeakIntensity = 1.5f,
-        halationAmount = 1.5f
+        halationAmount = 1.5f,
+        colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
     )
 
     val VIVID_400 = uniffi.filmic_engine.FilmRecipe(
@@ -127,7 +132,8 @@ object RecipeLibrary {
         curvesMidpoint = 0.4f,
         halationAmount = 0.0f,
         grainAmount = 0.1f,
-        lightLeakIntensity = 0.0f
+        lightLeakIntensity = 0.0f,
+        colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
     )
 
     val GOLDEN_200 = uniffi.filmic_engine.FilmRecipe(
@@ -148,7 +154,8 @@ object RecipeLibrary {
         curvesMidpoint = 0.5f,
         halationAmount = 0.1f,
         grainAmount = 0.2f,
-        lightLeakIntensity = 0.02f
+        lightLeakIntensity = 0.02f,
+        colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
     )
 
     val CLASSIC_BW = uniffi.filmic_engine.FilmRecipe(
@@ -169,7 +176,8 @@ object RecipeLibrary {
         curvesMidpoint = 0.45f,
         halationAmount = 0.05f,
         grainAmount = 0.8f,
-        lightLeakIntensity = 0.0f
+        lightLeakIntensity = 0.0f,
+        colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
     )
     val ALL_RECIPES = listOf(
         STANDARD,

@@ -63,6 +63,11 @@ impl VulkanCommon {
                 .ty(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
                 .descriptor_count(10)
                 .build(),
+            // Required for FilmSimUniforms in the film_grade preview pipeline
+            vk::DescriptorPoolSize::builder()
+                .ty(vk::DescriptorType::UNIFORM_BUFFER)
+                .descriptor_count(10)
+                .build(),
         ];
         let pool_info = vk::DescriptorPoolCreateInfo::builder()
             .pool_sizes(&pool_sizes)
@@ -306,6 +311,12 @@ impl VulkanCommon {
             vk::DescriptorSetLayoutBinding::builder()
                 .binding(crate::vulkan::shader_bindings::film_grade_image_preview::BLURRED_TEX)
                 .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE)
+                .build(),
+            vk::DescriptorSetLayoutBinding::builder()
+                .binding(crate::vulkan::shader_bindings::film_grade_image_preview::FILM_SIM)
+                .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
                 .descriptor_count(1)
                 .stage_flags(vk::ShaderStageFlags::COMPUTE)
                 .build(),

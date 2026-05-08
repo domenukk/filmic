@@ -71,6 +71,9 @@ pub fn encode_jpeg(buffer: &RgbBuffer, quality: u8) -> Result<Vec<u8>, String> {
     Ok(jpeg_bytes)
 }
 
+/// Processes raw bytes into a graded JPEG. Takes ownership of `file_bytes` to
+/// enable zero-copy raw attachment for `JpegPlusRaw` format.
+/// Takes `recipe` by value for UniFFI compatibility — borrows internally.
 pub fn process_external_raw_bytes(
     file_bytes: Vec<u8>,
     recipe: crate::recipe::FilmRecipe,
@@ -80,126 +83,66 @@ pub fn process_external_raw_bytes(
     format: OutputFormat,
 ) -> Result<PipelineOutput, EngineError> {
     let mut output =
-        process_external_raw_bytes_slice(&file_bytes, recipe, width, height, quality, format)
+        process_external_raw_bytes_slice(&file_bytes, &recipe, width, height, quality, format)
             .map_err(|e| EngineError::ProcessingError(e.to_string()))?;
 
+    // Move owned bytes for JpegPlusRaw — no clone needed
     if format == OutputFormat::JpegPlusRaw {
         output.raw = Some(file_bytes);
     }
     Ok(output)
 }
 
+/// GPU-only processing pipeline. Returns an error if Vulkan is unavailable.
 pub fn process_external_raw_bytes_slice(
     file_bytes: &[u8],
-    recipe: crate::recipe::FilmRecipe,
+    recipe: &crate::recipe::FilmRecipe,
     width: u32,
     height: u32,
     quality: u8,
     format: OutputFormat,
 ) -> Result<PipelineOutput, Box<dyn std::error::Error>> {
-    // GPU acceleration for RAW Bayer data — always use Vulkan/MoltenVK.
+    if format == OutputFormat::JpegXl {
+        return Err("JPEG XL not supported yet".into());
+    }
+
     #[cfg(any(target_os = "android", target_os = "macos"))]
-    let jpeg = if !file_bytes.starts_with(&[0xFF, 0xD8]) {
-        gpu::try_gpu_processing(file_bytes, &recipe, width, height)
-    } else {
-        None
-    };
+    {
+        let jpeg = gpu::gpu_processing(file_bytes, recipe, width, height, quality)
+            .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
 
-    if let Some(jpeg) = jpeg {
-        let raw = None;
-        return Ok(PipelineOutput {
+        Ok(PipelineOutput {
             jpeg: Some(jpeg),
-            raw,
+            raw: None, // Callers attach raw bytes from owned data when needed
             jxl: None,
-        });
+        })
     }
 
-    let mut buffer = RgbBuffer::new(width, height);
-
-    // Demosaic
-    raw::demosaic_raw(file_bytes, width, height, &mut buffer)?;
-
-    // Build LUTs
-    let gamma_lut = color::build_gamma_lut(recipe.curves_midpoint);
-    let leak_lut = color::build_light_leak_lut(width, recipe.light_leak_intensity);
-
-    // AWB
-    let awb_gains = if recipe.smart_awb {
-        crate::color_science::awb::calculate_awb_gains(
-            &buffer.pixels,
-            width,
-            height,
-            crate::color_science::awb::AwbMethod::GrayWorld,
-            None,
-            1.0,
-        )
-    } else {
-        let offset_factor = recipe.temperature / 5500.0;
-        let tint_factor = recipe.tint / 100.0;
-        crate::color_science::awb::AwbGains {
-            r: (1.0f32 / offset_factor).clamp(0.5f32, 2.0f32),
-            g: (1.0f32 - tint_factor).clamp(0.5f32, 2.0f32),
-            b: offset_factor.clamp(0.5f32, 2.0f32),
-        }
-    };
-
-    let ctx = color::TransformContext {
-        recipe: &recipe,
-        gamma_lut: &gamma_lut,
-        leak_lut: &leak_lut,
-        awb_gains,
-        width,
-        height,
-    };
-
-    // Stage 1: Per-pixel transforms
-    color::apply_per_pixel_transforms(&mut buffer.pixels, ctx);
-
-    // Stage 2: Spatial convolutions
-    if requires_spatial_pass(&recipe) {
-        spatial::apply_spatial_convolutions(&mut buffer.pixels, width, height, &recipe);
-    }
-
-    let jpeg_res = encode_jpeg(&buffer, quality)?;
-
-    let mut output = PipelineOutput {
-        jpeg: None,
-        raw: None,
-        jxl: None,
-    };
-
-    match format {
-        OutputFormat::Jpeg => {
-            output.jpeg = Some(jpeg_res);
-        }
-        OutputFormat::JpegPlusRaw => {
-            output.jpeg = Some(jpeg_res);
-        }
-        OutputFormat::JpegXl => {
-            return Err("JPEG XL not supported yet".into());
-        }
-    }
-
-    Ok(output)
+    #[cfg(not(any(target_os = "android", target_os = "macos")))]
+    Err("GPU processing is required but not available on this platform".into())
 }
 
 pub fn process_burst_internal(
     slices: Vec<&[u8]>,
-    recipe: crate::recipe::FilmRecipe,
+    recipe: &crate::recipe::FilmRecipe,
     width: u32,
     height: u32,
     quality: u8,
     format: OutputFormat,
 ) -> Result<PipelineOutput, Box<dyn std::error::Error>> {
     let merged_raw = raw::merge_burst_frames(slices, width, height);
-    process_external_raw_bytes_slice(merged_raw.as_ref(), recipe, width, height, quality, format)
-}
+    let mut output = process_external_raw_bytes_slice(
+        merged_raw.as_ref(),
+        recipe,
+        width,
+        height,
+        quality,
+        format,
+    )?;
 
-#[inline]
-pub fn requires_spatial_pass(recipe: &crate::recipe::FilmRecipe) -> bool {
-    recipe.clarity > 0.0
-        || recipe.sharpening > 0.0
-        || recipe.denoise_chroma > 0.0
-        || recipe.denoise_luma > 0.0
-        || recipe.halation_amount > 0.0
+    // Use Cow::into_owned — avoids clone when already owned (which burst merge always is)
+    if format == OutputFormat::JpegPlusRaw {
+        output.raw = Some(merged_raw.into_owned());
+    }
+    Ok(output)
 }
