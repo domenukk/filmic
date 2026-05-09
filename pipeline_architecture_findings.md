@@ -10,9 +10,15 @@ This document describes the full architecture and algorithmic choices for the Fi
 
 The pipeline operates strictly in a scene-referred, linear light workflow until the final display transform. This preserves dynamic range and ensures physically accurate color mixing.
 
+There is **one unified pipeline** with multiple entry points depending on the source material. The core grading stages (steps 4–10) are shared across all modes.
+
+### Full Pipeline (RAW Capture → Final JPEG)
+
+This is the canonical path for a shutter press that captures a RAW frame from the sensor and develops it into a finished JPEG.
+
 ```mermaid
 graph TD
-    A["RAW Input (Bayer)"] --> B["Pre-Demosaic Corrections"]
+    A["RAW Input (Bayer from sensor)"] --> B["Pre-Demosaic Corrections"]
     B --> C["Demosaic (MHC)"]
     C --> D["Lens Corrections"]
     D --> E["Color Space Transform (Sensor → Working Space)"]
@@ -25,7 +31,83 @@ graph TD
     K --> L["Film Simulation (3D LUT)"]
     L --> M["Film Grain"]
     M --> N["Display Transform (sRGB Gamma)"]
+    N --> O["JPEG Encode"]
 ```
+
+### RAW Import (DNG/RAW file → JPEG)
+
+When loading an external `.dng` or `.raw` file, the pipeline is identical to capture. The only difference is the source: a file on disk instead of a live sensor buffer. The same `process_external_raw_bytes()` entry point is used.
+
+### Preview (Viewfinder)
+
+The viewfinder preview receives **ISP-processed frames** from CameraX (already demosaiced, white-balanced, and tone-mapped by the Android ISP). It enters the pipeline _after_ the RAW-specific stages and applies only the creative grading stages. This is critical for real-time performance (~30fps).
+
+```mermaid
+graph TD
+    A["ISP-Processed Frame (YUV/RGB from CameraX)"] --> F["White Balance & Basic Adjustments"]
+    F --> G["Denoise (lightweight / skip)"]
+    G --> H["Clarity & Halation"]
+    H --> I["Sharpening (AMD CAS)"]
+    I --> K["Tone Mapping (AgX)"]
+    K --> L["Film Simulation (3D LUT)"]
+    L --> M["Film Grain"]
+    M --> N["Display to Surface"]
+
+    style A fill:#2d4a2d,stroke:#4a7c4a
+    style N fill:#2d4a2d,stroke:#4a7c4a
+```
+
+**Key differences from full pipeline:**
+
+- **No demosaic**: The ISP has already converted Bayer → RGB.
+- **No pre-demosaic corrections**: Black level, defective pixels handled by ISP.
+- **No lens corrections**: ISP applies its own LSC and CA correction.
+- **Lighter denoise**: The ISP applies its own NR; we only apply creative chroma smoothing if requested. Default should be minimal or off for preview.
+- **Skip local tone mapping**: Too expensive per-frame at 30fps; rely on ISP's AE.
+- **ACES/AgX must be gated**: ISP frames are already display-referred (gamma-encoded). Applying AgX on top would double-tonemap. The shader uses a `log_mode` / `is_raw` flag to skip tone mapping on ISP frames.
+
+### Video Pipeline
+
+Video uses the same core pipeline but with three distinct strategies depending on the desired workflow:
+
+```mermaid
+graph TD
+    subgraph "Strategy A: Live Graded (Default)"
+        VA["Sensor (ISP Preview Stream)"] --> VB["Grading Pipeline (same as Preview)"]
+        VB --> VC["H.264/H.265 Encode"]
+    end
+
+    subgraph "Strategy B: RAW Log Capture"
+        VD["Sensor (RAW Stream)"] --> VE["Minimal Processing (Black Level, Demosaic)"]
+        VE --> VF["Log Curve Encode (e.g. S-Log / Flat)"]
+        VF --> VG["ProRes/H.265 Encode"]
+    end
+
+    subgraph "Strategy C: Post-Capture Log Grading"
+        VH["Log-Encoded Video File"] --> VI["Inverse Log → Linear"]
+        VI --> VJ["Full Grading Pipeline (steps 4–10)"]
+        VJ --> VK["Display Transform + Encode"]
+    end
+```
+
+**Strategy A — Live Graded (default for most users):**
+
+- Identical to the preview pipeline but the output goes to a `MediaCodec` encoder surface instead of the display.
+- Film simulation, grain, and all creative effects are baked into the video.
+- Advantage: ready-to-share video. Disadvantage: destructive, cannot re-grade later.
+
+**Strategy B — RAW Log Capture (pro workflow):**
+
+- Captures the RAW sensor stream with minimal processing (black level subtraction, demosaic, basic exposure normalization).
+- Encodes with a flat/log transfer curve to preserve maximum dynamic range.
+- No film simulation, grain, or creative effects are applied.
+- Advantage: maximum flexibility for post-production grading. Disadvantage: requires color grading software.
+
+**Strategy C — Post-Capture Log Grading:**
+
+- Takes a previously captured log video and runs it through the full grading pipeline.
+- The log curve is first inverted to recover linear light values, then the standard pipeline (denoise → tonemap → LUT → grain) is applied.
+- This is essentially the same as RAW import for photos, but operating frame-by-frame on video.
 
 ---
 

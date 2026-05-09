@@ -1,262 +1,316 @@
 # Filmic Pipeline Overhaul — Actionable TODOs
 
-This list contains the specific next steps required to fully integrate and leverage the new state-of-the-art GPU pipeline.
+This list contains **every** next step required to ship. Nothing is deferred. Nothing is skipped.
 
-## 🟢 Immediate Priority: Fix the JNI Bridge & Tests
+---
 
-### 1. Update Kotlin JNI Bridge for `tonemap_mode`
+## 🔴 P0: Critical Blockers
 
+### 1. Fix Release Build Failure
+- [ ] **Issue**: `:core:camera:kaptStableReleaseKotlin` fails — `SettingsRepository` unresolved.
+- [ ] **Action**: Debug Hilt/Kapt dependency graph in multi-module setup. Ensure `data:settings` is correctly wired as a dependency of `core:camera` in Gradle.
+- [ ] **Verify**: `./gradlew :core:camera:kaptStableReleaseKotlin` passes.
+
+### 2. Fix Hanging Test: CameraXCameraSystemTest
+- [ ] **Issue**: `CameraXCameraSystemTest` hangs in Robolectric because `takePicture` sends to a zero-capacity channel without `runCamera` consuming it.
+- [ ] **Action**: Update the test to either start the camera loop via `runCamera` or mock the consumer channel.
+- [ ] **Verify**: `./gradlew :core:camera:testStableDebugUnitTest --tests "*.CameraXCameraSystemTest"` completes.
+
+### 3. Fix ZSL Path Without Breaking Preview
+- [ ] **Issue**: Switching `VulkanSurfaceProcessor` to `dispatchRawFrame` fills ZSL buffer but **breaks the preview** (viewfinder goes black).
+- [ ] **Action**: Implement dual-dispatch: keep `dispatchPreviewFrame` for rendering AND add `dispatchRawFrame` for ZSL buffer population. Both must run from the `onImageAvailableListener`.
+- [ ] **Verify**: Preview works AND ZSL buffer is populated.
+
+---
+
+## 🟠 P1: JNI Bridge & Core Pipeline
+
+### 4. Update Kotlin JNI Bridge for `tonemap_mode`
 - [ ] **File**: `core/camera/src/main/java/co/dmnk/filmic/core/camera/FilmicEngine.kt`
-- [ ] **Action**: Update `updateRecipeNative` signature on line 260 and its call site on line 164 to include `tonemapMode: Int`.
-- [ ] **Detail**: Pass `recipe.tonemap_mode` (defaulting to 0 for AgX) from the `FilmRecipe` object. On the Rust side in `jni.rs`, update the signature to accept the new `jint` parameter and assign it to `recipe.tonemap_mode`.
+- [ ] **Action**: Update `updateRecipeNative` signature (line 260) and call site (line 164) to include `tonemapMode: Int`.
+- [ ] **Detail**: Pass `recipe.tonemap_mode` (default 0 = AgX). On Rust side in `jni.rs`, accept the new `jint` and assign to `recipe.tonemap_mode`.
 
-### 2. Fix Pre-existing Test Failure
-
+### 5. Fix Pre-existing Test Failure
 - [ ] **File**: `core/camera/rust/filmic_engine/src/pipeline/tests.rs:382`
 - [ ] **Action**: Investigate why `test_pixel_outputs_and_color_science` fails.
-- [ ] **Diagnostic Steps**:
-  - Check if `process_external_raw_bytes` is falling back to the CPU pipeline in tests (ignoring the matrix).
-  - Verify that the `color_matrix` bound in `gpu_pipeline.rs` is actually used in the WGSL shader code to transform pixel values.
+- [ ] **Diagnostic**: Check if `process_external_raw_bytes` falls back to CPU ignoring the matrix. Verify `color_matrix` in WGSL shader transforms pixels.
 
-## 🟡 Medium Priority: UI & Feature Integration
+### 6. Replace Identity Color Matrix with Real DNG ForwardMatrix
+- [ ] **File**: `core/camera/rust/filmic_engine/src/recipe.rs` (line 87-89)
+- [ ] **Issue**: `color_matrix` defaults to identity `[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]` — this is a no-op placeholder.
+- [ ] **Action**: Extract the DNG ForwardMatrix from camera metadata (`CameraCharacteristics.SENSOR_COLOR_TRANSFORM1`) at runtime and pass it through JNI to the recipe.
+- [ ] **Verify**: Non-identity matrix visible in push constants during processing.
 
-### 3. Expose New Parameters to UI
+### 7. Rename `dummy_lut` to `fallback_lut`
+- [ ] **Files**: `vulkan/common.rs` (lines 23, 31, 83, 84, 104, 112), `vulkan/gpu_pipeline.rs` (line 696), `vulkan/preview.rs` (line 1106)
+- [ ] **Issue**: "dummy" is unprofessional naming. This is a valid fallback for when no LUT is loaded.
+- [ ] **Action**: Rename `dummy_lut` → `fallback_lut` everywhere.
 
+### 8. Remove "Dummy comment to force rebuild"
+- [ ] **File**: `vulkan/preview.rs` (line 845)
+- [ ] **Action**: Delete the line `// Dummy comment to force rebuild`.
+
+---
+
+## 🟡 P2: Image Pipeline — Make It Ideal & Versatile
+
+> Per `pipeline_architecture_findings.md`, the pipeline must support three entry points
+> (RAW Capture, Preview, RAW Import) sharing a unified grading core (steps 4–10).
+
+### 9. Preview Pipeline: Prevent Double Tone Mapping
+- [ ] **Issue**: ISP frames are already display-referred (gamma-encoded). Applying AgX on top would double-tonemap.
+- [ ] **Action**: Ensure the shader's `log_mode` / `is_raw` flag correctly gates tone mapping. Preview path must skip demosaic, pre-demosaic corrections, lens corrections, and aggressive denoise.
+- [ ] **Verify**: Preview output matches "before/after" expectations — no washed out or crushed highlights.
+
+### 10. Pre-Demosaic Corrections
+- [ ] **Black Level Subtraction**: RAW sensors have dark current offset. Must subtract before demosaic or shadows will be crushed and colors shifted.
+- [ ] **Defective Pixel Correction**: Identify dead/hot pixels and interpolate before demosaic to prevent color artifacts.
+- [ ] **Green Imbalance Correction**: Equalize the two green Bayer channels to prevent maze artifacts.
+
+### 11. Upgrade Demosaic to Full MHC
+- [ ] **Current**: Edge-directed approximation.
+- [ ] **Target**: Full Malvar-He-Cutler (MHC) 5×5 gradient-corrected demosaicing as described in architecture doc.
+- [ ] **File**: `demosaic.wgsl`
+
+### 12. Lens Corrections
+- [ ] **Lens Shading Correction (LSC)**: Per-channel gain map to correct vignetting and color shading.
+- [ ] **Chromatic Aberration Correction**: Suppress purple/green fringes on high-contrast edges.
+
+### 13. DNG ForwardMatrix Color Space Transform
+- [ ] **Action**: Apply DNG ForwardMatrix to normalize from sensor color space to working color space in linear scale.
+- [ ] **Action**: Sample the Vulkan 3D LUT texture array against linear pixels post-transform.
+
+### 14. Optimize NLM Denoise in Shader
+- [ ] **File**: `film_grade_image.wgsl`
+- [ ] **Action**: Use Compute Shader Shared Memory (LDS) to reduce texture fetches in `apply_nlm_denoise`.
+- [ ] **Action**: Make denoise luma-adaptive — stronger smoothing in dark areas where SNR is lowest.
+
+### 15. Local Tone Mapping (Before Global AgX)
+- [ ] **Action**: Implement fast bilateral grid for HDR scene handling before the global AgX tone mapper.
+- [ ] **Rationale**: AgX is excellent for global tone mapping but cannot preserve local detail in extreme HDR without a local pass.
+
+### 16. Expose Tone Mapping Mode Selection
 - [ ] **Component**: `feature/preview` and `ui/components/capture`
-- [ ] **Action**: Add UI controls in `AnalogDialConfigurationBottomSheet.kt` or similar for:
+- [ ] **Action**: Add UI controls in `AnalogDialConfigurationBottomSheet.kt` for:
   - Tone Mapping Mode (AgX, ACES, Reinhard)
   - AWB Method (Gray World, Weighted Gray World)
-- [ ] **Action**: Wire these through `PreviewViewModel.kt` and `FilmRecipeController.kt`.
+- [ ] **Action**: Wire through `PreviewViewModel.kt` and `FilmRecipeController.kt`.
 
-### 4. LUT Integration & Licensing Strategy
+### 17. LUT Integration & Licensing Strategy
+- [ ] **Action**: Decide on commercial licensing for `onepill/FujifilmCameraProfiles` (CC BY-NC-SA 4.0).
+- [ ] **Action**: Update `RecipeLibrary.kt` to return correct `.cube` asset paths and call `loadLutFromAsset`.
 
-- [ ] **Action**: Decide on commercial licensing for [onepill/FujifilmCameraProfiles](https://github.com/onepill/FujifilmCameraProfiles.git) (CC BY-NC-SA 4.0).
-- [ ] **Action**: Update `RecipeLibrary.kt` to return correct asset paths for new LUTs (now mapped to specific `.cube` files from that repo) and call `loadLutFromAsset` when applying a recipe.
+### 18. Procedural Film Grain
+- [ ] **Action**: Overlay procedural simplex noise for authentic grain structure.
+- [ ] **Action**: Implement Digital Noise vs. Film Grain synergy: use NLM to aggressively clean chroma noise but blend native luminance noise with procedural grain for organic texture.
 
-## 🔴 Codebase Cleanup & Optimizations
+---
 
-### 5. Delete Deprecated CPU Pipeline Modules
+## 🟤 P3: Video Pipeline
 
-- [ ] **Action**: Delete `core/camera/rust/filmic_engine/src/pipeline/spatial.rs`.
-- [ ] **Action**: Delete `core/camera/rust/filmic_engine/src/pipeline/color.rs`.
-- [ ] **Action**: Remove `pub mod spatial;` and `pub mod color;` from `pipeline/mod.rs`.
+> Three strategies per architecture doc. All must be supported.
 
-### 6. Optimize NLM Denoise in Shader
+### 19. Strategy A: Live Graded Video (Default)
+- [ ] **Action**: Identical to preview pipeline but output to `MediaCodec` encoder surface.
+- [ ] **Action**: Ensure film simulation, grain, and all creative effects are baked in.
 
-- [ ] **File**: `src/shaders/film_grade_image.wgsl`
-- [ ] **Action**: Optimize `apply_nlm_denoise` using Compute Shader Shared Memory (LDS) to reduce texture fetches, or investigate a separable approximation.
+### 20. Strategy B: RAW Log Video Capture (Pro Workflow)
+- [ ] **Action**: Capture RAW sensor stream with minimal processing (black level, demosaic, exposure normalization).
+- [ ] **Action**: Encode with flat/log transfer curve to preserve maximum dynamic range (S-Log style).
+- [ ] **Action**: No film simulation, grain, or creative effects applied.
 
-## 🟣 Future Pipeline Stages (Auditor Recommendations)
+### 21. Strategy C: Post-Capture Log Grading
+- [ ] **Action**: Import previously captured log video and run through full grading pipeline.
+- [ ] **Action**: Invert log curve to recover linear light values first, then apply standard pipeline.
 
-### 7. Pre-Demosaic Corrections
+---
 
-- [ ] **Action**: Implement Black Level Subtraction, Defective Pixel Correction, and Green Imbalance Correction before the demosaic stage.
+## 🟣 P4: Advanced Film Simulation (Road to Perfection)
 
-### 8. Lens Corrections
+> Per architecture doc section 8: moving from "great" to "indistinguishable from real analog film."
 
-- [ ] **Action**: Implement Lens Shading Correction (LSC) and Chromatic Aberration correction.
+### 22. Subtractive Color Emulation (Density)
+- [ ] **Issue**: Digital sensors are additive (RGB → brighter with saturation). Film is subtractive (CMY → denser/darker).
+- [ ] **Action**: Shader pass that procedurally darkens pixels as saturation increases, mimicking dense film look.
 
-## Phase 5: The Rust Post-Processing Engine (Vulkan Compute)
+### 23. Tetrahedral LUT Interpolation
+- [ ] **Issue**: Hardware trilinear interpolation causes banding in smooth gradients (skies) with 33³ LUTs.
+- [ ] **Action**: Implement software-based tetrahedral interpolation in shader for superior smooth transitions.
 
-_Goal: Process the RAW data beautifully._
+### 24. Physically Accurate Halation
+- [ ] **Issue**: Current bloom is generic. Real halation is a red glow from light reflecting off the film base.
+- [ ] **Action**: Refine current bloom to target high-contrast edges with a specifically red-leaning scatter profile.
 
-- [ ] **5.1 Demosaic Compute Shader**
-  - [ ] **Actionable:** Build AHD (Adaptive Homogeneity-Directed) demosaicing algorithm in WGSL. (Note: Implemented edge-directed demosaicing as approximation)
-- [ ] **5.2 Apply Film Science**
-  - [ ] **Actionable:** Apply the DNG ForwardMatrix to normalize color spaces in linear scale. (Note: Hardcoded identity matrix for now)
-  - [ ] **Actionable:** Sample the Vulkan 3D LUT texture array against the linear pixels.
-- [ ] **5.3 Halation & Grain Shader**
-  - [ ] **Actionable:** Multi-pass horizontal/vertical gaussian blur compute shader on luminance map. (Note: Blur shader added)
-  - [ ] **Actionable:** Overlay procedural simplex noise (Grain).
-- [ ] **5.4 Rust JPEG Encoding**
-  - [ ] **Actionable:** Read back the Vulkan buffer to RAM.
-  - [ ] **Actionable:** Wire `turbojpeg-sys` to encode the frame and pass back memory to MediaStore. (Note: Used `image` crate instead of `turbojpeg-sys` due to build issues)
+### 25. Film Simulation Carousel
+- [ ] **Action**: Carousel must update instantly as you swipe (currently LazyRow in bottom sheet).
 
-## Phase 6: Analog UI / UX Architecture in Jetpack Compose [COMPLETED]
+### 26. Authentic Pre-bundled Presets
+- [ ] Integrate "Chrome 64", "Portra Soft", "M-Monochrome" `.cube` assets.
+- [ ] Tune Halation and Grain per-preset to match classic film characteristics.
 
-_Goal: Ensure UI is tactile and mimics physical hardware._
+### 27. Recipe Serialization (JSON/XMP)
+- [ ] Create `Recipe` data class with LUT + Grain + Halation + WB offsets.
+- [ ] Implement Save/Load in `AnalogDialConfigurationBottomSheet`.
 
-- [x] **6.1 Manual Dials (Compose)** (validated)
-  - [x] **Actionable:** Design standard rotating dials for Exposure Bias, ISO, and manual Focus. (validated)
-- [x] **6.2 Analog Haptics Engine** (validated)
-  - [x] **Actionable:** Connect HapticFeedbackConstants.CLOCK_TICK to wheel increment listeners. (validated)
-- [x] **6.3 Hardware System Shutter Hook** (validated)
-  - [x] **Actionable:** Setup KeyEvent.KEYCODE_VOLUME_DOWN receiver to trigger takePicture(). (validated)
-    - tests added (instrumentation tests annotated with @RequiresDevice, robolectric handles mock)
-- [ ] **6.4 Film Simulation Carousel**: Align with spec to update instantly as you swipe (currently implemented as LazyRow in bottom sheet).
+### 28. Recipe Metadata Tagging
+- [ ] Embed active Recipe name and parameters into JPEG EXIF / DNG XMP metadata.
 
-## Phase 7: Edge Cases, Thermal & State Polish
+---
 
-- [ ] **7.1 Concurrency Constraints**
-  - [ ] **Actionable:** Audit UI unresponsiveness; map UniFFI dispatches to `Dispatchers.Default` thread pool.
-  - [ ] **Actionable:** Implement Kotlin `PowerManager` `THERMAL_STATUS_SEVERE` listeners to throttle shaders.
-- [ ] **7.3 Lock Screen Launch**: Add explicit handling for `IMAGE_CAPTURE_SECURE` in `MainActivity`.
-- [ ] **7.4 Fix TODOs and Dummy Values**: Remove `TODO()` calls in UI components that cause crashes, and replace dummy values (Kelvin transform, dummy LUT).
+## ⚪ P5: UI & Feature Completeness
 
-## Pending Verification & Testing (Added by Scanner Agent)
+### 29. Add `updateFrom()` for All UI States
+- [ ] **File**: `CaptureUiStateAdapter.kt` (line 128)
+- [ ] **Action**: Implement `updateFrom()` for `CaptureModeUiState`, `StabilizationUiState`, `AudioUiState`, `ElapsedTimeUiState`, `CaptureButtonUiState`, `ZoomUiState`, `ZoomControlUiState`, `CaptureModeToggleUiState`, `ImageWellUiState`, `ScreenFlashUiState`, `QuickSettingsUiState`.
 
-- [x] **Verify Phase 1 & 2 Tasks**: Check if Gradle tests pass for `core:camera` and that UniFFI bindings load correctly. If so, check off items 1.2, 1.3, 1.4, and 2.1.
-  - Note: Gradle tests failed (possibly due to /tmp being full).
-- [x] **Add missing unit tests for RAW capture flow**: (validated)
-  - [x] Verify `createImageUseCase` in `CameraSession.kt` configures RAW buffer format and disables ISP. (validated)
-    - _Note: Tests passed._
-  - [x] Verify `takePicture` in `CameraXCameraSystem.kt` extracts hardware buffer and dispatches it to FilmicEngine. (validated)
-    - _Note: Tests passed._
+### 30. Load Video Data in MediaRepository
+- [ ] **File**: `MediaRepository.kt` (line 75)
+- [ ] **Action**: Implement `Media.Video` to contain loaded video metadata (duration, resolution, codec) from `MediaMetadataRetriever`.
 
-## Phase 8: Advanced RAW Processing & Computational ISP
+### 31. ImageCapture Event Channel
+- [ ] **File**: `CameraSession.kt`
+- [ ] **Action**: Refactor `ImageCapture` to use a `Channel<ImageCaptureEvent>` pattern consistent with `VideoCaptureControlEvent`.
 
-_Goal: Evolve the engine into a world-class RAW developer with Fuji-style film recipes, Face-Priority heuristics, and Deep ISP parameters._
+### 32. External MediaStore Capture (b/319733374)
+- [ ] **Files**: `CameraXCameraSystem.kt` (line 683), `ImageCaptureDeviceTest.kt` (line 67)
+- [ ] **Action**: Implement bitmap return path for external capture mode without URI.
 
-- [ ] **8.1 Unified Simulation Parameters (UniFFI & Rust Core)**
-  - [x] **Actionable:** Define a `FilmRecipe` state tracking Temperature, Tint, Shadows, Highlights, Clarity, Sharpening, and Denoising overrides. (validated)
-  - [ ] **Actionable:** Expose `AutoSmartMode` booleans for algorithms to compute heuristics dynamically rather than relying on user offsets.
-- [ ] **8.2 Smart Auto White Balance (AWB) & Exposure**
-  - [x] **Actionable:** Implement Gray-World and White-Patch Retinex histograms tracking scene illuminants.
-  - [ ] **Actionable:** Connect Android MLKit Face Detection bounds via Kotlin to weigh skin-tones and facial exposure into the AWB math heavily.
-- [x] **8.3 Local Tonemapping (Shadows & Highlights)** (validated)
-  - [x] **Actionable:** Build an ACES-derived curve generator parameterized by shadow-lift and highlight-rolloff limits. (validated)
-    - proper tests added in pipeline.rs
-- [x] **8.4 Unsharp Mask & Clarity (Luminance Isolation)** (validated)
-  - [x] **Actionable:** Target high-pass Sharpening and Unsharp Mask solely on the structural luminance channel to prevent chromatic fringing. (Box-blur proxy verified via VRAM spatial buffers) (validated)
-    - proper tests added in pipeline.rs (fixed to apply solely on luminance)
-- [x] **8.5 Intelligent Chroma Denoising** (validated)
-  - [x] **Actionable:** Implement an edge-preserving Bilateral Filter to suppress Chroma-noise mottling in deep shadows while preserving filmic Luminance grain structure. (validated)
-    - Bilateral filter implemented and verified with unit tests.
-- [ ] **8.6 Advanced Local Tone Mapping**
-  - [ ] **Actionable**: Implement a local tone mapping stage (e.g., fast bilateral grid) to handle high dynamic range before the global AgX tone mapper.
+### 33. Lock Screen Launch
+- [ ] **Action**: Add explicit handling for `IMAGE_CAPTURE_SECURE` in `MainActivity`.
 
-## Phase 9: Realtime Sims, Analog Editing & RAW Import UI
+### 34. Analog Dial Configuration UI
+- [ ] Expose bottom-sheet sliders for Temperature, Tint, Shadows, Highlights, Clarity, Grain.
+- [ ] Allow saving bespoke parameterized limits as custom `FilmPreset` objects.
 
-_Goal: Bridge the underlying Vulcan Engine into an ergonomic Jetpack Compose analog experience._
+### 35. External RAW Processor Screen
+- [ ] Add MediaPicker intent Compose screen for `.dng` / `.raw` files.
+- [ ] Route selected blobs through JNI `process_external_raw` bridge.
 
-- [ ] **9.1 Realtime Viewfinder Simulation**
-  - [ ] **Actionable:** Route `FilmRecipe` state down into the Viewfinder's `SurfaceProcessor` / Vulkan dispatch loop so the preview is a WYSIWYG match to the final capture.
-    - gradle tests fail
-- [ ] **9.2 Analog Dial Configuration UI**
-  - [ ] **Actionable:** Expose bottom-sheet Compose sliders for Temperature, Tint, Shadows, Highlights, Clarity, and Grain.
-    - gradle tests fail
-  - [ ] **Actionable:** Allow saving bespoke parameterized limits as custom `FilmPreset` objects in a repository.
-    - gradle tests fail
-- [ ] **9.3 External RAW Processor Screen**
-  - [ ] **Actionable:** Add a MediaPicker intent Compose screen allowing users to select standard `.dng` or `.raw` payloads.
-  - [ ] **Actionable:** Route the selected external byte blobs deeply through the native JNI `process_external_raw` bridge back into a rendered JPEG bitmap.
+### 36. Adaptive Haptic Engine
+- [ ] Vary haptic intensity based on dial rotation delta.
+- [ ] Implement "End-of-Range" haptic thumps at limits.
 
-### Phase 10: Tactile Interface & Manual Dials
+### 37. Expose Hidden UI Composables
+- [ ] Add `QuickSetHistogram` and `QuickSetLevel` to `displayedQuickSettings` list.
+- [ ] Add `DynamicColorSetting` to `SettingsList` in `SettingsScreen.kt`.
 
-_Goal: Move from basic sliders to professional, haptic-driven manual controls._
+### 38. "Retroactive" ZSL Capture Trigger
+- [ ] Identify and process frame closest to `ACTION_DOWN` timestamp.
+- [ ] Background processing to avoid UI freezes.
 
-- [x] **10.1 Viewfinder "Quick Dial" Strip**
-  - [x] Implement a horizontal scrollable row of `ManualDial` components for ISO, Exposure Compensation (EC), and Temperature.
-  - [x] Integrate with `HapticFeedbackConstants.CLOCK_TICK` to provide 1/3-stop detents.
-- [ ] **10.2 Adaptive Haptic Engine**
-  - [ ] Build a Kotlin utility to vary haptic intensity based on the delta of the dial rotation.
-  - [ ] Implement "End-of-Range" haptic thumps (heavy vibration) when limits are reached.
-- [x] **10.3 "Digital Rangefinder" UI Polish**
-  - [x] Replace standard Material buttons with skeuomorphic high-contrast toggles.
-  - [x] Implement large, translucent numerical overlays for active manual settings.
+---
 
-## Phase 11: Premium Film Simulation Library & Recipe Engine
+## 🔵 P6: Codebase Cleanup
 
-_Goal: Transform LUTs into a comprehensive "Recipe" ecosystem._
+### 39. Delete Deprecated CPU Pipeline Modules
+- [ ] Delete `pipeline/spatial.rs` and `pipeline/color.rs`
+- [ ] Remove `pub mod spatial;` and `pub mod color;` from `pipeline/mod.rs`
 
-- [ ] **11.1 Authentic Pre-bundled Presets**
-  - [ ] Integrate "Chrome 64", "Portra Soft", and "M-Monochrome" `.cube` assets.
-    - gradle tests fail
-  - [ ] Tune Halation and Grain parameters per-preset to match classic film characteristics.
-    - gradle tests fail
-- [ ] **11.2 Recipe Serialization (JSON/XMP)**
-  - [ ] Create a `Recipe` data class that encapsulates LUT + Grain + Halation + WB offsets.
-    - gradle tests fail
-  - [ ] Implement Save/Load functionality in the `AnalogDialConfigurationBottomSheet`.
-    - gradle tests fail
-- [ ] **11.3 Recipe Metadata Tagging**
-  - [ ] Embed the active Recipe name and parameters into the JPEG EXIF / DNG XMP metadata.
+### 40. Remove Low Light Boost Beta Workarounds
+- [ ] **File**: `PlayServicesLowLightBoostAvailabilityChecker.kt` (lines 48, 78)
+- [ ] **Action**: Check if LLB beta07 is released. If yes, remove `isGooglePlayServicesWithVideoTimestampFixAvailable`. If not, replace magic number `253300000` with named constant and clear log message.
 
-## Phase 12: Professional Monitoring & Viewfinder Overlays [COMPLETED]
+### 41. Remove Zoom State Bug Workarounds (b/405987189)
+- [ ] **Files**: `ConcurrentCameraSession.kt` (line 165), `CameraSession.kt` (line 300)
+- [ ] **Action**: Check if b/405987189 is fixed. If yes, remove. If not, wrap in `applyZoomStateWorkaround()` with KDoc referencing bug.
 
-_Goal: Leverage Vulkan Compute for zero-latency monitoring aids._
+### 42. Fix 30fps Device Resolution (b/328223562)
+- [ ] **File**: `SettingsComponents.kt` (line 712)
+- [ ] **Action**: Investigate and fix fps resolution. If CameraX limitation, document with KDoc replacing TODO.
 
-- [x] **12.1 Real-time Focus Peaking** (validated)
-  - [x] Add a GLSL shader pass using a Sobel operator to highlight high-frequency edges.
-  - [x] Expose "Peaking Sensitivity" and "Peaking Color" (Red/Green/White) settings.
-- [x] **12.2 Zebra Stripe Overexposure Warning** (validated)
-  - [x] Implement a shader pass that overlays moving diagonal stripes on pixels > 95% luminance.
-  - [x] Optimize the shader to run only on the viewfinder surface, bypassing final JPEG encoding.
+### 43. Fix Video Duration Timestamp Check
+- [ ] **File**: `ComposeTestRuleExt.kt` (line 187)
+- [ ] **Action**: Implement proper video duration timestamp check in test helper.
 
-## Phase 13: Zero Shutter Lag (ZSL) & Buffer Management
+### 44. Fix DataStore Coroutine Scope Injection (b/286245619)
+- [ ] **File**: `DataStoreModule.kt` (line 44)
+- [ ] **Action**: Create proper coroutine scope provider and inject it.
 
-_Goal: Ensure the capture moment is bit-perfect to the user's intent._
+---
 
-- [x] **13.1 GPU-Backbacked Ring Buffer**
-  - [x] Maintain a circular buffer of `AHardwareBuffer` RAW frames in GPU memory (10-frame depth).
-- [ ] **13.2 "Retroactive" Capture Trigger**
-  - [ ] Identify and process the frame closest to the `ACTION_DOWN` timestamp of the shutter button.
-  - [ ] Implement background processing to avoid UI freezes during RAW-to-JPEG development.
+## 🟢 P7: Test Coverage — Replace ALL 125 Placeholder Tests
 
-## Phase 14: Advanced Computational RAW [COMPLETED]
+Every `placeholderTest()` must be replaced with real tests. No exceptions.
 
-_Goal: Push the hardware limits of the RP2350/Android sensor combination._
+### 45. Feature Tests
+- [ ] `SettingsScreenTest`, `SettingsUiStateTest`, `SettingsComponentsTest`, `TestTagsTest` (settings), `ThemeTest`
+- [ ] `PreviewOverlaysTest`, `FilmRecipeControlsTest`, `ContentScreenTest`, `DebugSettingsNavTypeTest`, `PreviewNavigationTest`
+- [ ] `PostCaptureScreenTest`, `PostCaptureLayoutTest`, `PostCaptureScreenComponentsTest`, `PostCaptureTestTagsTest`
 
-- [x] **14.1 Multi-frame Pixel-Shift (High-Res Mode)** (validated)
-  - [x] Implement sub-pixel alignment algorithms for merging multiple RAW frames. (validated)
-  - [x] Create high-bit-depth Bayer accumulator and averaging engine in Rust. (validated)
-- [x] **14.2 Intelligent Shadow Recovery** (validated)
-  - [x] Leverage multi-frame averaging to dramatically reduce noise in deep shadows. (validated)
-  - [x] Enhance SNR at the RAW level before the Film Simulation pass. (validated)
+### 46. Permissions Tests
+- [ ] `PermissionsEnumsTest`, `PermissionsViewModelTest`, `PermissionsUiStateTest`, `PermissionsScreenTest`
+- [ ] `PermissionsScreenComponentsTest`, `PermissionsNavigationTest`, `PermissionsTestTagsTest`
 
-## Phase 15: Pro Sensor & Advanced Performance Overhaul
+### 47. Core Camera Tests
+- [ ] `FocusMeteringTest`, `CameraSessionTest`, `Camera2OptionsBuilderTest`, `CameraExtTest`
+- [ ] `CameraSessionSettingsTest`, `CameraSystemTest`, `CameraEventTest`, `VideoCaptureControlEventTest`
+- [ ] `CoroutineCameraProviderTest`, `CameraCoreUtilTest`, `CameraModuleTest`
 
-_Goal: Bring the camera app up to par with top photo stacks (Halide, ProCamera) by implementing hardware-level sensor controls, true DNG export, and optimizing the pipeline for multi-threading and zero-copy memory._
+### 48. Camera Effects Tests
+- [ ] `SingleSurfaceForcingEffectTest`, `EGLSpecV14ES3Test`, `SurfaceRequestScopeTest`
+- [ ] `SurfaceOutputScopeTest`, `GLDebugTest`, `RenderCallbacksTest`
 
-- [ ] **15.1 Hardware-Level Sensor Controls & True DNG Export**
-  - [ ] Implement manual `SENSOR_EXPOSURE_TIME` and `SENSOR_SENSITIVITY` configuration to replace the current software-faked ISO and Exposure Compensation.
-  - [ ] Support `CONTROL_AWB_MODE_OFF` with manual `COLOR_CORRECTION_TRANSFORM` matrices and `COLOR_CORRECTION_GAINS` for precise sensor-level color calibration.
-  - [ ] Implement pure `.DNG` file export containing raw sensor mosaic data, Black/White levels, and CFA maps. Add support for Multi-frame / ProRAW equivalents and Auto Exposure Bracketing (AEB).
-  - [ ] Integrate depth map capture (`DEPTH16` or ARCore) and dual-camera disparity extraction.
-  - [ ] Add advanced UI monitors: Waveform and False Color mapping.
-- [ ] **15.2 Performance: Zero-Copy & Object Pooling**
-  - [ ] Refactor `CameraXCameraSystem.kt` `takePicture()` to use an object pool for `ByteBuffer` allocations instead of `ByteBuffer.allocateDirect` per frame, preventing GC fragmentation.
-  - [ ] Eliminate unnecessary memory copies at the JNI boundary in `core/camera/rust/filmic_engine/src/jni.rs` by passing `AHardwareBuffer` memory directly as `&[u8]` into `process_external_raw_bytes()`, instead of using `slice.to_vec()`.
-- [ ] **15.3 Performance: Shaders & Multi-threading**
-  - [ ] Replace the dynamic branching "uber-shader" in `ShaderCopy.kt` (`DEFAULT_FRAGMENT_SHADER`) with shader variants using conditional `#define`s. This will prevent GPUs from executing unused texture lookups (e.g. peaking, zebras) when the features are disabled.
-  - [ ] Refactor the background processing loop in `RawProcessingService.kt` to launch a new coroutine for each frame taken from the queue (`launch { processRawMemoryBuffer(frame) }`), instead of blocking sequentially.
-  - [ ] Remove the single `GLRenderer` thread bottleneck (`"ShaderCopy"`) in `CopyingSurfaceProcessor.kt`. Use separate `GLRenderer` instances or a thread pool to allow parallel processing in `ConcurrentCameraMode.DUAL`.
-- [ ] **15.4 UI-Engine Wiring & Test Coverage**
-  - [ ] Expose the existing `QuickSetHistogram` and `QuickSetLevel` composables by adding them to the `displayedQuickSettings` list in `QuickSettingsBottomSheet.kt`.
-  - [ ] Expose the `DynamicColorSetting` composable by calling it inside the `SettingsList` in `SettingsScreen.kt`.
-  - [ ] Implement remaining missing critical tests, particularly `ConcurrentCameraSessionTest`, `RecipeLibraryTest`, `CaptureControllerTest`, and `SettingsViewModelTest`.
+### 49. Low Light Boost Tests
+- [ ] All 9 `PlayServicesLowLightBoost*Test` and `LowLightBoost*Test` files
 
-## Phase 16: Launch Readiness Remediation
+### 50. Post-Process & Common Tests
+- [ ] `PostProcessModuleTest`, `ImagePostProcessorFeatureKeyTest`, `ImagePostProcessorTest`, `TraceManagerTest`
 
-_Goal: Fix critical issues and missing tests identified in the audit._
+---
 
-- [ ] **16.1 Fix UI Crashes (TODOs)**
-  - [ ] Fix `TODO()` in `SettingsComponents.kt` (lines 360, 414, 463, 563, 583).
-  - [ ] Fix `TODO()` in `CaptureModeUiStateAdapter.kt` (line 324).
-  - [ ] Fix `TODO()` in `CaptureScreenComponents.kt` (lines 701, 717).
-- [ ] **16.2 Fix Broken ZSL Path**
-  - [ ] Investigate and re-enable `dispatchRawFrame()` or equivalent in Kotlin to fill Rust ZSL buffer.
-- [x] **16.3 Implement Placeholder Tests**
-  - [x] Implement `ConcurrentCameraSessionTest`.
-  - [x] Implement `RecipeLibraryTest`.
-  - [x] Implement `CaptureControllerTest`.
-  - [x] Implement `SettingsViewModelTest`.
+## ⚫ P8: Performance & Pro Hardware
 
-## Phase 17: Codebase TODO Cleanup
+### 51. Hardware-Level Sensor Controls
+- [ ] Manual `SENSOR_EXPOSURE_TIME` and `SENSOR_SENSITIVITY` (replace software-faked ISO/EC).
+- [ ] `CONTROL_AWB_MODE_OFF` with manual `COLOR_CORRECTION_TRANSFORM` / `COLOR_CORRECTION_GAINS`.
 
-_Goal: Address TODOs found across the codebase that were not covered by previous phases._
+### 52. True DNG Export
+- [ ] Pure `.DNG` export with raw sensor mosaic, Black/White levels, CFA maps.
+- [ ] Multi-frame / ProRAW equivalents and AEB.
 
-- [ ] **17.1 Resolve Enum Exhaustiveness in Tests**
-  - [ ] In `ProtoConversionTest.kt` (lines 37, 59, 78, 99) and `CaptureModeSettingsTest.kt` (line 425), `TODO()` is used as a fallback in `when` expressions. Replace with exhaustive `when` without default or throw specific descriptive exceptions.
-- [ ] **17.2 Investigate Zoom State Checks**
-  - [ ] `ConcurrentCameraSession.kt` (line 165) and `CameraSession.kt` (line 283) have TODOs to remove checks after buggy zoomState is fixed (b/405987189).
-- [ ] **17.3 External MediaStore Capture**
-  - [ ] `CameraXCameraSystem.kt` (line 639) and `ImageCaptureDeviceTest.kt` (line 67) mention returning a bitmap for external capture without URI (b/319733374).
-- [ ] **17.4 ImageCapture Event Channel**
-  - [ ] `CameraSession.kt` (line 111) suggests `ImageCapture` should go through an event channel like `VideoCapture`.
-- [ ] **17.5 Low Light Boost Beta Fixes**
-  - [ ] `PlayServicesLowLightBoostAvailabilityChecker.kt` (lines 48, 78) TODOs to remove workarounds when Google LLB beta07 is available.
-- [ ] **17.6 UI State Update Optimization**
-  - [ ] `CaptureUiStateAdapter.kt` (line 118) TODO to add `updateFrom()` to prevent re-updating.
-- [ ] **17.7 MediaRepository Video Loading**
-  - [ ] `MediaRepository.kt` (line 73) TODO to load video data to the Video object.
+### 53. Depth Map & Dual Camera
+- [ ] Integrate `DEPTH16` or ARCore depth capture.
+- [ ] Dual-camera disparity extraction.
+
+### 54. Advanced Monitors
+- [ ] Waveform display
+- [ ] False Color mapping
+
+### 55. Zero-Copy & Object Pooling
+- [ ] Object pool for `ByteBuffer` in `CameraXCameraSystem.kt` `takePicture()`.
+- [ ] Pass `AHardwareBuffer` directly in `jni.rs` — eliminate `slice.to_vec()`.
+
+### 56. Shader Variant Specialization
+- [ ] Replace uber-shader branching in `ShaderCopy.kt` with `#define` variants.
+
+### 57. Multi-threaded Frame Processing
+- [ ] Refactor `RawProcessingService.kt` to `launch` per frame instead of sequential blocking.
+- [ ] Remove single `GLRenderer` thread bottleneck in `CopyingSurfaceProcessor.kt`.
+
+### 58. Concurrency & Thermal
+- [ ] Audit UI unresponsiveness — map UniFFI dispatches to `Dispatchers.Default`.
+- [ ] Implement `PowerManager.THERMAL_STATUS_SEVERE` listeners to throttle shaders.
+
+### 59. Face-Priority AWB
+- [ ] Connect MLKit Face Detection bounds to weigh skin-tones and facial exposure into AWB.
+
+### 60. AutoSmartMode Booleans
+- [ ] Expose `AutoSmartMode` in `FilmRecipe` for algorithms to compute heuristics dynamically.
+
+---
+
+## ✅ Completed
+
+- [x] **Phase 6**: Analog UI / UX Architecture (Manual Dials, Haptics, Shutter Hook)
+- [x] **Phase 10.1**: Viewfinder Quick Dial Strip
+- [x] **Phase 10.3**: Digital Rangefinder UI Polish
+- [x] **Phase 12**: Real-time Focus Peaking & Zebra Stripes
+- [x] **Phase 13.1**: GPU-Backed Ring Buffer (10-frame ZSL)
+- [x] **Phase 14**: Multi-frame Pixel-Shift & Shadow Recovery
+- [x] **Phase 8.1**: FilmRecipe state definition (UniFFI)
+- [x] **Phase 8.3**: Local Tonemapping (ACES curves)
+- [x] **Phase 8.4**: Unsharp Mask & Clarity
+- [x] **Phase 8.5**: Bilateral Filter Chroma Denoising
+- [x] **Phase 8.2** (partial): Gray-World AWB implemented
+- [x] **Phase 16.3**: Placeholder tests implemented (ConcurrentCameraSessionTest, RecipeLibraryTest, CaptureControllerTest, SettingsViewModelTest)
+- [x] **Phases 1 & 2**: UniFFI bindings verified
