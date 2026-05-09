@@ -15,7 +15,7 @@
  */
 package co.dmnk.filmic.core.camera
 
-import androidx.camera.core.CameraInfo
+import android.hardware.camera2.CameraCharacteristics
 import androidx.camera.lifecycle.ProcessCameraProvider
 import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.DeviceRotation
@@ -23,16 +23,12 @@ import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.LensFacing
 import co.dmnk.filmic.model.TestPattern
 import co.dmnk.filmic.settings.model.CameraConstraints
-import co.dmnk.filmic.core.camera.appLensFacing
-import co.dmnk.filmic.core.camera.createUseCaseGroup
-import co.dmnk.filmic.core.camera.createVideoUseCase
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -57,7 +53,7 @@ class ConcurrentCameraSessionTest {
     @Test
     fun testRunConcurrentCameraSession_callsProvider() = runBlocking {
         val mockProvider = mockk<ProcessCameraProvider>(relaxed = true)
-        
+
         val transientSettingsFlow = MutableStateFlow<TransientSessionSettings?>(
             TransientSessionSettings(
                 isAudioEnabled = true,
@@ -73,24 +69,45 @@ class ConcurrentCameraSessionTest {
             every { cameraProvider } returns mockProvider
             every { transientSettings } returns transientSettingsFlow
         }
-        
+
         val primaryCameraInfo = mockk<androidx.camera.core.impl.CameraInfoInternal>(relaxed = true)
-        val secondaryCameraInfo = mockk<androidx.camera.core.impl.CameraInfoInternal>(relaxed = true)
-        
+        val secondaryCameraInfo =
+            mockk<androidx.camera.core.impl.CameraInfoInternal>(relaxed = true)
+
         every { primaryCameraInfo.appLensFacing } returns LensFacing.BACK
         every { secondaryCameraInfo.appLensFacing } returns LensFacing.FRONT
 
-        val mockCamera2CameraInfo = mockk<androidx.camera.camera2.interop.Camera2CameraInfo>(relaxed = true)
-        every { androidx.camera.camera2.interop.Camera2CameraInfo.from(any()) } returns mockCamera2CameraInfo
-        every { mockCamera2CameraInfo.getCameraCharacteristic(android.hardware.camera2.CameraCharacteristics.SENSOR_REFERENCE_ILLUMINANT1) } returns 21
-        every { mockCamera2CameraInfo.getCameraCharacteristic(android.hardware.camera2.CameraCharacteristics.SENSOR_REFERENCE_ILLUMINANT2) } returns 17
+        val mockCamera2CameraInfo =
+            mockk<androidx.camera.camera2.interop.Camera2CameraInfo>(relaxed = true)
+        every {
+            androidx.camera.camera2.interop.Camera2CameraInfo.from(any())
+        } returns mockCamera2CameraInfo
+        every {
+            mockCamera2CameraInfo.getCameraCharacteristic(
+                CameraCharacteristics.SENSOR_REFERENCE_ILLUMINANT1
+            )
+        } returns 21
+        every {
+            mockCamera2CameraInfo.getCameraCharacteristic(
+                CameraCharacteristics.SENSOR_REFERENCE_ILLUMINANT2
+            )
+        } returns 17
 
-        val mockCamera2CameraControl = mockk<androidx.camera.camera2.interop.Camera2CameraControl>(relaxed = true)
-        every { androidx.camera.camera2.interop.Camera2CameraControl.from(any()) } returns mockCamera2CameraControl
-        
-        every { createUseCaseGroup(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns mockk(relaxed = true)
-        every { createVideoUseCase(any(), any(), any(), any(), any(), any(), any()) } returns mockk(relaxed = true)
-        
+        val mockCamera2CameraControl =
+            mockk<androidx.camera.camera2.interop.Camera2CameraControl>(relaxed = true)
+        every {
+            androidx.camera.camera2.interop.Camera2CameraControl.from(any())
+        } returns mockCamera2CameraControl
+
+        every {
+            createUseCaseGroup(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
+            )
+        } returns mockk(relaxed = true)
+        every {
+            createVideoUseCase(any(), any(), any(), any(), any(), any(), any())
+        } returns mockk(relaxed = true)
+
         val mockSettings = PerpetualSessionSettings.ConcurrentCamera(
             primaryCameraInfo = primaryCameraInfo,
             secondaryCameraInfo = secondaryCameraInfo,
@@ -109,9 +126,20 @@ class ConcurrentCameraSessionTest {
 
         io.mockk.coEvery {
             mockProvider.runWithConcurrent<Any>(
-                any<List<Pair<androidx.camera.core.CameraSelector, androidx.camera.core.CompositionSettings>>>(),
+                any<
+                    List<
+                        Pair<
+                            androidx.camera.core.CameraSelector,
+                            androidx.camera.core.CompositionSettings
+                            >
+                        >
+                    >(),
                 any<androidx.camera.core.UseCaseGroup>(),
-                any<suspend kotlinx.coroutines.CoroutineScope.(androidx.camera.core.ConcurrentCamera) -> Any>()
+                any<
+                    suspend kotlinx.coroutines.CoroutineScope.(
+                        androidx.camera.core.ConcurrentCamera
+                    ) -> Any
+                    >()
             )
         } returns mockk(relaxed = true)
 

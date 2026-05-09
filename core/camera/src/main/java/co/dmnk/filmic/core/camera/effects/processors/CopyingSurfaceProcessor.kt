@@ -74,8 +74,8 @@ class CopyingSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor
                     surfaceRequestScope.withSurfaceRequest { surfaceRequest ->
 
                         val renderCallbacks = ShaderCopy(surfaceRequest.dynamicRange)
-                        currentRecipe?.let {
-                            renderCallbacks.setFilmRecipe(it)
+                        currentRecipe?.let { recipe: FilmRecipe ->
+                            renderCallbacks.setFilmRecipe(recipe)
                         }
                         currentShaderCopy = renderCallbacks
 

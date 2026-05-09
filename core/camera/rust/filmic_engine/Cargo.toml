@@ -15,7 +15,6 @@ crate-type = ["cdylib", "lib"]
 [[bin]]
 name = "uniffi-bindgen"
 path = "src/bin/uniffi-bindgen.rs"
-
 [dependencies]
 clap = { version = "4", features = ["derive"] }
 log = "0.4"

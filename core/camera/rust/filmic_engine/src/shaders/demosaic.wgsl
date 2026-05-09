@@ -35,6 +35,87 @@ fn clamped_load(c: vec2<i32>, dims: vec2<i32>) -> f32 {
     return input_pixels[index];
 }
 
+// Malvar-He-Cutler Demosaicing (Microsoft Research, 2004)
+// Uses 5×5 gradient-corrected linear interpolation with cross-channel correlation.
+// Produces sharper edges and less color fringing than simple bilinear or gradient-adaptive.
+
+// Helper: load a 5×5 neighborhood centered on coords
+fn load_neighborhood(coords: vec2<i32>, dims: vec2<i32>) -> array<f32, 25> {
+    var n: array<f32, 25>;
+    var idx = 0u;
+    for (var dy: i32 = -2; dy <= 2; dy++) {
+        for (var dx: i32 = -2; dx <= 2; dx++) {
+            n[idx] = clamped_load(coords + vec2<i32>(dx, dy), dims);
+            idx++;
+        }
+    }
+    return n;
+}
+
+// MHC kernel for G at R/B location (5×5)
+// Coefficients: [ 0  0 -1  0  0]
+//               [ 0  0  2  0  0]
+//               [-1  2  4  2 -1]
+//               [ 0  0  2  0  0]
+//               [ 0  0 -1  0  0]  / 8
+fn mhc_green_at_rb(n: array<f32, 25>) -> f32 {
+    return (
+        -n[2]                     // (0, -2)
+        + 2.0 * n[7]             // (0, -1)
+        - n[10] + 2.0 * n[11] + 4.0 * n[12] + 2.0 * n[13] - n[14]  // row 0
+        + 2.0 * n[17]            // (0, +1)
+        - n[22]                   // (0, +2)
+    ) / 8.0;
+}
+
+// MHC kernel for R at G in R row, B column (or B at G in B row, R column)
+// Coefficients: [ 0  0  0.5  0  0]
+//               [ 0 -1  0   -1  0]
+//               [-1  4  5    4 -1]
+//               [ 0 -1  0   -1  0]
+//               [ 0  0  0.5  0  0]  / 8
+fn mhc_rb_at_green_same_row(n: array<f32, 25>) -> f32 {
+    return (
+        0.5 * n[2]
+        - n[6] - n[8]
+        - n[10] + 4.0 * n[11] + 5.0 * n[12] + 4.0 * n[13] - n[14]
+        - n[16] - n[18]
+        + 0.5 * n[22]
+    ) / 8.0;
+}
+
+// MHC kernel for R at G in B row, R column (or B at G in R row, B column)
+// Coefficients: [ 0  0 -1  0  0]
+//               [ 0 -1  4 -1  0]
+//               [ 0.5 0 5  0  0.5]
+//               [ 0 -1  4 -1  0]
+//               [ 0  0 -1  0  0]  / 8
+fn mhc_rb_at_green_same_col(n: array<f32, 25>) -> f32 {
+    return (
+        -n[2]
+        - n[6] + 4.0 * n[7] - n[8]
+        + 0.5 * n[10] + 5.0 * n[12] + 0.5 * n[14]
+        - n[16] + 4.0 * n[17] - n[18]
+        - n[22]
+    ) / 8.0;
+}
+
+// MHC kernel for R at B location (or B at R location)
+// Coefficients: [ 0  0 -1.5  0   0  ]
+//               [ 0  2  0    2   0  ]
+//               [-1.5 0 6    0  -1.5]
+//               [ 0  2  0    2   0  ]
+//               [ 0  0 -1.5  0   0  ]  / 8
+fn mhc_rb_at_opposite(n: array<f32, 25>) -> f32 {
+    return (
+        -1.5 * n[2]
+        + 2.0 * n[6] + 2.0 * n[8]
+        - 1.5 * n[10] + 6.0 * n[12] - 1.5 * n[14]
+        + 2.0 * n[16] + 2.0 * n[18]
+        - 1.5 * n[22]
+    ) / 8.0;
+}
+
 @compute @workgroup_size(16, 16)
 fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     let dims = vec2<i32>(i32(pc.width), i32(pc.height));
@@ -44,85 +125,48 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         return;
     }
     
-    // Assume RGGB pattern
-    // R G
-    // G B
+    // RGGB Bayer pattern:
+    // R G R G ...
+    // G B G B ...
     
     let x = coords.x;
     let y = coords.y;
-    
-    var color = vec3<f32>(0.0, 0.0, 0.0);
-    
     let is_even_x = (x % 2) == 0;
     let is_even_y = (y % 2) == 0;
     
-    let output_idx = (global_id.y * u32(pc.width) + global_id.x) * 4u;
+    // Load the 5×5 neighborhood for MHC kernels
+    let n = load_neighborhood(coords, dims);
+    
+    var color = vec3<f32>(0.0, 0.0, 0.0);
     
     if (is_even_y && is_even_x) {
-        // Red pixel
-        let r = clamped_load(coords, dims);
-        
-        // Interpolate Green
-        let g_left = clamped_load(coords + vec2<i32>(-1, 0), dims);
-        let g_right = clamped_load(coords + vec2<i32>(1, 0), dims);
-        let g_top = clamped_load(coords + vec2<i32>(0, -1), dims);
-        let g_bottom = clamped_load(coords + vec2<i32>(0, 1), dims);
-        
-        let h_grad = abs(g_left - g_right);
-        let v_grad = abs(g_top - g_bottom);
-        
-        let g = select((g_top + g_bottom) / 2.0, (g_left + g_right) / 2.0, h_grad < v_grad);
-        
-        // Interpolate Blue
-        let b_tl = clamped_load(coords + vec2<i32>(-1, -1), dims);
-        let b_tr = clamped_load(coords + vec2<i32>(1, -1), dims);
-        let b_bl = clamped_load(coords + vec2<i32>(-1, 1), dims);
-        let b_br = clamped_load(coords + vec2<i32>(1, 1), dims);
-        let b = (b_tl + b_tr + b_bl + b_br) / 4.0;
-        
+        // Red pixel — known R, interpolate G and B
+        let r = n[12]; // center pixel
+        let g = mhc_green_at_rb(n);
+        let b = mhc_rb_at_opposite(n);
         color = vec3<f32>(r, g, b);
     } else if (!is_even_y && !is_even_x) {
-        // Blue pixel
-        let b = clamped_load(coords, dims);
-        
-        // Interpolate Green
-        let g_left = clamped_load(coords + vec2<i32>(-1, 0), dims);
-        let g_right = clamped_load(coords + vec2<i32>(1, 0), dims);
-        let g_top = clamped_load(coords + vec2<i32>(0, -1), dims);
-        let g_bottom = clamped_load(coords + vec2<i32>(0, 1), dims);
-        
-        let h_grad = abs(g_left - g_right);
-        let v_grad = abs(g_top - g_bottom);
-        
-        let g = select((g_top + g_bottom) / 2.0, (g_left + g_right) / 2.0, h_grad < v_grad);
-        
-        // Interpolate Red
-        let r_tl = clamped_load(coords + vec2<i32>(-1, -1), dims);
-        let r_tr = clamped_load(coords + vec2<i32>(1, -1), dims);
-        let r_bl = clamped_load(coords + vec2<i32>(-1, 1), dims);
-        let r_br = clamped_load(coords + vec2<i32>(1, 1), dims);
-        let r = (r_tl + r_tr + r_bl + r_br) / 4.0;
-        
+        // Blue pixel — known B, interpolate R and G
+        let b = n[12]; // center pixel
+        let g = mhc_green_at_rb(n);
+        let r = mhc_rb_at_opposite(n);
+        color = vec3<f32>(r, g, b);
+    } else if (is_even_y && !is_even_x) {
+        // Green pixel on Red row — known G, interpolate R and B
+        let g = n[12]; // center pixel
+        let r = mhc_rb_at_green_same_row(n);  // R is in the same row
+        let b = mhc_rb_at_green_same_col(n);  // B is in the same column
         color = vec3<f32>(r, g, b);
     } else {
-        // Green pixel
-        let g = clamped_load(coords, dims);
-        
-        var r = 0.0;
-        var b = 0.0;
-        
-        if (is_even_y && !is_even_x) {
-            // Green pixel on Red row (G1)
-            r = (clamped_load(coords + vec2<i32>(-1, 0), dims) + clamped_load(coords + vec2<i32>(1, 0), dims)) / 2.0;
-            b = (clamped_load(coords + vec2<i32>(0, -1), dims) + clamped_load(coords + vec2<i32>(0, 1), dims)) / 2.0;
-        } else {
-            // Green pixel on Blue row (G2)
-            b = (clamped_load(coords + vec2<i32>(-1, 0), dims) + clamped_load(coords + vec2<i32>(1, 0), dims)) / 2.0;
-            r = (clamped_load(coords + vec2<i32>(0, -1), dims) + clamped_load(coords + vec2<i32>(0, 1), dims)) / 2.0;
-        }
-        
+        // Green pixel on Blue row — known G, interpolate R and B
+        let g = n[12]; // center pixel
+        let b = mhc_rb_at_green_same_row(n);  // B is in the same row
+        let r = mhc_rb_at_green_same_col(n);  // R is in the same column
         color = vec3<f32>(r, g, b);
     }
+    
+    // Clamp to valid range (MHC can produce slight negatives)
+    color = max(color, vec3<f32>(0.0));
     
     textureStore(output_tex, coords, vec4<f32>(color, 1.0));
 }

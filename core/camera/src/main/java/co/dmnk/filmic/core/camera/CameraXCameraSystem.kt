@@ -127,7 +127,8 @@ class CameraXCameraSystem(
         Channel(capacity = Channel.UNLIMITED)
     private val focusMeteringEvents =
         Channel<CameraEvent.FocusMeteringEvent>(capacity = Channel.CONFLATED)
-    private val videoCaptureControlEvents = Channel<VideoCaptureControlEvent>(capacity = Channel.UNLIMITED)
+    private val videoCaptureControlEvents =
+        Channel<VideoCaptureControlEvent>(capacity = Channel.UNLIMITED)
     private val imageCaptureEvents = Channel<ImageCaptureControlEvent>(capacity = Channel.UNLIMITED)
 
     private val currentSettings = MutableStateFlow<CameraAppSettings?>(null)
@@ -604,7 +605,9 @@ class CameraXCameraSystem(
 
         try {
             val response = CompletableDeferred<ImageProxy>()
-            imageCaptureEvents.send(ImageCaptureControlEvent.TakePicture(onCaptureStarted, response))
+            imageCaptureEvents.send(
+                ImageCaptureControlEvent.TakePicture(onCaptureStarted, response)
+            )
             val imageProxy = response.await()
             Log.d(TAG, "onCaptureSuccess")
             Log.d(TAG, "imageProxy format: ${imageProxy.format}")

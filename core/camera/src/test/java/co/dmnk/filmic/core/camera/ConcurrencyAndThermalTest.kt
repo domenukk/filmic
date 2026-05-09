@@ -17,6 +17,7 @@ package co.dmnk.filmic.core.camera
 
 import android.app.Application
 import android.content.Context
+import android.os.Environment
 import android.os.PowerManager
 import androidx.camera.core.ImageCapture
 import androidx.test.core.app.ApplicationProvider
@@ -35,10 +36,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.shadows.ShadowStatFs
-import android.os.Environment
-
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowStatFs
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -126,17 +125,22 @@ class ConcurrencyAndThermalTest {
         val field = CameraXCameraSystem::class.java.getDeclaredField("imageCaptureUseCase")
         field.isAccessible = true
         field.set(cameraSystem, imageCaptureMock)
-        
+
         val cameraJob = launch { cameraSystem.runCamera() }
         advanceUntilIdle()
-        
-        ShadowStatFs.registerStats(Environment.getDataDirectory().path, 10, 100_000_000, 100_000_000)
+
+        ShadowStatFs.registerStats(
+            Environment.getDataDirectory().path,
+            10,
+            100_000_000,
+            100_000_000
+        )
         co.dmnk.filmic.core.camera.service.RawProcessingService.memoryQueue.clear()
 
         val takePicJob = launch(kotlinx.coroutines.Dispatchers.Default) {
             cameraSystem.takePicture {}
         }
-        
+
         var retries = 0
         while (!takePicJob.isCompleted && retries < 1000) {
             org.robolectric.shadows.ShadowLooper.idleMainLooper()

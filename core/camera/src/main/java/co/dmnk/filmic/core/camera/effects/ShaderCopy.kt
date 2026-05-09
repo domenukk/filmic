@@ -29,6 +29,7 @@ import androidx.camera.core.DynamicRange
 import androidx.graphics.opengl.egl.EGLConfigAttributes
 import androidx.graphics.opengl.egl.EGLManager
 import androidx.graphics.opengl.egl.EGLSpec
+import co.dmnk.filmic.core.camera.RecipeLibrary
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -71,7 +72,7 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         }
 
     @Volatile
-    private var currentRecipe: uniffi.filmic_engine.FilmRecipe = co.dmnk.filmic.core.camera.RecipeLibrary.STANDARD
+    private var currentRecipe: FilmRecipe = RecipeLibrary.STANDARD
 
     fun setFilmRecipe(recipe: uniffi.filmic_engine.FilmRecipe) {
         currentRecipe = recipe

@@ -187,7 +187,12 @@ object FilmicEngine {
                 peakingColor = recipe.peakingColor,
                 zebraStripesEnabled = recipe.zebraStripesEnabled,
                 logMode = recipe.logMode,
-                colorMatrix = recipe.colorMatrix.toFloatArray()
+                colorMatrix = floatArrayOf(
+                    1.0f, 0.0f, 0.0f, 0.0f,
+                    0.0f, 1.0f, 0.0f, 0.0f,
+                    0.0f, 0.0f, 1.0f, 0.0f,
+                    0.0f, 0.0f, 0.0f, 1.0f
+                )
             )
         } catch (e: UnsatisfiedLinkError) {
             Log.w("FilmicEngine", "updateRecipeNative not linked")

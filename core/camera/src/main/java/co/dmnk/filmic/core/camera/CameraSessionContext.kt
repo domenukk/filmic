@@ -16,7 +16,6 @@
 package co.dmnk.filmic.core.camera
 
 import android.content.Context
-import androidx.camera.core.ImageCapture
 import androidx.camera.core.SurfaceRequest
 import androidx.camera.lifecycle.ProcessCameraProvider
 import co.dmnk.filmic.core.camera.lowlight.LowLightBoostEffectProvider

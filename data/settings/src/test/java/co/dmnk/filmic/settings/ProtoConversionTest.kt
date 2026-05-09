@@ -15,13 +15,13 @@
  */
 package co.dmnk.filmic.settings
 
-import com.google.common.truth.Truth.assertThat
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.DynamicRange.Companion.toProto
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.ImageOutputFormat.Companion.toProto
 import co.dmnk.filmic.model.proto.DynamicRange as DynamicRangeProto
 import co.dmnk.filmic.model.proto.ImageOutputFormat as ImageOutputFormatProto
+import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4

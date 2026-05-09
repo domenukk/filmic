@@ -30,8 +30,8 @@ object RecipeLibrary {
         tint = -0.05f,
         shadowLift = -0.1f,
         highlightRolloff = 0.2f,
-        saturation = 0.9f,
-        contrast = 1.15f,
+        saturation = 0.95f,
+        contrast = 1.05f,
         clarity = 0.2f,
         sharpening = 0.15f,
         denoiseChroma = 0.8f,
@@ -53,7 +53,7 @@ object RecipeLibrary {
         shadowLift = 0.15f,
         highlightRolloff = 0.4f,
         saturation = 1.1f,
-        contrast = 0.9f,
+        contrast = 0.95f,
         clarity = -0.15f,
         sharpening = 0.05f,
         denoiseChroma = 1.0f,
@@ -122,8 +122,8 @@ object RecipeLibrary {
         tint = -0.1f,
         shadowLift = -0.2f,
         highlightRolloff = 0.1f,
-        saturation = 1.3f,
-        contrast = 1.2f,
+        saturation = 1.0f,
+        contrast = 1.0f,
         clarity = 0.3f,
         sharpening = 0.4f,
         denoiseChroma = 0.8f,
@@ -144,8 +144,8 @@ object RecipeLibrary {
         tint = 0.15f,
         shadowLift = 0.2f,
         highlightRolloff = 0.3f,
-        saturation = 1.15f,
-        contrast = 0.95f,
+        saturation = 1.05f,
+        contrast = 1.0f,
         clarity = 0.1f,
         sharpening = 0.1f,
         denoiseChroma = 0.9f,
@@ -192,13 +192,14 @@ object RecipeLibrary {
 
     fun getLutAssetPath(filmStock: String): String {
         return when (filmStock) {
-            "Chrome 64" -> "luts/chrome_64.cube"
-            "Portra Soft" -> "luts/portra_soft.cube"
-            "M-Monochrome" -> "luts/m_monochrome.cube"
-            "Vivid 400" -> "luts/vivid_400.cube"
-            "Golden 200" -> "luts/golden_200.cube"
-            "Classic B&W" -> "luts/classic_bw.cube"
-            "Standard" -> ""
+            "Chrome 64" -> "luts/classic chrome_sRGB.cube"
+            "Portra Soft" -> "luts/pro neg std_sRGB.cube"
+            "M-Monochrome" -> "luts/pro neg std_sRGB.cube"
+            "Vivid 400" -> "luts/velvia_sRGB.cube"
+            "Golden 200" -> "luts/nostalgic neg_sRGB.cube"
+            "Classic B&W" -> "luts/provia_sRGB.cube"
+            "Nostalgic Sun" -> "luts/nostalgic neg_sRGB.cube"
+            "Standard" -> "luts/provia_sRGB.cube"
             else -> ""
         }
     }

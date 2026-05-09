@@ -1,88 +1,60 @@
-# Filmic Camera Integration - Detailed TODO & Engineering Roadmap
+# Filmic Pipeline Overhaul — Actionable TODOs
 
-This document provides an exhaustive, actionable step-by-step path to gutting Jetpack Camera App's (JCA) computational algorithms and wiring in a high-performance **Rust + Vulkan** engine.
+This list contains the specific next steps required to fully integrate and leverage the new state-of-the-art GPU pipeline.
 
-## Phase 1: Build System & Project Scaffold (Rust + Kotlin) [COMPLETED]
+## 🟢 Immediate Priority: Fix the JNI Bridge & Tests
 
-_Goal: Tell gradle how to compile a parallel Rust graphics engine._
+### 1. Update Kotlin JNI Bridge for `tonemap_mode`
 
-- [x] **1.1 Install system dependencies** (validated) (validated) (validated) (validated)
-  - [x] Install `cargo`, `rustup`, target `x86_64-linux-android` (validated) (validated) (validated) (validated)
-  - [x] Install `cargo-ndk` (validated) (validated) (validated) (validated)
-- [x] **1.2 Scaffold Cargo Workspace (`/core/camera/rust/filmic_engine`)** (validated)
-  - tests verified (UniFFI load test passes)
-  - Note: cargo test fails to compile with log module and bayer errors (validated)
-  - [x] Create `filmic_engine` library (validated)
-  - [x] Configure `Cargo.toml` with `cdylib` and dependencies (`uniffi`, `ash`, `ndk`, `jni`). (validated)
-- [x] **1.3 Integrate Cargo-NDK & Java Toolchains via Gradle** (validated)
-  - tests verified (UniFFI load test passes)
-  - Note: gradlew test fails with Exception: 26 (JavaVersion parsing) (validated)
-  - [x] Hook `cargo-ndk` into `app/build.gradle.kts` (validated)
-  - [x] Globally enforce JDK 21 (Migrate from JDK 17 to fix `compileDebugAndroidTest` Gradle errors). (validated)
-- [x] **1.4 Generate Kotlin Bindings via UniFFI** (validated)
-  - tests verified (UniFFI load test passes)
-  - Note: Proper tests are missing/unchecked and builds fail (validated)
-  - [x] Define `filmic_engine.udl`. (validated)
-  - [x] Run UniFFI Kotlin generator during Gradle build and bundle `.so` into APK perfectly. (validated)
-  - [x] **Actionable:** Write robust Unit Tests validating the UniFFI layer loads without `UnsatisfiedLinkError`. (validated)
+- [ ] **File**: `core/camera/src/main/java/co/dmnk/filmic/core/camera/FilmicEngine.kt`
+- [ ] **Action**: Update `updateRecipeNative` signature on line 260 and its call site on line 164 to include `tonemapMode: Int`.
+- [ ] **Detail**: Pass `recipe.tonemap_mode` (defaulting to 0 for AgX) from the `FilmRecipe` object. On the Rust side in `jni.rs`, update the signature to accept the new `jint` parameter and assign it to `recipe.tonemap_mode`.
 
-## Phase 2: Live Viewfinder & Graphics Memory Bridging [IN PROGRESS]
+### 2. Fix Pre-existing Test Failure
 
-_Goal: Stop CameraX from sending viewfinder buffers to the framework; send them to Rust instead._
+- [ ] **File**: `core/camera/rust/filmic_engine/src/pipeline/tests.rs:382`
+- [ ] **Action**: Investigate why `test_pixel_outputs_and_color_science` fails.
+- [ ] **Diagnostic Steps**:
+  - Check if `process_external_raw_bytes` is falling back to the CPU pipeline in tests (ignoring the matrix).
+  - Verify that the `color_matrix` bound in `gpu_pipeline.rs` is actually used in the WGSL shader code to transform pixel values.
 
-- [x] **2.1 Hooking into CameraX `CameraEffect`** (validated)
-  - Note: Integration tests are missing and gradle test fails (validated)
-  - Note: connectedDebugAndroidTest fails with DeviceException: No connected devices! Needs Robolectric or passing test.
-  - [x] Inject custom `SurfaceProcessor` in JCA codebase. (validated)
-    - needs proper tests added (tests fail to run due to missing device)
-  - [x] Plumb the `SurfaceOutput` to the JNI layer. (validated)
-    - needs proper tests added (tests fail to run due to missing device)
-  - [x] **Actionable:** Write integration tests in `CameraXCameraSystemTest.kt` verifying custom SurfaceProcessor activation. (validated)
-    - needs proper tests added (tests fail to run due to missing device). Note: Basic test exists in SurfaceProcessorRoutingTest.kt but does not verify full activation in CameraSession.
-  - [x] **2.2 Passing the Surface to Rust via JNI** (validated)
-  - [x] Implement `Java_com_google_jetpackcamera_core_camera_FilmicEngine_bindSurface`. (validated)
-  - [x] Extract `ndk::native_window::NativeWindow`. (validated)
-  - [x] **Actionable:** Integration tests for `SurfaceProcessor` and JNI bindings. <!-- id: 1 --> (validated)
-  - [x] **Actionable:** Translate NativeWindow into a `vk::SurfaceKHR`. (validated)
-  - [x] **Actionable:** Initialize `ash::Instance` and `ash::Device`. (validated)
-  - [x] **Actionable:** Write a simple pass-through compute shader in WGSL/GLSL to prove Vulkan rendering to the Surface works. (validated)
-- [x] **2.4 Load LUTs into Vulkan 3D Images** (validated)
-  - host tests added for parsing and alignment in lut.rs
-  - [x] **Actionable:** Load `.cube` binary assets from Kotlin `AssetManager` into Rust via UniFFI byte arrays. (validated)
-    - verified with unit tests in lut.rs
-  - [x] **Actionable:** Map the `Vec<u8>` floating point data to a Vulkan 3D Image. (validated)
-    - verified with unit tests in lut.rs (data preparation) and GpuImage3D implementation exists
+## 🟡 Medium Priority: UI & Feature Integration
 
-## Phase 3: Three-Tiered Testing Strategy [COMPLETED]
+### 3. Expose New Parameters to UI
 
-_Goal: Enable extremely fast iteration using Host-side tests while decoupling Android Graphics constraints._
+- [ ] **Component**: `feature/preview` and `ui/components/capture`
+- [ ] **Action**: Add UI controls in `AnalogDialConfigurationBottomSheet.kt` or similar for:
+  - Tone Mapping Mode (AgX, ACES, Reinhard)
+  - AWB Method (Gray World, Weighted Gray World)
+- [ ] **Action**: Wire these through `PreviewViewModel.kt` and `FilmRecipeController.kt`.
 
-- [x] **3.1 Host-Side Headless Rust Tests** (validated)
-  - [x] **Actionable:** Create `tests/` module in `filmic_engine`. (validated)
-  - [x] **Actionable:** Mock `AHardwareBuffer` boundaries with raw `Vec<u8>` arrays containing Bayer patterns. (validated)
-  - [x] **Actionable:** Validate DNG forward matrices and math instantly via `cargo test --lib` natively on Linux. (validated)
-- [x] **3.2 Robolectric JNI / Pipeline Integration** (validated)
-  - [x] **Actionable:** Write local `src/test` unit tests asserting CameraX routes to the custom `SurfaceProcessor`. (validated)
-  - [x] **Actionable:** Validate `FilmicEngine.bindSurface()` correctly acts on stubbed `SurfaceRequests` without touching real GPUs. (validated)
-- [x] **3.3 On-Device Instrumentation & "Frame Dumper"** (validated)
-  - Note: connectedDebugAndroidTest fails with DeviceException: No connected devices! Needs Robolectric or passing test.
-  - [x] **Actionable:** Add `--features testing` compile flag to `cargo-ndk` which saves a bit-perfect `frame_dump_X.jpeg` to the Android cache directory. (validated)
-  - [x] **Actionable:** Write Espresso UI automator runs that push the shutter button on physical phones and `adb pull` the output jpeg for image-magick diff checking. (validated)
-- [ ] **Actionable:** Create bridge tests that load the actual native library in a realistic environment (currently skipped in unit tests).
+### 4. LUT Integration & Licensing Strategy
 
-## Phase 4: Pure RAW Capture architecture
+- [ ] **Action**: Decide on commercial licensing for [onepill/FujifilmCameraProfiles](https://github.com/onepill/FujifilmCameraProfiles.git) (CC BY-NC-SA 4.0).
+- [ ] **Action**: Update `RecipeLibrary.kt` to return correct asset paths for new LUTs (now mapped to specific `.cube` files from that repo) and call `loadLutFromAsset` when applying a recipe.
 
-_Goal: Disable ImageCapture ISP; intercept RAW_SENSOR._
+## 🔴 Codebase Cleanup & Optimizations
 
-- [ ] **4.1 Overhaul JCA Capture Config**
-  - [ ] **Actionable:** Remove standard `ImageCapture` from `PerpetualSessionSettings`. (enforced in createImageUseCase)
-  - [ ] **Actionable:** Configure `Camera2Interop` to enforce `ImageFormat.RAW_SENSOR` (0x20).
-- [ ] **4.2 Wiring the RAW Shutter sequence**
-  - [ ] **Actionable:** Override `ui/controller/CameraController.kt` logic. (modified CaptureControllerImpl flow)
-  - [ ] **Actionable:** Create an `ImageReader` listener specifically tuned for RAW dispatches. (used ImageCapture callback)
-- [ ] **4.3 Zero-Copy RAM Bridge (`AHardwareBuffer`)**
-  - [ ] **Actionable:** Extract `image.hardwareBuffer` from the Android framework.
-  - [ ] **Actionable:** JNI bind the HardwareBuffer and let `ndk-sys` lock the memory map for Vulkan.
+### 5. Delete Deprecated CPU Pipeline Modules
+
+- [ ] **Action**: Delete `core/camera/rust/filmic_engine/src/pipeline/spatial.rs`.
+- [ ] **Action**: Delete `core/camera/rust/filmic_engine/src/pipeline/color.rs`.
+- [ ] **Action**: Remove `pub mod spatial;` and `pub mod color;` from `pipeline/mod.rs`.
+
+### 6. Optimize NLM Denoise in Shader
+
+- [ ] **File**: `src/shaders/film_grade_image.wgsl`
+- [ ] **Action**: Optimize `apply_nlm_denoise` using Compute Shader Shared Memory (LDS) to reduce texture fetches, or investigate a separable approximation.
+
+## 🟣 Future Pipeline Stages (Auditor Recommendations)
+
+### 7. Pre-Demosaic Corrections
+
+- [ ] **Action**: Implement Black Level Subtraction, Defective Pixel Correction, and Green Imbalance Correction before the demosaic stage.
+
+### 8. Lens Corrections
+
+- [ ] **Action**: Implement Lens Shading Correction (LSC) and Chromatic Aberration correction.
 
 ## Phase 5: The Rust Post-Processing Engine (Vulkan Compute)
 
@@ -150,6 +122,8 @@ _Goal: Evolve the engine into a world-class RAW developer with Fuji-style film r
 - [x] **8.5 Intelligent Chroma Denoising** (validated)
   - [x] **Actionable:** Implement an edge-preserving Bilateral Filter to suppress Chroma-noise mottling in deep shadows while preserving filmic Luminance grain structure. (validated)
     - Bilateral filter implemented and verified with unit tests.
+- [ ] **8.6 Advanced Local Tone Mapping**
+  - [ ] **Actionable**: Implement a local tone mapping stage (e.g., fast bilateral grid) to handle high dynamic range before the global AgX tone mapper.
 
 ## Phase 9: Realtime Sims, Analog Editing & RAW Import UI
 

@@ -842,6 +842,7 @@ impl PreviewPipeline {
             } else {
                 0
             };
+            // Dummy comment to force rebuild
             if external_format != self.current_external_format {
                 self.recreate_pipeline(
                     external_format,
@@ -879,6 +880,7 @@ impl PreviewPipeline {
                     .destroy_image_view(old_data.ahb_view, None);
                 self.common.device.destroy_image(old_data.ahb_image, None);
                 self.common.device.free_memory(old_data.ahb_memory, None);
+                old_data.film_sim_buffer.destroy(&self.common.device);
             }
 
             let (image_index, is_suboptimal) = match self.swapchain_loader.acquire_next_image(
@@ -1176,12 +1178,7 @@ impl PreviewPipeline {
             // Update FilmSimUniforms buffer
             let recipe = crate::recipe::get_active_recipe();
             let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
-                matrix: {
-                    let mut arr = [0.0f32; 16];
-                    let len = recipe.color_matrix.len().min(16);
-                    arr[..len].copy_from_slice(&recipe.color_matrix[..len]);
-                    arr
-                },
+                matrix: recipe.color_matrix,
                 saturation: recipe.saturation,
                 padding: [0.0; 3],
             };

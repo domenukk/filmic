@@ -29,9 +29,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.UiDevice
-import com.google.common.truth.Truth
-import com.google.common.truth.Truth.assertThat
-import com.google.common.truth.TruthJUnit.assume
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.ui.components.capture.BTN_QUICK_SETTINGS_FOCUSED_CAPTURE_MODE_OPTION_STANDARD
@@ -64,6 +61,9 @@ import co.dmnk.filmic.utils.waitForCaptureButton
 import co.dmnk.filmic.utils.waitForCaptureModeToggleState
 import co.dmnk.filmic.utils.waitForNodeWithTag
 import co.dmnk.filmic.utils.waitForNodeWithTagToDisappear
+import com.google.common.truth.Truth
+import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.TruthJUnit.assume
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -422,7 +422,9 @@ internal class CaptureModeSettingsTest {
         val captureToggleNode = composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON)
         val toggleNodeWidth = captureToggleNode.fetchSemanticsNode().size.width.toFloat()
         val offsetToSwitch = when (initialCaptureMode) {
-            CaptureMode.STANDARD -> throw IllegalStateException("App should not be in Standard Capture Mode for this test")
+            CaptureMode.STANDARD -> throw IllegalStateException(
+                "App should not be in Standard Capture Mode for this test"
+            )
             CaptureMode.VIDEO_ONLY -> -(toggleNodeWidth) // move left to switch to image
             CaptureMode.IMAGE_ONLY -> toggleNodeWidth // move right to switch to video
         }

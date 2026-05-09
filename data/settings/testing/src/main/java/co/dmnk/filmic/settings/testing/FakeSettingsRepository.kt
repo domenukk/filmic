@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 
 object FakeSettingsRepository : SettingsRepository {
-    private var currentCameraSettings: co.dmnk.filmic.settings.model.CameraAppSettings = co.dmnk.filmic.settings.model.DEFAULT_CAMERA_APP_SETTINGS
+    private var currentCameraSettings: CameraAppSettings = DEFAULT_CAMERA_APP_SETTINGS
 
     override val defaultCameraAppSettings: Flow<CameraAppSettings> =
         flow { emit(currentCameraSettings) }

@@ -751,7 +751,8 @@ private suspend fun CameraSessionContext.runVideoRecording(
     pfd.use {
         val width = 1920 // Default to 1080p for now, should get from settings
         val height = 1080
-        val videoEncoder = VideoEncoder(it.fileDescriptor, width, height, currentSettings.isAudioEnabled)
+        val videoEncoder =
+            VideoEncoder(it.fileDescriptor, width, height, currentSettings.isAudioEnabled)
 
         videoEncoder.start()
         val surface = videoEncoder.getSurface()
@@ -783,7 +784,9 @@ private suspend fun CameraSessionContext.runVideoRecording(
                     VideoCaptureControlEvent.StopRecordingEvent -> {
                         break
                     }
-                    VideoCaptureControlEvent.PauseRecordingEvent -> { /* Handle pause if supported */ }
+                    VideoCaptureControlEvent.PauseRecordingEvent -> {
+                        /* Handle pause if supported */
+                    }
                     VideoCaptureControlEvent.ResumeRecordingEvent -> {
                         /* Handle resume if supported */
                     }
@@ -844,9 +847,8 @@ internal suspend fun CameraSessionContext.processVideoControlEvents(
                     android.util.Log.e("CameraSession", "Error in runVideoRecording", e)
                     // Must consume events to prevent deadlock
                     for (drain in videoCaptureControlEvents) {
-                       if (drain is VideoCaptureControlEvent.StopRecordingEvent) break
+                        if (drain is VideoCaptureControlEvent.StopRecordingEvent) break
                     }
-
                 }
             }
 
@@ -881,7 +883,10 @@ internal suspend fun CameraSessionContext.processImageCaptureControlEvents(
                     )
                 } else {
                     try {
-                        val results = imageCapture.takePicture(event.outputFileOptions, event.onCaptureStarted)
+                        val results = imageCapture.takePicture(
+                            event.outputFileOptions,
+                            event.onCaptureStarted
+                        )
                         event.response.complete(results)
                     } catch (e: Exception) {
                         event.response.completeExceptionally(e)

@@ -19,7 +19,6 @@ import java.nio.ByteBuffer
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import uniffi.filmic_engine.FilmRecipe
 
 class ProcessExternalRawBytesTest {
 
@@ -61,7 +60,8 @@ class ProcessExternalRawBytesTest {
             peakingSensitivity = 0f,
             peakingColor = 0,
             zebraStripesEnabled = false,
-            logMode = false
+            logMode = false,
+            colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
         )
         FilmicEngine.updateRecipe(recipe1)
 
@@ -96,7 +96,8 @@ class ProcessExternalRawBytesTest {
             peakingSensitivity = 0f,
             peakingColor = 0,
             zebraStripesEnabled = false,
-            logMode = false
+            logMode = false,
+            colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
         )
         FilmicEngine.updateRecipe(recipe2)
 

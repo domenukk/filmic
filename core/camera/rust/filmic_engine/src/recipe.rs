@@ -51,6 +51,7 @@ pub struct FilmRecipe {
     pub zebra_stripes_enabled: bool,
     pub time: f32,
     pub log_mode: bool,
+    pub tonemap_mode: i32, // 0=AgX, 1=ACES, 2=Reinhard
 }
 
 impl Default for FilmRecipe {
@@ -94,6 +95,7 @@ impl Default for FilmRecipe {
             zebra_stripes_enabled: false,
             time: 0.0,
             log_mode: false,
+            tonemap_mode: 0, // AgX
         }
     }
 }

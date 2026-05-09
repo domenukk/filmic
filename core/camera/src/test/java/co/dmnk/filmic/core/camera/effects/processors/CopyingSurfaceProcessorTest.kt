@@ -17,9 +17,9 @@ package co.dmnk.filmic.core.camera.effects.processors
 import android.util.Size
 import androidx.camera.core.SurfaceRequest
 import androidx.graphics.opengl.GLRenderer
-import com.google.common.truth.Truth.assertThat
 import co.dmnk.filmic.core.camera.effects.ShaderCopy
 import co.dmnk.filmic.core.camera.effects.SurfaceRequestScope
+import com.google.common.truth.Truth.assertThat
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.every
@@ -31,7 +31,6 @@ import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -102,7 +101,9 @@ class CopyingSurfaceProcessorTest {
                 kotlinx.coroutines.yield()
             }
 
-            val recipe = co.dmnk.filmic.core.camera.RecipeLibrary.STANDARD.copy(curvesMidpoint = 0.8f)
+            val recipe = co.dmnk.filmic.core.camera.RecipeLibrary.STANDARD.copy(
+                curvesMidpoint = 0.8f
+            )
             processor.setFilmRecipe(recipe)
 
             verify { anyConstructed<ShaderCopy>().setFilmRecipe(any()) }

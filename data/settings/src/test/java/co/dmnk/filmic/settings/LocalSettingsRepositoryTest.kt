@@ -21,7 +21,6 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.dataStoreFile
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.common.truth.Truth.assertThat
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.DarkMode
 import co.dmnk.filmic.model.DynamicRange
@@ -32,6 +31,7 @@ import co.dmnk.filmic.settings.DataStoreModule.provideDataStore
 import co.dmnk.filmic.settings.model.CameraAppSettings
 import co.dmnk.filmic.settings.model.DEFAULT_CAMERA_APP_SETTINGS
 import co.dmnk.filmic.settings.model.FilmPreset
+import com.google.common.truth.Truth.assertThat
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

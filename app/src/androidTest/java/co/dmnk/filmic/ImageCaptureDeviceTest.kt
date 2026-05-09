@@ -168,7 +168,7 @@ internal class ImageCaptureDeviceTest {
             }
 
         Truth.assertThat(result.resultCode).isEqualTo(Activity.RESULT_OK)
-        
+
         val extras = result.resultData.extras
         Truth.assertThat(extras).isNotNull()
         Truth.assertThat(extras!!.containsKey("data")).isTrue()

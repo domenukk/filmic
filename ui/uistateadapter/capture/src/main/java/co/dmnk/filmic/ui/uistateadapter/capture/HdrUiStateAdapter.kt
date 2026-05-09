@@ -121,6 +121,10 @@ fun HdrUiState.updateFrom(
     systemConstraints: CameraSystemConstraints,
     externalCaptureMode: ExternalCaptureMode
 ): HdrUiState {
-    val newState = HdrUiState.Companion.from(cameraAppSettings, systemConstraints, externalCaptureMode)
+    val newState = HdrUiState.Companion.from(
+        cameraAppSettings,
+        systemConstraints,
+        externalCaptureMode
+    )
     return if (this == newState) this else newState
 }

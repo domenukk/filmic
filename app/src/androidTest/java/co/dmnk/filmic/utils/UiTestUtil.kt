@@ -36,9 +36,9 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import co.dmnk.filmic.MainActivity
 import com.google.common.truth.Truth.assertWithMessage
 import com.google.errorprone.annotations.CanIgnoreReturnValue
-import co.dmnk.filmic.MainActivity
 import java.io.File
 import java.net.URLConnection
 import java.util.concurrent.TimeoutException

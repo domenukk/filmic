@@ -87,7 +87,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import uniffi.filmic_engine.FilmRecipe
 
 private const val TAG = "PreviewViewModel"
 
@@ -333,7 +332,13 @@ class PreviewViewModel @Inject constructor(
                         peakingSensitivity = settings.peakingSensitivity,
                         peakingColor = settings.peakingColor,
                         zebraStripesEnabled = settings.zebraStripesEnabled,
-                        logMode = recipeUiState.logMode
+                        logMode = recipeUiState.logMode,
+                        colorMatrix = listOf(
+                            1f, 0f, 0f, 0f,
+                            0f, 1f, 0f, 0f,
+                            0f, 0f, 1f, 0f,
+                            0f, 0f, 0f, 1f
+                        )
                     )
                 }.collect { recipe ->
                     cameraSystemRepository.cameraSystem.setFilmRecipe(recipe)

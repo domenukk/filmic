@@ -112,7 +112,7 @@ object ColorTemperatureUtil {
                 val v1 = m1.getComponentAsFloat(row, col)
                 val v2 = m2.getComponentAsFloat(row, col)
                 val interpolated = v1 * alpha + v2 * (1.0f - alpha)
-                
+
                 // Use a high precision for the Rational pairs
                 elements[(row * 3 + col) * 2] = (interpolated * 10000).toInt()
                 elements[(row * 3 + col) * 2 + 1] = 10000
@@ -136,10 +136,10 @@ object ColorTemperatureUtil {
         // We need the inverse: XYZ to Sensor
         // For simplicity in this implementation, we use the fact that ColorCorrectionTransform
         // in Camera2 is often just the inverse of the sensor's color transform.
-        
+
         // This is a simplified version: applying the transform to the XYZ white point
         // and taking the inverse of the resulting sensor RGB values.
-        
+
         val r = sensorToXyz.getComponentAsFloat(0, 0) * xyz[0] +
             sensorToXyz.getComponentAsFloat(0, 1) * xyz[1] +
             sensorToXyz.getComponentAsFloat(0, 2) * xyz[2]

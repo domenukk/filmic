@@ -110,7 +110,7 @@ test-frame-dump:
 # Run Rust tests on a connected Android device
 test-rust-phone:
     #!/bin/sh
-    export ANDROID_NDK_HOME=/Users/dmnk/Library/Android/sdk/ndk/27.0.12077973
+    export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$HOME/Library/Android/sdk/ndk/27.0.12077973}"
     cargo ndk -t arm64-v8a test --no-run --manifest-path core/camera/rust/filmic_engine/Cargo.toml
     BINARY=$(find target/aarch64-linux-android/debug/deps -name "pipeline_test-*" -type f -exec ls -t {} + | while read -r file; do [ -x "$file" ] && echo "$file" && break; done)
     echo "Pushing $BINARY to device..."
@@ -121,7 +121,7 @@ test-rust-phone:
 # Run a specific Rust test on a connected Android device by name
 test-rust-phone-name name:
     #!/bin/sh
-    export ANDROID_NDK_HOME=/Users/dmnk/Library/Android/sdk/ndk/27.0.12077973
+    export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$HOME/Library/Android/sdk/ndk/27.0.12077973}"
     cargo ndk -t arm64-v8a test --no-run --manifest-path core/camera/rust/filmic_engine/Cargo.toml
     BINARY=$(find target/aarch64-linux-android/debug/deps -name "{{ name }}-*" -type f -exec ls -t {} + | while read -r file; do [ -x "$file" ] && echo "$file" && break; done)
     echo "Pushing $BINARY to device..."

@@ -58,7 +58,9 @@ class CaptureControllerImplTest {
         val fakeUri = mockk<Uri>(relaxed = true)
         val mockResults = mockk<androidx.camera.core.ImageCapture.OutputFileResults>()
         io.mockk.every { mockResults.savedUri } returns fakeUri
-        coEvery { cameraSystem.takePicture(any<ContentResolver>(), any<SaveLocation>(), any<() -> Unit>()) } returns mockResults
+        coEvery {
+            cameraSystem.takePicture(any<ContentResolver>(), any<SaveLocation>(), any<() -> Unit>())
+        } returns mockResults
 
         val controller = CaptureControllerImpl(
             trackedCaptureUiState = MutableStateFlow(TrackedCaptureUiState()),
@@ -84,11 +86,16 @@ class CaptureControllerImplTest {
         testScheduler.advanceUntilIdle()
 
         // Verify cameraSystem.takePicture(onCaptureStarted) was called
-        coVerify { cameraSystem.takePicture(any<ContentResolver>(), any<SaveLocation>(), any<() -> Unit>()) }
+        coVerify {
+            cameraSystem.takePicture(any<ContentResolver>(), any<SaveLocation>(), any<() -> Unit>())
+        }
 
         // Verify that SingleImageSaved event was emitted with Uri.EMPTY
         val event = captureEvents.tryReceive().getOrNull()
-        assertTrue("Event should be SingleImageSaved but was $event", event is ImageCaptureEvent.SingleImageSaved)
+        assertTrue(
+            "Event should be SingleImageSaved but was $event",
+            event is ImageCaptureEvent.SingleImageSaved
+        )
         assertEquals(
             "URI should be fakeUri",
             fakeUri,

@@ -44,9 +44,9 @@ struct PushConstants {
     lens_distortion_amount: f32,
     log_mode: i32,
     lut_enabled: i32,
-    padding_repurposed_1: i32,
-    padding_repurposed_2: i32,
-    padding_repurposed_3: i32,
+    tonemap_mode: i32,
+    padding_2: i32,
+    padding_3: i32,
     transform_matrix: mat4x4<f32>,
 };
 var<push_constant> pc: PushConstants;
@@ -58,7 +58,35 @@ const NOISE_PRIME_1: u32 = 137u;
 const NOISE_PRIME_2: u32 = 149u;
 const NOISE_DIVISOR: f32 = 127.5;
 
-fn ACESFilm(x: vec3<f32>) -> vec3<f32> {
+// === AgX Tone Mapping ===
+fn agx_default_contrast_approx(x: vec3<f32>) -> vec3<f32> {
+    let x2 = x * x;
+    let x4 = x2 * x2;
+    return 15.5 * x4 * x2
+           - 40.14 * x4 * x
+           + 31.96 * x4
+           - 6.868 * x2 * x
+           + 0.4298 * x2
+           + 0.1191 * x
+           - 0.00232;
+}
+
+fn agx_tonemap(val_in: vec3<f32>) -> vec3<f32> {
+    let min_ev = -12.47393;
+    let max_ev = 4.026069;
+    var val = max(val_in, vec3<f32>(1e-10));
+    val = log2(val);
+    val = (val - min_ev) / (max_ev - min_ev);
+    val = clamp(val, vec3<f32>(0.0), vec3<f32>(1.0));
+    val = agx_default_contrast_approx(val);
+    return val;
+}
+
+fn reinhard_tonemap(x: vec3<f32>) -> vec3<f32> {
+    return x / (1.0 + x);
+}
+
+fn aces_tonemap(x: vec3<f32>) -> vec3<f32> {
     let a = 2.51;
     let b = 0.03;
     let c = 2.43;
@@ -173,6 +201,22 @@ fn apply_vignette(color: vec3<f32>, uv: vec2<f32>, amount: f32) -> vec3<f32> {
     return color * (1.0 - amount * smoothstep(0.4, 0.8, dist));
 }
 
+fn apply_cas_sharpening(coords: vec2<i32>, color: vec3<f32>, sharpening: f32, size: vec2<i32>) -> vec3<f32> {
+    if (sharpening <= 0.0) {
+        return color;
+    }
+    let max_coords = size - vec2<i32>(1);
+    let a = get_pixel_color(clamp(coords + vec2<i32>(0, -1), vec2<i32>(0), max_coords));
+    let b = get_pixel_color(clamp(coords + vec2<i32>(-1, 0), vec2<i32>(0), max_coords));
+    let d = get_pixel_color(clamp(coords + vec2<i32>(1, 0), vec2<i32>(0), max_coords));
+    let e = get_pixel_color(clamp(coords + vec2<i32>(0, 1), vec2<i32>(0), max_coords));
+    let mn = min(min(a, b), min(d, e));
+    let mx = max(max(a, b), max(d, e));
+    let amp = clamp(min(mn, 1.0 - mx) / max(mx - mn, vec3<f32>(1e-5)), vec3<f32>(0.0), vec3<f32>(1.0));
+    let w = sqrt(amp) * (-0.125 * sharpening);
+    return (color + (a + b + d + e) * w) / (1.0 + 4.0 * w);
+}
+
 fn apply_lut(color: vec3<f32>) -> vec3<f32> {
     if (pc.lut_enabled > 0) {
         return textureSampleLevel(lut_tex, lut_samp, color, 0.0).rgb;
@@ -186,80 +230,139 @@ fn apply_log_curve(c: vec3<f32>) -> vec3<f32> {
     return log2(c + vec3<f32>(1.0));
 }
 
-fn apply_spatial_pass(coords: vec2<i32>, center_color_in: vec3<f32>, center_luma: f32, size: vec2<i32>) -> vec3<f32> {
-    var center_color = center_color_in;
-    var blur_luma = 0.0;
-    var sum_color_c = vec3<f32>(0.0);
-    var weight_c = 0.0;
-    var sum_luma_l = 0.0;
-    var weight_l = 0.0;
-    
-    let do_spatial = pc.clarity > 0.0 || pc.sharpening > 0.0 || pc.denoise_chroma > 0.0 || pc.denoise_luma > 0.0 || pc.halation_amount > 0.0;
-    
-    if (do_spatial) {
-        let sigma_c = max(0.001, 20.0 * pc.denoise_chroma);
-        let sigma2_c = 2.0 * sigma_c * sigma_c;
-        let sigma_l = max(0.001, 20.0 * pc.denoise_luma);
-        let sigma2_l = 2.0 * sigma_l * sigma_l;
-        
-        for (var dy: i32 = -1; dy <= 1; dy++) {
-            for (var dx: i32 = -1; dx <= 1; dx++) {
-                let n_coords = clamp(coords + vec2<i32>(dx, dy), vec2<i32>(0), size - vec2<i32>(1));
-                let n_color = get_pixel_color(n_coords);
-                let n_luma = get_luma(n_color);
-                
-                let dist2 = f32(dx * dx + dy * dy);
-                let spatial_w = exp(-dist2 / 2.0);
-                
-                blur_luma += n_luma * spatial_w;
-                
-                let luma_diff = center_luma - n_luma;
-                if (pc.denoise_chroma > 0.0) {
-                    let w = spatial_w * exp(-(luma_diff * luma_diff) / sigma2_c);
-                    sum_color_c += n_color * w;
-                    weight_c += w;
-                }
-                if (pc.denoise_luma > 0.0) {
-                    let w = spatial_w * exp(-(luma_diff * luma_diff) / sigma2_l);
-                    sum_luma_l += n_luma * w;
-                    weight_l += w;
-                }
-            }
-        }
-        blur_luma /= 4.89; // Normalize 3x3 gaussian weight sum
-        
-        if (pc.denoise_chroma > 0.0) {
-            let smooth_color = sum_color_c / weight_c;
-            let smooth_luma = get_luma(smooth_color);
-            center_color = smooth_color + vec3<f32>(center_luma - smooth_luma);
-        }
-        if (pc.denoise_luma > 0.0) {
-            let smooth_luma = sum_luma_l / weight_l;
-            let current_luma = get_luma(center_color);
-            if (current_luma > 0.0) {
-                center_color *= (smooth_luma / current_luma);
+// --- NLM-Inspired Patch-Based Denoise ---
+// Compares 3×3 patches in a 5×5 search window for superior texture retention.
+// Luma-adaptive sigma provides stronger smoothing in dark areas.
+fn compute_patch_distance(coords: vec2<i32>, offset: vec2<i32>, size: vec2<i32>, use_color: bool) -> f32 {
+    var dist = 0.0;
+    let max_c = size - vec2<i32>(1);
+    for (var py: i32 = -1; py <= 1; py++) {
+        for (var px: i32 = -1; px <= 1; px++) {
+            let p = vec2<i32>(px, py);
+            let c1 = get_pixel_color(clamp(coords + p, vec2<i32>(0), max_c));
+            let c2 = get_pixel_color(clamp(coords + offset + p, vec2<i32>(0), max_c));
+            if (use_color) {
+                let d = c1 - c2;
+                dist += dot(d, d);
             } else {
-                center_color = vec3<f32>(smooth_luma);
-            }
-        }
-        
-        let detail = center_luma - blur_luma;
-        let amount = pc.clarity + pc.sharpening;
-        if (amount > 0.0) {
-            center_color += vec3<f32>(amount * detail);
-        }
-        
-        if (pc.halation_amount > 0.0) {
-            let blurred_color = get_blurred_pixel_color(coords);
-            let b_luma = get_luma(blurred_color);
-            if (b_luma > 0.6) {
-                let bloom = (b_luma - 0.6) * pc.halation_amount * 0.7;
-                center_color.r += bloom;
-                center_color.g += bloom * 0.25; // Warm tint
+                let l1 = get_luma(c1);
+                let l2 = get_luma(c2);
+                let d = l1 - l2;
+                dist += d * d;
             }
         }
     }
-    return center_color;
+    return dist / 9.0; // Normalize by patch size
+}
+
+fn apply_nlm_denoise(coords: vec2<i32>, center_color: vec3<f32>, center_luma: f32, size: vec2<i32>) -> vec3<f32> {
+    var result = center_color;
+    let do_chroma = pc.denoise_chroma > 0.0;
+    let do_luma = pc.denoise_luma > 0.0;
+
+    if (!do_chroma && !do_luma) {
+        return result;
+    }
+
+    // Luma-adaptive filter strength: stronger in dark areas
+    let luma_norm = clamp(center_luma, 0.0, 1.0);
+    let base_sigma_c = (20.0 + 40.0 * (1.0 - luma_norm)) * max(0.001, pc.denoise_chroma);
+    let h2_c = 2.0 * base_sigma_c * base_sigma_c;
+    let base_sigma_l = (20.0 + 40.0 * (1.0 - luma_norm)) * max(0.001, pc.denoise_luma);
+    let h2_l = 2.0 * base_sigma_l * base_sigma_l;
+
+    var sum_color = vec3<f32>(0.0);
+    var weight_color = 0.0;
+    var sum_luma = 0.0;
+    var weight_luma = 0.0;
+
+    let max_c = size - vec2<i32>(1);
+    let search_r = 2; // 5×5 search window
+
+    for (var dy: i32 = -search_r; dy <= search_r; dy++) {
+        for (var dx: i32 = -search_r; dx <= search_r; dx++) {
+            let offset = vec2<i32>(dx, dy);
+            let n_coords = clamp(coords + offset, vec2<i32>(0), max_c);
+            let n_color = get_pixel_color(n_coords);
+            let n_luma = get_luma(n_color);
+
+            // Spatial weight (Gaussian falloff with distance)
+            let dist2 = f32(dx * dx + dy * dy);
+            let spatial_w = exp(-dist2 / 8.0); // sigma_spatial ~ 2.0
+
+            if (do_chroma) {
+                // Patch-based color distance for chroma denoise
+                let patch_dist = compute_patch_distance(coords, offset, size, true);
+                let w = spatial_w * exp(-patch_dist / h2_c);
+                sum_color += n_color * w;
+                weight_color += w;
+            }
+
+            if (do_luma) {
+                // Patch-based luma distance for luma denoise
+                let patch_dist = compute_patch_distance(coords, offset, size, false);
+                let w = spatial_w * exp(-patch_dist / h2_l);
+                sum_luma += n_luma * w;
+                weight_luma += w;
+            }
+        }
+    }
+
+    // Apply chroma denoise: smooth color while preserving original luminance
+    if (do_chroma && weight_color > 0.0) {
+        let smooth_color = sum_color / weight_color;
+        let smooth_luma = get_luma(smooth_color);
+        result = smooth_color + vec3<f32>(center_luma - smooth_luma);
+    }
+
+    // Apply luma denoise: smooth luminance while preserving chromaticity
+    if (do_luma && weight_luma > 0.0) {
+        let smooth_luma = sum_luma / weight_luma;
+        let current_luma = get_luma(result);
+        if (current_luma > 0.0) {
+            result *= (smooth_luma / current_luma);
+        } else {
+            result = vec3<f32>(smooth_luma);
+        }
+    }
+
+    return result;
+}
+
+// --- Clarity (local contrast enhancement via blur) ---
+fn apply_clarity(coords: vec2<i32>, color: vec3<f32>, center_luma: f32, size: vec2<i32>) -> vec3<f32> {
+    if (pc.clarity <= 0.0) {
+        return color;
+    }
+    // Compute local average luminance from 3×3 neighborhood
+    var blur_luma = 0.0;
+    var total_w = 0.0;
+    let max_c = size - vec2<i32>(1);
+    for (var dy: i32 = -1; dy <= 1; dy++) {
+        for (var dx: i32 = -1; dx <= 1; dx++) {
+            let n = get_pixel_color(clamp(coords + vec2<i32>(dx, dy), vec2<i32>(0), max_c));
+            let spatial_w = exp(-f32(dx * dx + dy * dy) / 2.0);
+            blur_luma += get_luma(n) * spatial_w;
+            total_w += spatial_w;
+        }
+    }
+    blur_luma /= total_w;
+    let detail = center_luma - blur_luma;
+    return color + vec3<f32>(pc.clarity * detail);
+}
+
+// --- Halation (warm bloom from highlights) ---
+fn apply_halation(coords: vec2<i32>, color: vec3<f32>) -> vec3<f32> {
+    if (pc.halation_amount <= 0.0) {
+        return color;
+    }
+    let blurred_color = get_blurred_pixel_color(coords);
+    let b_luma = get_luma(blurred_color);
+    if (b_luma > 0.6) {
+        let bloom = (b_luma - 0.6) * pc.halation_amount * 0.7;
+        return vec3<f32>(color.r + bloom, color.g + bloom * 0.25, color.b);
+    }
+    return color;
 }
 
 fn apply_basic_adjustments(color_in: vec3<f32>) -> vec3<f32> {
@@ -300,8 +403,14 @@ fn apply_capture_effects(color_in: vec3<f32>) -> vec3<f32> {
     // S-Curve
     color = apply_s_curve(color, pc.curves_midpoint);
     
-    // ACES tonemapping — designed for linear HDR data
-    color = ACESFilm(color);
+    // Tonemapping — designed for linear HDR data
+    if (pc.tonemap_mode == 1) {
+        color = aces_tonemap(color);
+    } else if (pc.tonemap_mode == 2) {
+        color = reinhard_tonemap(color);
+    } else {
+        color = agx_tonemap(color);
+    }
     
     return color;
 }
@@ -358,14 +467,15 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     var center_color = apply_chromatic_aberration(distorted_uv, pc.chromatic_aberration_amount);
     let center_luma = get_luma(center_color);
     
-    center_color = apply_spatial_pass(coords, center_color, center_luma, size);
+    center_color = apply_nlm_denoise(coords, center_color, center_luma, size);
+    center_color = apply_clarity(coords, center_color, center_luma, size);
+    center_color = apply_halation(coords, center_color);
+    center_color = apply_cas_sharpening(coords, center_color, pc.sharpening, size);
     
     var color = center_color;
     
     // Apply film simulation matrix from uniform buffer
-// #if PREVIEW
     color = (film_sim.matrix * vec4<f32>(color, 1.0)).rgb;
-// #endif
     
     // Apply color matrix for custom channel mixing
     color = (pc.transform_matrix * vec4<f32>(color, 1.0)).rgb;
