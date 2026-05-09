@@ -187,6 +187,7 @@ object FilmicEngine {
                 peakingColor = recipe.peakingColor,
                 zebraStripesEnabled = recipe.zebraStripesEnabled,
                 logMode = recipe.logMode,
+                tonemapMode = recipe.tonemapMode,
                 colorMatrix = floatArrayOf(
                     1.0f, 0.0f, 0.0f, 0.0f,
                     0.0f, 1.0f, 0.0f, 0.0f,
@@ -283,6 +284,7 @@ object FilmicEngine {
         peakingColor: Int,
         zebraStripesEnabled: Boolean,
         logMode: Boolean,
+        tonemapMode: Int,
         colorMatrix: FloatArray
     )
 }

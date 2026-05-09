@@ -15,22 +15,23 @@
  */
 package co.dmnk.filmic.settings
 
-import co.dmnk.filmic.settings.model.DEFAULT_CAMERA_APP_SETTINGS
 import co.dmnk.filmic.settings.model.TYPICAL_SYSTEM_CONSTRAINTS
 import co.dmnk.filmic.settings.testing.FakeSettingsRepository
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.setMain
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@Config(sdk = [34])
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class SettingsViewModelTest {
@@ -51,7 +52,9 @@ class SettingsViewModelTest {
         val uiState = viewModel.settingsUiState.first { it is SettingsUiState.Enabled }
         assertThat(uiState).isInstanceOf(SettingsUiState.Enabled::class.java)
         val enabledState = uiState as SettingsUiState.Enabled
-        assertThat(enabledState.aspectRatioUiState).isInstanceOf(AspectRatioUiState.Enabled::class.java)
+        assertThat(
+            enabledState.aspectRatioUiState
+        ).isInstanceOf(AspectRatioUiState.Enabled::class.java)
     }
 
     @Test
@@ -60,7 +63,9 @@ class SettingsViewModelTest {
         val newAspectRatio = co.dmnk.filmic.model.AspectRatio.NINE_SIXTEEN
         viewModel.setAspectRatio(newAspectRatio)
         advanceUntilIdle()
-        assertThat(settingsRepository.getCurrentDefaultCameraAppSettings().aspectRatio).isEqualTo(newAspectRatio)
+        assertThat(
+            settingsRepository.getCurrentDefaultCameraAppSettings().aspectRatio
+        ).isEqualTo(newAspectRatio)
     }
 
     @Test
@@ -69,7 +74,9 @@ class SettingsViewModelTest {
         val newDarkMode = co.dmnk.filmic.model.DarkMode.DARK
         viewModel.setDarkMode(newDarkMode)
         advanceUntilIdle()
-        assertThat(settingsRepository.getCurrentDefaultCameraAppSettings().darkMode).isEqualTo(newDarkMode)
+        assertThat(
+            settingsRepository.getCurrentDefaultCameraAppSettings().darkMode
+        ).isEqualTo(newDarkMode)
     }
 
     @Test
@@ -78,7 +85,9 @@ class SettingsViewModelTest {
         val newFlashMode = co.dmnk.filmic.model.FlashMode.ON
         viewModel.setFlashMode(newFlashMode)
         advanceUntilIdle()
-        assertThat(settingsRepository.getCurrentDefaultCameraAppSettings().flashMode).isEqualTo(newFlashMode)
+        assertThat(
+            settingsRepository.getCurrentDefaultCameraAppSettings().flashMode
+        ).isEqualTo(newFlashMode)
     }
 
     @Test
@@ -87,10 +96,10 @@ class SettingsViewModelTest {
         val newStreamConfig = co.dmnk.filmic.model.StreamConfig.SINGLE_STREAM
         viewModel.setStreamConfig(newStreamConfig)
         advanceUntilIdle()
-        assertThat(settingsRepository.getCurrentDefaultCameraAppSettings().streamConfig).isEqualTo(newStreamConfig)
+        assertThat(
+            settingsRepository.getCurrentDefaultCameraAppSettings().streamConfig
+        ).isEqualTo(newStreamConfig)
     }
-
-
 
     @Test
     fun setVideoQuality_updatesRepository() = runTest {
@@ -98,6 +107,8 @@ class SettingsViewModelTest {
         val newVideoQuality = co.dmnk.filmic.model.VideoQuality.HD
         viewModel.setVideoQuality(newVideoQuality)
         advanceUntilIdle()
-        assertThat(settingsRepository.getCurrentDefaultCameraAppSettings().videoQuality).isEqualTo(newVideoQuality)
+        assertThat(
+            settingsRepository.getCurrentDefaultCameraAppSettings().videoQuality
+        ).isEqualTo(newVideoQuality)
     }
 }

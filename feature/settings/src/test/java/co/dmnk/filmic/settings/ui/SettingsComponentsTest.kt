@@ -15,12 +15,47 @@
  */
 package co.dmnk.filmic.settings.ui
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@Config(sdk = [34])
+@OptIn(ExperimentalMaterial3Api::class)
+@RunWith(RobolectricTestRunner::class)
 class SettingsComponentsTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun settingsPageHeader_backButton_clicks() {
+        var backClicked = false
+        composeTestRule.setContent {
+            SettingsPageHeader(
+                title = "Test Title",
+                navBack = { backClicked = true }
+            )
+        }
+
+        composeTestRule.onNodeWithTag(BACK_BUTTON).performClick()
+        assertTrue(backClicked)
+    }
+
+    @Test
+    fun sectionHeader_displaysTitle() {
+        composeTestRule.setContent {
+            SectionHeader(title = "Test Section")
+        }
+
+        composeTestRule.onNodeWithText("Test Section").assertIsDisplayed()
     }
 }

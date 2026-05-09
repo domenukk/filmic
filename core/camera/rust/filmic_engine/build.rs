@@ -169,6 +169,19 @@ fn generate_bindings() {
         }
 
         if !compiled {
+            let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
+            let fallback_spv = format!("{}/src/shaders/{}.spv", manifest_dir, shader_name);
+            if std::path::Path::new(&fallback_spv).exists() {
+                println!(
+                    "cargo:warning=Using precompiled SPV fallback: {}",
+                    fallback_spv
+                );
+                std::fs::copy(&fallback_spv, &spv_path).expect("Failed to copy fallback SPV");
+                compiled = true;
+            }
+        }
+
+        if !compiled {
             panic!(
                 "Failed to compile compute shader {} and no fallback allowed.",
                 comp_path

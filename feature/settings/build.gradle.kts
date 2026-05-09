@@ -56,6 +56,7 @@ android {
 
     
     testOptions {
+        unitTests.isIncludeAndroidResources = true
         managedDevices {
             localDevices {
                 create("pixel2Api28") {
@@ -99,6 +100,8 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.11.1")
     testImplementation(libs.truth)
     testImplementation(project(":data:settings:testing"))
+    testImplementation(libs.compose.junit)
+    testImplementation(libs.compose.test.manifest)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.truth)

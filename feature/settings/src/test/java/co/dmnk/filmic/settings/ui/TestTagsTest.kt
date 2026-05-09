@@ -15,12 +15,24 @@
  */
 package co.dmnk.filmic.settings.ui
 
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TestTagsTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun testTags_areUnique() {
+        val klass = Class.forName("co.dmnk.filmic.settings.ui.TestTagsKt")
+        val fields = klass.declaredFields
+        val stringValues = fields
+            .filter { it.type == String::class.java }
+            .map {
+                it.isAccessible = true
+                it.get(null) as String
+            }
+
+        val uniqueValues = stringValues.toSet()
+
+        assertEquals("Duplicate test tags found", stringValues.size, uniqueValues.size)
     }
 }

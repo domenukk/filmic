@@ -233,14 +233,16 @@ fn apply_log_curve(c: vec3<f32>) -> vec3<f32> {
 // --- NLM-Inspired Patch-Based Denoise ---
 // Compares 3×3 patches in a 5×5 search window for superior texture retention.
 // Luma-adaptive sigma provides stronger smoothing in dark areas.
-fn compute_patch_distance(coords: vec2<i32>, offset: vec2<i32>, size: vec2<i32>, use_color: bool) -> f32 {
+
+var<workgroup> shared_pixels: array<array<vec3<f32>, 14>, 14>;
+
+fn compute_patch_distance(local_coords: vec2<i32>, offset: vec2<i32>, use_color: bool) -> f32 {
     var dist = 0.0;
-    let max_c = size - vec2<i32>(1);
     for (var py: i32 = -1; py <= 1; py++) {
         for (var px: i32 = -1; px <= 1; px++) {
             let p = vec2<i32>(px, py);
-            let c1 = get_pixel_color(clamp(coords + p, vec2<i32>(0), max_c));
-            let c2 = get_pixel_color(clamp(coords + offset + p, vec2<i32>(0), max_c));
+            let c1 = shared_pixels[local_coords.y + p.y][local_coords.x + p.x];
+            let c2 = shared_pixels[local_coords.y + offset.y + p.y][local_coords.x + offset.x + p.x];
             if (use_color) {
                 let d = c1 - c2;
                 dist += dot(d, d);
@@ -276,14 +278,13 @@ fn apply_nlm_denoise(coords: vec2<i32>, center_color: vec3<f32>, center_luma: f3
     var sum_luma = 0.0;
     var weight_luma = 0.0;
 
-    let max_c = size - vec2<i32>(1);
+    let local_coords = vec2<i32>(coords.x % 8, coords.y % 8) + 3;
     let search_r = 2; // 5×5 search window
 
     for (var dy: i32 = -search_r; dy <= search_r; dy++) {
         for (var dx: i32 = -search_r; dx <= search_r; dx++) {
             let offset = vec2<i32>(dx, dy);
-            let n_coords = clamp(coords + offset, vec2<i32>(0), max_c);
-            let n_color = get_pixel_color(n_coords);
+            let n_color = shared_pixels[local_coords.y + dy][local_coords.x + dx];
             let n_luma = get_luma(n_color);
 
             // Spatial weight (Gaussian falloff with distance)
@@ -292,7 +293,7 @@ fn apply_nlm_denoise(coords: vec2<i32>, center_color: vec3<f32>, center_luma: f3
 
             if (do_chroma) {
                 // Patch-based color distance for chroma denoise
-                let patch_dist = compute_patch_distance(coords, offset, size, true);
+                let patch_dist = compute_patch_distance(local_coords, offset, true);
                 let w = spatial_w * exp(-patch_dist / h2_c);
                 sum_color += n_color * w;
                 weight_color += w;
@@ -300,7 +301,7 @@ fn apply_nlm_denoise(coords: vec2<i32>, center_color: vec3<f32>, center_luma: f3
 
             if (do_luma) {
                 // Patch-based luma distance for luma denoise
-                let patch_dist = compute_patch_distance(coords, offset, size, false);
+                let patch_dist = compute_patch_distance(local_coords, offset, false);
                 let w = spatial_w * exp(-patch_dist / h2_l);
                 sum_luma += n_luma * w;
                 weight_luma += w;
@@ -504,9 +505,25 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
+fn main(
+    @builtin(global_invocation_id) global_id: vec3<u32>,
+    @builtin(local_invocation_id) local_id: vec3<u32>,
+    @builtin(workgroup_id) workgroup_id: vec3<u32>
+) {
     let coords = vec2<i32>(global_id.xy);
     let size = vec2<i32>(i32(pc.width), i32(pc.height));
+    let max_c = size - vec2<i32>(1);
+    
+    let group_origin = vec2<i32>(workgroup_id.xy) * 8;
+    let local_idx = local_id.y * 8u + local_id.x;
+    
+    for (var i: u32 = local_idx; i < 196u; i += 64u) {
+        let y = i / 14u;
+        let x = i % 14u;
+        let load_coords = group_origin + vec2<i32>(i32(x) - 3, i32(y) - 3);
+        shared_pixels[y][x] = textureLoad(input_tex, clamp(load_coords, vec2<i32>(0), max_c), 0).rgb;
+    }
+    workgroupBarrier();
     
     if (coords.x >= size.x || coords.y >= size.y) {
         return;

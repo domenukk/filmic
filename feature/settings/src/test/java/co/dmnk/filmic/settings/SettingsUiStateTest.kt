@@ -15,12 +15,49 @@
  */
 package co.dmnk.filmic.settings
 
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.VideoQuality
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SettingsUiStateTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun getLensUnsupportedRationale_returnsRearForBackLens() {
+        val rationale = getLensUnsupportedRationale(LensFacing.BACK, 123)
+        assertTrue(
+            rationale is DisabledRationale.LensUnsupportedRationale.RearLensUnsupportedRationale
+        )
+        assertEquals(123, rationale.affectedSettingNameResId)
+    }
+
+    @Test
+    fun getLensUnsupportedRationale_returnsFrontForFrontLens() {
+        val rationale = getLensUnsupportedRationale(LensFacing.FRONT, 456)
+        assertTrue(
+            rationale is DisabledRationale.LensUnsupportedRationale.FrontLensUnsupportedRationale
+        )
+        assertEquals(456, rationale.affectedSettingNameResId)
+    }
+
+    @Test
+    fun videoQualityUiState_getSelectableState_returnsCorrectState() {
+        val state = VideoQualityUiState.Enabled(
+            currentVideoQuality = VideoQuality.UNSPECIFIED,
+            videoQualityAutoState = SingleSelectableState.Selectable,
+            videoQualitySDState = SingleSelectableState.Disabled(
+                DisabledRationale.DeviceUnsupportedRationale(1)
+            ),
+            videoQualityHDState = SingleSelectableState.Selectable,
+            videoQualityFHDState = SingleSelectableState.Selectable,
+            videoQualityUHDState = SingleSelectableState.Selectable
+        )
+
+        assertEquals(
+            SingleSelectableState.Selectable,
+            state.getSelectableState(VideoQuality.UNSPECIFIED)
+        )
+        assertTrue(state.getSelectableState(VideoQuality.SD) is SingleSelectableState.Disabled)
     }
 }

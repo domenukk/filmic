@@ -40,8 +40,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.DarkMode
 import co.dmnk.filmic.model.FlashMode
@@ -71,6 +69,8 @@ import co.dmnk.filmic.settings.ui.TargetFpsSetting
 import co.dmnk.filmic.settings.ui.VersionInfo
 import co.dmnk.filmic.settings.ui.VideoQualitySetting
 import co.dmnk.filmic.settings.ui.theme.SettingsPreviewTheme
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.rememberMultiplePermissionsState
 
 /**
  * Screen used for the Settings feature.
@@ -123,7 +123,7 @@ fun SettingsScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsScreen(
+internal fun SettingsScreen(
     uiState: SettingsUiState,
     versionInfo: VersionInfoHolder,
     onNavigateBack: () -> Unit = {},
