@@ -15,7 +15,6 @@
 use std::{fs, path::PathBuf, process};
 
 use clap::Parser;
-
 use filmic_engine::{
     pipeline::{self, RgbBuffer},
     recipe::FilmRecipe,
@@ -116,8 +115,7 @@ fn preset_trix400() -> FilmRecipe {
 fn preset_cinestill800t() -> FilmRecipe {
     FilmRecipe {
         name: "Cinestill 800T".to_string(),
-        description: "Tungsten-balanced cinema film, halation highlights, teal shadows"
-            .to_string(),
+        description: "Tungsten-balanced cinema film, halation highlights, teal shadows".to_string(),
         smart_awb: false,
         temperature: 4200.0, // Tungsten balance
         tint: -8.0,
@@ -425,11 +423,10 @@ fn process_gpu(input: InputImage, recipe: &FilmRecipe, quality: u8) -> Vec<u8> {
                 pixels: rgb_out,
             };
 
-            let jpeg =
-                pipeline::encode_jpeg(&buffer, quality).unwrap_or_else(|e| {
-                    eprintln!("JPEG encoding failed: {}", e);
-                    process::exit(1);
-                });
+            let jpeg = pipeline::encode_jpeg(&buffer, quality).unwrap_or_else(|e| {
+                eprintln!("JPEG encoding failed: {}", e);
+                process::exit(1);
+            });
 
             unsafe {
                 device.destroy_command_pool(command_pool, None);

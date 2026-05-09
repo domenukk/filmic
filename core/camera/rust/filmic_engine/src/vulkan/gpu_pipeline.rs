@@ -4,7 +4,7 @@ use crate::{
     recipe::FilmRecipe,
     vulkan::{
         memory::{GpuBuffer, GpuImage3D, UploadContext},
-        pipeline::{PushConstants, FilmSimUniforms},
+        pipeline::{FilmSimUniforms, PushConstants},
         shader_bindings::{demosaic, passthrough},
     },
 };
@@ -413,7 +413,8 @@ impl GpuPipeline {
             lens_distortion_amount: recipe.lens_distortion_amount,
             log_mode: if recipe.log_mode { 1 } else { 0 },
             lut_enabled: if lut_enabled { 1 } else { 0 },
-            padding2: [0; 3],
+            tonemap_mode: recipe.tonemap_mode,
+            padding2: [0; 2],
             transform_matrix: recipe.color_matrix,
         };
         pc
@@ -757,7 +758,7 @@ impl GpuPipeline {
                     .build(),
                 vk::WriteDescriptorSet::builder()
                     .dst_set(main_set)
-                    .dst_binding(crate::vulkan::shader_bindings::film_grade_image_preview::FILM_SIM)
+                    .dst_binding(crate::vulkan::shader_bindings::film_grade_image_capture::FILM_SIM)
                     .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
                     .buffer_info(&film_sim_buffer_info)
                     .build(),
@@ -1046,6 +1047,17 @@ impl GpuPipeline {
                 &[],
                 std::slice::from_ref(&out_image_barrier),
             );
+
+            // Update FilmSimUniforms buffer
+            let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
+                matrix: recipe.color_matrix,
+                saturation: recipe.saturation,
+                padding: [0.0; 3],
+            };
+            resources
+                .film_sim_buffer
+                .write_data(&self.common.device, &[uniforms])
+                .map_err(|e| format!("Failed to write film sim uniforms: {:?}", e))?;
 
             let main_set =
                 self.record_main_pass(command_buffer, &resources, lut, pc_slice, width, height)?;
@@ -1381,6 +1393,17 @@ impl GpuPipeline {
                 &[],
                 std::slice::from_ref(&out_image_barrier),
             );
+
+            // Update FilmSimUniforms buffer
+            let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
+                matrix: recipe.color_matrix,
+                saturation: recipe.saturation,
+                padding: [0.0; 3],
+            };
+            resources
+                .film_sim_buffer
+                .write_data(&self.common.device, &[uniforms])
+                .map_err(|e| format!("Failed to write film sim uniforms: {:?}", e))?;
 
             let main_set =
                 self.record_main_pass(command_buffer, &resources, lut, pc_slice, width, height)?;

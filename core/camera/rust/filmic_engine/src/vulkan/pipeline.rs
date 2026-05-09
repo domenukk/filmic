@@ -96,7 +96,8 @@ pub struct PushConstants {
     pub lens_distortion_amount: f32,
     pub log_mode: i32,
     pub lut_enabled: i32,
-    pub padding2: [i32; 3], // Repurposed film_stock_id for padding
+    pub tonemap_mode: i32, // 0=AgX, 1=ACES, 2=Reinhard
+    pub padding2: [i32; 2],
     pub transform_matrix: [f32; 16],
 }
 
@@ -152,7 +153,8 @@ impl Default for PushConstants {
             lens_distortion_amount: 0.0,
             log_mode: 0,
             lut_enabled: 0,
-            padding2: [0; 3],
+            tonemap_mode: 0, // AgX default
+            padding2: [0; 2],
             transform_matrix: [
                 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
             ],

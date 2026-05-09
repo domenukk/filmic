@@ -3,6 +3,7 @@ use rayon::prelude::*;
 #[derive(Debug)]
 pub enum AwbMethod {
     GrayWorld,
+    WeightedGrayWorld,
     WhitePatch,
 }
 
@@ -96,6 +97,92 @@ pub fn calculate_awb_gains(
                 r: g_r,
                 g: g_g,
                 b: g_b,
+            }
+        }
+        AwbMethod::WeightedGrayWorld => {
+            // Weighted Gray World: excludes near-black, near-white, and highly
+            // saturated pixels to focus on neutral mid-luminance surfaces.
+            // This is more robust than naive Gray World in scenes with
+            // colored objects or extreme brightness values.
+            let (sum_r, sum_g, sum_b, total_weight) = raw_buffer
+                .par_chunks_exact(3)
+                .enumerate()
+                .map(|(idx, pixel)| {
+                    let r = f64::from(pixel[0]);
+                    let g = f64::from(pixel[1]);
+                    let b = f64::from(pixel[2]);
+
+                    // Exclude near-black and near-white (likely clipped or noisy)
+                    let luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+                    if luminance < 10.0 || luminance > 245.0 {
+                        return (0.0, 0.0, 0.0, 0.0);
+                    }
+
+                    // Exclude highly saturated pixels (likely colored objects, not neutrals)
+                    let max_ch = r.max(g).max(b);
+                    let min_ch = r.min(g).min(b);
+                    let sat = if max_ch > 0.0 {
+                        (max_ch - min_ch) / max_ch
+                    } else {
+                        0.0
+                    };
+                    if sat > 0.5 {
+                        return (0.0, 0.0, 0.0, 0.0);
+                    }
+
+                    // Down-weight highly saturated pixels (gradual falloff)
+                    let chroma_w = 1.0 - sat;
+
+                    let x = (idx as u32) % width;
+                    let y = (idx as u32) / width;
+                    let is_inside_face = has_face
+                        && x >= bbox.x_min
+                        && x <= bbox.x_max
+                        && y >= bbox.y_min
+                        && y <= bbox.y_max;
+                    let face_w = if is_inside_face {
+                        f64::from(face_weight)
+                    } else {
+                        1.0f64
+                    };
+
+                    let w = chroma_w * face_w;
+                    (r * w, g * w, b * w, w)
+                })
+                .reduce(
+                    || (0.0, 0.0, 0.0, 0.0),
+                    |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2, a.3 + b.3),
+                );
+
+            if total_weight < 1.0 {
+                return AwbGains {
+                    r: 1.0,
+                    g: 1.0,
+                    b: 1.0,
+                };
+            }
+
+            let avg_r = sum_r / total_weight;
+            let avg_g = sum_g / total_weight;
+            let avg_b = sum_b / total_weight;
+            let gray = (avg_r + avg_g + avg_b) / 3.0;
+
+            AwbGains {
+                r: if avg_r > 0.0 {
+                    (gray / avg_r) as f32
+                } else {
+                    1.0
+                },
+                g: if avg_g > 0.0 {
+                    (gray / avg_g) as f32
+                } else {
+                    1.0
+                },
+                b: if avg_b > 0.0 {
+                    (gray / avg_b) as f32
+                } else {
+                    1.0
+                },
             }
         }
         AwbMethod::WhitePatch => {

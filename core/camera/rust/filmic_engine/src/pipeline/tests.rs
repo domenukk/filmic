@@ -6,7 +6,6 @@ use super::{
 use crate::recipe::FilmRecipe;
 
 #[test]
-#[ignore = "Requires Vulkan/MoltenVK"]
 fn test_process_burst_internal() {
     let width = 2;
     let height = 2;
@@ -138,6 +137,43 @@ fn test_aces_curve_applies_correctly() {
 }
 
 #[test]
+fn test_color_matrix_applies_correctly() {
+    let width = 1;
+    let height = 1;
+    let mut rgb_data = vec![200, 100, 50];
+    let recipe = FilmRecipe {
+        color_matrix: [
+            0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        ],
+        ..Default::default()
+    };
+    let gamma_lut = build_gamma_lut(recipe.curves_midpoint);
+    let leak_lut = vec![0.0];
+    let awb_gains = crate::color_science::awb::AwbGains {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+    };
+
+    let ctx = TransformContext {
+        recipe: &recipe,
+        gamma_lut: &gamma_lut,
+        leak_lut: &leak_lut,
+        awb_gains,
+        width,
+        height,
+    };
+
+    apply_per_pixel_transforms(&mut rgb_data, ctx);
+
+    println!("RGB after matrix: {:?}", rgb_data);
+
+    assert_eq!(rgb_data[0], 112);
+    assert_eq!(rgb_data[1], 224);
+    assert_eq!(rgb_data[2], 56);
+}
+
+#[test]
 fn test_sharpening_preserves_chroma() {
     let width = 3;
     let height = 3;
@@ -236,7 +272,7 @@ fn test_edge_pixels_are_processed() {
 }
 
 #[test]
-#[ignore = "Requires Vulkan/MoltenVK"]
+
 fn test_process_external_raw_bytes_pipeline() {
     let width = 4;
     let height = 4;
@@ -305,7 +341,7 @@ fn test_histogram_characteristics() {
 }
 
 #[test]
-#[ignore = "Requires Vulkan/MoltenVK"]
+
 fn test_pixel_outputs_and_color_science() {
     let width = 256;
     let height = 256;
@@ -317,10 +353,7 @@ fn test_pixel_outputs_and_color_science() {
 
     let recipe1 = FilmRecipe {
         color_matrix: [
-            0.0, 1.0, 0.0, 0.0,
-            1.0, 0.0, 0.0, 0.0,
-            0.0, 0.0, 1.0, 0.0,
-            0.0, 0.0, 0.0, 1.0,
+            0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ],
         ..Default::default()
     };

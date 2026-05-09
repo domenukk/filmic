@@ -428,6 +428,7 @@ pub extern "system" fn java_update_recipe_native<'local>(
     peaking_color: jni::sys::jint,
     zebra_stripes_enabled: jni::sys::jboolean,
     log_mode: jni::sys::jboolean,
+    tonemap_mode: jni::sys::jint,
     color_matrix: JObject<'local>,
 ) {
     if temperature <= 0.0 {
@@ -469,6 +470,7 @@ pub extern "system" fn java_update_recipe_native<'local>(
     recipe.peaking_color = peaking_color;
     recipe.zebra_stripes_enabled = zebra_stripes_enabled != 0;
     recipe.log_mode = log_mode != 0;
+    recipe.tonemap_mode = tonemap_mode;
 
     // Parse color matrix from FloatArray
     if !color_matrix.is_null() {

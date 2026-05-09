@@ -842,6 +842,7 @@ impl PreviewPipeline {
             } else {
                 0
             };
+            // Dummy comment to force rebuild
             if external_format != self.current_external_format {
                 self.recreate_pipeline(
                     external_format,

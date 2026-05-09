@@ -117,7 +117,7 @@ class CaptureControllerTest {
         controller.captureImage(mockContentResolver)
         advanceUntilIdle()
 
-        coVerify { cameraSystem.takePicture(onCaptureStarted = any()) }
+        coVerify { cameraSystem.takePicture(eq(mockContentResolver), eq(SaveLocation.Default), any()) }
     }
 
     @Test

@@ -95,7 +95,7 @@ def check_file_references(root_dir, files, search_extensions):
     return unreferenced
 
 def main():
-    root = "/Users/dmnk/tmp/filmic"
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     rust_root = os.path.join(root, "core/camera/rust/filmic_engine/src")
     
     print("Checking Rust references...")

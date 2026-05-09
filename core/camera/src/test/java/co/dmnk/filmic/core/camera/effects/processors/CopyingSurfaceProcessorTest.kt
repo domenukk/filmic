@@ -99,7 +99,7 @@ class CopyingSurfaceProcessorTest {
 
             delay(100)
 
-            val recipe = FilmRecipe(curvesMidpoint = 0.8f)
+            val recipe = FilmRecipe(curvesMidpoint = 0.8f, colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f))
             processor.setFilmRecipe(recipe)
 
             verify { anyConstructed<ShaderCopy>().setFilmRecipe(any()) }

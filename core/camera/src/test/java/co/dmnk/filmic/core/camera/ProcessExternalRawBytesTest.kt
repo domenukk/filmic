@@ -61,7 +61,8 @@ class ProcessExternalRawBytesTest {
             peakingSensitivity = 0f,
             peakingColor = 0,
             zebraStripesEnabled = false,
-            logMode = false
+            logMode = false,
+            colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
         )
         FilmicEngine.updateRecipe(recipe1)
 
@@ -96,7 +97,8 @@ class ProcessExternalRawBytesTest {
             peakingSensitivity = 0f,
             peakingColor = 0,
             zebraStripesEnabled = false,
-            logMode = false
+            logMode = false,
+            colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
         )
         FilmicEngine.updateRecipe(recipe2)
 
