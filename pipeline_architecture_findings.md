@@ -38,6 +38,39 @@ graph TD
 
 When loading an external `.dng` or `.raw` file, the pipeline is identical to capture. The only difference is the source: a file on disk instead of a live sensor buffer. The same `process_external_raw_bytes()` entry point is used.
 
+### ZSL Capture Architecture (Dual-Stream)
+
+Zero Shutter Lag requires buffering the most recent N frames so the capture can retroactively select the frame closest to the shutter press. The critical design constraint is that the **preview stream** and the **ZSL buffer** require different frame formats.
+
+```mermaid
+graph TD
+    subgraph "Kotlin / CameraX"
+        CAM["Camera Sensor"] --> ISP["Android ISP"]
+        ISP --> YUV["ImageReader (YUV_420_888)"]
+        ISP --> RAW["ImageReader (RAW_SENSOR)"]
+    end
+
+    subgraph "Rust / FilmicEngine (JNI)"
+        YUV --> |"dispatchPreviewFrame"| PREV["Vulkan Preview Renderer"]
+        PREV --> SURF["ANativeWindow (Viewfinder Surface)"]
+        RAW --> |"dispatchRawFrame"| ZSL["ZSL Ring Buffer (10 frames)"]
+        ZSL --> |"captureRetroactiveFrame"| PROC["process_external_raw_bytes_slice"]
+        PROC --> JPEG["JPEG Output"]
+    end
+
+    style RAW fill:#4a2d2d,stroke:#7c4a4a
+    style YUV fill:#2d4a2d,stroke:#4a7c4a
+```
+
+**Why two ImageReaders:**
+
+- The **preview** `ImageReader` uses `YUV_420_888` — ISP-processed frames suitable for real-time viewfinder rendering via Vulkan. These frames are already demosaiced, white-balanced, and gamma-encoded by the ISP.
+- The **ZSL** `ImageReader` uses `RAW_SENSOR` — raw Bayer CFA data direct from the sensor. These frames are what `process_external_raw_bytes_slice` expects: unprocessed mosaic data that goes through our full pipeline (demosaic → WB → denoise → tonemap → LUT → grain).
+
+**The previous bug:** A single `YUV_420_888` `ImageReader` was used for both preview _and_ ZSL buffer population. `captureRetroactiveFrameNative` then passed these ISP-processed YUV frames into `process_external_raw_bytes_slice`, which interpreted them as raw Bayer data — producing garbled output.
+
+**Device capability gating:** Not all devices support `RAW_SENSOR` output. The `RAW` `ImageReader` must be gated behind `CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES` containing `REQUEST_AVAILABLE_CAPABILITIES_RAW`. On devices without RAW support, fall back to processing YUV frames through a simplified grading path (skip demosaic, skip pre-demosaic corrections).
+
 ### Preview (Viewfinder)
 
 The viewfinder preview receives **ISP-processed frames** from CameraX (already demosaiced, white-balanced, and tone-mapped by the Android ISP). It enters the pipeline _after_ the RAW-specific stages and applies only the creative grading stages. This is critical for real-time performance (~30fps).
