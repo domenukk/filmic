@@ -182,7 +182,7 @@ class LocalSettingsRepositoryTest {
 
     @Test
     fun can_save_film_preset() = runTest {
-        val preset = FilmPreset(
+        val preset = co.dmnk.filmic.settings.model.FilmPreset(
             name = "Test Preset",
             temperature = 6000f,
             tint = 0.5f,

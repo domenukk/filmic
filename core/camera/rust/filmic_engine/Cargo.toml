@@ -13,8 +13,8 @@ testing = []
 crate-type = ["cdylib", "lib"]
 
 [[bin]]
-name = "filmic"
-path = "src/bin/filmic.rs"
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }

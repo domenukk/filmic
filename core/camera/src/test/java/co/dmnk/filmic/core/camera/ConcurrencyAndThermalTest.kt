@@ -122,17 +122,27 @@ class ConcurrencyAndThermalTest {
             callback.onCaptureSuccess(imageProxyMock)
         }
 
-        // Set imageCaptureUseCase via reflection
+        // Set imageCaptureUseCase via reflection FIRST
         val field = CameraXCameraSystem::class.java.getDeclaredField("imageCaptureUseCase")
         field.isAccessible = true
         field.set(cameraSystem, imageCaptureMock)
-
+        
+        val cameraJob = launch { cameraSystem.runCamera() }
+        advanceUntilIdle()
         
         ShadowStatFs.registerStats(Environment.getDataDirectory().path, 10, 100_000_000, 100_000_000)
         co.dmnk.filmic.core.camera.service.RawProcessingService.memoryQueue.clear()
 
-        cameraSystem.takePicture {}
-
+        val takePicJob = launch(kotlinx.coroutines.Dispatchers.Default) {
+            cameraSystem.takePicture {}
+        }
+        
+        var retries = 0
+        while (!takePicJob.isCompleted && retries < 1000) {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            kotlinx.coroutines.yield()
+            retries++
+        }
         advanceUntilIdle()
 
         assert(co.dmnk.filmic.core.camera.service.RawProcessingService.memoryQueue.size == 1)
@@ -141,5 +151,6 @@ class ConcurrencyAndThermalTest {
         assert(frame?.height == 1080)
 
         verify { imageProxyMock.close() }
+        cameraJob.cancel()
     }
 }

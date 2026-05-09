@@ -302,7 +302,7 @@ class PreviewViewModel @Inject constructor(
                     val isoValues = listOf("Auto", "100", "200", "400", "800", "1600", "3200")
                     val isoStr = isoValues.getOrNull(recipeUiState.iso) ?: "Auto"
 
-                    FilmRecipe(
+                    co.dmnk.filmic.core.camera.RecipeLibrary.STANDARD.copy(
                         temperature = recipeUiState.temperature,
                         tint = recipeUiState.tint,
                         shadowLift = recipeUiState.shadowLift,

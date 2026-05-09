@@ -43,7 +43,6 @@ dictionary FilmRecipe {
     i32 peaking_color = 0;
     boolean zebra_stripes_enabled = false;
     boolean log_mode = false;
-    sequence<f32> color_matrix;
 };
 
 [Error]

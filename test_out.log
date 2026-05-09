@@ -1,0 +1,487 @@
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/usr/local/google/home/dmnk/.gradle/wrapper/dists/gradle-8.13-bin/5xuhj0ry160q40clulazy9h7d/gradle-8.13/lib/native-platform-0.22-milestone-28.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Starting a Gradle Daemon, 15 busy and 4 stopped Daemons could not be reused, use --status for details
+Parallel Configuration Cache is an incubating feature.
+Reusing configuration cache.
+> Task :core:camera:testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:model:preBuild UP-TO-DATE
+> Task :data:settings:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:common:testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:camera:postprocess:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:common:preBuild UP-TO-DATE
+> Task :core:camera:low-light:preBuild UP-TO-DATE
+> Task :core:common:testing:preBuild UP-TO-DATE
+> Task :core:camera:postprocess:preBuild UP-TO-DATE
+> Task :core:camera:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :data:settings:preBuild UP-TO-DATE
+> Task :core:common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:camera:low-light:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :data:settings:protobufDummy UP-TO-DATE
+> Task :core:camera:generateStableDebugUnitTestAssets UP-TO-DATE
+> Task :core:model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:model:protobufDummy UP-TO-DATE
+> Task :core:camera:testing:preBuild UP-TO-DATE
+> Task :core:common:testing:preStableDebugBuild UP-TO-DATE
+> Task :core:common:preStableDebugBuild UP-TO-DATE
+> Task :core:camera:testing:preStableDebugBuild UP-TO-DATE
+> Task :core:model:preStableDebugBuild UP-TO-DATE
+> Task :core:camera:low-light:preDebugBuild UP-TO-DATE
+> Task :data:settings:preStableDebugBuild UP-TO-DATE
+> Task :core:camera:postprocess:preDebugBuild UP-TO-DATE
+> Task :core:common:testing:writeStableDebugAarMetadata UP-TO-DATE
+> Task :data:settings:generateStableDebugResValues UP-TO-DATE
+> Task :core:camera:testing:writeStableDebugAarMetadata UP-TO-DATE
+> Task :data:settings:extractDebugProto UP-TO-DATE
+> Task :core:model:writeStableDebugAarMetadata UP-TO-DATE
+> Task :core:model:extractStableDebugProto UP-TO-DATE
+> Task :core:model:extractStableProto UP-TO-DATE
+> Task :core:common:testing:javaPreCompileStableDebug UP-TO-DATE
+> Task :core:camera:testing:javaPreCompileStableDebug UP-TO-DATE
+> Task :core:model:generateStableDebugResValues UP-TO-DATE
+> Task :core:camera:postprocess:generateDebugResValues UP-TO-DATE
+> Task :data:settings:writeStableDebugAarMetadata UP-TO-DATE
+> Task :data:settings:extractStableProto UP-TO-DATE
+> Task :data:settings:extractProto UP-TO-DATE
+> Task :core:common:writeStableDebugAarMetadata UP-TO-DATE
+> Task :core:camera:low-light:writeDebugAarMetadata UP-TO-DATE
+> Task :core:camera:testing:generateStableDebugResValues UP-TO-DATE
+> Task :core:model:javaPreCompileStableDebug UP-TO-DATE
+> Task :core:common:generateStableDebugResValues UP-TO-DATE
+> Task :core:model:extractDebugProto UP-TO-DATE
+> Task :core:camera:low-light:generateDebugResValues UP-TO-DATE
+> Task :data:settings:extractStableDebugProto UP-TO-DATE
+> Task :core:camera:postprocess:writeDebugAarMetadata UP-TO-DATE
+> Task :core:model:extractProto UP-TO-DATE
+> Task :core:common:testing:generateStableDebugResValues UP-TO-DATE
+> Task :core:camera:low-light:processDebugManifest UP-TO-DATE
+> Task :core:common:processStableDebugManifest UP-TO-DATE
+> Task :core:camera:postprocess:processDebugManifest UP-TO-DATE
+> Task :core:common:testing:mergeStableDebugShaders UP-TO-DATE
+> Task :data:settings:mergeStableDebugShaders UP-TO-DATE
+> Task :core:camera:testing:mergeStableDebugShaders UP-TO-DATE
+> Task :core:common:mergeStableDebugShaders UP-TO-DATE
+> Task :core:camera:low-light:mergeDebugShaders UP-TO-DATE
+> Task :core:model:mergeStableDebugShaders UP-TO-DATE
+> Task :core:camera:postprocess:mergeDebugShaders UP-TO-DATE
+> Task :data:settings:processStableDebugManifest UP-TO-DATE
+> Task :core:camera:testing:processStableDebugManifest UP-TO-DATE
+> Task :core:camera:postprocess:extractDeepLinksDebug UP-TO-DATE
+> Task :core:common:testing:processStableDebugManifest UP-TO-DATE
+> Task :core:model:processStableDebugManifest UP-TO-DATE
+> Task :core:common:extractDeepLinksStableDebug UP-TO-DATE
+> Task :data:settings:extractDeepLinksStableDebug UP-TO-DATE
+> Task :core:common:testing:extractDeepLinksStableDebug UP-TO-DATE
+> Task :core:camera:low-light:extractDeepLinksDebug UP-TO-DATE
+> Task :core:common:testing:compileStableDebugShaders NO-SOURCE
+> Task :core:camera:postprocess:compileDebugShaders NO-SOURCE
+> Task :data:settings:compileStableDebugShaders NO-SOURCE
+> Task :core:camera:low-light:compileDebugShaders NO-SOURCE
+> Task :core:camera:testing:compileStableDebugShaders NO-SOURCE
+> Task :data:settings:generateStableDebugAssets UP-TO-DATE
+> Task :core:camera:low-light:generateDebugResources UP-TO-DATE
+> Task :core:common:testing:generateStableDebugAssets UP-TO-DATE
+> Task :core:model:extractDeepLinksStableDebug UP-TO-DATE
+> Task :core:camera:postprocess:generateDebugResources UP-TO-DATE
+> Task :data:settings:generateStableDebugResources UP-TO-DATE
+> Task :core:camera:testing:extractDeepLinksStableDebug UP-TO-DATE
+> Task :core:camera:testing:generateStableDebugResources UP-TO-DATE
+> Task :core:model:generateStableDebugResources UP-TO-DATE
+> Task :core:common:testing:generateStableDebugResources UP-TO-DATE
+> Task :core:common:generateStableDebugResources UP-TO-DATE
+> Task :core:camera:testing:generateStableDebugAssets UP-TO-DATE
+> Task :core:camera:postprocess:generateDebugAssets UP-TO-DATE
+> Task :data:settings:javaPreCompileStableDebug UP-TO-DATE
+> Task :core:common:javaPreCompileStableDebug UP-TO-DATE
+> Task :core:camera:postprocess:javaPreCompileDebug UP-TO-DATE
+> Task :core:camera:low-light:javaPreCompileDebug UP-TO-DATE
+> Task :core:common:compileStableDebugShaders NO-SOURCE
+> Task :core:model:compileStableDebugShaders NO-SOURCE
+> Task :core:model:generateStableDebugAssets UP-TO-DATE
+> Task :core:camera:low-light:generateDebugAssets UP-TO-DATE
+> Task :core:camera:postprocess:mergeDebugAssets UP-TO-DATE
+> Task :core:common:testing:mergeStableDebugAssets UP-TO-DATE
+> Task :core:common:generateStableDebugAssets UP-TO-DATE
+> Task :core:camera:postprocess:packageDebugResources UP-TO-DATE
+> Task :core:common:packageStableDebugResources UP-TO-DATE
+> Task :data:settings:mergeStableDebugAssets UP-TO-DATE
+> Task :data:settings:packageStableDebugResources UP-TO-DATE
+> Task :core:camera:testing:mergeStableDebugAssets UP-TO-DATE
+> Task :core:camera:low-light:mergeDebugAssets UP-TO-DATE
+> Task :core:common:testing:packageStableDebugResources UP-TO-DATE
+> Task :core:camera:low-light:packageDebugResources UP-TO-DATE
+> Task :core:camera:postprocess:compileDebugLibraryResources UP-TO-DATE
+> Task :core:camera:testing:packageStableDebugResources UP-TO-DATE
+> Task :core:common:mergeStableDebugAssets UP-TO-DATE
+> Task :core:model:mergeStableDebugAssets UP-TO-DATE
+> Task :core:model:packageStableDebugResources UP-TO-DATE
+> Task :core:common:compileStableDebugLibraryResources UP-TO-DATE
+> Task :core:camera:low-light:compileDebugLibraryResources UP-TO-DATE
+> Task :core:common:testing:compileStableDebugLibraryResources UP-TO-DATE
+> Task :core:model:extractIncludeStableDebugProto UP-TO-DATE
+> Task :core:camera:low-light:parseDebugLocalResources UP-TO-DATE
+> Task :data:settings:compileStableDebugLibraryResources UP-TO-DATE
+> Task :core:camera:postprocess:parseDebugLocalResources UP-TO-DATE
+> Task :core:model:compileStableDebugLibraryResources UP-TO-DATE
+> Task :core:common:testing:parseStableDebugLocalResources UP-TO-DATE
+> Task :core:camera:testing:compileStableDebugLibraryResources UP-TO-DATE
+> Task :core:model:parseStableDebugLocalResources UP-TO-DATE
+> Task :core:camera:testing:parseStableDebugLocalResources UP-TO-DATE
+> Task :core:common:parseStableDebugLocalResources UP-TO-DATE
+> Task :data:settings:parseStableDebugLocalResources UP-TO-DATE
+> Task :core:camera:postprocess:generateDebugRFile UP-TO-DATE
+> Task :core:camera:low-light:generateDebugRFile UP-TO-DATE
+> Task :core:model:generateStableDebugRFile UP-TO-DATE
+> Task :core:common:testing:generateStableDebugRFile UP-TO-DATE
+> Task :core:camera:testing:generateStableDebugRFile UP-TO-DATE
+> Task :core:common:generateStableDebugRFile UP-TO-DATE
+> Task :data:settings:generateStableDebugRFile UP-TO-DATE
+> Task :core:model:generateStableDebugProto UP-TO-DATE
+> Task :core:model:kaptGenerateStubsStableDebugKotlin UP-TO-DATE
+> Task :core:camera:low-light:kaptGenerateStubsDebugKotlin UP-TO-DATE
+> Task :core:common:kaptGenerateStubsStableDebugKotlin UP-TO-DATE
+> Task :core:camera:postprocess:kaptGenerateStubsDebugKotlin UP-TO-DATE
+> Task :core:model:kaptStableDebugKotlin SKIPPED
+> Task :core:model:compileStableDebugKotlin UP-TO-DATE
+> Task :core:common:kaptStableDebugKotlin UP-TO-DATE
+> Task :core:camera:postprocess:kaptDebugKotlin UP-TO-DATE
+> Task :core:camera:low-light:kaptDebugKotlin UP-TO-DATE
+> Task :core:model:processStableDebugJavaRes UP-TO-DATE
+> Task :core:camera:postprocess:compileDebugKotlin UP-TO-DATE
+> Task :core:model:compileStableDebugJavaWithJavac UP-TO-DATE
+> Task :core:camera:low-light:compileDebugKotlin UP-TO-DATE
+> Task :core:model:bundleLibRuntimeToJarStableDebug UP-TO-DATE
+> Task :core:model:bundleLibCompileToJarStableDebug UP-TO-DATE
+> Task :core:common:compileStableDebugKotlin UP-TO-DATE
+> Task :core:camera:low-light:compileDebugJavaWithJavac UP-TO-DATE
+> Task :core:model:createFullJarStableDebug UP-TO-DATE
+> Task :core:camera:postprocess:compileDebugJavaWithJavac UP-TO-DATE
+> Task :core:camera:low-light:processDebugJavaRes UP-TO-DATE
+> Task :core:common:compileStableDebugJavaWithJavac UP-TO-DATE
+
+> Task :core:camera:generateUniffiBindings
+warning: filmic_engine@0.1.0: Compiled src/shaders/ycbcr_convert.comp -> /usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/target/debug/build/filmic_engine-e201c298ad1e6aea/out/ycbcr_convert.spv
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.16s
+     Running `/usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/target/debug/uniffi-bindgen generate src/filmic_engine.udl --language kotlin --out-dir /usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/build/generated/source/uniffi`
+Code generation complete, formatting with ktlint (use --no-format to disable)
+Warning: Unable to auto-format filmic_engine.kt using ktlint: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+> Task :core:common:processStableDebugJavaRes UP-TO-DATE
+> Task :core:camera:postprocess:processDebugJavaRes UP-TO-DATE
+> Task :core:camera:postprocess:transformDebugClassesWithAsm UP-TO-DATE
+> Task :core:camera:low-light:transformDebugClassesWithAsm UP-TO-DATE
+> Task :core:camera:postprocess:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core:camera:postprocess:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core:camera:low-light:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core:camera:low-light:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core:common:transformStableDebugClassesWithAsm UP-TO-DATE
+> Task :core:common:bundleLibRuntimeToJarStableDebug UP-TO-DATE
+> Task :core:common:createFullJarStableDebug UP-TO-DATE
+> Task :core:common:bundleLibCompileToJarStableDebug UP-TO-DATE
+> Task :core:common:testing:compileStableDebugKotlin UP-TO-DATE
+> Task :core:common:testing:compileStableDebugJavaWithJavac NO-SOURCE
+> Task :core:common:testing:processStableDebugJavaRes UP-TO-DATE
+> Task :core:common:testing:bundleLibRuntimeToJarStableDebug UP-TO-DATE
+> Task :core:common:testing:bundleLibCompileToJarStableDebug UP-TO-DATE
+> Task :data:settings:extractIncludeStableDebugProto UP-TO-DATE
+> Task :data:settings:generateStableDebugProto UP-TO-DATE
+> Task :data:settings:kaptGenerateStubsStableDebugKotlin UP-TO-DATE
+> Task :data:settings:kaptStableDebugKotlin UP-TO-DATE
+> Task :data:settings:compileStableDebugKotlin UP-TO-DATE
+> Task :data:settings:compileStableDebugJavaWithJavac UP-TO-DATE
+> Task :data:settings:processStableDebugJavaRes UP-TO-DATE
+> Task :data:settings:transformStableDebugClassesWithAsm UP-TO-DATE
+> Task :data:settings:bundleLibCompileToJarStableDebug UP-TO-DATE
+> Task :data:settings:bundleLibRuntimeToJarStableDebug UP-TO-DATE
+
+> Task :core:camera:cargoBuild
+    Building arm64-v8a (aarch64-linux-android)
+warning: filmic_engine@0.1.0: Compiled src/shaders/ycbcr_convert.comp -> /usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/target/aarch64-linux-android/release/build/filmic_engine-ef84ca7d96215107/out/ycbcr_convert.spv
+    Finished `release` profile [optimized] target(s) in 0.14s
+     Copying libraries to /usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/src/main/jniLibs
+
+> Task :core:camera:preBuild
+> Task :core:camera:preStableDebugBuild
+> Task :core:camera:preStableDebugUnitTestBuild
+> Task :core:camera:generateStableDebugUnitTestResValues UP-TO-DATE
+> Task :core:camera:javaPreCompileStableDebugUnitTest UP-TO-DATE
+> Task :core:camera:generateStableDebugUnitTestResources UP-TO-DATE
+> Task :core:camera:generateStableDebugResValues UP-TO-DATE
+> Task :core:camera:writeStableDebugAarMetadata UP-TO-DATE
+> Task :core:camera:mergeStableDebugShaders UP-TO-DATE
+> Task :core:camera:javaPreCompileStableDebug UP-TO-DATE
+> Task :core:camera:processStableDebugManifest UP-TO-DATE
+> Task :core:camera:compileStableDebugShaders NO-SOURCE
+> Task :core:camera:generateStableDebugAssets UP-TO-DATE
+> Task :core:camera:extractDeepLinksStableDebug UP-TO-DATE
+> Task :core:camera:generateStableDebugResources UP-TO-DATE
+> Task :core:camera:mergeStableDebugAssets UP-TO-DATE
+> Task :core:camera:packageStableDebugResources UP-TO-DATE
+> Task :core:camera:compileStableDebugLibraryResources UP-TO-DATE
+> Task :core:camera:parseStableDebugLocalResources UP-TO-DATE
+> Task :core:camera:generateStableDebugRFile UP-TO-DATE
+> Task :core:camera:checkStableDebugUnitTestAarMetadata UP-TO-DATE
+> Task :core:camera:mapStableDebugUnitTestSourceSetPaths UP-TO-DATE
+> Task :core:camera:mergeStableDebugUnitTestAssets UP-TO-DATE
+> Task :core:camera:mergeStableDebugUnitTestResources UP-TO-DATE
+> Task :core:camera:processStableDebugUnitTestManifest UP-TO-DATE
+> Task :core:camera:kaptGenerateStubsStableDebugKotlin UP-TO-DATE
+> Task :core:camera:kaptStableDebugKotlin UP-TO-DATE
+> Task :core:camera:compileStableDebugKotlin UP-TO-DATE
+> Task :core:camera:compileStableDebugJavaWithJavac UP-TO-DATE
+> Task :core:camera:processStableDebugJavaRes UP-TO-DATE
+> Task :core:camera:transformStableDebugClassesWithAsm UP-TO-DATE
+> Task :core:camera:bundleLibRuntimeToJarStableDebug UP-TO-DATE
+> Task :core:camera:bundleLibCompileToJarStableDebug UP-TO-DATE
+> Task :core:camera:testing:compileStableDebugKotlin UP-TO-DATE
+> Task :core:camera:testing:compileStableDebugJavaWithJavac NO-SOURCE
+> Task :core:camera:testing:bundleLibRuntimeToJarStableDebug UP-TO-DATE
+> Task :core:camera:testing:bundleLibCompileToJarStableDebug UP-TO-DATE
+> Task :core:camera:testing:processStableDebugJavaRes UP-TO-DATE
+> Task :core:camera:processStableDebugUnitTestResources UP-TO-DATE
+> Task :core:camera:packageStableDebugUnitTestForUnitTest UP-TO-DATE
+> Task :core:camera:generateStableDebugUnitTestConfig UP-TO-DATE
+> Task :core:camera:kaptGenerateStubsStableDebugUnitTestKotlin UP-TO-DATE
+> Task :core:camera:kaptStableDebugUnitTestKotlin UP-TO-DATE
+> Task :core:camera:compileStableDebugUnitTestKotlin UP-TO-DATE
+> Task :core:camera:compileStableDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core:camera:hiltAggregateDepsStableDebugUnitTest UP-TO-DATE
+> Task :core:camera:hiltJavaCompileStableDebugUnitTest NO-SOURCE
+> Task :core:camera:processStableDebugUnitTestJavaRes UP-TO-DATE
+> Task :core:camera:transformStableDebugUnitTestClassesWithAsm UP-TO-DATE
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+2026-05-08 15:51:37
+Full thread dump OpenJDK 64-Bit Server VM (26+-google-release-sts-905321020 mixed mode, sharing)
+                 JDK version: OpenJDK Runtime Environment (26.0) (build 26+-google-release-sts-905321020)
+
+Threads class SMR info:
+_java_thread_list=0x00007f6afc0d2c00, length=16, elements={
+0x00007f6b900199d0, 0x00007f6b90216d90, 0x00007f6b90217bf0, 0x00007f6b90218fe0,
+0x00007f6b9021a190, 0x00007f6b9021b3a0, 0x00007f6b9021d520, 0x00007f6b9021ed50,
+0x00007f6b90228710, 0x00007f6b90230b60, 0x00007f6b90a82900, 0x00007f6b90c2f930,
+0x00007f6aec080c10, 0x00007f6aec1a0ec0, 0x00007f6aec1a1950, 0x00007f6b90bf6e00
+}
+
+"main" #3 [2231616] prio=5 os_prio=0 cpu=678.99ms elapsed=24.98s tid=0x00007f6b900199d0 nid=2231616 runnable  [0x00007f6b95a8d000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@26/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@26/EPollSelectorImpl.java:117)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@26/SelectorImpl.java:130)
+	- locked <0x00000000fef45e68> (a sun.nio.ch.Util$2)
+	- locked <0x00000000fef45bd8> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@26/SelectorImpl.java:147)
+	at org.gradle.internal.remote.internal.inet.SocketConnection$SocketInputStream.read(SocketConnection.java:187)
+	at com.esotericsoftware.kryo.io.Input.fill(Input.java:146)
+	at com.esotericsoftware.kryo.io.Input.require(Input.java:178)
+	at com.esotericsoftware.kryo.io.Input.readVarInt(Input.java:355)
+	at com.esotericsoftware.kryo.io.Input.readInt(Input.java:350)
+	at org.gradle.internal.serialize.kryo.KryoBackedDecoder.readSmallInt(KryoBackedDecoder.java:133)
+	at org.gradle.internal.serialize.DefaultSerializerRegistry$TaggedTypeSerializer.read(DefaultSerializerRegistry.java:159)
+	at org.gradle.internal.serialize.Serializers$StatefulSerializerAdapter$1.read(Serializers.java:36)
+	at org.gradle.internal.remote.internal.inet.SocketConnection.receive(SocketConnection.java:83)
+	at org.gradle.launcher.daemon.client.DaemonClientConnection.receive(DaemonClientConnection.java:82)
+	at org.gradle.launcher.daemon.client.DaemonClient.monitorBuild(DaemonClient.java:246)
+	at org.gradle.launcher.daemon.client.DaemonClient.executeBuild(DaemonClient.java:209)
+	at org.gradle.launcher.daemon.client.DaemonClient.execute(DaemonClient.java:172)
+	at org.gradle.launcher.daemon.client.DaemonClient.execute(DaemonClient.java:97)
+	at org.gradle.launcher.cli.RunBuildAction.run(RunBuildAction.java:56)
+	at org.gradle.internal.Actions$RunnableActionAdapter.execute(Actions.java:167)
+	at org.gradle.launcher.cli.DefaultCommandLineActionFactory$ParseAndBuildAction.execute(DefaultCommandLineActionFactory.java:370)
+	at org.gradle.launcher.cli.DefaultCommandLineActionFactory$ParseAndBuildAction.execute(DefaultCommandLineActionFactory.java:334)
+	at org.gradle.launcher.cli.DebugLoggerWarningAction.execute(DebugLoggerWarningAction.java:74)
+	at org.gradle.launcher.cli.DebugLoggerWarningAction.execute(DebugLoggerWarningAction.java:30)
+	at org.gradle.launcher.cli.WelcomeMessageAction.execute(WelcomeMessageAction.java:97)
+	at org.gradle.launcher.cli.WelcomeMessageAction.execute(WelcomeMessageAction.java:40)
+	at org.gradle.launcher.cli.NativeServicesInitializingAction.execute(NativeServicesInitializingAction.java:50)
+	at org.gradle.launcher.cli.NativeServicesInitializingAction.execute(NativeServicesInitializingAction.java:27)
+	at org.gradle.launcher.cli.ExceptionReportingAction.execute(ExceptionReportingAction.java:41)
+	at org.gradle.launcher.cli.ExceptionReportingAction.execute(ExceptionReportingAction.java:26)
+	at org.gradle.launcher.cli.DefaultCommandLineActionFactory$WithLogging.execute(DefaultCommandLineActionFactory.java:482)
+	at org.gradle.launcher.Main.doAction(Main.java:35)
+	at org.gradle.launcher.bootstrap.EntryPoint.run(EntryPoint.java:52)
+	at java.lang.invoke.DirectMethodHandle$Holder.invokeVirtual(java.base@26/DirectMethodHandle$Holder)
+	at java.lang.invoke.LambdaForm$MH/0x000000009e052800.invoke(java.base@26/LambdaForm$MH)
+	at java.lang.invoke.Invokers$Holder.invokeExact_MT(java.base@26/Invokers$Holder)
+	at jdk.internal.reflect.DirectMethodHandleAccessor.invokeImpl(java.base@26/DirectMethodHandleAccessor.java:155)
+	at jdk.internal.reflect.DirectMethodHandleAccessor.invoke(java.base@26/DirectMethodHandleAccessor.java:104)
+	at java.lang.reflect.Method.invoke(java.base@26/Method.java:565)
+	at org.gradle.launcher.bootstrap.ProcessBootstrap.runNoExit(ProcessBootstrap.java:72)
+	at org.gradle.launcher.bootstrap.ProcessBootstrap.run(ProcessBootstrap.java:39)
+	at org.gradle.launcher.GradleMain.main(GradleMain.java:31)
+	at java.lang.invoke.LambdaForm$DMH/0x000000009e046400.invokeStatic(java.base@26/LambdaForm$DMH)
+	at java.lang.invoke.LambdaForm$MH/0x000000009e048000.invoke(java.base@26/LambdaForm$MH)
+	at java.lang.invoke.Invokers$Holder.invokeExact_MT(java.base@26/Invokers$Holder)
+	at jdk.internal.reflect.DirectMethodHandleAccessor.invokeImpl(java.base@26/DirectMethodHandleAccessor.java:155)
+	at jdk.internal.reflect.DirectMethodHandleAccessor.invoke(java.base@26/DirectMethodHandleAccessor.java:104)
+	at java.lang.reflect.Method.invoke(java.base@26/Method.java:565)
+	at org.gradle.wrapper.BootstrapMainStarter.start(BootstrapMainStarter.java:35)
+	at org.gradle.wrapper.WrapperExecutor.execute(WrapperExecutor.java:108)
+	at org.gradle.wrapper.GradleWrapperMain.main(GradleWrapperMain.java:63)
+
+"Reference Handler" #18 [2231631] daemon prio=10 os_prio=0 cpu=0.23ms elapsed=24.97s tid=0x00007f6b90216d90 nid=2231631 waiting on condition  [0x00007f6b444c3000]
+   java.lang.Thread.State: RUNNABLE
+	at java.lang.ref.Reference.waitForReferencePendingList(java.base@26/Native Method)
+	at java.lang.ref.Reference.processPendingReferences(java.base@26/Reference.java:240)
+	at java.lang.ref.Reference$ReferenceHandler.run(java.base@26/Reference.java:202)
+
+"Finalizer" #19 [2231632] daemon prio=8 os_prio=0 cpu=0.22ms elapsed=24.97s tid=0x00007f6b90217bf0 nid=2231632 in Object.wait()  [0x00007f6b446c5000]
+   java.lang.Thread.State: WAITING (on object monitor)
+	at java.lang.Object.wait0(java.base@26/Native Method)
+	- waiting on <0x00000000fc512558> (a java.lang.ref.ReferenceQueue$Lock)
+	at java.lang.Object.wait(java.base@26/Object.java:391)
+	at java.lang.Object.wait(java.base@26/Object.java:353)
+	at java.lang.ref.ReferenceQueue.remove0(java.base@26/ReferenceQueue.java:137)
+	at java.lang.ref.ReferenceQueue.remove(java.base@26/ReferenceQueue.java:215)
+	- locked <0x00000000fc512558> (a java.lang.ref.ReferenceQueue$Lock)
+	at java.lang.ref.Finalizer$FinalizerThread.run(java.base@26/Finalizer.java:165)
+
+"Signal Dispatcher" #20 [2231633] daemon prio=9 os_prio=0 cpu=0.13ms elapsed=24.97s tid=0x00007f6b90218fe0 nid=2231633 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Service Thread" #21 [2231634] daemon prio=9 os_prio=0 cpu=0.89ms elapsed=24.97s tid=0x00007f6b9021a190 nid=2231634 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Monitor Deflation Thread" #22 [2231635] daemon prio=9 os_prio=0 cpu=2.33ms elapsed=24.97s tid=0x00007f6b9021b3a0 nid=2231635 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"C2 CompilerThread0" #23 [2231636] daemon prio=9 os_prio=0 cpu=291.24ms elapsed=24.97s tid=0x00007f6b9021d520 nid=2231636 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+   No compile task
+
+"C1 CompilerThread0" #35 [2231637] daemon prio=9 os_prio=0 cpu=180.54ms elapsed=24.97s tid=0x00007f6b9021ed50 nid=2231637 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+   No compile task
+
+"Common-Cleaner" #41 [2231639] daemon prio=8 os_prio=0 cpu=0.19ms elapsed=24.96s tid=0x00007f6b90228710 nid=2231639 in Object.wait()  [0x00007f6b1bcfb000]
+   java.lang.Thread.State: TIMED_WAITING (on object monitor)
+	at java.lang.Object.wait0(java.base@26/Native Method)
+	- waiting on <0x00000000fc524a38> (a java.lang.ref.ReferenceQueue$Lock)
+	at java.lang.Object.wait(java.base@26/Object.java:391)
+	at java.lang.ref.ReferenceQueue.remove0(java.base@26/ReferenceQueue.java:123)
+	at java.lang.ref.ReferenceQueue.remove(java.base@26/ReferenceQueue.java:201)
+	- locked <0x00000000fc524a38> (a java.lang.ref.ReferenceQueue$Lock)
+	at jdk.internal.ref.CleanerImpl.run(java.base@26/CleanerImpl.java:146)
+	at java.lang.Thread.runWith(java.base@26/Thread.java:1602)
+	at java.lang.Thread.run(java.base@26/Thread.java:1589)
+	at jdk.internal.misc.InnocuousThread.run(java.base@26/InnocuousThread.java:148)
+
+"Notification Thread" #42 [2231640] daemon prio=9 os_prio=0 cpu=0.11ms elapsed=24.96s tid=0x00007f6b90230b60 nid=2231640 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"pool-1-thread-1" #45 [2231664] prio=5 os_prio=0 cpu=70.89ms elapsed=24.64s tid=0x00007f6b90a82900 nid=2231664 waiting on condition  [0x00007f6b1adfe000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@26/Native Method)
+	- parking to wait for  <0x00000000fe211800> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@26/LockSupport.java:271)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@26/AbstractQueuedSynchronizer.java:1803)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@26/ScheduledThreadPoolExecutor.java:1166)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@26/ScheduledThreadPoolExecutor.java:883)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@26/ThreadPoolExecutor.java:1016)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@26/ThreadPoolExecutor.java:1076)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@26/ThreadPoolExecutor.java:614)
+	at java.lang.Thread.runWith(java.base@26/Thread.java:1602)
+	at java.lang.Thread.run(java.base@26/Thread.java:1589)
+
+"Exec process" #48 [2231791] prio=5 os_prio=0 cpu=11.29ms elapsed=21.37s tid=0x00007f6b90c2f930 nid=2231791 waiting on condition  [0x00007f6b1b6f5000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@26/Native Method)
+	- parking to wait for  <0x00000000fe27fac0> (a java.util.concurrent.SynchronousQueue$Transferer)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@26/LockSupport.java:408)
+	at java.util.concurrent.LinkedTransferQueue$DualNode.await(java.base@26/LinkedTransferQueue.java:452)
+	at java.util.concurrent.SynchronousQueue$Transferer.xferLifo(java.base@26/SynchronousQueue.java:194)
+	at java.util.concurrent.SynchronousQueue.xfer(java.base@26/SynchronousQueue.java:235)
+	at java.util.concurrent.SynchronousQueue.poll(java.base@26/SynchronousQueue.java:338)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@26/ThreadPoolExecutor.java:1015)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@26/ThreadPoolExecutor.java:1076)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@26/ThreadPoolExecutor.java:614)
+	at java.lang.Thread.runWith(java.base@26/Thread.java:1602)
+	at java.lang.Thread.run(java.base@26/Thread.java:1589)
+
+"process reaper (pid 2231817)" #49 [2231794] daemon prio=10 os_prio=0 cpu=1.07ms elapsed=21.37s tid=0x00007f6aec080c10 nid=2231794 runnable  [0x00007f6b54098000]
+   java.lang.Thread.State: RUNNABLE
+	at java.lang.ProcessHandleImpl.waitForProcessExit0(java.base@26/Native Method)
+	at java.lang.ProcessHandleImpl$1.run(java.base@26/ProcessHandleImpl.java:147)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@26/ThreadPoolExecutor.java:1090)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@26/ThreadPoolExecutor.java:614)
+	at java.lang.Thread.runWith(java.base@26/Thread.java:1602)
+	at java.lang.Thread.run(java.base@26/Thread.java:1589)
+	at jdk.internal.misc.InnocuousThread.run(java.base@26/InnocuousThread.java:148)
+
+"Exec process Thread 2" #51 [2231796] prio=5 os_prio=0 cpu=0.96ms elapsed=21.36s tid=0x00007f6aec1a0ec0 nid=2231796 waiting on condition  [0x00007f6b1b5f4000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@26/Native Method)
+	- parking to wait for  <0x00000000fe27fac0> (a java.util.concurrent.SynchronousQueue$Transferer)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@26/LockSupport.java:408)
+	at java.util.concurrent.LinkedTransferQueue$DualNode.await(java.base@26/LinkedTransferQueue.java:452)
+	at java.util.concurrent.SynchronousQueue$Transferer.xferLifo(java.base@26/SynchronousQueue.java:194)
+	at java.util.concurrent.SynchronousQueue.xfer(java.base@26/SynchronousQueue.java:235)
+	at java.util.concurrent.SynchronousQueue.poll(java.base@26/SynchronousQueue.java:338)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@26/ThreadPoolExecutor.java:1015)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@26/ThreadPoolExecutor.java:1076)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@26/ThreadPoolExecutor.java:614)
+	at java.lang.Thread.runWith(java.base@26/Thread.java:1602)
+	at java.lang.Thread.run(java.base@26/Thread.java:1589)
+
+"Exec process Thread 3" #52 [2231798] prio=5 os_prio=0 cpu=0.77ms elapsed=21.36s tid=0x00007f6aec1a1950 nid=2231798 waiting on condition  [0x00007f6b1b4f3000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@26/Native Method)
+	- parking to wait for  <0x00000000fe27fac0> (a java.util.concurrent.SynchronousQueue$Transferer)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@26/LockSupport.java:408)
+	at java.util.concurrent.LinkedTransferQueue$DualNode.await(java.base@26/LinkedTransferQueue.java:452)
+	at java.util.concurrent.SynchronousQueue$Transferer.xferLifo(java.base@26/SynchronousQueue.java:194)
+	at java.util.concurrent.SynchronousQueue.xfer(java.base@26/SynchronousQueue.java:235)
+	at java.util.concurrent.SynchronousQueue.poll(java.base@26/SynchronousQueue.java:338)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@26/ThreadPoolExecutor.java:1015)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@26/ThreadPoolExecutor.java:1076)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@26/ThreadPoolExecutor.java:614)
+	at java.lang.Thread.runWith(java.base@26/Thread.java:1602)
+	at java.lang.Thread.run(java.base@26/Thread.java:1589)
+
+"InnocuousThread-1" #57 [2231924] daemon prio=5 os_prio=0 cpu=0.17ms elapsed=20.44s tid=0x00007f6b90bf6e00 nid=2231924 in Object.wait()  [0x00007f6b1aafb000]
+   java.lang.Thread.State: WAITING (on object monitor)
+	at java.lang.Object.wait0(java.base@26/Native Method)
+	- waiting on <0x00000000fef45230> (a java.lang.ref.ReferenceQueue$Lock)
+	at java.lang.Object.wait(java.base@26/Object.java:391)
+	at java.lang.Object.wait(java.base@26/Object.java:353)
+	at java.lang.ref.ReferenceQueue.remove0(java.base@26/ReferenceQueue.java:137)
+	at java.lang.ref.ReferenceQueue.remove(java.base@26/ReferenceQueue.java:215)
+	- locked <0x00000000fef45230> (a java.lang.ref.ReferenceQueue$Lock)
+	at java.nio.BufferCleaner$CleaningRunnable.run(java.base@26/BufferCleaner.java:212)
+	at java.lang.Thread.runWith(java.base@26/Thread.java:1602)
+	at java.lang.Thread.run(java.base@26/Thread.java:1589)
+	at jdk.internal.misc.InnocuousThread.run(java.base@26/InnocuousThread.java:148)
+
+"GC Thread#3" os_prio=0 cpu=2.78ms elapsed=24.48s tid=0x00007f6b340199e0 nid=2231672 runnable  
+
+"GC Thread#2" os_prio=0 cpu=2.70ms elapsed=24.49s tid=0x00007f6b340190a0 nid=2231671 runnable  
+
+"GC Thread#1" os_prio=0 cpu=5.34ms elapsed=24.80s tid=0x00007f6b34016f80 nid=2231655 runnable  
+
+"VM Thread" os_prio=0 cpu=6.28ms elapsed=24.98s tid=0x00007f6b9020de90 nid=2231630 runnable  
+
+"VM Periodic Task Thread" os_prio=0 cpu=0.44ms elapsed=24.98s tid=0x00007f6b901f9c40 nid=2231629 waiting on condition  
+
+"G1 Service" os_prio=0 cpu=19.06ms elapsed=24.98s tid=0x00007f6b901e45b0 nid=2231622 runnable  
+
+"G1 Refinement Workers#0" os_prio=0 cpu=0.10ms elapsed=24.98s tid=0x00007f6b901e3600 nid=2231621 runnable  
+
+"G1 Refine Control" os_prio=0 cpu=0.12ms elapsed=24.98s tid=0x00007f6b901e2360 nid=2231620 runnable  
+
+"G1 Conc#0" os_prio=0 cpu=0.08ms elapsed=24.98s tid=0x00007f6b9004b370 nid=2231619 runnable  
+
+"G1 Main Marker" os_prio=0 cpu=0.11ms elapsed=24.98s tid=0x00007f6b9004a2a0 nid=2231618 runnable  
+
+"GC Thread#0" os_prio=0 cpu=5.38ms elapsed=24.98s tid=0x00007f6b90048200 nid=2231617 runnable  
+
+JNI global refs: 34, weak refs: 0
+
+Heap
+ garbage-first heap   total reserved 65536K, committed 65536K, used 30433K [0x00000000fc000000, 0x0000000100000000)
+  region size 1M, 17 eden (17M), 4 survivor (4M), 7 old (7M), 3 humongous (3M), 33 free (33M)
+ Metaspace       used 10581K, committed 11008K, reserved 1114112K
+  class space    used 1391K, committed 1600K, reserved 1048576K
+
+cat: '/usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/test_out*.log': No such file or directory
+No log

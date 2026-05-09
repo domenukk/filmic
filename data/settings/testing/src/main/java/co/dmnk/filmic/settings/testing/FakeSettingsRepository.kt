@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 
 object FakeSettingsRepository : SettingsRepository {
-    private var currentCameraSettings: CameraAppSettings = DEFAULT_CAMERA_APP_SETTINGS
+    private var currentCameraSettings: co.dmnk.filmic.settings.model.CameraAppSettings = co.dmnk.filmic.settings.model.DEFAULT_CAMERA_APP_SETTINGS
 
     override val defaultCameraAppSettings: Flow<CameraAppSettings> =
         flow { emit(currentCameraSettings) }
@@ -78,8 +78,40 @@ object FakeSettingsRepository : SettingsRepository {
     }
 
     override suspend fun updateAspectRatio(aspectRatio: AspectRatio) {
-        currentCameraSettings =
-            currentCameraSettings.copy(aspectRatio = aspectRatio)
+        val current = currentCameraSettings
+        currentCameraSettings = co.dmnk.filmic.settings.model.CameraAppSettings(
+            captureMode = current.captureMode,
+            cameraLensFacing = current.cameraLensFacing,
+            darkMode = current.darkMode,
+            flashMode = current.flashMode,
+            streamConfig = current.streamConfig,
+            aspectRatio = aspectRatio,
+            stabilizationMode = current.stabilizationMode,
+            dynamicRange = current.dynamicRange,
+            videoQuality = current.videoQuality,
+            defaultZoomRatios = current.defaultZoomRatios,
+            targetFrameRate = current.targetFrameRate,
+            imageFormat = current.imageFormat,
+            audioEnabled = current.audioEnabled,
+            deviceRotation = current.deviceRotation,
+            concurrentCameraMode = current.concurrentCameraMode,
+            maxVideoDurationMillis = current.maxVideoDurationMillis,
+            lowLightBoostPriority = current.lowLightBoostPriority,
+            debugSettings = current.debugSettings,
+            filmPresets = current.filmPresets,
+            currentFilmPreset = current.currentFilmPreset,
+            dynamicColor = current.dynamicColor,
+            showHistogram = current.showHistogram,
+            showLevel = current.showLevel,
+            manualFocusDistance = current.manualFocusDistance,
+            zebraStripesEnabled = current.zebraStripesEnabled,
+            peakingSensitivity = current.peakingSensitivity,
+            peakingColor = current.peakingColor,
+            gridLinesEnabled = current.gridLinesEnabled,
+            zslEnabled = current.zslEnabled,
+            hiResEnabled = current.hiResEnabled,
+            burstCount = current.burstCount
+        )
     }
 
     override suspend fun updateTargetFrameRate(targetFrameRate: Int) {

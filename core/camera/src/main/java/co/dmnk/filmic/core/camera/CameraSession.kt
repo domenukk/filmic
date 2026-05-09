@@ -108,7 +108,8 @@ private val QUALITY_RANGE_MAP = mapOf(
 @ExperimentalCamera2Interop
 internal suspend fun CameraSessionContext.runSingleCameraSession(
     sessionSettings: PerpetualSessionSettings.SingleCamera,
-    cameraConstraints: CameraConstraints?
+    cameraConstraints: CameraConstraints?,
+    onImageCaptureCreated: ((ImageCapture?) -> Unit)? = null
 ) = coroutineScope {
     Log.d(TAG, "Starting new single camera session")
     val initialCameraSelector = transientSettings.filterNotNull().first()
@@ -116,16 +117,23 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
 
     // only create video use case in standard or video_only
     val videoCaptureUseCase = when (sessionSettings.captureMode) {
-        CaptureMode.STANDARD, CaptureMode.VIDEO_ONLY ->
-            createVideoUseCase(
-                cameraProvider.getCameraInfo(initialCameraSelector),
-                sessionSettings.aspectRatio,
-                sessionSettings.targetFrameRate,
-                sessionSettings.stabilizationMode,
-                sessionSettings.dynamicRange,
-                sessionSettings.videoQuality,
-                backgroundDispatcher
-            )
+        CaptureMode.STANDARD, CaptureMode.VIDEO_ONLY -> {
+            try {
+                createVideoUseCase(
+                    cameraProvider.getCameraInfo(initialCameraSelector),
+                    sessionSettings.aspectRatio,
+                    sessionSettings.targetFrameRate,
+                    sessionSettings.stabilizationMode,
+                    sessionSettings.dynamicRange,
+                    sessionSettings.videoQuality,
+                    backgroundDispatcher
+                )
+            } catch (e: Exception) {
+                println("JETSKI DEBUG: Exception in createVideoUseCase: ${e.message}")
+                e.printStackTrace()
+                null
+            }
+        }
 
         else -> {
             null
@@ -196,6 +204,7 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
                     captureResults = captureResults
                 ).apply {
                     val imageCapture = getImageCapture()
+                    onImageCaptureCreated?.invoke(imageCapture)
                     this@sessionScope.launch {
                         processImageCaptureControlEvents(imageCapture)
                     }
@@ -742,16 +751,16 @@ private suspend fun CameraSessionContext.runVideoRecording(
     pfd.use {
         val width = 1920 // Default to 1080p for now, should get from settings
         val height = 1080
-        val videoEncoder = VideoEncoder(it.fileDescriptor, width, height)
+        val videoEncoder = VideoEncoder(it.fileDescriptor, width, height, currentSettings.isAudioEnabled)
 
+        videoEncoder.start()
         val surface = videoEncoder.getSurface()
 
         android.util.Log.d("CameraSession", "Binding encoder surface for video recording")
         FilmicEngine.bindEncoderSurface(surface)
 
-        videoEncoder.start()
-
         // Update camera state to recording
+        val startNanos = System.nanoTime()
         currentCameraState.update { old ->
             old.copy(
                 videoRecordingState = VideoRecordingState.Active.Recording(
@@ -762,17 +771,35 @@ private suspend fun CameraSessionContext.runVideoRecording(
             )
         }
 
-        for (event in videoControlEvents) {
-            when (event) {
-                is VideoCaptureControlEvent.StartRecordingEvent ->
-                    throw IllegalStateException("A recording is already in progress")
+        while (true) {
+            val event = kotlinx.coroutines.withTimeoutOrNull(250) {
+                videoControlEvents.receive()
+            }
+            if (event != null) {
+                when (event) {
+                    is VideoCaptureControlEvent.StartRecordingEvent ->
+                        throw IllegalStateException("A recording is already in progress")
 
-                VideoCaptureControlEvent.StopRecordingEvent -> {
-                    break
+                    VideoCaptureControlEvent.StopRecordingEvent -> {
+                        break
+                    }
+                    VideoCaptureControlEvent.PauseRecordingEvent -> { /* Handle pause if supported */ }
+                    VideoCaptureControlEvent.ResumeRecordingEvent -> {
+                        /* Handle resume if supported */
+                    }
                 }
-                VideoCaptureControlEvent.PauseRecordingEvent -> { /* Handle pause if supported */ }
-                VideoCaptureControlEvent.ResumeRecordingEvent -> {
-                    /* Handle resume if supported */
+            } else {
+                val elapsed = System.nanoTime() - startNanos
+                currentCameraState.update { old ->
+                    if (old.videoRecordingState is VideoRecordingState.Active.Recording) {
+                        old.copy(
+                            videoRecordingState = old.videoRecordingState.copy(
+                                elapsedTimeNanos = elapsed
+                            )
+                        )
+                    } else {
+                        old
+                    }
                 }
             }
         }
@@ -801,17 +828,26 @@ internal suspend fun CameraSessionContext.processVideoControlEvents(
                         "Attempted video recording with null videoCapture"
                     )
                 }
-                runVideoRecording(
-                    videoCapture,
-                    captureTypeSuffix,
-                    context,
-                    event.maxVideoDuration,
-                    transientSettings,
-                    event.saveLocation,
-                    videoCaptureControlEvents,
-                    event.onVideoRecord,
-                    filePathGenerator
-                )
+                try {
+                    runVideoRecording(
+                        videoCapture,
+                        captureTypeSuffix,
+                        context,
+                        event.maxVideoDuration,
+                        transientSettings,
+                        event.saveLocation,
+                        videoCaptureControlEvents,
+                        event.onVideoRecord,
+                        filePathGenerator
+                    )
+                } catch (e: Exception) {
+                    android.util.Log.e("CameraSession", "Error in runVideoRecording", e)
+                    // Must consume events to prevent deadlock
+                    for (drain in videoCaptureControlEvents) {
+                       if (drain is VideoCaptureControlEvent.StopRecordingEvent) break
+                    }
+
+                }
             }
 
             else -> {}

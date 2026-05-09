@@ -327,7 +327,10 @@ class VideoEncoder(
                 }
                 outputIndex ==
                     MediaCodec.INFO_TRY_AGAIN_LATER -> {
-                    if (!isRecording.get()) break
+                    if (!isRecording.get()) {
+                        break
+                    }
+                    Thread.sleep(1)
                 }
             }
         }
@@ -341,7 +344,7 @@ class VideoEncoder(
 
     private fun drainVideoEncoder() {
         val bufferInfo = MediaCodec.BufferInfo()
-        while (isRecording.get() || videoTrackIndex == -1) {
+        while (true) {
             val outputIndex = videoCodec!!.dequeueOutputBuffer(
                 bufferInfo,
                 10000
@@ -389,11 +392,10 @@ class VideoEncoder(
                 }
                 outputIndex ==
                     MediaCodec.INFO_TRY_AGAIN_LATER -> {
-                    if (!isRecording.get() &&
-                        videoTrackIndex != -1
-                    ) {
+                    if (!isRecording.get()) {
                         break
                     }
+                    Thread.sleep(1)
                 }
             }
         }

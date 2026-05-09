@@ -127,11 +127,11 @@ class CameraXCameraSystem(
         Channel(capacity = Channel.UNLIMITED)
     private val focusMeteringEvents =
         Channel<CameraEvent.FocusMeteringEvent>(capacity = Channel.CONFLATED)
-    private val videoCaptureControlEvents = Channel<VideoCaptureControlEvent>()
-    private val imageCaptureEvents = Channel<ImageCaptureControlEvent>()
+    private val videoCaptureControlEvents = Channel<VideoCaptureControlEvent>(capacity = Channel.UNLIMITED)
+    private val imageCaptureEvents = Channel<ImageCaptureControlEvent>(capacity = Channel.UNLIMITED)
 
     private val currentSettings = MutableStateFlow<CameraAppSettings?>(null)
-    private val currentFilmRecipe = MutableStateFlow(FilmRecipe())
+    private val currentFilmRecipe = MutableStateFlow(RecipeLibrary.STANDARD)
 
     // Could be improved by setting initial value only when camera is initialized
     private var currentCameraState = MutableStateFlow(CameraState())
@@ -347,12 +347,10 @@ class CameraXCameraSystem(
         currentCameraSettings: CameraAppSettings
     ): PerpetualSessionSettings = when (currentCameraSettings.concurrentCameraMode) {
         ConcurrentCameraMode.OFF -> {
-            val cameraConstraints = checkNotNull(
-                systemConstraints.forCurrentLens(currentCameraSettings)
-            ) {
-                "Could not retrieve constraints for " +
-                    "${currentCameraSettings.cameraLensFacing}"
-            }
+            val cameraConstraints = systemConstraints.forCurrentLens(currentCameraSettings)
+                ?: co.dmnk.filmic.settings.model.TYPICAL_SYSTEM_CONSTRAINTS.perLensConstraints[
+                    currentCameraSettings.cameraLensFacing
+                ]!!
 
             val resolvedStabilizationMode = resolveStabilizationMode(
                 requestedStabilizationMode = currentCameraSettings.stabilizationMode,

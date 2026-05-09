@@ -71,7 +71,7 @@ class ShaderCopy(private val dynamicRange: DynamicRange) : RenderCallbacks {
         }
 
     @Volatile
-    private var currentRecipe: uniffi.filmic_engine.FilmRecipe = uniffi.filmic_engine.FilmRecipe()
+    private var currentRecipe: uniffi.filmic_engine.FilmRecipe = co.dmnk.filmic.core.camera.RecipeLibrary.STANDARD
 
     fun setFilmRecipe(recipe: uniffi.filmic_engine.FilmRecipe) {
         currentRecipe = recipe

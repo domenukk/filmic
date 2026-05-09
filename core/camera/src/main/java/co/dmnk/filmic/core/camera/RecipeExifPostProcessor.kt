@@ -29,7 +29,7 @@ object RecipeExifPostProcessorFeatureKey : ImagePostProcessorFeatureKey
 
 class RecipeExifPostProcessor @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: co.dmnk.filmic.settings.SettingsRepository
 ) : ImagePostProcessor {
     override suspend fun postProcessImage(uri: Uri) {
         val settings = settingsRepository.getCurrentDefaultCameraAppSettings()

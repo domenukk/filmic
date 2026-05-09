@@ -36,7 +36,7 @@ class ProcessExternalRawBytesTest {
         byteBuffer.rewind()
 
         // Test with Preset 1 (High contrast, B&W)
-        val recipe1 = FilmRecipe(
+        val recipe1 = RecipeLibrary.STANDARD.copy(
             temperature = 5000f,
             tint = 0f,
             shadowLift = -0.2f,
@@ -71,7 +71,7 @@ class ProcessExternalRawBytesTest {
         assertTrue("Result 1 should have data", result1!!.isNotEmpty())
 
         // Test with Preset 2 (Standard)
-        val recipe2 = FilmRecipe(
+        val recipe2 = RecipeLibrary.STANDARD.copy(
             temperature = 6500f,
             tint = 0f,
             shadowLift = 0f,

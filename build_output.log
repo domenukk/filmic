@@ -1,0 +1,151 @@
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/usr/local/google/home/dmnk/.gradle/wrapper/dists/gradle-8.13-bin/5xuhj0ry160q40clulazy9h7d/gradle-8.13/lib/native-platform-0.22-milestone-28.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Parallel Configuration Cache is an incubating feature.
+Reusing configuration cache.
+> Task :core:model:protobufDummy UP-TO-DATE
+> Task :data:settings:preBuild UP-TO-DATE
+> Task :core:model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:camera:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:camera:postprocess:preBuild UP-TO-DATE
+> Task :core:common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :data:settings:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:camera:low-light:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:common:preBuild UP-TO-DATE
+> Task :core:model:preBuild UP-TO-DATE
+> Task :core:camera:postprocess:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:camera:low-light:preBuild UP-TO-DATE
+> Task :data:settings:protobufDummy UP-TO-DATE
+> Task :core:common:preStableReleaseBuild UP-TO-DATE
+> Task :data:settings:preStableReleaseBuild UP-TO-DATE
+> Task :core:model:extractStableReleaseProto UP-TO-DATE
+> Task :core:model:extractReleaseProto UP-TO-DATE
+> Task :core:model:extractStableProto UP-TO-DATE
+> Task :core:camera:postprocess:preReleaseBuild UP-TO-DATE
+> Task :core:model:extractProto UP-TO-DATE
+> Task :core:common:generateStableReleaseResValues UP-TO-DATE
+> Task :core:model:preStableReleaseBuild UP-TO-DATE
+> Task :core:common:javaPreCompileStableRelease UP-TO-DATE
+> Task :core:model:extractIncludeStableReleaseProto UP-TO-DATE
+> Task :core:common:generateStableReleaseResources UP-TO-DATE
+> Task :data:settings:extractStableReleaseProto UP-TO-DATE
+> Task :core:camera:postprocess:generateReleaseResValues UP-TO-DATE
+> Task :core:model:javaPreCompileStableRelease UP-TO-DATE
+> Task :core:camera:postprocess:javaPreCompileRelease UP-TO-DATE
+> Task :core:camera:postprocess:generateReleaseResources UP-TO-DATE
+> Task :data:settings:generateStableReleaseResValues UP-TO-DATE
+> Task :data:settings:javaPreCompileStableRelease UP-TO-DATE
+> Task :core:camera:postprocess:packageReleaseResources UP-TO-DATE
+> Task :core:model:generateStableReleaseResValues UP-TO-DATE
+> Task :core:camera:low-light:preReleaseBuild UP-TO-DATE
+> Task :core:camera:postprocess:parseReleaseLocalResources UP-TO-DATE
+> Task :data:settings:extractStableProto UP-TO-DATE
+> Task :data:settings:extractReleaseProto UP-TO-DATE
+> Task :data:settings:extractProto UP-TO-DATE
+> Task :core:common:packageStableReleaseResources UP-TO-DATE
+> Task :core:model:generateStableReleaseResources UP-TO-DATE
+> Task :core:camera:low-light:javaPreCompileRelease UP-TO-DATE
+> Task :core:model:generateStableReleaseProto UP-TO-DATE
+> Task :core:camera:postprocess:generateReleaseRFile UP-TO-DATE
+> Task :core:model:packageStableReleaseResources UP-TO-DATE
+> Task :data:settings:generateStableReleaseResources UP-TO-DATE
+> Task :core:model:parseStableReleaseLocalResources UP-TO-DATE
+> Task :core:model:generateStableReleaseRFile UP-TO-DATE
+> Task :core:camera:low-light:generateReleaseResValues UP-TO-DATE
+> Task :core:common:parseStableReleaseLocalResources UP-TO-DATE
+> Task :core:camera:low-light:generateReleaseResources UP-TO-DATE
+> Task :core:camera:low-light:packageReleaseResources UP-TO-DATE
+> Task :data:settings:packageStableReleaseResources UP-TO-DATE
+> Task :core:camera:postprocess:kaptGenerateStubsReleaseKotlin UP-TO-DATE
+> Task :core:model:kaptGenerateStubsStableReleaseKotlin UP-TO-DATE
+> Task :core:model:kaptStableReleaseKotlin SKIPPED
+> Task :core:camera:low-light:parseReleaseLocalResources UP-TO-DATE
+> Task :core:common:generateStableReleaseRFile UP-TO-DATE
+> Task :core:camera:low-light:generateReleaseRFile UP-TO-DATE
+> Task :data:settings:parseStableReleaseLocalResources UP-TO-DATE
+> Task :core:camera:postprocess:kaptReleaseKotlin UP-TO-DATE
+> Task :core:model:compileStableReleaseKotlin UP-TO-DATE
+> Task :data:settings:generateStableReleaseRFile UP-TO-DATE
+> Task :core:camera:low-light:kaptGenerateStubsReleaseKotlin UP-TO-DATE
+> Task :core:common:kaptGenerateStubsStableReleaseKotlin UP-TO-DATE
+> Task :core:model:compileStableReleaseJavaWithJavac UP-TO-DATE
+> Task :core:model:processStableReleaseJavaRes UP-TO-DATE
+> Task :core:model:bundleLibCompileToJarStableRelease UP-TO-DATE
+> Task :core:model:bundleLibRuntimeToJarStableRelease UP-TO-DATE
+> Task :core:model:createFullJarStableRelease UP-TO-DATE
+> Task :core:camera:postprocess:compileReleaseKotlin UP-TO-DATE
+> Task :core:camera:low-light:kaptReleaseKotlin UP-TO-DATE
+> Task :core:common:kaptStableReleaseKotlin UP-TO-DATE
+> Task :core:camera:postprocess:compileReleaseJavaWithJavac UP-TO-DATE
+> Task :core:camera:low-light:compileReleaseKotlin UP-TO-DATE
+> Task :core:camera:low-light:compileReleaseJavaWithJavac UP-TO-DATE
+> Task :core:camera:postprocess:transformReleaseClassesWithAsm UP-TO-DATE
+> Task :core:common:compileStableReleaseKotlin UP-TO-DATE
+> Task :core:camera:postprocess:bundleLibCompileToJarRelease UP-TO-DATE
+> Task :core:camera:low-light:transformReleaseClassesWithAsm UP-TO-DATE
+> Task :core:common:compileStableReleaseJavaWithJavac UP-TO-DATE
+> Task :core:camera:low-light:bundleLibCompileToJarRelease UP-TO-DATE
+> Task :core:common:processStableReleaseJavaRes UP-TO-DATE
+> Task :core:common:transformStableReleaseClassesWithAsm UP-TO-DATE
+> Task :core:common:bundleLibCompileToJarStableRelease UP-TO-DATE
+> Task :core:common:bundleLibRuntimeToJarStableRelease UP-TO-DATE
+> Task :core:common:createFullJarStableRelease UP-TO-DATE
+> Task :data:settings:extractIncludeStableReleaseProto UP-TO-DATE
+> Task :data:settings:generateStableReleaseProto UP-TO-DATE
+> Task :data:settings:kaptGenerateStubsStableReleaseKotlin UP-TO-DATE
+> Task :data:settings:kaptStableReleaseKotlin UP-TO-DATE
+> Task :data:settings:compileStableReleaseKotlin UP-TO-DATE
+> Task :data:settings:compileStableReleaseJavaWithJavac UP-TO-DATE
+> Task :data:settings:transformStableReleaseClassesWithAsm UP-TO-DATE
+> Task :data:settings:bundleLibCompileToJarStableRelease UP-TO-DATE
+
+> Task :core:camera:generateUniffiBindings
+warning: filmic_engine@0.1.0: Compiled src/shaders/ycbcr_convert.comp -> /usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/target/debug/build/filmic_engine-e201c298ad1e6aea/out/ycbcr_convert.spv
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+     Running `/usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/target/debug/uniffi-bindgen generate src/filmic_engine.udl --language kotlin --out-dir /usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/build/generated/source/uniffi`
+Code generation complete, formatting with ktlint (use --no-format to disable)
+Warning: Unable to auto-format filmic_engine.kt using ktlint: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+> Task :core:camera:cargoBuild
+    Building arm64-v8a (aarch64-linux-android)
+warning: filmic_engine@0.1.0: Compiled src/shaders/ycbcr_convert.comp -> /usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/target/aarch64-linux-android/release/build/filmic_engine-ef84ca7d96215107/out/ycbcr_convert.spv
+    Finished `release` profile [optimized] target(s) in 0.13s
+     Copying libraries to /usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/src/main/jniLibs
+
+> Task :core:camera:preBuild
+> Task :core:camera:preStableReleaseBuild
+> Task :core:camera:generateStableReleaseResValues UP-TO-DATE
+> Task :core:camera:generateStableReleaseResources UP-TO-DATE
+> Task :core:camera:packageStableReleaseResources UP-TO-DATE
+> Task :core:camera:parseStableReleaseLocalResources UP-TO-DATE
+> Task :core:camera:generateStableReleaseRFile UP-TO-DATE
+> Task :core:camera:kaptGenerateStubsStableReleaseKotlin UP-TO-DATE
+
+> Task :core:camera:kaptStableReleaseKotlin FAILED
+error: InjectProcessingStep was unable to process 'RecipeExifPostProcessor(android.content.Context,SettingsRepository)' because 'SettingsRepository' could not be resolved.
+  
+  Dependency trace:
+      => element (CLASS): co.dmnk.filmic.core.camera.RecipeExifPostProcessor
+      => element (CONSTRUCTOR): RecipeExifPostProcessor(android.content.Context,SettingsRepository)
+      => type (EXECUTABLE constructor): (android.content.Context,SettingsRepository)void
+      => type (ERROR parameter type): SettingsRepository
+  
+  If type 'SettingsRepository' is a generated type, check above for compilation errors that may have prevented the type from being generated. Otherwise, ensure that type 'SettingsRepository' is on your classpath.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':core:camera:kaptStableReleaseKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.gradle.internal.KaptWithoutKotlincTask$KaptExecutionWorkAction
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 2s
+85 actionable tasks: 3 executed, 82 up-to-date
+Configuration cache entry reused.

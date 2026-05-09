@@ -70,6 +70,7 @@ fun captureUiState(
     var focusMeteringUiState: FocusMeteringUiState? = null
     var flipLensUiState: FlipLensUiState? = null
     var aspectRatioUiState: AspectRatioUiState? = null
+    var hdrUiState: HdrUiState? = null
 
     return combine(
         cameraSystem.getCurrentSettings().filterNotNull(),
@@ -90,7 +91,11 @@ fun captureUiState(
         aspectRatioUiState = aspectRatioUiState?.updateFrom(cameraAppSettings)
             ?: AspectRatioUiState.from(cameraAppSettings)
 
-        val hdrUiState = HdrUiState.from(
+        hdrUiState = hdrUiState?.updateFrom(
+            cameraAppSettings,
+            systemConstraints,
+            externalCaptureMode
+        ) ?: HdrUiState.from(
             cameraAppSettings,
             systemConstraints,
             externalCaptureMode

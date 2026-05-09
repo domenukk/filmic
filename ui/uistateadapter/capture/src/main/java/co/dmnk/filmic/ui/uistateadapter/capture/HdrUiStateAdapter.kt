@@ -107,3 +107,20 @@ fun HdrUiState.Companion.from(
         ExternalCaptureMode.EditMedia -> HdrUiState.Unavailable
     }
 }
+
+/**
+ * Updates an existing [HdrUiState] based on new camera settings, system constraints, and capture mode.
+ *
+ * @param cameraAppSettings The current camera application settings.
+ * @param systemConstraints The hardware capabilities of the camera system.
+ * @param externalCaptureMode The mode indicating how the camera was launched.
+ * @return An updated [HdrUiState].
+ */
+fun HdrUiState.updateFrom(
+    cameraAppSettings: CameraAppSettings,
+    systemConstraints: CameraSystemConstraints,
+    externalCaptureMode: ExternalCaptureMode
+): HdrUiState {
+    val newState = HdrUiState.Companion.from(cameraAppSettings, systemConstraints, externalCaptureMode)
+    return if (this == newState) this else newState
+}

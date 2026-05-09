@@ -482,7 +482,7 @@ pub extern "system" fn java_update_recipe_native<'local>(
             .unwrap();
             return;
         }
-        recipe.color_matrix = matrix_floats.to_vec();
+        recipe.color_matrix = matrix_floats;
     }
 }
 

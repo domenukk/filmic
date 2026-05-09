@@ -262,7 +262,7 @@ class LocalSettingsRepository @Inject constructor(
 
     override suspend fun saveFilmPreset(preset: FilmPreset) {
         jcaSettings.updateData { currentSettings ->
-            val protoPreset = co.dmnk.filmic.settings.FilmPreset.newBuilder()
+            val protoPreset = co.dmnk.filmic.settings.FilmPresetProto.newBuilder()
                 .setName(preset.name)
                 .setTemperature(preset.temperature)
                 .setTint(preset.tint)

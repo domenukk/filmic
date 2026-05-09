@@ -1,0 +1,272 @@
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/usr/local/google/home/dmnk/.gradle/wrapper/dists/gradle-8.13-bin/5xuhj0ry160q40clulazy9h7d/gradle-8.13/lib/native-platform-0.22-milestone-28.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.13/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Parallel Configuration Cache is an incubating feature.
+Reusing configuration cache.
+> Task :data:settings:protobufDummy UP-TO-DATE
+> Task :data:settings:preBuild UP-TO-DATE
+> Task :core:model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:camera:low-light:preBuild UP-TO-DATE
+> Task :core:camera:testing:preBuild UP-TO-DATE
+> Task :core:camera:postprocess:preBuild UP-TO-DATE
+> Task :core:common:preBuild UP-TO-DATE
+> Task :core:common:testing:preBuild UP-TO-DATE
+> Task :core:camera:postprocess:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:model:protobufDummy UP-TO-DATE
+> Task :core:camera:testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :data:settings:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:common:testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:camera:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:model:preBuild UP-TO-DATE
+> Task :core:common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:camera:low-light:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:camera:generateStableDebugUnitTestAssets UP-TO-DATE
+> Task :core:camera:low-light:preDebugBuild UP-TO-DATE
+> Task :data:settings:preStableDebugBuild UP-TO-DATE
+> Task :core:camera:testing:preStableDebugBuild UP-TO-DATE
+> Task :core:common:testing:preStableDebugBuild UP-TO-DATE
+> Task :core:camera:postprocess:preDebugBuild UP-TO-DATE
+> Task :core:common:preStableDebugBuild UP-TO-DATE
+> Task :core:model:preStableDebugBuild UP-TO-DATE
+> Task :core:model:extractProto UP-TO-DATE
+> Task :core:camera:low-light:generateDebugResValues UP-TO-DATE
+> Task :core:model:extractDebugProto UP-TO-DATE
+> Task :core:model:extractStableDebugProto UP-TO-DATE
+> Task :data:settings:extractDebugProto UP-TO-DATE
+> Task :data:settings:extractProto UP-TO-DATE
+> Task :data:settings:extractStableProto UP-TO-DATE
+> Task :core:model:extractStableProto UP-TO-DATE
+> Task :data:settings:extractStableDebugProto UP-TO-DATE
+> Task :core:camera:postprocess:writeDebugAarMetadata UP-TO-DATE
+> Task :core:camera:testing:javaPreCompileStableDebug UP-TO-DATE
+> Task :core:common:testing:writeStableDebugAarMetadata UP-TO-DATE
+> Task :core:camera:postprocess:generateDebugResValues UP-TO-DATE
+> Task :core:model:generateStableDebugResValues UP-TO-DATE
+> Task :data:settings:generateStableDebugResValues UP-TO-DATE
+> Task :core:common:writeStableDebugAarMetadata UP-TO-DATE
+> Task :core:model:writeStableDebugAarMetadata UP-TO-DATE
+> Task :core:camera:testing:writeStableDebugAarMetadata UP-TO-DATE
+> Task :core:model:javaPreCompileStableDebug UP-TO-DATE
+> Task :core:common:testing:generateStableDebugResValues UP-TO-DATE
+> Task :data:settings:writeStableDebugAarMetadata UP-TO-DATE
+> Task :core:camera:testing:generateStableDebugResValues UP-TO-DATE
+> Task :core:common:testing:javaPreCompileStableDebug UP-TO-DATE
+> Task :core:common:generateStableDebugResValues UP-TO-DATE
+> Task :core:camera:low-light:writeDebugAarMetadata UP-TO-DATE
+> Task :core:camera:postprocess:processDebugManifest UP-TO-DATE
+> Task :core:camera:low-light:processDebugManifest UP-TO-DATE
+> Task :core:camera:testing:mergeStableDebugShaders UP-TO-DATE
+> Task :core:common:testing:mergeStableDebugShaders UP-TO-DATE
+> Task :data:settings:mergeStableDebugShaders UP-TO-DATE
+> Task :core:common:mergeStableDebugShaders UP-TO-DATE
+> Task :core:model:mergeStableDebugShaders UP-TO-DATE
+> Task :core:camera:low-light:mergeDebugShaders UP-TO-DATE
+> Task :core:camera:postprocess:mergeDebugShaders UP-TO-DATE
+> Task :core:camera:testing:processStableDebugManifest UP-TO-DATE
+> Task :core:model:processStableDebugManifest UP-TO-DATE
+> Task :core:common:testing:processStableDebugManifest UP-TO-DATE
+> Task :core:common:processStableDebugManifest UP-TO-DATE
+> Task :data:settings:processStableDebugManifest UP-TO-DATE
+> Task :core:camera:postprocess:extractDeepLinksDebug UP-TO-DATE
+> Task :core:model:extractDeepLinksStableDebug UP-TO-DATE
+> Task :core:camera:low-light:extractDeepLinksDebug UP-TO-DATE
+> Task :core:camera:low-light:generateDebugResources UP-TO-DATE
+> Task :core:camera:postprocess:generateDebugResources UP-TO-DATE
+> Task :core:camera:testing:extractDeepLinksStableDebug UP-TO-DATE
+> Task :core:common:testing:extractDeepLinksStableDebug UP-TO-DATE
+> Task :core:camera:low-light:compileDebugShaders NO-SOURCE
+> Task :core:camera:testing:compileStableDebugShaders NO-SOURCE
+> Task :core:camera:postprocess:compileDebugShaders NO-SOURCE
+> Task :core:common:testing:compileStableDebugShaders NO-SOURCE
+> Task :data:settings:compileStableDebugShaders NO-SOURCE
+> Task :core:common:compileStableDebugShaders NO-SOURCE
+> Task :core:model:compileStableDebugShaders NO-SOURCE
+> Task :core:common:testing:generateStableDebugAssets UP-TO-DATE
+> Task :data:settings:extractDeepLinksStableDebug UP-TO-DATE
+> Task :core:common:extractDeepLinksStableDebug UP-TO-DATE
+> Task :core:common:testing:generateStableDebugResources UP-TO-DATE
+> Task :core:model:generateStableDebugResources UP-TO-DATE
+> Task :core:common:generateStableDebugResources UP-TO-DATE
+> Task :data:settings:generateStableDebugResources UP-TO-DATE
+> Task :core:camera:testing:generateStableDebugResources UP-TO-DATE
+> Task :core:camera:low-light:javaPreCompileDebug UP-TO-DATE
+> Task :core:common:javaPreCompileStableDebug UP-TO-DATE
+> Task :data:settings:javaPreCompileStableDebug UP-TO-DATE
+> Task :core:camera:postprocess:javaPreCompileDebug UP-TO-DATE
+> Task :core:model:generateStableDebugAssets UP-TO-DATE
+> Task :core:camera:low-light:generateDebugAssets UP-TO-DATE
+> Task :data:settings:generateStableDebugAssets UP-TO-DATE
+> Task :core:camera:testing:generateStableDebugAssets UP-TO-DATE
+> Task :core:camera:postprocess:generateDebugAssets UP-TO-DATE
+> Task :core:common:generateStableDebugAssets UP-TO-DATE
+> Task :core:camera:low-light:packageDebugResources UP-TO-DATE
+> Task :core:camera:postprocess:packageDebugResources UP-TO-DATE
+> Task :core:common:packageStableDebugResources UP-TO-DATE
+> Task :data:settings:packageStableDebugResources UP-TO-DATE
+> Task :core:common:testing:packageStableDebugResources UP-TO-DATE
+> Task :core:model:packageStableDebugResources UP-TO-DATE
+> Task :core:camera:testing:packageStableDebugResources UP-TO-DATE
+> Task :core:camera:low-light:mergeDebugAssets UP-TO-DATE
+> Task :core:camera:low-light:compileDebugLibraryResources UP-TO-DATE
+> Task :core:common:compileStableDebugLibraryResources UP-TO-DATE
+> Task :core:common:testing:mergeStableDebugAssets UP-TO-DATE
+> Task :core:camera:postprocess:compileDebugLibraryResources UP-TO-DATE
+> Task :data:settings:mergeStableDebugAssets UP-TO-DATE
+> Task :core:common:mergeStableDebugAssets UP-TO-DATE
+> Task :core:model:mergeStableDebugAssets UP-TO-DATE
+> Task :core:camera:postprocess:mergeDebugAssets UP-TO-DATE
+> Task :core:camera:testing:mergeStableDebugAssets UP-TO-DATE
+> Task :core:model:compileStableDebugLibraryResources UP-TO-DATE
+> Task :data:settings:compileStableDebugLibraryResources UP-TO-DATE
+> Task :core:common:testing:compileStableDebugLibraryResources UP-TO-DATE
+> Task :core:camera:testing:compileStableDebugLibraryResources UP-TO-DATE
+> Task :core:camera:testing:parseStableDebugLocalResources UP-TO-DATE
+> Task :core:model:parseStableDebugLocalResources UP-TO-DATE
+> Task :core:model:extractIncludeStableDebugProto UP-TO-DATE
+> Task :core:camera:postprocess:parseDebugLocalResources UP-TO-DATE
+> Task :core:common:parseStableDebugLocalResources UP-TO-DATE
+> Task :data:settings:parseStableDebugLocalResources UP-TO-DATE
+> Task :core:common:testing:parseStableDebugLocalResources UP-TO-DATE
+> Task :core:camera:postprocess:generateDebugRFile UP-TO-DATE
+> Task :core:camera:testing:generateStableDebugRFile UP-TO-DATE
+> Task :core:camera:low-light:parseDebugLocalResources UP-TO-DATE
+> Task :data:settings:generateStableDebugRFile UP-TO-DATE
+> Task :core:common:generateStableDebugRFile UP-TO-DATE
+> Task :core:common:testing:generateStableDebugRFile UP-TO-DATE
+> Task :core:model:generateStableDebugRFile UP-TO-DATE
+> Task :core:camera:low-light:generateDebugRFile UP-TO-DATE
+> Task :core:model:generateStableDebugProto UP-TO-DATE
+> Task :core:camera:postprocess:kaptGenerateStubsDebugKotlin UP-TO-DATE
+> Task :core:camera:low-light:kaptGenerateStubsDebugKotlin UP-TO-DATE
+> Task :core:model:kaptGenerateStubsStableDebugKotlin UP-TO-DATE
+> Task :core:common:kaptGenerateStubsStableDebugKotlin UP-TO-DATE
+> Task :core:model:kaptStableDebugKotlin SKIPPED
+> Task :core:model:compileStableDebugKotlin UP-TO-DATE
+> Task :core:camera:low-light:kaptDebugKotlin UP-TO-DATE
+> Task :core:common:kaptStableDebugKotlin UP-TO-DATE
+> Task :core:camera:postprocess:kaptDebugKotlin UP-TO-DATE
+> Task :core:model:processStableDebugJavaRes UP-TO-DATE
+> Task :core:model:compileStableDebugJavaWithJavac UP-TO-DATE
+> Task :core:camera:low-light:compileDebugKotlin UP-TO-DATE
+> Task :core:model:bundleLibRuntimeToJarStableDebug UP-TO-DATE
+> Task :core:model:bundleLibCompileToJarStableDebug UP-TO-DATE
+> Task :core:common:compileStableDebugKotlin UP-TO-DATE
+> Task :core:model:createFullJarStableDebug UP-TO-DATE
+> Task :core:camera:postprocess:compileDebugKotlin UP-TO-DATE
+> Task :core:camera:low-light:compileDebugJavaWithJavac UP-TO-DATE
+> Task :core:camera:low-light:processDebugJavaRes UP-TO-DATE
+> Task :core:camera:postprocess:compileDebugJavaWithJavac UP-TO-DATE
+> Task :core:common:compileStableDebugJavaWithJavac UP-TO-DATE
+> Task :core:camera:postprocess:processDebugJavaRes UP-TO-DATE
+> Task :core:common:processStableDebugJavaRes UP-TO-DATE
+> Task :core:camera:low-light:transformDebugClassesWithAsm UP-TO-DATE
+> Task :core:camera:postprocess:transformDebugClassesWithAsm UP-TO-DATE
+> Task :core:camera:low-light:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core:camera:postprocess:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core:camera:low-light:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core:camera:postprocess:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core:common:transformStableDebugClassesWithAsm UP-TO-DATE
+> Task :core:common:bundleLibRuntimeToJarStableDebug UP-TO-DATE
+> Task :core:common:bundleLibCompileToJarStableDebug UP-TO-DATE
+> Task :core:common:createFullJarStableDebug UP-TO-DATE
+
+> Task :core:camera:generateUniffiBindings
+warning: filmic_engine@0.1.0: Compiled src/shaders/ycbcr_convert.comp -> /usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/target/debug/build/filmic_engine-e201c298ad1e6aea/out/ycbcr_convert.spv
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running `/usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/target/debug/uniffi-bindgen generate src/filmic_engine.udl --language kotlin --out-dir /usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/build/generated/source/uniffi`
+Code generation complete, formatting with ktlint (use --no-format to disable)
+Warning: Unable to auto-format filmic_engine.kt using ktlint: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+> Task :core:common:testing:compileStableDebugKotlin UP-TO-DATE
+> Task :core:common:testing:compileStableDebugJavaWithJavac NO-SOURCE
+> Task :core:common:testing:bundleLibCompileToJarStableDebug UP-TO-DATE
+> Task :core:common:testing:bundleLibRuntimeToJarStableDebug UP-TO-DATE
+> Task :core:common:testing:processStableDebugJavaRes UP-TO-DATE
+> Task :data:settings:extractIncludeStableDebugProto UP-TO-DATE
+> Task :data:settings:generateStableDebugProto UP-TO-DATE
+> Task :data:settings:kaptGenerateStubsStableDebugKotlin UP-TO-DATE
+> Task :data:settings:kaptStableDebugKotlin UP-TO-DATE
+> Task :data:settings:compileStableDebugKotlin UP-TO-DATE
+> Task :data:settings:compileStableDebugJavaWithJavac UP-TO-DATE
+> Task :data:settings:processStableDebugJavaRes UP-TO-DATE
+> Task :data:settings:transformStableDebugClassesWithAsm UP-TO-DATE
+> Task :data:settings:bundleLibRuntimeToJarStableDebug UP-TO-DATE
+> Task :data:settings:bundleLibCompileToJarStableDebug UP-TO-DATE
+
+> Task :core:camera:cargoBuild
+    Building arm64-v8a (aarch64-linux-android)
+warning: filmic_engine@0.1.0: Compiled src/shaders/ycbcr_convert.comp -> /usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/target/aarch64-linux-android/release/build/filmic_engine-ef84ca7d96215107/out/ycbcr_convert.spv
+    Finished `release` profile [optimized] target(s) in 0.14s
+     Copying libraries to /usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/src/main/jniLibs
+
+> Task :core:camera:preBuild
+> Task :core:camera:preStableDebugBuild
+> Task :core:camera:preStableDebugUnitTestBuild
+> Task :core:camera:javaPreCompileStableDebugUnitTest UP-TO-DATE
+> Task :core:camera:generateStableDebugUnitTestResValues UP-TO-DATE
+> Task :core:camera:generateStableDebugResValues UP-TO-DATE
+> Task :core:camera:writeStableDebugAarMetadata UP-TO-DATE
+> Task :core:camera:javaPreCompileStableDebug UP-TO-DATE
+> Task :core:camera:mergeStableDebugShaders UP-TO-DATE
+> Task :core:camera:extractDeepLinksStableDebug UP-TO-DATE
+> Task :core:camera:compileStableDebugShaders NO-SOURCE
+> Task :core:camera:processStableDebugManifest UP-TO-DATE
+> Task :core:camera:generateStableDebugAssets UP-TO-DATE
+> Task :core:camera:mergeStableDebugAssets UP-TO-DATE
+> Task :core:camera:generateStableDebugUnitTestResources UP-TO-DATE
+> Task :core:camera:generateStableDebugResources UP-TO-DATE
+> Task :core:camera:packageStableDebugResources UP-TO-DATE
+> Task :core:camera:compileStableDebugLibraryResources UP-TO-DATE
+> Task :core:camera:parseStableDebugLocalResources UP-TO-DATE
+> Task :core:camera:generateStableDebugRFile UP-TO-DATE
+> Task :core:camera:mergeStableDebugUnitTestAssets UP-TO-DATE
+> Task :core:camera:checkStableDebugUnitTestAarMetadata UP-TO-DATE
+> Task :core:camera:mapStableDebugUnitTestSourceSetPaths UP-TO-DATE
+> Task :core:camera:mergeStableDebugUnitTestResources UP-TO-DATE
+> Task :core:camera:processStableDebugUnitTestManifest UP-TO-DATE
+> Task :core:camera:kaptGenerateStubsStableDebugKotlin UP-TO-DATE
+> Task :core:camera:kaptStableDebugKotlin UP-TO-DATE
+> Task :core:camera:compileStableDebugKotlin UP-TO-DATE
+> Task :core:camera:compileStableDebugJavaWithJavac UP-TO-DATE
+> Task :core:camera:processStableDebugJavaRes UP-TO-DATE
+> Task :core:camera:transformStableDebugClassesWithAsm UP-TO-DATE
+> Task :core:camera:bundleLibRuntimeToJarStableDebug UP-TO-DATE
+> Task :core:camera:bundleLibCompileToJarStableDebug UP-TO-DATE
+> Task :core:camera:testing:compileStableDebugKotlin UP-TO-DATE
+> Task :core:camera:testing:compileStableDebugJavaWithJavac NO-SOURCE
+> Task :core:camera:testing:bundleLibCompileToJarStableDebug UP-TO-DATE
+> Task :core:camera:testing:bundleLibRuntimeToJarStableDebug UP-TO-DATE
+> Task :core:camera:testing:processStableDebugJavaRes UP-TO-DATE
+> Task :core:camera:processStableDebugUnitTestResources UP-TO-DATE
+> Task :core:camera:packageStableDebugUnitTestForUnitTest UP-TO-DATE
+> Task :core:camera:generateStableDebugUnitTestConfig UP-TO-DATE
+> Task :core:camera:kaptGenerateStubsStableDebugUnitTestKotlin
+> Task :core:camera:kaptStableDebugUnitTestKotlin UP-TO-DATE
+
+> Task :core:camera:compileStableDebugUnitTestKotlin FAILED
+e: file:///usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/src/test/java/co/dmnk/filmic/core/camera/CameraXCameraSystemTest.kt:146:18 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/src/test/java/co/dmnk/filmic/core/camera/CameraXCameraSystemTest.kt:146:55 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/src/test/java/co/dmnk/filmic/core/camera/CameraXCameraSystemTest.kt:146:62 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/src/test/java/co/dmnk/filmic/core/camera/CameraXCameraSystemTest.kt:146:69 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/src/test/java/co/dmnk/filmic/core/camera/CameraXCameraSystemTest.kt:147:62 Argument type mismatch: actual type is 'UseCaseGroup', but 'CameraSelector' was expected.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':core:camera:compileStableDebugUnitTestKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 8s
+180 actionable tasks: 4 executed, 176 up-to-date
+Configuration cache entry reused.

@@ -97,9 +97,12 @@ class CopyingSurfaceProcessorTest {
 
             processor.onInputSurface(surfaceRequest)
 
-            delay(100)
+            for (i in 0..100) {
+                org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                kotlinx.coroutines.yield()
+            }
 
-            val recipe = FilmRecipe(curvesMidpoint = 0.8f)
+            val recipe = co.dmnk.filmic.core.camera.RecipeLibrary.STANDARD.copy(curvesMidpoint = 0.8f)
             processor.setFilmRecipe(recipe)
 
             verify { anyConstructed<ShaderCopy>().setFilmRecipe(any()) }

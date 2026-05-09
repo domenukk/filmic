@@ -31,7 +31,7 @@ import "co/dmnk/filmic/model/proto/low_light_boost_priority.proto";
 option java_package = "co.dmnk.filmic.settings";
 option java_multiple_files = true;
 
-message FilmPreset {
+message FilmPresetProto {
   string name = 1;
   float temperature = 2;
   float tint = 3;
@@ -69,7 +69,7 @@ message JcaSettings {
   DarkMode dark_mode_status = 9;
   bool dynamic_color_status = 16;
 
-  repeated FilmPreset film_presets = 15;
+  repeated FilmPresetProto film_presets = 15;
   bool show_histogram = 17;
   bool show_level = 18;
   bool zebra_stripes_enabled = 19;

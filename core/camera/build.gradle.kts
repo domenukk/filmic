@@ -153,7 +153,7 @@ dependencies {
     // Hilt
     implementation(libs.dagger.hilt.android)
     kapt(libs.dagger.hilt.compiler)
-    implementation(project(":data:settings"))
+    api(project(":data:settings"))
     implementation(project(":core:model"))
     implementation(project(":core:common"))
     implementation(project(":core:camera:low-light"))
@@ -236,6 +236,15 @@ android {
 }
 
 // Allow references to generated code
-// kapt {
-//     correctErrorTypes = true
-// }
+kapt {
+    correctErrorTypes = true
+}
+
+tasks.withType<Test> {
+    testLogging {
+        showStandardStreams = true
+    }
+}
+
+dependencies {
+}
