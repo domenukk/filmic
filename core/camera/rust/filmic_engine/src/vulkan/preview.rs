@@ -842,7 +842,7 @@ impl PreviewPipeline {
             } else {
                 0
             };
-            // Dummy comment to force rebuild
+
             if external_format != self.current_external_format {
                 self.recreate_pipeline(
                     external_format,
@@ -1103,7 +1103,7 @@ impl PreviewPipeline {
             let lut_view = if let Some(l) = lut {
                 l.view
             } else {
-                self.common.dummy_lut.view
+                self.common.fallback_lut.view
             };
             let lut_info = [vk::DescriptorImageInfo::builder()
                 .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)

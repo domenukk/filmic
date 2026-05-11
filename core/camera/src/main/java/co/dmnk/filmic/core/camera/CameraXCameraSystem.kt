@@ -1085,7 +1085,9 @@ class CameraXCameraSystem(
 
     override fun setFilmRecipe(recipe: FilmRecipe) {
         currentFilmRecipe.value = recipe
-        FilmicEngine.updateRecipe(recipe)
+        kotlinx.coroutines.CoroutineScope(defaultDispatcher).launch {
+            FilmicEngine.updateRecipe(recipe, currentCameraState.value.colorMatrix)
+        }
     }
 
     override fun isScreenFlashEnabled() =

@@ -8,9 +8,9 @@ This list contains **every** next step required to ship. Nothing is deferred. No
 
 ### 1. Fix Release Build Failure
 
-- [ ] **Issue**: `:core:camera:kaptStableReleaseKotlin` fails — `SettingsRepository` unresolved.
-- [ ] **Action**: Debug Hilt/Kapt dependency graph in multi-module setup. Ensure `data:settings` is correctly wired as a dependency of `core:camera` in Gradle.
-- [ ] **Verify**: `./gradlew :core:camera:kaptStableReleaseKotlin` passes.
+- [x] **Issue**: `:core:camera:kaptStableReleaseKotlin` fails — `SettingsRepository` unresolved.
+- [x] **Action**: Debug Hilt/Kapt dependency graph in multi-module setup. Ensure `data:settings` is correctly wired as a dependency of `core:camera` in Gradle.
+- [x] **Verify**: `./gradlew :core:camera:kaptStableReleaseKotlin` passes. (validated)
 
 ### 2. Fix Hanging Test: CameraXCameraSystemTest
 
@@ -60,11 +60,12 @@ This list contains **every** next step required to ship. Nothing is deferred. No
 - [ ] **Files**: `vulkan/common.rs` (lines 23, 31, 83, 84, 104, 112), `vulkan/gpu_pipeline.rs` (line 696), `vulkan/preview.rs` (line 1106)
 - [ ] **Issue**: "dummy" is unprofessional naming. This is a valid fallback for when no LUT is loaded.
 - [ ] **Action**: Rename `dummy_lut` → `fallback_lut` everywhere.
+  - missing in core/camera/rust/filmic_engine/src/lib.rs
 
 ### 8. Remove "Dummy comment to force rebuild"
 
 - [ ] **File**: `vulkan/preview.rs` (line 845)
-- [ ] **Action**: Delete the line `// Dummy comment to force rebuild`.
+- [x] **Action**: Delete the line `// Dummy comment to force rebuild`. (validated)
 
 ---
 
@@ -355,7 +356,9 @@ Every `placeholderTest()` must be replaced with real tests. No exceptions.
 ### 58. Concurrency & Thermal
 
 - [ ] Audit UI unresponsiveness — map UniFFI dispatches to `Dispatchers.Default`.
+  - tests fail (ConcurrencyAndThermalTest.kt:89)
 - [ ] Implement `PowerManager.THERMAL_STATUS_SEVERE` listeners to throttle shaders.
+  - tests fail (ConcurrencyAndThermalTest.kt:89)
 
 ### 59. Face-Priority AWB
 
@@ -369,16 +372,29 @@ Every `placeholderTest()` must be replaced with real tests. No exceptions.
 
 ## ✅ Completed
 
-- [x] **Phase 6**: Analog UI / UX Architecture (Manual Dials, Haptics, Shutter Hook)
-- [x] **Phase 10.1**: Viewfinder Quick Dial Strip
-- [x] **Phase 10.3**: Digital Rangefinder UI Polish
-- [x] **Phase 12**: Real-time Focus Peaking & Zebra Stripes
-- [x] **Phase 13.1**: GPU-Backed Ring Buffer (10-frame ZSL)
-- [x] **Phase 14**: Multi-frame Pixel-Shift & Shadow Recovery
-- [x] **Phase 8.1**: FilmRecipe state definition (UniFFI)
-- [x] **Phase 8.3**: Local Tonemapping (ACES curves)
-- [x] **Phase 8.4**: Unsharp Mask & Clarity
-- [x] **Phase 8.5**: Bilateral Filter Chroma Denoising
-- [x] **Phase 8.2** (partial): Gray-World AWB implemented
-- [x] **Phase 16.3**: Placeholder tests implemented (ConcurrentCameraSessionTest, RecipeLibraryTest, CaptureControllerTest, SettingsViewModelTest)
-- [x] **Phases 1 & 2**: UniFFI bindings verified
+- [ ] **Phase 6**: Analog UI / UX Architecture (Manual Dials, Haptics, Shutter Hook)
+  - needs proper tests added
+- [ ] **Phase 10.1**: Viewfinder Quick Dial Strip
+  - needs proper tests added
+- [ ] **Phase 10.3**: Digital Rangefinder UI Polish
+  - needs proper tests added
+- [ ] **Phase 12**: Real-time Focus Peaking & Zebra Stripes
+  - needs proper tests added
+- [ ] **Phase 13.1**: GPU-Backed Ring Buffer (10-frame ZSL)
+  - needs proper tests added
+- [ ] **Phase 14**: Multi-frame Pixel-Shift & Shadow Recovery
+  - needs proper tests added
+- [ ] **Phase 8.1**: FilmRecipe state definition (UniFFI)
+  - needs proper tests added
+- [ ] **Phase 8.3**: Local Tonemapping (ACES curves)
+  - needs proper tests added
+- [ ] **Phase 8.4**: Unsharp Mask & Clarity
+  - needs proper tests added
+- [ ] **Phase 8.5**: Bilateral Filter Chroma Denoising
+  - needs proper tests added
+- [ ] **Phase 8.2** (partial): Gray-World AWB implemented
+  - needs proper tests added
+- [ ] **Phase 16.3**: Placeholder tests implemented (ConcurrentCameraSessionTest, RecipeLibraryTest, CaptureControllerTest, SettingsViewModelTest)
+  - needs proper tests added
+- [ ] **Phases 1 & 2**: UniFFI bindings verified
+  - needs proper tests added

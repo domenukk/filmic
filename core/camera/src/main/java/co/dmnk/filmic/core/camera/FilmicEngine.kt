@@ -158,9 +158,8 @@ object FilmicEngine {
         0f, 0f, 0f, 1f
     )
 
-    fun updateRecipe(recipe: FilmRecipe) {
+    fun updateRecipe(recipe: FilmRecipe, colorMatrix: FloatArray) {
         try {
-            val matrix = filmStockColorMatrices[recipe.filmStock] ?: IDENTITY_MATRIX
             updateRecipeNative(
                 temperature = recipe.temperature,
                 tint = recipe.tint,
@@ -188,12 +187,7 @@ object FilmicEngine {
                 zebraStripesEnabled = recipe.zebraStripesEnabled,
                 logMode = recipe.logMode,
                 tonemapMode = recipe.tonemapMode,
-                colorMatrix = floatArrayOf(
-                    1.0f, 0.0f, 0.0f, 0.0f,
-                    0.0f, 1.0f, 0.0f, 0.0f,
-                    0.0f, 0.0f, 1.0f, 0.0f,
-                    0.0f, 0.0f, 0.0f, 1.0f
-                )
+                colorMatrix = colorMatrix
             )
         } catch (e: UnsatisfiedLinkError) {
             Log.w("FilmicEngine", "updateRecipeNative not linked")

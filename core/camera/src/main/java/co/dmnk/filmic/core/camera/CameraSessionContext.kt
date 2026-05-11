@@ -45,5 +45,13 @@ internal data class CameraSessionContext(
     val surfaceRequests: MutableStateFlow<SurfaceRequest?>,
     val transientSettings: StateFlow<TransientSessionSettings?>,
     val histogramData: MutableStateFlow<FloatArray?>,
-    val lowLightBoostEffectProvider: LowLightBoostEffectProvider? = null
+    val lowLightBoostEffectProvider: LowLightBoostEffectProvider? = null,
+    val activeColorMatrix: MutableStateFlow<FloatArray> = MutableStateFlow(
+        floatArrayOf(
+            1f, 0f, 0f, 0f,
+            0f, 1f, 0f, 0f,
+            0f, 0f, 1f, 0f,
+            0f, 0f, 0f, 1f
+        )
+    )
 )

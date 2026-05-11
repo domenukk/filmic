@@ -20,10 +20,12 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCaptureSession
+import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
+import android.hardware.camera2.params.ColorSpaceTransform
 import android.os.Build
 import android.os.SystemClock
 import android.provider.MediaStore
@@ -169,7 +171,17 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
                 val cameraInfo = cameraProvider.getCameraInfo(currentCameraSelector)
                 val camera2Info = Camera2CameraInfo.from(cameraInfo)
                 val cameraId = camera2Info.cameraId
-
+                val forwardMatrix = camera2Info.getCameraCharacteristic(
+                    CameraCharacteristics.SENSOR_FORWARD_MATRIX1
+                ) as? ColorSpaceTransform
+                if (forwardMatrix != null) {
+                    val matrixArray = ColorTemperatureUtil.run {
+                        forwardMatrix.toColumnMajorFloatArray16()
+                    }
+                    currentCameraState.update { old ->
+                        old.copy(colorMatrix = matrixArray)
+                    }
+                }
                 val (_, results) = setupLowLightBoostEffect(
                     currentTransientSettings,
                     cameraConstraints,
@@ -187,7 +199,11 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
                         Log.d(TAG, "Disabling CameraEffect for Ultra HDR to prevent crash")
                         null
                     } else {
-                        SingleSurfaceForcingEffect(this@sessionScope, targets = targets)
+                        SingleSurfaceForcingEffect(
+                            this@sessionScope,
+                            targets = targets,
+                            cameraInfo = cameraInfo
+                        )
                     }
                 var captureResults = results
                 val useCaseGroup = createUseCaseGroup(
@@ -405,6 +421,10 @@ internal suspend fun CameraSessionContext.processTransientSettingEvents(
         if (prevTransientSettings.filmRecipe != newTransientSettings.filmRecipe) {
             (cameraEffect as? SingleSurfaceForcingEffect)?.setFilmRecipe(
                 newTransientSettings.filmRecipe
+            )
+            FilmicEngine.updateRecipe(
+                newTransientSettings.filmRecipe,
+                currentCameraState.value.colorMatrix
             )
         }
 

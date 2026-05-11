@@ -16,6 +16,7 @@
 package co.dmnk.filmic.core.camera.effects
 
 import androidx.camera.core.CameraEffect
+import androidx.camera.core.CameraInfo
 import co.dmnk.filmic.core.camera.effects.processors.VulkanSurfaceProcessor
 import kotlinx.coroutines.CoroutineScope
 import uniffi.filmic_engine.FilmRecipe
@@ -34,7 +35,8 @@ private const val TARGETS =
 class SingleSurfaceForcingEffect(
     coroutineScope: CoroutineScope,
     targets: Int = TARGETS,
-    private val processor: VulkanSurfaceProcessor = VulkanSurfaceProcessor(coroutineScope)
+    cameraInfo: CameraInfo? = null,
+    val processor: VulkanSurfaceProcessor = VulkanSurfaceProcessor(coroutineScope, cameraInfo)
 ) : CameraEffect(
     targets,
     Runnable::run,

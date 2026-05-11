@@ -165,4 +165,28 @@ object ColorTemperatureUtil {
         if (minGain == 0f) return gains
         return floatArrayOf(gains[0] / minGain, gains[1] / minGain, gains[2] / minGain)
     }
+    fun ColorSpaceTransform.toColumnMajorFloatArray16(): FloatArray {
+        val array = FloatArray(16)
+        // Column 0
+        array[0] = this.getComponentAsFloat(0, 0)
+        array[1] = this.getComponentAsFloat(1, 0)
+        array[2] = this.getComponentAsFloat(2, 0)
+        array[3] = 0f
+        // Column 1
+        array[4] = this.getComponentAsFloat(0, 1)
+        array[5] = this.getComponentAsFloat(1, 1)
+        array[6] = this.getComponentAsFloat(2, 1)
+        array[7] = 0f
+        // Column 2
+        array[8] = this.getComponentAsFloat(0, 2)
+        array[9] = this.getComponentAsFloat(1, 2)
+        array[10] = this.getComponentAsFloat(2, 2)
+        array[11] = 0f
+        // Column 3
+        array[12] = 0f
+        array[13] = 0f
+        array[14] = 0f
+        array[15] = 1f
+        return array
+    }
 }

@@ -63,7 +63,7 @@ class ProcessExternalRawBytesTest {
             logMode = false,
             colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
         )
-        FilmicEngine.updateRecipe(recipe1)
+        FilmicEngine.updateRecipe(recipe1, recipe1.colorMatrix.toFloatArray())
 
         byteBuffer.rewind()
         val result1 = FilmicEngine.processExternalRawBytes(byteBuffer, width, height)
@@ -99,7 +99,7 @@ class ProcessExternalRawBytesTest {
             logMode = false,
             colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
         )
-        FilmicEngine.updateRecipe(recipe2)
+        FilmicEngine.updateRecipe(recipe2, recipe2.colorMatrix.toFloatArray())
 
         byteBuffer.rewind()
         val result2 = FilmicEngine.processExternalRawBytes(byteBuffer, width, height)

@@ -1,18 +1,24 @@
 use ash::vk;
+use filmic_engine::vulkan::{
+    engine::VulkanEngine,
+    memory::GpuBuffer,
+    pipeline::{ComputeDispatcher, PushConstants, create_compute_shader},
+};
+#[cfg(any(target_os = "android", target_os = "macos"))]
 use filmic_engine::{
     recipe::FilmRecipe,
-    vulkan::{
-        engine::VulkanEngine,
-        gpu_pipeline::GpuPipeline,
-        memory::{GpuBuffer, UploadContext},
-        pipeline::{ComputeDispatcher, PushConstants, create_compute_shader},
-    },
+    vulkan::{gpu_pipeline::GpuPipeline, memory::UploadContext},
 };
 
+#[cfg(any(target_os = "android", target_os = "macos"))]
 const MIN_GRAIN_VARIANCE_INCREASE: f64 = 50.0;
+#[cfg(any(target_os = "android", target_os = "macos"))]
 const TEST_WIDTH: u32 = 256;
+#[cfg(any(target_os = "android", target_os = "macos"))]
 const TEST_HEIGHT: u32 = 256;
+#[cfg(any(target_os = "android", target_os = "macos"))]
 const TEST_GRAY_VALUE: u8 = 128;
+#[cfg(any(target_os = "android", target_os = "macos"))]
 const TEST_WHITE_VALUE: u8 = 255;
 
 #[test]
@@ -427,6 +433,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
 }
 
 #[test]
+#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_gpu_pipeline_ignores_preview_features() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -494,6 +501,7 @@ fn test_gpu_pipeline_ignores_preview_features() {
 }
 
 #[test]
+#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_grain_effect_adds_noise() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -602,6 +610,7 @@ fn test_grain_effect_adds_noise() {
 }
 
 #[test]
+#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_vignette_darkens_corners() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -687,6 +696,7 @@ fn test_vignette_darkens_corners() {
 }
 
 #[test]
+#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_light_leak_brightens_left_edge() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -752,6 +762,7 @@ fn test_light_leak_brightens_left_edge() {
 }
 
 #[test]
+#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_exposure_compensation_scales_brightness() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -823,6 +834,7 @@ fn test_exposure_compensation_scales_brightness() {
 }
 
 #[test]
+#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_saturation_increases_color_variance() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -926,6 +938,7 @@ fn test_saturation_increases_color_variance() {
 }
 
 #[test]
+#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_contrast_increases_luminance_variance() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, _) = engine.pick_physical_device().unwrap();

@@ -1,7 +1,7 @@
-use filmic_engine::{FilmRecipe, pipeline::formats::OutputFormat, process_external_raw_bytes};
-
 #[test]
+#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_true_raw_demosaic_pipeline() {
+    use filmic_engine::{FilmRecipe, pipeline::formats::OutputFormat, process_external_raw_bytes};
     let width = 4u32;
     let height = 4u32;
 
@@ -52,7 +52,9 @@ fn test_true_raw_demosaic_pipeline() {
 }
 
 #[test]
+#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_jpeg_input_accepted_and_processed() {
+    use filmic_engine::{FilmRecipe, pipeline::formats::OutputFormat, process_external_raw_bytes};
     // Create a real minimal JPEG using the image crate
     let width = 8u32;
     let height = 8u32;
@@ -80,7 +82,9 @@ fn test_jpeg_input_accepted_and_processed() {
 }
 
 #[test]
+#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_e2e_16bit_raw_to_jpeg() {
+    use filmic_engine::{FilmRecipe, pipeline::formats::OutputFormat, process_external_raw_bytes};
     let width = 16u32;
     let height = 16u32;
 
@@ -171,7 +175,9 @@ fn test_e2e_16bit_dng_export() {
 }
 
 #[test]
+#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_jpeg_plus_raw_output_format() {
+    use filmic_engine::{FilmRecipe, pipeline::formats::OutputFormat, process_external_raw_bytes};
     let width = 4u32;
     let height = 4u32;
     let raw_bytes = vec![128u8; (width * height) as usize];

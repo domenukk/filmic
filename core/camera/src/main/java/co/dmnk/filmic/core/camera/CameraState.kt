@@ -33,7 +33,13 @@ data class CameraState(
     val debugInfo: DebugInfo = DebugInfo(null, null),
     val videoQualityInfo: VideoQualityInfo = VideoQualityInfo(VideoQuality.UNSPECIFIED, 0, 0),
     val focusState: FocusState = FocusState.Unspecified,
-    val currentFocusDistance: Float? = null
+    val currentFocusDistance: Float? = null,
+    val colorMatrix: FloatArray = floatArrayOf(
+        1.0f, 0.0f, 0.0f, 0.0f,
+        0.0f, 1.0f, 0.0f, 0.0f,
+        0.0f, 0.0f, 1.0f, 0.0f,
+        0.0f, 0.0f, 0.0f, 1.0f
+    )
 )
 
 data class DebugInfo(val logicalCameraId: String?, val physicalCameraId: String?)

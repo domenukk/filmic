@@ -1,4 +1,5 @@
 #[cfg(test)]
+#[cfg(any(target_os = "android", target_os = "macos"))]
 mod tests {
     use ash::vk;
     use filmic_engine::{

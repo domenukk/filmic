@@ -15,10 +15,15 @@
  */
 package co.dmnk.filmic.core.camera.effects.processors
 
+import android.graphics.ImageFormat
+import android.hardware.camera2.CameraCharacteristics
 import android.media.ImageReader
 import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
+import android.view.Surface
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.core.CameraInfo
 import androidx.camera.core.SurfaceOutput
 import androidx.camera.core.SurfaceProcessor
 import androidx.camera.core.SurfaceRequest
@@ -27,15 +32,72 @@ import kotlinx.coroutines.CoroutineScope
 
 private const val TAG = "VulkanSurfaceProcessor"
 
-class VulkanSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor {
+class VulkanSurfaceProcessor(
+    coroutineScope: CoroutineScope,
+    private val cameraInfo: CameraInfo? = null
+) : SurfaceProcessor {
 
     init {
         Log.d(TAG, "VulkanSurfaceProcessor init")
     }
 
     private var imageReader: ImageReader? = null
+    private var rawImageReader: ImageReader? = null
+    var rawSurface: Surface? = null
+        private set
+
     private val handlerThread = HandlerThread("VulkanSurfaceProcessor").apply { start() }
     private val handler = Handler(handlerThread.looper)
+
+    init {
+        // Check for RAW capability and create RAW ImageReader if supported
+        cameraInfo?.let { info ->
+            val camera2Info = Camera2CameraInfo.from(info)
+            val capabilities = camera2Info.getCameraCharacteristic(
+                CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES
+            )
+            val supportsRaw = capabilities?.contains(
+                CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_RAW
+            ) == true
+
+            if (supportsRaw) {
+                val map = camera2Info.getCameraCharacteristic(
+                    CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP
+                )
+                val sizes = map?.getOutputSizes(ImageFormat.RAW_SENSOR)
+                val largestSize = sizes?.maxByOrNull { it.width * it.height }
+
+                if (largestSize != null) {
+                    Log.d(TAG, "Creating RAW ImageReader with size $largestSize")
+                    try {
+                        rawImageReader = ImageReader.newInstance(
+                            largestSize.width,
+                            largestSize.height,
+                            ImageFormat.RAW_SENSOR,
+                            10 // Ring buffer size
+                        ).apply {
+                            setOnImageAvailableListener({ reader ->
+                                val image = reader.acquireLatestImage()
+                                if (image != null) {
+                                    val hardwareBuffer = image.hardwareBuffer
+                                    if (hardwareBuffer != null) {
+                                        FilmicEngine.dispatchRawFrame(hardwareBuffer)
+                                        hardwareBuffer.close()
+                                    }
+                                    image.close()
+                                }
+                            }, handler)
+                        }
+                        rawSurface = rawImageReader?.surface
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to create RAW ImageReader", e)
+                    }
+                }
+            } else {
+                Log.d(TAG, "RAW capability not supported on this device")
+            }
+        }
+    }
 
     override fun onInputSurface(surfaceRequest: SurfaceRequest) {
         Log.d(TAG, "onInputSurface resolution: ${surfaceRequest.resolution}")
@@ -87,6 +149,9 @@ class VulkanSurfaceProcessor(coroutineScope: CoroutineScope) : SurfaceProcessor 
                 Log.d(TAG, "SurfaceRequest complete: $result")
                 imageReader?.close()
                 imageReader = null
+                rawImageReader?.close()
+                rawImageReader = null
+                rawSurface = null
             }
         } else {
             surfaceRequest.willNotProvideSurface()

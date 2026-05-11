@@ -1,12 +1,19 @@
 #[cfg(test)]
 mod tests {
 
+    #[cfg(any(target_os = "android", target_os = "macos"))]
     const JPEG_SOI_0: u8 = 0xFF;
+    #[cfg(any(target_os = "android", target_os = "macos"))]
     const JPEG_SOI_1: u8 = 0xD8;
+    #[cfg(any(target_os = "android", target_os = "macos"))]
     const MIN_PHOTO_VARIANCE: f32 = 50.0;
+    #[cfg(any(target_os = "android", target_os = "macos"))]
     const MIN_PHOTO_MEAN: f32 = 20.0;
+    #[cfg(any(target_os = "android", target_os = "macos"))]
     const MAX_PHOTO_MEAN: f32 = 235.0;
+    #[cfg(any(target_os = "android", target_os = "macos"))]
     const FALLBACK_WIDTH: u32 = 1012;
+    #[cfg(any(target_os = "android", target_os = "macos"))]
     const FALLBACK_HEIGHT: u32 = 759;
 
     // Mock AHardwareBuffer boundary
@@ -105,6 +112,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(any(target_os = "android", target_os = "macos"))]
     fn test_receive_raws_from_other_apps() {
         // Test that we can process pure DNG bytes as if received via an Intent from a gallery
         use filmic_engine::{
@@ -230,6 +238,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(any(target_os = "android", target_os = "macos"))]
     fn test_reload_raws_we_wrote_earlier() {
         // Test that we can read back a DNG that we saved to MediaStore
         use filmic_engine::{

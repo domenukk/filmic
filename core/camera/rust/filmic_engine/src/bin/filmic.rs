@@ -15,10 +15,9 @@
 use std::{fs, path::PathBuf, process};
 
 use clap::Parser;
-use filmic_engine::{
-    pipeline::{self, RgbBuffer},
-    recipe::FilmRecipe,
-};
+#[cfg(any(target_os = "android", target_os = "macos"))]
+use filmic_engine::pipeline::{self, RgbBuffer};
+use filmic_engine::recipe::FilmRecipe;
 
 /// Apply Filmic film simulations to DNG or JPEG images via the Vulkan GPU pipeline.
 #[derive(Parser, Debug)]
@@ -261,14 +260,20 @@ fn resolve_recipe(cli: &Cli) -> FilmRecipe {
 enum InputImage {
     /// Raw DNG/Bayer data: we pass the raw file bytes and decoded dimensions
     Dng {
+        #[cfg_attr(not(any(target_os = "android", target_os = "macos")), allow(dead_code))]
         file_bytes: Vec<u8>,
+        #[cfg_attr(not(any(target_os = "android", target_os = "macos")), allow(dead_code))]
         width: u32,
+        #[cfg_attr(not(any(target_os = "android", target_os = "macos")), allow(dead_code))]
         height: u32,
     },
     /// Already-decoded RGB pixels from a JPEG
     Jpeg {
+        #[cfg_attr(not(any(target_os = "android", target_os = "macos")), allow(dead_code))]
         rgb_pixels: Vec<u8>,
+        #[cfg_attr(not(any(target_os = "android", target_os = "macos")), allow(dead_code))]
         width: u32,
+        #[cfg_attr(not(any(target_os = "android", target_os = "macos")), allow(dead_code))]
         height: u32,
     },
 }
@@ -320,6 +325,7 @@ fn load_input(path: &std::path::Path) -> InputImage {
 
 // ── GPU Processing ─────────────────────────────────────────────────────────
 
+#[cfg(any(target_os = "android", target_os = "macos"))]
 fn process_gpu(input: InputImage, recipe: &FilmRecipe, quality: u8) -> Vec<u8> {
     match input {
         InputImage::Dng {
@@ -436,6 +442,12 @@ fn process_gpu(input: InputImage, recipe: &FilmRecipe, quality: u8) -> Vec<u8> {
             jpeg
         }
     }
+}
+
+#[cfg(not(any(target_os = "android", target_os = "macos")))]
+fn process_gpu(_input: InputImage, _recipe: &FilmRecipe, _quality: u8) -> Vec<u8> {
+    eprintln!("GPU processing is not supported on this platform.");
+    process::exit(1);
 }
 
 // ── Main ───────────────────────────────────────────────────────────────────

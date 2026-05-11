@@ -383,7 +383,7 @@ impl GpuPipeline {
         time: f32,
         lut_enabled: bool,
     ) -> PushConstants {
-        let pc = PushConstants {
+        PushConstants {
             curves_midpoint: recipe.curves_midpoint,
             vignette_amount: recipe.vignette_amount,
             grain_amount: recipe.grain_amount,
@@ -416,8 +416,7 @@ impl GpuPipeline {
             tonemap_mode: recipe.tonemap_mode,
             padding2: [0; 2],
             transform_matrix: recipe.color_matrix,
-        };
-        pc
+        }
     }
 
     unsafe fn record_demosaic_pass(
@@ -693,7 +692,7 @@ impl GpuPipeline {
             let lut_view = if let Some(l) = lut {
                 l.view
             } else {
-                self.common.dummy_lut.view
+                self.common.fallback_lut.view
             };
             let lut_info = [vk::DescriptorImageInfo::builder()
                 .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)

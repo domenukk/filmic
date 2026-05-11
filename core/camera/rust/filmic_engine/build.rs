@@ -117,8 +117,7 @@ fn generate_bindings() {
             if local_properties_path.exists() {
                 let content = std::fs::read_to_string(local_properties_path).unwrap_or_default();
                 for line in content.lines() {
-                    if line.starts_with("sdk.dir=") {
-                        let sdk_dir = &line["sdk.dir=".len()..];
+                    if let Some(sdk_dir) = line.strip_prefix("sdk.dir=") {
                         ndk_home = format!("{}/ndk/27.0.12077973", sdk_dir);
                         break;
                     }

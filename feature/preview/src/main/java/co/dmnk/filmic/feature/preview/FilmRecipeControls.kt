@@ -147,7 +147,7 @@ fun rawPickerLauncher(
         contract = ActivityResultContracts.OpenDocument(),
         onResult = { uri ->
             uri?.let {
-                scope.launch(Dispatchers.IO) {
+                scope.launch(Dispatchers.Default) {
                     try {
                         val inputStream = context.contentResolver.openInputStream(it)
                         val byteArray = inputStream?.readBytes() ?: ByteArray(0)

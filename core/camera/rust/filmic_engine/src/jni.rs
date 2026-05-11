@@ -368,7 +368,18 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
                 }
             }
         }
-        Err(_) => {}
+        Err(e) => unsafe {
+            ndk_sys::__android_log_print(
+                6,
+                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                std::ffi::CString::new(format!(
+                    "Failed to lock ZSL buffer in preview dispatch: {:?}",
+                    e
+                ))
+                .unwrap()
+                .as_ptr(),
+            );
+        },
     }
 
     // SAFETY: We are releasing the acquire reference we just created above.

@@ -42,6 +42,7 @@ import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.QualitySelector
 import androidx.camera.video.Recorder
 import androidx.camera.video.VideoCapture
+import co.dmnk.filmic.core.camera.effects.SingleSurfaceForcingEffect
 import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.DeviceRotation
@@ -186,6 +187,20 @@ internal fun createUseCaseGroup(
         imageCaptureUseCase?.let { addUseCase(imageCaptureUseCase) }
         videoCaptureUseCase?.let { addUseCase(videoCaptureUseCase) }
         // imageAnalysisUseCase?.let { addUseCase(imageAnalysisUseCase) }
+
+        val rawSurface = (effect as? SingleSurfaceForcingEffect)?.processor?.rawSurface
+        if (rawSurface != null) {
+            Log.d(TAG, "Adding RAW Preview use case")
+            val rawPreview = Preview.Builder()
+                .setTargetName("RawPreview")
+                .build()
+            rawPreview.setSurfaceProvider { request ->
+                request.provideSurface(rawSurface, ctx.backgroundDispatcher.asExecutor()) {
+                    Log.d(TAG, "RAW Surface provided result: $it")
+                }
+            }
+            addUseCase(rawPreview)
+        }
 
         effect?.let { addEffect(it) }
     }.build()

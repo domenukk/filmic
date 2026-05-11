@@ -114,7 +114,7 @@ pub fn calculate_awb_gains(
 
                     // Exclude near-black and near-white (likely clipped or noisy)
                     let luminance = 0.299 * r + 0.587 * g + 0.114 * b;
-                    if luminance < 10.0 || luminance > 245.0 {
+                    if !(10.0..=245.0).contains(&luminance) {
                         return (0.0, 0.0, 0.0, 0.0);
                     }
 

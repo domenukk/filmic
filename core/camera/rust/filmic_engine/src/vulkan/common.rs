@@ -20,7 +20,7 @@ macro_rules! compute_bindings {
 pub struct VulkanCommon {
     pub device: Device,
     pub descriptor_pool: vk::DescriptorPool,
-    pub dummy_lut: GpuImage3D,
+    pub fallback_lut: GpuImage3D,
     pub lut_sampler: vk::Sampler,
 }
 
@@ -28,7 +28,7 @@ impl std::fmt::Debug for VulkanCommon {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("VulkanCommon")
             .field("descriptor_pool", &self.descriptor_pool)
-            .field("dummy_lut", &self.dummy_lut)
+            .field("fallback_lut", &self.fallback_lut)
             .field("lut_sampler", &self.lut_sampler)
             .finish()
     }
@@ -80,8 +80,8 @@ impl VulkanCommon {
                 .map_err(|e| format!("Failed to create descriptor pool: {:?}", e))?
         };
 
-        let dummy_lut = GpuImage3D::new(instance, pdevice, device, 1)
-            .map_err(|e| format!("Failed to create dummy LUT: {}", e))?;
+        let fallback_lut = GpuImage3D::new(instance, pdevice, device, 1)
+            .map_err(|e| format!("Failed to create fallback LUT: {}", e))?;
 
         let sampler_info = vk::SamplerCreateInfo::builder()
             .mag_filter(vk::Filter::LINEAR)
@@ -101,7 +101,7 @@ impl VulkanCommon {
         Ok(Self {
             device: device.clone(),
             descriptor_pool,
-            dummy_lut,
+            fallback_lut,
             lut_sampler,
         })
     }
@@ -109,7 +109,7 @@ impl VulkanCommon {
     pub fn destroy(&self) {
         unsafe {
             self.device.destroy_sampler(self.lut_sampler, None);
-            self.dummy_lut.destroy(&self.device);
+            self.fallback_lut.destroy(&self.device);
             self.device
                 .destroy_descriptor_pool(self.descriptor_pool, None);
         }
