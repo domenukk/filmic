@@ -24,7 +24,11 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-private val captureExecutor: Executor by lazy { Executors.newSingleThreadExecutor() }
+private val captureExecutor: Executor by lazy {
+    java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r).apply { isDaemon = true }
+    }
+}
 
 suspend fun ImageCapture.takePicture(onCaptureStarted: () -> Unit = {}): ImageProxy {
     return suspendCancellableCoroutine { cont ->

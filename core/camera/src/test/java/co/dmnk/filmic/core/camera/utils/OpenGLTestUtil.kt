@@ -52,7 +52,9 @@ import kotlinx.coroutines.withContext
  */
 suspend fun SurfaceRequest.provideUpdatingSurface() {
     var isReleased = false
-    val executor = Executors.newFixedThreadPool(1)
+    val executor = Executors.newFixedThreadPool(1) { r ->
+        Thread(r).apply { isDaemon = true }
+    }
 
     val surfaceTexture =
         withContext(executor.asCoroutineDispatcher()) {

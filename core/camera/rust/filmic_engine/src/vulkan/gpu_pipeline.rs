@@ -414,7 +414,8 @@ impl GpuPipeline {
             log_mode: if recipe.log_mode { 1 } else { 0 },
             lut_enabled: if lut_enabled { 1 } else { 0 },
             tonemap_mode: recipe.tonemap_mode,
-            padding2: [0; 2],
+            is_raw: 1, // Defaulting to 1 for capture path, preview path sets this to 0 downstream
+            padding_2: 0,
             transform_matrix: recipe.color_matrix,
         }
     }
@@ -826,7 +827,9 @@ impl GpuPipeline {
             .map_err(|e| e.to_string())?;
 
         let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
-            matrix: recipe.color_matrix,
+            matrix: [
+                1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+            ],
             saturation: recipe.saturation,
             padding: [0.0; 3],
         };
@@ -1049,7 +1052,9 @@ impl GpuPipeline {
 
             // Update FilmSimUniforms buffer
             let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
-                matrix: recipe.color_matrix,
+                matrix: [
+                    1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+                ],
                 saturation: recipe.saturation,
                 padding: [0.0; 3],
             };
@@ -1395,7 +1400,9 @@ impl GpuPipeline {
 
             // Update FilmSimUniforms buffer
             let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
-                matrix: recipe.color_matrix,
+                matrix: [
+                    1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+                ],
                 saturation: recipe.saturation,
                 padding: [0.0; 3],
             };

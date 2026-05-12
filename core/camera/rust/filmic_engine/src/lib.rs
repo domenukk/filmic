@@ -76,8 +76,8 @@ mod tests {
     #[test]
     fn test_load_lut_mock() {
         // Just verify it doesn't panic on host
-        let dummy_lut = vec![0u8; 1024];
-        load_lut(dummy_lut);
+        let fallback_lut = vec![0u8; 1024];
+        load_lut(fallback_lut);
     }
 
     #[test]

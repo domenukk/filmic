@@ -1348,6 +1348,7 @@ impl PreviewPipeline {
                 time,
                 lut.is_some(),
             );
+            pc.is_raw = 0; // Preview frames from ISP are non-RAW
             pc.transform_matrix = self.transform_matrix.clone().try_into().unwrap();
 
             let pc_slice = std::slice::from_raw_parts(

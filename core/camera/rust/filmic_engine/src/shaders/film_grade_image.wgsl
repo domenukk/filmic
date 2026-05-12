@@ -45,8 +45,8 @@ struct PushConstants {
     log_mode: i32,
     lut_enabled: i32,
     tonemap_mode: i32,
+    is_raw: i32,
     padding_2: i32,
-    padding_3: i32,
     transform_matrix: mat4x4<f32>,
 };
 var<push_constant> pc: PushConstants;
@@ -464,22 +464,32 @@ fn apply_preview_overlays(color_in: vec3<f32>, coords: vec2<i32>, size: vec2<i32
 fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     let size = vec2<i32>(i32(pc.width), i32(pc.height));
     let uv = (vec2<f32>(coords) + 0.5) / vec2<f32>(pc.width, pc.height);
-    let distorted_uv = apply_lens_distortion(uv, pc.lens_distortion_amount);
-    var center_color = apply_chromatic_aberration(distorted_uv, pc.chromatic_aberration_amount);
-    let center_luma = get_luma(center_color);
+    var center_color = vec3<f32>(0.0);
+    var center_luma = 0.0;
     
-    center_color = apply_nlm_denoise(coords, center_color, center_luma, size);
-    center_color = apply_clarity(coords, center_color, center_luma, size);
-    center_color = apply_halation(coords, center_color);
-    center_color = apply_cas_sharpening(coords, center_color, pc.sharpening, size);
+    if (pc.is_raw > 0) {
+        let distorted_uv = apply_lens_distortion(uv, pc.lens_distortion_amount);
+        center_color = apply_chromatic_aberration(distorted_uv, pc.chromatic_aberration_amount);
+        center_luma = get_luma(center_color);
+        
+        center_color = apply_nlm_denoise(coords, center_color, center_luma, size);
+        center_color = apply_clarity(coords, center_color, center_luma, size);
+        center_color = apply_halation(coords, center_color);
+        center_color = apply_cas_sharpening(coords, center_color, pc.sharpening, size);
+    } else {
+        center_color = get_pixel_color(coords);
+        center_luma = get_luma(center_color);
+    }
     
     var color = center_color;
     
-    // Apply film simulation matrix from uniform buffer
-    color = (film_sim.matrix * vec4<f32>(color, 1.0)).rgb;
-    
-    // Apply color matrix for custom channel mixing
-    color = (pc.transform_matrix * vec4<f32>(color, 1.0)).rgb;
+    if (pc.is_raw > 0) {
+        // Apply film simulation matrix from uniform buffer
+        color = (film_sim.matrix * vec4<f32>(color, 1.0)).rgb;
+        
+        // Apply color matrix for custom channel mixing
+        color = (pc.transform_matrix * vec4<f32>(color, 1.0)).rgb;
+    }
 
     if (pc.log_mode > 0) {
         return vec4<f32>(apply_log_curve(color), 1.0);
