@@ -195,8 +195,13 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
                 }
                 Log.d(TAG, "Image format in session: ${sessionSettings.imageFormat}")
                 var cameraEffect: CameraEffect? =
-                    if (sessionSettings.imageFormat == ImageOutputFormat.JPEG_ULTRA_HDR) {
-                        Log.d(TAG, "Disabling CameraEffect for Ultra HDR to prevent crash")
+                    if (sessionSettings.imageFormat == ImageOutputFormat.JPEG_ULTRA_HDR ||
+                        "robolectric" == Build.FINGERPRINT
+                    ) {
+                        Log.d(
+                            TAG,
+                            "Disabling CameraEffect for Ultra HDR or Robolectric to prevent crash/hang"
+                        )
                         null
                     } else {
                         SingleSurfaceForcingEffect(

@@ -11,6 +11,8 @@ use jni::{
 use crate::{pipeline::formats::OutputFormat, recipe::get_active_recipe, vulkan};
 
 const MAX_ZSL_FRAMES: usize = 10;
+#[allow(dead_code)]
+static RAW_ZSL_ACTIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 const ILLEGAL_ARGUMENT_EXCEPTION: &str = "java/lang/IllegalArgumentException";
 const RUNTIME_EXCEPTION: &str = "java/lang/RuntimeException";
@@ -102,6 +104,7 @@ pub extern "system" fn java_bind_surface<'local>(
     surface: JObject<'local>,
     matrix: JObject<'local>,
 ) {
+    RAW_ZSL_ACTIVE.store(false, std::sync::atomic::Ordering::Relaxed);
     if surface.is_null() {
         env.throw_new(ILLEGAL_ARGUMENT_EXCEPTION, "Surface cannot be null")
             .unwrap();
@@ -225,12 +228,13 @@ pub extern "system" fn java_unbind_encoder_surface<'local>(
     }
 }
 
-#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_dispatchRawFrame")]
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_dispatchRawFrameNative")]
 pub extern "system" fn java_dispatch_raw_frame<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     buffer: JObject<'local>,
 ) {
+    RAW_ZSL_ACTIVE.store(true, std::sync::atomic::Ordering::Relaxed);
     if buffer.is_null() {
         env.throw_new(ILLEGAL_ARGUMENT_EXCEPTION, "Buffer cannot be null")
             .unwrap();
@@ -352,34 +356,36 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
         Err(_) => 0,
     };
 
-    match crate::get_zsl_buffer().lock() {
-        Ok(mut buffer) => {
-            unsafe { ndk_sys::AHardwareBuffer_acquire(ahb_ptr) };
-            buffer.push_back(crate::ZslFrame {
-                ptr: ahb_ptr,
-                timestamp_ns: timestamp,
-            });
+    if !RAW_ZSL_ACTIVE.load(std::sync::atomic::Ordering::Relaxed) {
+        match crate::get_zsl_buffer().lock() {
+            Ok(mut buffer) => {
+                unsafe { ndk_sys::AHardwareBuffer_acquire(ahb_ptr) };
+                buffer.push_back(crate::ZslFrame {
+                    ptr: ahb_ptr,
+                    timestamp_ns: timestamp,
+                });
 
-            if buffer.len() > MAX_ZSL_FRAMES
-                && let Some(old_frame) = buffer.pop_front()
-            {
-                unsafe {
-                    ndk_sys::AHardwareBuffer_release(old_frame.ptr);
+                if buffer.len() > MAX_ZSL_FRAMES
+                    && let Some(old_frame) = buffer.pop_front()
+                {
+                    unsafe {
+                        ndk_sys::AHardwareBuffer_release(old_frame.ptr);
+                    }
                 }
             }
+            Err(e) => unsafe {
+                ndk_sys::__android_log_print(
+                    6,
+                    std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                    std::ffi::CString::new(format!(
+                        "Failed to lock ZSL buffer in preview dispatch: {:?}",
+                        e
+                    ))
+                    .unwrap()
+                    .as_ptr(),
+                );
+            },
         }
-        Err(e) => unsafe {
-            ndk_sys::__android_log_print(
-                6,
-                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
-                std::ffi::CString::new(format!(
-                    "Failed to lock ZSL buffer in preview dispatch: {:?}",
-                    e
-                ))
-                .unwrap()
-                .as_ptr(),
-            );
-        },
     }
 
     // SAFETY: We are releasing the acquire reference we just created above.

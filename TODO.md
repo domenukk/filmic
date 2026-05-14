@@ -8,8 +8,8 @@ This list contains **every** next step required to ship. Nothing is deferred. No
 
 ### 1. Fix Release Build Failure
 
-- [x] **Issue**: `:core:camera:kaptStableReleaseKotlin` fails — `SettingsRepository` unresolved.
-- [x] **Action**: Debug Hilt/Kapt dependency graph in multi-module setup. Ensure `data:settings` is correctly wired as a dependency of `core:camera` in Gradle.
+- [x] **Issue**: `:core:camera:kaptStableReleaseKotlin` fails — `SettingsRepository` unresolved. (validated)
+- [x] **Action**: Debug Hilt/Kapt dependency graph in multi-module setup. Ensure `data:settings` is correctly wired as a dependency of `core:camera` in Gradle. (validated)
 - [x] **Verify**: `./gradlew :core:camera:kaptStableReleaseKotlin` passes. (validated)
 
 ### 2. Fix Hanging Test: CameraXCameraSystemTest
@@ -17,6 +17,7 @@ This list contains **every** next step required to ship. Nothing is deferred. No
 - [ ] **Issue**: `CameraXCameraSystemTest` hangs in Robolectric because `takePicture` sends to a zero-capacity channel without `runCamera` consuming it.
 - [ ] **Action**: Update the test to either start the camera loop via `runCamera` or mock the consumer channel.
 - [ ] **Verify**: `./gradlew :core:camera:testStableDebugUnitTest --tests "*.CameraXCameraSystemTest"` completes.
+  - test still hangs (timed out after 5 minutes), needs to be actually fixed.
 
 ### 3. Fix ZSL Capture: Dual-Stream Architecture
 
@@ -58,10 +59,9 @@ This list contains **every** next step required to ship. Nothing is deferred. No
 
 ### 7. Rename `dummy_lut` to `fallback_lut`
 
-- [x] **Files**: `vulkan/common.rs` (lines 23, 31, 83, 84, 104, 112), `vulkan/gpu_pipeline.rs` (line 696), `vulkan/preview.rs` (line 1106)
-- [x] **Issue**: "dummy" is unprofessional naming. This is a valid fallback for when no LUT is loaded.
+- [x] **Files**: `vulkan/common.rs` (lines 23, 31, 83, 84, 104, 112), `vulkan/gpu_pipeline.rs` (line 696), `vulkan/preview.rs` (line 1106) (validated)
+- [x] **Issue**: "dummy" is unprofessional naming. This is a valid fallback for when no LUT is loaded. (validated)
 - [x] **Action**: Rename `dummy_lut` → `fallback_lut` everywhere. (validated)
-  - missing in core/camera/rust/filmic_engine/src/lib.rs
 
 ### 8. Remove "Dummy comment to force rebuild"
 
