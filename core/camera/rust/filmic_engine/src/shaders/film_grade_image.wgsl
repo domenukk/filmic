@@ -10,7 +10,9 @@
 struct FilmSimUniforms {
     matrix: mat4x4<f32>,
     saturation: f32,
-    padding: vec3<f32>,
+    pad1: f32,
+    pad2: f32,
+    pad3: f32,
 };
 @group(0) @binding(__BINDING_FILM_SIM_UNIFORMS__) var<uniform> film_sim: FilmSimUniforms;
 
@@ -47,7 +49,6 @@ struct PushConstants {
     tonemap_mode: i32,
     is_raw: i32,
     padding_2: i32,
-    transform_matrix: mat4x4<f32>,
 };
 var<push_constant> pc: PushConstants;
 
@@ -234,15 +235,15 @@ fn apply_log_curve(c: vec3<f32>) -> vec3<f32> {
 // Compares 3×3 patches in a 5×5 search window for superior texture retention.
 // Luma-adaptive sigma provides stronger smoothing in dark areas.
 
-var<workgroup> shared_pixels: array<array<vec3<f32>, 14>, 14>;
+var<workgroup> shared_pixels: array<array<vec4<f32>, 14>, 14>;
 
 fn compute_patch_distance(local_coords: vec2<i32>, offset: vec2<i32>, use_color: bool) -> f32 {
     var dist = 0.0;
     for (var py: i32 = -1; py <= 1; py++) {
         for (var px: i32 = -1; px <= 1; px++) {
             let p = vec2<i32>(px, py);
-            let c1 = shared_pixels[local_coords.y + p.y][local_coords.x + p.x];
-            let c2 = shared_pixels[local_coords.y + offset.y + p.y][local_coords.x + offset.x + p.x];
+            let c1 = shared_pixels[local_coords.y + p.y][local_coords.x + p.x].rgb;
+            let c2 = shared_pixels[local_coords.y + offset.y + p.y][local_coords.x + offset.x + p.x].rgb;
             if (use_color) {
                 let d = c1 - c2;
                 dist += dot(d, d);
@@ -284,7 +285,7 @@ fn apply_nlm_denoise(coords: vec2<i32>, center_color: vec3<f32>, center_luma: f3
     for (var dy: i32 = -search_r; dy <= search_r; dy++) {
         for (var dx: i32 = -search_r; dx <= search_r; dx++) {
             let offset = vec2<i32>(dx, dy);
-            let n_color = shared_pixels[local_coords.y + dy][local_coords.x + dx];
+            let n_color = shared_pixels[local_coords.y + dy][local_coords.x + dx].rgb;
             let n_luma = get_luma(n_color);
 
             // Spatial weight (Gaussian falloff with distance)
@@ -394,7 +395,6 @@ fn apply_basic_adjustments(color_in: vec3<f32>) -> vec3<f32> {
     return color;
 }
 
-// #if CAPTURE
 fn apply_capture_effects(color_in: vec3<f32>) -> vec3<f32> {
     var color = color_in;
     // HDR Intensity (ACES base scale) — only for raw/linear input
@@ -415,7 +415,6 @@ fn apply_capture_effects(color_in: vec3<f32>) -> vec3<f32> {
     
     return color;
 }
-// #endif
 
 // #if PREVIEW
 fn apply_preview_overlays(color_in: vec3<f32>, coords: vec2<i32>, size: vec2<i32>) -> vec3<f32> {
@@ -484,11 +483,8 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     var color = center_color;
     
     if (pc.is_raw > 0) {
-        // Apply film simulation matrix from uniform buffer
+        // Apply color matrix from uniform buffer
         color = (film_sim.matrix * vec4<f32>(color, 1.0)).rgb;
-        
-        // Apply color matrix for custom channel mixing
-        color = (pc.transform_matrix * vec4<f32>(color, 1.0)).rgb;
     }
 
     if (pc.log_mode > 0) {
@@ -497,9 +493,9 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     
     color = apply_basic_adjustments(color);
     
-// #if CAPTURE
-    color = apply_capture_effects(color);
-// #endif
+    if (pc.is_raw > 0) {
+        color = apply_capture_effects(color);
+    }
     
     color = apply_saturation(color, pc.saturation);
     color = apply_vignette(color, uv, pc.vignette_amount);
@@ -531,7 +527,7 @@ fn main(
         let y = i / 14u;
         let x = i % 14u;
         let load_coords = group_origin + vec2<i32>(i32(x) - 3, i32(y) - 3);
-        shared_pixels[y][x] = textureLoad(input_tex, clamp(load_coords, vec2<i32>(0), max_c), 0).rgb;
+        shared_pixels[y][x] = textureLoad(input_tex, clamp(load_coords, vec2<i32>(0), max_c), 0);
     }
     workgroupBarrier();
     

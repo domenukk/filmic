@@ -153,7 +153,6 @@ pub struct PreviewPipeline {
     ycbcr_pipeline_layout: vk::PipelineLayout,
     ycbcr_descriptor_set_layout: vk::DescriptorSetLayout,
     frame_data: [Option<FrameData>; MAX_FRAMES_IN_FLIGHT],
-    transform_matrix: Vec<f32>,
     current_external_format: u64,
     ycbcr_conversion: vk::SamplerYcbcrConversion,
     ycbcr_sampler: vk::Sampler,
@@ -283,7 +282,7 @@ impl PreviewPipeline {
         device: &ash::Device,
         pdevice: vk::PhysicalDevice,
         surface: vk::SurfaceKHR,
-        matrix: Vec<f32>,
+        _matrix: Vec<f32>,
     ) -> Result<Self, String> {
         let common = crate::vulkan::common::VulkanCommon::new(instance, pdevice, device)?;
 
@@ -463,7 +462,6 @@ impl PreviewPipeline {
             ycbcr_pipeline: vk::Pipeline::null(),
             ycbcr_pipeline_layout: vk::PipelineLayout::null(),
             ycbcr_descriptor_set_layout: vk::DescriptorSetLayout::null(),
-            transform_matrix: matrix,
             current_external_format: 0,
             ycbcr_conversion: vk::SamplerYcbcrConversion::null(),
             ycbcr_sampler: vk::Sampler::null(),
@@ -1349,7 +1347,6 @@ impl PreviewPipeline {
                 lut.is_some(),
             );
             pc.is_raw = 0; // Preview frames from ISP are non-RAW
-            pc.transform_matrix = self.transform_matrix.clone().try_into().unwrap();
 
             let pc_slice = std::slice::from_raw_parts(
                 std::ptr::from_ref(&pc).cast::<u8>(),

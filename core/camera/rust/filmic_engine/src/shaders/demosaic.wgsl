@@ -25,7 +25,15 @@ struct PushConstants {
     denoise_chroma: f32,
     denoise_luma: f32,
     halation_amount: f32,
-    transform_matrix: mat4x4<f32>,
+    grain_roughness: f32,
+    grain_color_correlation: f32,
+    chromatic_aberration_amount: f32,
+    lens_distortion_amount: f32,
+    log_mode: i32,
+    lut_enabled: i32,
+    tonemap_mode: i32,
+    is_raw: i32,
+    black_level: f32,
 };
 var<push_constant> pc: PushConstants;
 
@@ -135,7 +143,38 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     let is_even_y = (y % 2) == 0;
     
     // Load the 5×5 neighborhood for MHC kernels
-    let n = load_neighborhood(coords, dims);
+    var n = load_neighborhood(coords, dims);
+    
+    // 1. Black Level Subtraction
+    let bl = pc.black_level;
+    let scale = 1.0 / max(0.0001, 1.0 - bl);
+    for (var i = 0u; i < 25u; i++) {
+        n[i] = max(0.0, (n[i] - bl) * scale);
+    }
+    
+    // 2. Defective Pixel Correction (DPC) on center pixel
+    let center = n[12];
+    var max_n = -1.0;
+    var min_n = 2.0;
+    var sc_n = array<f32, 8>(n[0], n[2], n[4], n[10], n[14], n[20], n[22], n[24]);
+    for (var i = 0u; i < 8u; i++) {
+        let v = sc_n[i];
+        max_n = max(max_n, v);
+        min_n = min(min_n, v);
+    }
+    let threshold = 0.1;
+    if (center > max_n + threshold || center < min_n - threshold) {
+        n[12] = clamp(center, min_n, max_n);
+    }
+    
+    // 3. Green Imbalance Correction (GIC)
+    if (is_even_y != is_even_x) { // Center is Green
+        let other_g_avg = (n[6] + n[8] + n[16] + n[18]) * 0.25;
+        let same_g_avg = (n[2] + n[10] + n[14] + n[22]) * 0.25;
+        if (abs(same_g_avg - other_g_avg) < 0.1) {
+            n[12] = mix(n[12], other_g_avg, 0.25);
+        }
+    }
     
     var color = vec3<f32>(0.0, 0.0, 0.0);
     

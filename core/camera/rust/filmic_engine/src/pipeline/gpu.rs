@@ -1,5 +1,3 @@
-#![cfg(any(target_os = "android", target_os = "macos"))]
-
 use ash::vk;
 
 use super::{RgbBuffer, encode_jpeg};

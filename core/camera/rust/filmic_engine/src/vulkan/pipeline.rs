@@ -98,8 +98,7 @@ pub struct PushConstants {
     pub lut_enabled: i32,
     pub tonemap_mode: i32, // 0=AgX, 1=ACES, 2=Reinhard
     pub is_raw: i32,
-    pub padding_2: i32,
-    pub transform_matrix: [f32; 16],
+    pub black_level: f32,
 }
 
 #[derive(Debug, Copy, Clone)]
@@ -156,10 +155,7 @@ impl Default for PushConstants {
             lut_enabled: 0,
             tonemap_mode: 0, // AgX default
             is_raw: 1,       // Default to true for backward comp
-            padding_2: 0,
-            transform_matrix: [
-                1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
-            ],
+            black_level: 0.0,
         }
     }
 }

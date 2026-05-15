@@ -25,7 +25,6 @@ struct PushConstants {
     denoise_chroma: f32,
     denoise_luma: f32,
     halation_amount: f32,
-    transform_matrix: mat4x4<f32>,
 };
 var<push_constant> pc: PushConstants;
 

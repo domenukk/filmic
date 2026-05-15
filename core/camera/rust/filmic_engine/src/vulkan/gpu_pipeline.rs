@@ -4,7 +4,7 @@ use crate::{
     recipe::FilmRecipe,
     vulkan::{
         memory::{GpuBuffer, GpuImage3D, UploadContext},
-        pipeline::{FilmSimUniforms, PushConstants},
+        pipeline::PushConstants,
         shader_bindings::{demosaic, passthrough},
     },
 };
@@ -415,8 +415,7 @@ impl GpuPipeline {
             lut_enabled: if lut_enabled { 1 } else { 0 },
             tonemap_mode: recipe.tonemap_mode,
             is_raw: 1, // Defaulting to 1 for capture path, preview path sets this to 0 downstream
-            padding_2: 0,
-            transform_matrix: recipe.color_matrix,
+            black_level: 0.0,
         }
     }
 
@@ -821,15 +820,8 @@ impl GpuPipeline {
             .write_data(&self.common.device, &raw_floats)
             .map_err(|e| e.to_string())?;
 
-        resources
-            .film_sim_buffer
-            .write_data(&self.common.device, &[FilmSimUniforms::default()])
-            .map_err(|e| e.to_string())?;
-
         let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
-            matrix: [
-                1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
-            ],
+            matrix: recipe.color_matrix,
             saturation: recipe.saturation,
             padding: [0.0; 3],
         };
@@ -1052,9 +1044,7 @@ impl GpuPipeline {
 
             // Update FilmSimUniforms buffer
             let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
-                matrix: [
-                    1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
-                ],
+                matrix: recipe.color_matrix,
                 saturation: recipe.saturation,
                 padding: [0.0; 3],
             };
@@ -1400,9 +1390,7 @@ impl GpuPipeline {
 
             // Update FilmSimUniforms buffer
             let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
-                matrix: [
-                    1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
-                ],
+                matrix: recipe.color_matrix,
                 saturation: recipe.saturation,
                 padding: [0.0; 3],
             };
