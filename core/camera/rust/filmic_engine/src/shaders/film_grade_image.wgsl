@@ -48,7 +48,7 @@ struct PushConstants {
     lut_enabled: i32,
     tonemap_mode: i32,
     is_raw: i32,
-    padding_2: i32,
+    black_level: f32,
 };
 var<push_constant> pc: PushConstants;
 

@@ -25,6 +25,15 @@ struct PushConstants {
     denoise_chroma: f32,
     denoise_luma: f32,
     halation_amount: f32,
+    grain_roughness: f32,
+    grain_color_correlation: f32,
+    chromatic_aberration_amount: f32,
+    lens_distortion_amount: f32,
+    log_mode: i32,
+    lut_enabled: i32,
+    tonemap_mode: i32,
+    is_raw: i32,
+    black_level: f32,
 };
 var<push_constant> pc: PushConstants;
 
