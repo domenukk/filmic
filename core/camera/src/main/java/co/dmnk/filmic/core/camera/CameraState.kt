@@ -39,7 +39,8 @@ data class CameraState(
         0.0f, 1.0f, 0.0f, 0.0f,
         0.0f, 0.0f, 1.0f, 0.0f,
         0.0f, 0.0f, 0.0f, 1.0f
-    )
+    ),
+    val blackLevel: Float = 0.0f
 )
 
 data class DebugInfo(val logicalCameraId: String?, val physicalCameraId: String?)

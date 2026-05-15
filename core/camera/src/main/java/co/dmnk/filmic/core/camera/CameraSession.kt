@@ -182,6 +182,19 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
                         old.copy(colorMatrix = matrixArray)
                     }
                 }
+                val blackLevelPattern = camera2Info.getCameraCharacteristic(
+                    CameraCharacteristics.SENSOR_BLACK_LEVEL_PATTERN
+                ) as? BlackLevelPattern
+                if (blackLevelPattern != null) {
+                    val whiteLevel = camera2Info.getCameraCharacteristic(
+                        CameraCharacteristics.SENSOR_INFO_WHITE_LEVEL
+                    ) as? Int ?: 1023
+                    val blackOffset = blackLevelPattern.getOffsetForIndex(0, 0)
+                    val normalized = blackOffset.toFloat() / whiteLevel.toFloat()
+                    currentCameraState.update { old ->
+                        old.copy(blackLevel = normalized)
+                    }
+                }
                 val (_, results) = setupLowLightBoostEffect(
                     currentTransientSettings,
                     cameraConstraints,
