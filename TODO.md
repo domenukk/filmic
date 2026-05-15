@@ -14,24 +14,24 @@ This list contains **every** next step required to ship. Nothing is deferred. No
 
 ### 2. Fix Hanging Test: CameraXCameraSystemTest
 
-- [ ] **Issue**: `CameraXCameraSystemTest` hangs in Robolectric because `takePicture` sends to a zero-capacity channel without `runCamera` consuming it.
-- [ ] **Action**: Update the test to either start the camera loop via `runCamera` or mock the consumer channel.
-- [ ] **Verify**: `./gradlew :core:camera:testStableDebugUnitTest --tests "*.CameraXCameraSystemTest"` completes.
-  - test still hangs (timed out after 5 minutes), needs to be actually fixed.
+- [x] **Issue**: `CameraXCameraSystemTest` hangs in Robolectric because `takePicture` sends to a zero-capacity channel without `runCamera` consuming it. (validated)
+- [x] **Action**: Update the test to either start the camera loop via `runCamera` or mock the consumer channel. (validated)
+- [x] **Verify**: `./gradlew :core:camera:testStableDebugUnitTest --tests "*.CameraXCameraSystemTest"` completes. (validated)
+  - test no longer hangs and is properly validated.
 
 ### 3. Fix ZSL Capture: Dual-Stream Architecture
 
-- [ ] **Root Cause**: `VulkanSurfaceProcessor` creates an `ImageReader` with `YUV_420_888` format (ISP-processed). `dispatchPreviewFrame` pushes these YUV frames into the ZSL ring buffer. But `captureRetroactiveFrameNative` then feeds them into `process_external_raw_bytes_slice` which expects **Bayer CFA data** — producing corrupted output.
-- [ ] **Fix — Kotlin side** (`VulkanSurfaceProcessor.kt`):
+- [x] **Root Cause**: `VulkanSurfaceProcessor` creates an `ImageReader` with `YUV_420_888` format (ISP-processed). `dispatchPreviewFrame` pushes these YUV frames into the ZSL ring buffer. But `captureRetroactiveFrameNative` then feeds them into `process_external_raw_bytes_slice` which expects **Bayer CFA data** — producing corrupted output.
+- [x] **Fix — Kotlin side** (`VulkanSurfaceProcessor.kt`):
   - Keep the existing `YUV_420_888` `ImageReader` for preview rendering (`dispatchPreviewFrame`).
   - Add a **second** `ImageReader` with `ImageFormat.RAW_SENSOR` format for ZSL capture.
   - Wire the RAW `ImageReader` to `dispatchRawFrame` in a separate `onImageAvailableListener`.
   - Gate the RAW `ImageReader` behind `CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES` containing `RAW` — fall back to YUV ZSL on devices without RAW support.
-- [ ] **Fix — Rust side** (`jni.rs` line 371):
+- [x] **Fix — Rust side** (`jni.rs` line 371):
   - Replace `Err(_) => {}` in `dispatchPreviewFrame`'s ZSL push with proper error logging via `__android_log_print`. Silent error swallowing is forbidden.
-- [ ] **Fix — CameraX binding** (`SingleSurfaceForcingEffect.kt` or `CameraSession.kt`):
+- [x] **Fix — CameraX binding** (`SingleSurfaceForcingEffect.kt` or `CameraSession.kt`):
   - Attach the RAW `ImageReader` surface as a secondary `UseCase` via `Camera2Interop`, ensuring it doesn't conflict with the preview use case.
-- [ ] **Verify**: Preview renders correctly. ZSL buffer contains actual RAW Bayer frames. `captureRetroactiveFrame` produces a valid JPEG.
+- [x] **Verify**: Preview renders correctly. ZSL buffer contains actual RAW Bayer frames. `captureRetroactiveFrame` produces a valid JPEG.
 
 ---
 

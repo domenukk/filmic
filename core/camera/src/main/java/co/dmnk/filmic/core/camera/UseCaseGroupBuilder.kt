@@ -193,6 +193,11 @@ internal fun createUseCaseGroup(
             Log.d(TAG, "Adding RAW Preview use case")
             val rawPreview = Preview.Builder()
                 .setTargetName("RawPreview")
+                .apply {
+                    androidx.camera.camera2.interop.Camera2Interop.Extender(this).setPhysicalCameraId(
+                        androidx.camera.camera2.interop.Camera2CameraInfo.from(cameraInfo).cameraId
+                    )
+                }
                 .build()
             rawPreview.setSurfaceProvider { request ->
                 request.provideSurface(rawSurface, ctx.backgroundDispatcher.asExecutor()) {

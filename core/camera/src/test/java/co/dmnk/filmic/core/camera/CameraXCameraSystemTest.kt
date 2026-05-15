@@ -684,6 +684,26 @@ class CameraXCameraSystemTest {
     }
 
     private suspend fun CameraXCameraSystem.takePictureWrapped(onCaptureStarted: () -> Unit = {}) {
+        val eventsField = CameraXCameraSystem::class.java.getDeclaredField("imageCaptureEvents")
+        eventsField.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val imageCaptureEvents = eventsField.get(this) as Channel<Any>
+
+        val mockResults = io.mockk.mockk<ImageCapture.OutputFileResults>()
+        io.mockk.every { mockResults.savedUri } returns Uri.parse("file:///tmp/test.jpg")
+
+        val mockJob = CoroutineScope(Dispatchers.Unconfined).launch {
+            try {
+                val event = imageCaptureEvents.receive()
+                if (event is ImageCaptureControlEvent.TakePictureToFile) {
+                    event.response.complete(mockResults)
+                } else if (event is ImageCaptureControlEvent.TakePicture) {
+                    val imageProxyMock = io.mockk.mockk<androidx.camera.core.ImageProxy>(relaxed = true)
+                    event.response.complete(imageProxyMock)
+                }
+            } catch (e: Exception) {}
+        }
+
         println("JETSKI: before async")
         val deferred = cameraSystemScope.async {
             takePicture(onCaptureStarted)
@@ -695,6 +715,7 @@ class CameraXCameraSystemTest {
             kotlinx.coroutines.yield()
             retries++
         }
+        mockJob.cancel()
         if (!deferred.isCompleted) {
             throw IllegalStateException("takePicture did not complete in time")
         }

@@ -1,18 +1,16 @@
-#[cfg(any(target_os = "android", target_os = "macos"))]
-use super::*;
 use super::{
     color::{TransformContext, apply_per_pixel_transforms, build_gamma_lut},
     spatial::apply_spatial_convolutions,
+    *,
 };
 use crate::recipe::FilmRecipe;
 
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_process_burst_internal() {
-    let width = 2;
-    let height = 2;
-    let slice1 = vec![100u8; 16];
-    let slice2 = vec![200u8; 16];
+    let width = 4;
+    let height = 4;
+    let slice1 = vec![100u8; 32];
+    let slice2 = vec![200u8; 32];
     let slices = vec![slice1.as_slice(), slice2.as_slice()];
     let recipe = FilmRecipe::default();
 
@@ -274,7 +272,6 @@ fn test_edge_pixels_are_processed() {
 }
 
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_process_external_raw_bytes_pipeline() {
     let width = 4;
     let height = 4;
@@ -343,7 +340,6 @@ fn test_histogram_characteristics() {
 }
 
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_pixel_outputs_and_color_science() {
     let width = 256;
     let height = 256;

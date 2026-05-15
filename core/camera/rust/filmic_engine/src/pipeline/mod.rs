@@ -120,7 +120,49 @@ pub fn process_external_raw_bytes_slice(
     }
 
     #[cfg(not(any(target_os = "android", target_os = "macos")))]
-    Err("GPU processing is required but not available on this platform".into())
+    {
+        let mut rgb_buffer = RgbBuffer::new(width, height);
+
+        // 1. Demosaic RAW Bayer bytes into RGB using CPU raw demosaic
+        raw::demosaic_raw(file_bytes, width, height, &mut rgb_buffer)?;
+
+        // 2. Build color/light tables
+        let gamma_lut = color::build_gamma_lut(recipe.curves_midpoint);
+        let leak_lut = color::build_light_leak_lut(width, recipe.light_leak_intensity);
+
+        let awb_gains = crate::color_science::awb::calculate_awb_gains(
+            &rgb_buffer.pixels,
+            width,
+            height,
+            crate::color_science::awb::AwbMethod::GrayWorld,
+            None,
+            1.0,
+        );
+
+        let ctx = color::TransformContext {
+            recipe,
+            gamma_lut: &gamma_lut,
+            leak_lut: &leak_lut,
+            awb_gains,
+            width,
+            height,
+        };
+
+        // 3. Apply per-pixel color transforms (ACES curves, stock matrix, saturation, contrast, vignette, grain, light leaks)
+        color::apply_per_pixel_transforms(&mut rgb_buffer.pixels, ctx);
+
+        // 4. Apply spatial convolutions (NLM denoise, sharpening, halation spread)
+        spatial::apply_spatial_convolutions(&mut rgb_buffer.pixels, width, height, recipe);
+
+        // 5. Encode RGB buffer to final JPEG bytes
+        let jpeg = encode_jpeg(&rgb_buffer, quality)?;
+
+        Ok(PipelineOutput {
+            jpeg: Some(jpeg),
+            raw: None,
+            jxl: None,
+        })
+    }
 }
 
 pub fn process_burst_internal(
