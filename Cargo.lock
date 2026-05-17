@@ -590,6 +590,7 @@ dependencies = [
  "serde",
  "serde_json",
  "shader_preprocessor",
+ "thiserror 2.0.18",
  "tiff",
  "uniffi",
  "uniffi_bindgen",

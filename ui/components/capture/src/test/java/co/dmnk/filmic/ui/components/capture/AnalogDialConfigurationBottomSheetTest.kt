@@ -93,7 +93,11 @@ class AnalogDialConfigurationBottomSheetTest {
                 onExportRecipe = {},
                 onImportRecipe = {},
                 logMode = false,
-                onLogModeChange = {}
+                onLogModeChange = {},
+                tonemapMode = 0,
+                onTonemapModeChange = {},
+                smartAwb = false,
+                onSmartAwbChange = {}
 
             )
         }
@@ -172,7 +176,11 @@ class AnalogDialConfigurationBottomSheetTest {
                 onExportRecipe = {},
                 onImportRecipe = {},
                 logMode = false,
-                onLogModeChange = {}
+                onLogModeChange = {},
+                tonemapMode = 0,
+                onTonemapModeChange = {},
+                smartAwb = false,
+                onSmartAwbChange = {}
 
             )
         }
@@ -330,6 +338,10 @@ class AnalogDialConfigurationBottomSheetTest {
                 onLensDistortionAmountChange = {},
                 logMode = logMode,
                 onLogModeChange = { logMode = it },
+                tonemapMode = 0,
+                onTonemapModeChange = {},
+                smartAwb = false,
+                onSmartAwbChange = {},
                 filmStock = "",
                 onFilmStockChange = {},
                 onSavePreset = {},
@@ -346,5 +358,159 @@ class AnalogDialConfigurationBottomSheetTest {
         )
         composeTestRule.waitForIdle()
         assertEquals(true, logMode)
+    }
+
+    @Test
+    fun bottomSheet_canChangeToneMappingMode() {
+        var selectedMode = 0
+
+        composeTestRule.setContent {
+            AnalogDialConfigurationBottomSheet(
+                onDismiss = {},
+                temperature = 5500f,
+                onTemperatureChange = {},
+                tint = 0f,
+                onTintChange = {},
+                shadowLift = 0f,
+                onShadowLiftChange = {},
+                highlightRolloff = 0f,
+                onHighlightRolloffChange = {},
+                saturation = 1.0f,
+                onSaturationChange = {},
+                contrast = 1.0f,
+                onContrastChange = {},
+                clarity = 0f,
+                onClarityChange = {},
+                grain = 0f,
+                onGrainChange = {},
+                vignetteAmount = 0f,
+                onVignetteAmountChange = {},
+                hdrIntensity = 0f,
+                onHdrIntensityChange = {},
+                curvesMidpoint = 0.5f,
+                onCurvesMidpointChange = {},
+                lightLeakIntensity = 0f,
+                onLightLeakIntensityChange = {},
+                halationAmount = 0f,
+                onHalationAmountChange = {},
+                denoiseChroma = 1.0f,
+                onDenoiseChromaChange = {},
+                sharpening = 0.0f,
+                onSharpeningChange = {},
+                denoiseLuma = 1.0f,
+                onDenoiseLumaChange = {},
+                facePriorityWeight = 0.0f,
+                onFacePriorityWeightChange = {},
+                grainRoughness = 0.5f,
+                onGrainRoughnessChange = {},
+                grainColorCorrelation = 0.0f,
+                onGrainColorCorrelationChange = {},
+                chromaticAberrationAmount = 0.0f,
+                onChromaticAberrationAmountChange = {},
+                lensDistortionAmount = 0.0f,
+                onLensDistortionAmountChange = {},
+                logMode = false,
+                onLogModeChange = {},
+                tonemapMode = selectedMode,
+                onTonemapModeChange = { selectedMode = it },
+                smartAwb = false,
+                onSmartAwbChange = {},
+                filmStock = "",
+                onFilmStockChange = {},
+                onSavePreset = {},
+                onLaunchRawPicker = {},
+                onExportRecipe = {},
+                onImportRecipe = {}
+            )
+        }
+
+        composeTestRule.onNodeWithText("ACES").performSemanticsAction(
+            SemanticsActions.OnClick
+        )
+        composeTestRule.waitForIdle()
+        assertEquals(1, selectedMode)
+        
+        composeTestRule.onNodeWithText("Reinhard").performSemanticsAction(
+            SemanticsActions.OnClick
+        )
+        composeTestRule.waitForIdle()
+        assertEquals(2, selectedMode)
+    }
+
+    @Test
+    fun bottomSheet_canChangeAwbMethod() {
+        var selectedAwb = false
+
+        composeTestRule.setContent {
+            AnalogDialConfigurationBottomSheet(
+                onDismiss = {},
+                temperature = 5500f,
+                onTemperatureChange = {},
+                tint = 0f,
+                onTintChange = {},
+                shadowLift = 0f,
+                onShadowLiftChange = {},
+                highlightRolloff = 0f,
+                onHighlightRolloffChange = {},
+                saturation = 1.0f,
+                onSaturationChange = {},
+                contrast = 1.0f,
+                onContrastChange = {},
+                clarity = 0f,
+                onClarityChange = {},
+                grain = 0f,
+                onGrainChange = {},
+                vignetteAmount = 0f,
+                onVignetteAmountChange = {},
+                hdrIntensity = 0f,
+                onHdrIntensityChange = {},
+                curvesMidpoint = 0.5f,
+                onCurvesMidpointChange = {},
+                lightLeakIntensity = 0f,
+                onLightLeakIntensityChange = {},
+                halationAmount = 0f,
+                onHalationAmountChange = {},
+                denoiseChroma = 1.0f,
+                onDenoiseChromaChange = {},
+                sharpening = 0.0f,
+                onSharpeningChange = {},
+                denoiseLuma = 1.0f,
+                onDenoiseLumaChange = {},
+                facePriorityWeight = 0.0f,
+                onFacePriorityWeightChange = {},
+                grainRoughness = 0.5f,
+                onGrainRoughnessChange = {},
+                grainColorCorrelation = 0.0f,
+                onGrainColorCorrelationChange = {},
+                chromaticAberrationAmount = 0.0f,
+                onChromaticAberrationAmountChange = {},
+                lensDistortionAmount = 0.0f,
+                onLensDistortionAmountChange = {},
+                logMode = false,
+                onLogModeChange = {},
+                tonemapMode = 0,
+                onTonemapModeChange = {},
+                smartAwb = selectedAwb,
+                onSmartAwbChange = { selectedAwb = it },
+                filmStock = "",
+                onFilmStockChange = {},
+                onSavePreset = {},
+                onLaunchRawPicker = {},
+                onExportRecipe = {},
+                onImportRecipe = {}
+            )
+        }
+
+        composeTestRule.onNodeWithText("Weighted").performSemanticsAction(
+            SemanticsActions.OnClick
+        )
+        composeTestRule.waitForIdle()
+        assertEquals(true, selectedAwb)
+        
+        composeTestRule.onNodeWithText("Gray World").performSemanticsAction(
+            SemanticsActions.OnClick
+        )
+        composeTestRule.waitForIdle()
+        assertEquals(false, selectedAwb)
     }
 }

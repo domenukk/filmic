@@ -15,7 +15,6 @@
  */
 package co.dmnk.filmic.core.camera.effects
 
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -59,9 +58,14 @@ class SingleSurfaceForcingEffectTest {
             peakingSensitivity = 0.0f,
             peakingColor = 0,
             zebraStripesEnabled = false,
-            logMode = false,
+            logMode = 0,
             tonemapMode = 0,
-            colorMatrix = listOf(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f)
+            colorMatrix = listOf(
+                1.0f, 0.0f, 0.0f, 0.0f,
+                0.0f, 1.0f, 0.0f, 0.0f,
+                0.0f, 0.0f, 1.0f, 0.0f,
+                0.0f, 0.0f, 0.0f, 1.0f
+            )
         )
         effect.setFilmRecipe(recipe)
         org.junit.Assert.assertNotNull(effect.processor)

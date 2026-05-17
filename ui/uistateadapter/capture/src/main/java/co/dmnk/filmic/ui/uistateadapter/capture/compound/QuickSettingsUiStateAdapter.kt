@@ -80,3 +80,21 @@ fun QuickSettingsUiState.Companion.from(
         focusedQuickSetting = focusedQuickSetting
     )
 }
+
+fun QuickSettingsUiState.updateFrom(
+    captureModeUiState: CaptureModeUiState,
+    flashModeUiState: FlashModeUiState,
+    flipLensUiState: FlipLensUiState,
+    cameraAppSettings: CameraAppSettings,
+    systemConstraints: CameraSystemConstraints,
+    aspectRatioUiState: AspectRatioUiState,
+    hdrUiState: HdrUiState,
+    quickSettingsIsOpen: Boolean,
+    focusedQuickSetting: FocusedQuickSetting,
+    externalCaptureMode: ExternalCaptureMode
+): QuickSettingsUiState {
+    val newState = QuickSettingsUiState.from(
+        captureModeUiState, flashModeUiState, flipLensUiState, cameraAppSettings, systemConstraints, aspectRatioUiState, hdrUiState, quickSettingsIsOpen, focusedQuickSetting, externalCaptureMode
+    )
+    return if (this == newState) this else newState
+}

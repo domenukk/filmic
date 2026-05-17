@@ -217,9 +217,9 @@ class MainActivity : ComponentActivity() {
     private val externalCaptureMode: ExternalCaptureMode
         get() = intent?.action?.let { action ->
             when (action) {
-                MediaStore.ACTION_IMAGE_CAPTURE -> ExternalCaptureMode.ImageCapture
+                MediaStore.ACTION_IMAGE_CAPTURE, MediaStore.ACTION_IMAGE_CAPTURE_SECURE -> ExternalCaptureMode.ImageCapture
                 MediaStore.ACTION_VIDEO_CAPTURE -> ExternalCaptureMode.VideoCapture
-                MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA ->
+                MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA, MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE ->
                     ExternalCaptureMode.MultipleImageCapture
                 Intent.ACTION_EDIT, Intent.ACTION_VIEW -> ExternalCaptureMode.EditMedia
 

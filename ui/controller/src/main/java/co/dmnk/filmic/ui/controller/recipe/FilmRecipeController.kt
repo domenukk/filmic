@@ -42,6 +42,8 @@ interface FilmRecipeController {
     fun setChromaticAberrationAmount(chromaticAberrationAmount: Float)
     fun setLensDistortionAmount(lensDistortionAmount: Float)
     fun setLogMode(logMode: Boolean)
+    fun setTonemapMode(tonemapMode: Int)
+    fun setSmartAwb(smartAwb: Boolean)
     fun setIso(iso: Int)
     fun setExposureBias(exposureBias: Int)
     fun setShowAnalogConfig(show: Boolean)

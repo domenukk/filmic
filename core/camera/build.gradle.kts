@@ -79,7 +79,7 @@ android {
         unitTests.all {
             it.systemProperty("jna.library.path", file("rust/filmic_engine/target/debug/deps").absolutePath)
             it.systemProperty("java.library.path", file("rust/filmic_engine/target/debug/deps").absolutePath)
-            it.reports.junitXml.required.set(false)
+            it.reports.junitXml.required.set(true)
         }
         unitTests.isIncludeAndroidResources = true
         managedDevices {
@@ -241,8 +241,13 @@ kapt {
 }
 
 tasks.withType<Test> {
+    forkEvery = 1
     testLogging {
         showStandardStreams = true
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showExceptions = true
+        showCauses = true
+        showStackTraces = true
     }
 }
 

@@ -197,7 +197,7 @@ internal fun CaptureKeyHandler(
 @Composable
 internal fun CaptureButton(
     modifier: Modifier = Modifier,
-    onImageCapture: () -> Unit,
+    onImageCapture: (Long) -> Unit,
     onStartRecording: () -> Unit,
     onStopRecording: () -> Unit,
     onLockVideoRecording: (Boolean) -> Unit,
@@ -207,6 +207,7 @@ internal fun CaptureButton(
 ) {
     val currentUiState = rememberUpdatedState(captureButtonUiState)
     val firstKeyPressed = remember { mutableStateOf<CaptureSource?>(null) }
+    val downTimestampNs = remember { androidx.compose.runtime.mutableStateOf(0L) }
     val isLongPressing = remember { mutableStateOf(false) }
     var longPressJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
@@ -248,6 +249,7 @@ internal fun CaptureButton(
         if (!captureButtonUiState.isEnabled) return
         if (firstKeyPressed.value == null) {
             firstKeyPressed.value = captureSource
+            downTimestampNs.value = System.currentTimeMillis() * 1000000L
             longPressJob = scope.launch {
                 delay(longPressTimeout)
                 onLongPress()
@@ -272,7 +274,7 @@ internal fun CaptureButton(
                 when (val current = currentUiState.value) {
                     is CaptureButtonUiState.Enabled.Idle -> when (current.captureMode) {
                         CaptureMode.STANDARD,
-                        CaptureMode.IMAGE_ONLY -> onImageCapture()
+                        CaptureMode.IMAGE_ONLY -> onImageCapture(downTimestampNs.value)
 
                         CaptureMode.VIDEO_ONLY -> {
                             onLockVideoRecording(true)

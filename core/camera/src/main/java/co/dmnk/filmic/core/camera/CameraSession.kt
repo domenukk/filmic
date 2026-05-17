@@ -25,6 +25,7 @@ import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
+import android.hardware.camera2.params.BlackLevelPattern
 import android.hardware.camera2.params.ColorSpaceTransform
 import android.os.Build
 import android.os.SystemClock
@@ -440,10 +441,13 @@ internal suspend fun CameraSessionContext.processTransientSettingEvents(
             (cameraEffect as? SingleSurfaceForcingEffect)?.setFilmRecipe(
                 newTransientSettings.filmRecipe
             )
-            FilmicEngine.updateRecipe(
-                newTransientSettings.filmRecipe,
-                currentCameraState.value.colorMatrix
-            )
+            kotlinx.coroutines.withContext(backgroundDispatcher) {
+                FilmicEngine.updateRecipe(
+                    newTransientSettings.filmRecipe,
+                    currentCameraState.value.colorMatrix,
+                    currentCameraState.value.blackLevel
+                )
+            }
         }
 
         prevTransientSettings = newTransientSettings
@@ -796,7 +800,9 @@ private suspend fun CameraSessionContext.runVideoRecording(
         val surface = videoEncoder.getSurface()
 
         android.util.Log.d("CameraSession", "Binding encoder surface for video recording")
-        FilmicEngine.bindEncoderSurface(surface)
+        kotlinx.coroutines.withContext(backgroundDispatcher) {
+            FilmicEngine.bindEncoderSurface(surface)
+        }
 
         // Update camera state to recording
         val startNanos = System.nanoTime()
@@ -846,7 +852,9 @@ private suspend fun CameraSessionContext.runVideoRecording(
         }
 
         android.util.Log.d("CameraSession", "Stopping video encoding")
-        FilmicEngine.unbindEncoderSurface()
+        kotlinx.coroutines.withContext(backgroundDispatcher) {
+            FilmicEngine.unbindEncoderSurface()
+        }
         videoEncoder.stop()
 
         currentCameraState.update { old ->

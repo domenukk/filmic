@@ -1,4 +1,5 @@
 #![deny(warnings)]
+uniffi::setup_scaffolding!("filmic_engine");
 use std::{
     collections::VecDeque,
     sync::{Mutex, OnceLock, atomic::AtomicUsize},
@@ -19,6 +20,12 @@ unsafe impl Send for ZslFrame {}
 unsafe impl Sync for ZslFrame {}
 
 static ZSL_BUFFER: OnceLock<Mutex<VecDeque<ZslFrame>>> = OnceLock::new();
+
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum EngineError {
+    #[error("Processing error")]
+    ProcessingError,
+}
 
 pub fn get_zsl_buffer() -> &'static Mutex<VecDeque<ZslFrame>> {
     ZSL_BUFFER.get_or_init(|| Mutex::new(VecDeque::with_capacity(10)))
@@ -66,7 +73,7 @@ pub mod jni;
 pub mod pipeline;
 pub mod recipe;
 
-pub use pipeline::{encode_jpeg, process_external_raw_bytes};
+pub use pipeline::{encode_jpeg, export_dng, process_external_raw_bytes};
 pub use recipe::FilmRecipe;
 
 #[cfg(test)]

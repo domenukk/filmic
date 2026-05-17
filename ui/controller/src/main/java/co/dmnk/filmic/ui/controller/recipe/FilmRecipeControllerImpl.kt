@@ -73,6 +73,9 @@ class FilmRecipeControllerImpl(
     override fun setLensDistortionAmount(lensDistortionAmount: Float) =
         updateRecipe { it.copy(lensDistortionAmount = lensDistortionAmount) }
     override fun setLogMode(logMode: Boolean) = updateRecipe { it.copy(logMode = logMode) }
+    override fun setTonemapMode(tonemapMode: Int) =
+        updateRecipe { it.copy(tonemapMode = tonemapMode) }
+    override fun setSmartAwb(smartAwb: Boolean) = updateRecipe { it.copy(smartAwb = smartAwb) }
     override fun setIso(iso: Int) = updateRecipe { it.copy(iso = iso) }
     override fun setExposureBias(exposureBias: Int) =
         updateRecipe { it.copy(exposureBias = exposureBias) }

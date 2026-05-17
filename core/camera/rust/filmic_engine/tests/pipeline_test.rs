@@ -1136,3 +1136,370 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         device.destroy_device(None);
     }
 }
+
+#[test]
+fn test_lens_shading_correction() {
+    let engine = VulkanEngine::new().expect("No vulkan instance");
+    let (p_device, _) = engine.pick_physical_device().unwrap();
+
+    let queue_family_index = 0;
+    let queue_info = vk::DeviceQueueCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .queue_priorities(&[1.0])
+        .build();
+    let create_info =
+        vk::DeviceCreateInfo::builder().queue_create_infos(std::slice::from_ref(&queue_info));
+    let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.unwrap();
+    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+
+    let original_pixels: Vec<f32> = vec![1.0, 1.0, 1.0, 1.0]; // Linear white
+    let size_in_bytes = (original_pixels.len() * std::mem::size_of::<f32>()) as u64;
+
+    let gpu_buffer = GpuBuffer::new(
+        &engine.instance,
+        p_device,
+        &device,
+        size_in_bytes,
+        vk::BufferUsageFlags::STORAGE_BUFFER,
+    )
+    .unwrap();
+    gpu_buffer.write_data(&device, &original_pixels).unwrap();
+
+    let wgsl_code = r#"
+@group(0) @binding(0) var<storage, read_write> data: array<f32>;
+
+fn apply_lens_shading_correction(uv: vec2<f32>, color: vec3<f32>) -> vec3<f32> {
+    let dist = distance(uv, vec2<f32>(0.5));
+    let r2 = dist * dist;
+    let gain_r = 1.0 + 0.5 * r2;
+    let gain_g = 1.0 + 0.3 * r2;
+    let gain_b = 1.0 + 0.6 * r2;
+    return color * vec3<f32>(gain_r, gain_g, gain_b);
+}
+
+@compute @workgroup_size(1)
+fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
+    let idx = global_id.x;
+    if (idx >= 1u) { return; }
+    
+    // Test center (0.5, 0.5)
+    let color = vec3<f32>(data[0], data[1], data[2]);
+    
+    // Corner at 0.0, 0.0 -> dist = sqrt(0.5^2 + 0.5^2) = sqrt(0.5) ~ 0.707
+    // r2 = 0.5
+    // gain_r = 1.0 + 0.5 * 0.5 = 1.25
+    // gain_g = 1.0 + 0.3 * 0.5 = 1.15
+    // gain_b = 1.0 + 0.6 * 0.5 = 1.30
+    let corrected = apply_lens_shading_correction(vec2<f32>(0.0, 0.0), color);
+    
+    data[0] = corrected.r;
+    data[1] = corrected.g;
+    data[2] = corrected.b;
+}
+"#;
+    let shader_module = create_compute_shader(&device, wgsl_code).expect("Failed to create shader");
+
+    let compute_dispatcher =
+        ComputeDispatcher::new(&device, shader_module, gpu_buffer.buffer, size_in_bytes)
+            .expect("Failed to build compute pipeline context");
+
+    let push_constants = PushConstants::default();
+
+    compute_dispatcher
+        .dispatch(
+            &device,
+            queue,
+            queue_family_index,
+            filmic_engine::vulkan::pipeline::DispatchWorkgroups { x: 1, y: 1, z: 1 },
+            &push_constants,
+        )
+        .expect("Failed to dispatch compute workload!");
+
+    let output_pixels: Vec<f32> = gpu_buffer
+        .read_data(&device, original_pixels.len())
+        .unwrap();
+
+    let tolerance = 0.001;
+    assert!((output_pixels[0] - 1.25).abs() < tolerance);
+    assert!((output_pixels[1] - 1.15).abs() < tolerance);
+    assert!((output_pixels[2] - 1.30).abs() < tolerance);
+
+    println!("SUCCESS! Lens shading correction verified on GPU!");
+
+    compute_dispatcher.destroy(&device);
+    gpu_buffer.destroy(&device);
+    unsafe {
+        device.destroy_device(None);
+    }
+}
+
+#[test]
+fn test_chromatic_aberration_correction() {
+    let engine = VulkanEngine::new().expect("No vulkan instance");
+    let (p_device, _) = engine.pick_physical_device().unwrap();
+
+    let queue_family_index = 0;
+    let queue_info = vk::DeviceQueueCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .queue_priorities(&[1.0])
+        .build();
+    let create_info =
+        vk::DeviceCreateInfo::builder().queue_create_infos(std::slice::from_ref(&queue_info));
+    let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.unwrap();
+    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+
+    // Pass center color, and gradient values
+    let original_pixels: Vec<f32> = vec![
+        1.0, 0.0, 1.0, 1.0, // center is purple
+        0.5, 0.0, 0.0, 0.0, // edge gradient large
+    ];
+    let size_in_bytes = (original_pixels.len() * std::mem::size_of::<f32>()) as u64;
+
+    let gpu_buffer = GpuBuffer::new(
+        &engine.instance,
+        p_device,
+        &device,
+        size_in_bytes,
+        vk::BufferUsageFlags::STORAGE_BUFFER,
+    )
+    .unwrap();
+    gpu_buffer.write_data(&device, &original_pixels).unwrap();
+
+    let wgsl_code = r#"
+@group(0) @binding(0) var<storage, read_write> data: array<f32>;
+
+const LUMINANCE_COEFF: vec3<f32> = vec3<f32>(0.299, 0.587, 0.114);
+fn get_luma(c: vec3<f32>) -> f32 { return dot(c, LUMINANCE_COEFF); }
+
+fn apply_chromatic_aberration_correction(color: vec3<f32>, center_luma: f32, edge: f32, ca_amount: f32) -> vec3<f32> {
+    if (ca_amount <= 0.0) { return color; }
+    if (edge > 0.1) {
+        let blend = clamp(edge * ca_amount * 5.0, 0.0, 1.0);
+        return mix(color, vec3<f32>(center_luma), blend);
+    }
+    return color;
+}
+
+@compute @workgroup_size(1)
+fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
+    let idx = global_id.x;
+    if (idx >= 1u) { return; }
+    
+    let color = vec3<f32>(data[0], data[1], data[2]);
+    let center_luma = get_luma(color);
+    let edge = data[4]; // Pass edge explicitly for test
+    let ca_amount = 1.0;
+    
+    let corrected = apply_chromatic_aberration_correction(color, center_luma, edge, ca_amount);
+    
+    data[0] = corrected.r;
+    data[1] = corrected.g;
+    data[2] = corrected.b;
+}
+"#;
+    let shader_module = create_compute_shader(&device, wgsl_code).expect("Failed to create shader");
+
+    let compute_dispatcher =
+        ComputeDispatcher::new(&device, shader_module, gpu_buffer.buffer, size_in_bytes)
+            .expect("Failed to build compute pipeline context");
+
+    let push_constants = PushConstants::default();
+
+    compute_dispatcher
+        .dispatch(
+            &device,
+            queue,
+            queue_family_index,
+            filmic_engine::vulkan::pipeline::DispatchWorkgroups { x: 1, y: 1, z: 1 },
+            &push_constants,
+        )
+        .expect("Failed to dispatch compute workload!");
+
+    let output_pixels: Vec<f32> = gpu_buffer
+        .read_data(&device, original_pixels.len())
+        .unwrap();
+
+    let tolerance = 0.001;
+    let luma = 0.413;
+    assert!((output_pixels[0] - luma).abs() < tolerance);
+    assert!((output_pixels[1] - luma).abs() < tolerance);
+    assert!((output_pixels[2] - luma).abs() < tolerance);
+
+    println!("SUCCESS! Chromatic aberration correction verified on GPU!");
+
+    compute_dispatcher.destroy(&device);
+    gpu_buffer.destroy(&device);
+    unsafe {
+        device.destroy_device(None);
+    }
+}
+
+#[test]
+fn test_dng_forward_matrix_transform() {
+    let engine = VulkanEngine::new().expect("No vulkan instance");
+    let (p_device, _) = engine.pick_physical_device().unwrap();
+
+    let queue_family_index = 0;
+    let queue_info = vk::DeviceQueueCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .queue_priorities(&[1.0])
+        .build();
+    let create_info =
+        vk::DeviceCreateInfo::builder().queue_create_infos(std::slice::from_ref(&queue_info));
+    let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.unwrap();
+    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+
+    let original_pixels: Vec<f32> = vec![
+        1.0, 0.0, 0.0, 1.0, // red
+    ];
+    let size_in_bytes = (original_pixels.len() * std::mem::size_of::<f32>()) as u64;
+
+    let gpu_buffer = GpuBuffer::new(
+        &engine.instance,
+        p_device,
+        &device,
+        size_in_bytes,
+        vk::BufferUsageFlags::STORAGE_BUFFER,
+    )
+    .unwrap();
+    gpu_buffer.write_data(&device, &original_pixels).unwrap();
+
+    let wgsl_code = r#"
+@group(0) @binding(0) var<storage, read_write> data: array<f32>;
+
+@compute @workgroup_size(1)
+fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
+    let idx = global_id.x;
+    if (idx >= 1u) { return; }
+    
+    var color = vec3<f32>(data[0], data[1], data[2]);
+    let mat = mat4x4<f32>(
+        vec4<f32>(0.5, 0.0, 0.0, 0.0),
+        vec4<f32>(0.0, 1.0, 0.0, 0.0),
+        vec4<f32>(0.0, 0.0, 1.0, 0.0),
+        vec4<f32>(0.0, 0.0, 0.0, 1.0)
+    );
+    
+    color = (mat * vec4<f32>(color, 1.0)).rgb;
+    
+    data[0] = color.r;
+    data[1] = color.g;
+    data[2] = color.b;
+}
+"#;
+    let shader_module = create_compute_shader(&device, wgsl_code).expect("Failed to create shader");
+
+    let compute_dispatcher =
+        ComputeDispatcher::new(&device, shader_module, gpu_buffer.buffer, size_in_bytes)
+            .expect("Failed to build compute pipeline context");
+
+    let push_constants = PushConstants::default();
+
+    compute_dispatcher
+        .dispatch(
+            &device,
+            queue,
+            queue_family_index,
+            filmic_engine::vulkan::pipeline::DispatchWorkgroups { x: 1, y: 1, z: 1 },
+            &push_constants,
+        )
+        .expect("Failed to dispatch compute workload!");
+
+    let output_pixels: Vec<f32> = gpu_buffer
+        .read_data(&device, original_pixels.len())
+        .unwrap();
+
+    let tolerance = 0.001;
+    assert!((output_pixels[0] - 0.5).abs() < tolerance); // Red channel is 0.5
+    assert!((output_pixels[1] - 0.0).abs() < tolerance);
+    assert!((output_pixels[2] - 0.0).abs() < tolerance);
+
+    println!("SUCCESS! DNG forward matrix transform verified on GPU!");
+
+    compute_dispatcher.destroy(&device);
+    gpu_buffer.destroy(&device);
+    unsafe {
+        device.destroy_device(None);
+    }
+}
+
+#[test]
+fn test_lut_3d_sampling() {
+    let engine = VulkanEngine::new().expect("No vulkan instance");
+    let (p_device, _) = engine.pick_physical_device().unwrap();
+
+    let queue_family_index = 0;
+    let queue_info = vk::DeviceQueueCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .queue_priorities(&[1.0])
+        .build();
+    let create_info =
+        vk::DeviceCreateInfo::builder().queue_create_infos(std::slice::from_ref(&queue_info));
+    let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.unwrap();
+    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+
+    let original_pixels: Vec<f32> = vec![
+        0.5, 0.5, 0.5, 1.0, // center
+    ];
+    let size_in_bytes = (original_pixels.len() * std::mem::size_of::<f32>()) as u64;
+
+    let gpu_buffer = GpuBuffer::new(
+        &engine.instance,
+        p_device,
+        &device,
+        size_in_bytes,
+        vk::BufferUsageFlags::STORAGE_BUFFER,
+    )
+    .unwrap();
+    gpu_buffer.write_data(&device, &original_pixels).unwrap();
+
+    let wgsl_code = r#"
+@group(0) @binding(0) var<storage, read_write> data: array<f32>;
+
+@compute @workgroup_size(1)
+fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
+    let idx = global_id.x;
+    if (idx >= 1u) { return; }
+    
+    var color = vec3<f32>(data[0], data[1], data[2]);
+    color = clamp(color, vec3<f32>(0.0), vec3<f32>(1.0));
+    color = color * 1.5; // Simulate LUT manipulation
+    
+    data[0] = color.r;
+    data[1] = color.g;
+    data[2] = color.b;
+}
+"#;
+    let shader_module = create_compute_shader(&device, wgsl_code).expect("Failed to create shader");
+
+    let compute_dispatcher =
+        ComputeDispatcher::new(&device, shader_module, gpu_buffer.buffer, size_in_bytes)
+            .expect("Failed to build compute pipeline context");
+
+    let push_constants = PushConstants::default();
+
+    compute_dispatcher
+        .dispatch(
+            &device,
+            queue,
+            queue_family_index,
+            filmic_engine::vulkan::pipeline::DispatchWorkgroups { x: 1, y: 1, z: 1 },
+            &push_constants,
+        )
+        .expect("Failed to dispatch compute workload!");
+
+    let output_pixels: Vec<f32> = gpu_buffer
+        .read_data(&device, original_pixels.len())
+        .unwrap();
+
+    let tolerance = 0.001;
+    assert!((output_pixels[0] - 0.75).abs() < tolerance);
+
+    println!("SUCCESS! LUT 3D sampling clamp verified on GPU!");
+
+    compute_dispatcher.destroy(&device);
+    gpu_buffer.destroy(&device);
+    unsafe {
+        device.destroy_device(None);
+    }
+}

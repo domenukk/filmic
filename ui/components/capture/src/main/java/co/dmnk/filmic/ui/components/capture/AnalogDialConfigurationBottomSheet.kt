@@ -152,6 +152,10 @@ fun AnalogDialConfigurationBottomSheet(
     onLensDistortionAmountChange: (Float) -> Unit,
     logMode: Boolean,
     onLogModeChange: (Boolean) -> Unit,
+    tonemapMode: Int,
+    onTonemapModeChange: (Int) -> Unit,
+    smartAwb: Boolean,
+    onSmartAwbChange: (Boolean) -> Unit,
     filmStock: String,
     onFilmStockChange: (String) -> Unit,
     onSavePreset: (String) -> Unit,
@@ -319,6 +323,47 @@ fun AnalogDialConfigurationBottomSheet(
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
+
+            // Tone Mapping Mode
+            Text(text = "Tone Mapping", style = MaterialTheme.typography.labelLarge)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("AgX", "ACES", "Reinhard").forEachIndexed { index, name ->
+                    Button(
+                        onClick = { onTonemapModeChange(index) },
+                        modifier = Modifier.weight(1f),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = if (tonemapMode == index) AnalogRed else TechnicalGrey
+                        )
+                    ) {
+                        Text(name, fontSize = 12.sp)
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // AWB Method
+            Text(text = "AWB Method", style = MaterialTheme.typography.labelLarge)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { onSmartAwbChange(false) },
+                    modifier = Modifier.weight(1f),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = if (!smartAwb) AnalogRed else TechnicalGrey
+                    )
+                ) {
+                    Text("Gray World", fontSize = 12.sp)
+                }
+                Button(
+                    onClick = { onSmartAwbChange(true) },
+                    modifier = Modifier.weight(1f),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = if (smartAwb) AnalogRed else TechnicalGrey
+                    )
+                ) {
+                    Text("Weighted", fontSize = 12.sp)
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
 
             OutlinedTextField(
                 value = presetName,

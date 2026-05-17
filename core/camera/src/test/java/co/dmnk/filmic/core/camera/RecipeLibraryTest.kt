@@ -58,7 +58,10 @@ class RecipeLibraryTest {
             "luts/classic_bw.cube",
             RecipeLibrary.getLutAssetPath("Classic B&W")
         )
-        org.junit.Assert.assertEquals("", RecipeLibrary.getLutAssetPath("Standard"))
+        org.junit.Assert.assertEquals(
+            "",
+            RecipeLibrary.getLutAssetPath("Standard")
+        )
         org.junit.Assert.assertEquals("", RecipeLibrary.getLutAssetPath("Unknown"))
     }
 

@@ -337,3 +337,22 @@ private fun CameraSystemConstraints.anySupportsUltraHdr(
             captureModeFilter(it)
         }
 } != null
+
+fun CaptureModeToggleUiState.updateFrom(
+    systemConstraints: CameraSystemConstraints,
+    cameraAppSettings: CameraAppSettings,
+    cameraState: CameraState,
+    externalCaptureMode: ExternalCaptureMode
+): CaptureModeToggleUiState {
+    val newState = CaptureModeToggleUiState.from(systemConstraints, cameraAppSettings, cameraState, externalCaptureMode)
+    return if (this == newState) this else newState
+}
+
+fun CaptureModeUiState.updateFrom(
+    systemConstraints: CameraSystemConstraints,
+    cameraAppSettings: CameraAppSettings,
+    externalCaptureMode: ExternalCaptureMode
+): CaptureModeUiState {
+    val newState = CaptureModeUiState.from(systemConstraints, cameraAppSettings, externalCaptureMode)
+    return if (this == newState) this else newState
+}

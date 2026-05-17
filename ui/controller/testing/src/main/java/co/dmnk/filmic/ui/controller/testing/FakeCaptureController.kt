@@ -38,7 +38,7 @@ class FakeCaptureController(
     override val captureEvents: ReceiveChannel<CaptureEvent> = Channel(Channel.UNLIMITED),
     override var isCapturing: Boolean = false,
     var captureImageAction: (ContentResolver) -> Unit = {},
-    var captureZslImageAction: (ContentResolver) -> Unit = {},
+    var captureZslImageAction: (ContentResolver, Long) -> Unit = { _, _ -> },
     var captureHiResBurstAction: (Int, ContentResolver) -> Unit = { _, _ -> },
     var startVideoRecordingAction: () -> Unit = {},
     var stopVideoRecordingAction: () -> Unit = {},
@@ -79,8 +79,8 @@ class FakeCaptureController(
         setAudioEnabledAction(shouldEnableAudio)
     }
 
-    override fun captureZslImage(contentResolver: ContentResolver) {
-        captureZslImageAction(contentResolver)
+    override fun captureZslImage(contentResolver: ContentResolver, timestampNs: Long) {
+        captureZslImageAction(contentResolver, timestampNs)
     }
 
     override fun captureHiResBurst(count: Int, contentResolver: ContentResolver) {

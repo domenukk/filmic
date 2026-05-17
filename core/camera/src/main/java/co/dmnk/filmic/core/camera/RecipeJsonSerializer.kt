@@ -40,7 +40,7 @@ object RecipeJsonSerializer {
         json.put("halationAmount", preset.halationAmount)
         json.put("filmStock", preset.filmStock)
         json.put("description", preset.description)
-        return json.toString(2)
+        return json.toString()
     }
 
     fun fromJson(jsonString: String): FilmPreset {

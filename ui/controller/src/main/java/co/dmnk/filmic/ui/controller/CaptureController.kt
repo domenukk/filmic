@@ -45,7 +45,7 @@ interface CaptureController {
      *
      * @param contentResolver The [ContentResolver] to use for saving the image.
      */
-    fun captureZslImage(contentResolver: ContentResolver)
+    fun captureZslImage(contentResolver: ContentResolver, timestampNs: Long)
 
     /**
      * Captures a high-resolution burst of images and merges them.

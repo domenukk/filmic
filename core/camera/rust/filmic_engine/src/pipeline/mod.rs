@@ -138,3 +138,14 @@ pub fn process_burst_internal(
     }
     Ok(output)
 }
+
+pub fn export_dng(
+    raw_data: Vec<u8>,
+    width: u32,
+    height: u32,
+) -> Result<Vec<u8>, crate::EngineError> {
+    let mut out_buffer = std::io::Cursor::new(Vec::new());
+    raw::export_dng(&mut out_buffer, &raw_data, width, height)
+        .map_err(|_| crate::EngineError::ProcessingError)?;
+    Ok(out_buffer.into_inner())
+}

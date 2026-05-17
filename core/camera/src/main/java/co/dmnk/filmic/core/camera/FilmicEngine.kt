@@ -158,9 +158,10 @@ object FilmicEngine {
         0f, 0f, 0f, 1f
     )
 
-    fun updateRecipe(recipe: FilmRecipe, colorMatrix: FloatArray) {
+    fun updateRecipe(recipe: FilmRecipe, colorMatrix: FloatArray, blackLevel: Float) {
         try {
             updateRecipeNative(
+                smartAwb = recipe.smartAwb,
                 temperature = recipe.temperature,
                 tint = recipe.tint,
                 shadowLift = recipe.shadowLift,
@@ -185,8 +186,9 @@ object FilmicEngine {
                 peakingSensitivity = recipe.peakingSensitivity,
                 peakingColor = recipe.peakingColor,
                 zebraStripesEnabled = recipe.zebraStripesEnabled,
-                logMode = recipe.logMode,
+                logMode = recipe.logMode.toInt(),
                 tonemapMode = recipe.tonemapMode,
+                blackLevel = blackLevel,
                 colorMatrix = colorMatrix
             )
         } catch (e: UnsatisfiedLinkError) {
@@ -194,9 +196,9 @@ object FilmicEngine {
         }
     }
 
-    fun captureRetroactiveFrame(): ByteArray? {
+    fun captureRetroactiveFrame(timestampNs: Long): ByteArray? {
         try {
-            return captureRetroactiveFrameNative()
+            return captureRetroactiveFrameNative(timestampNs)
         } catch (e: UnsatisfiedLinkError) {
             Log.w("FilmicEngine", "captureRetroactiveFrameNative not linked")
         }
@@ -223,7 +225,7 @@ object FilmicEngine {
     )
     private external fun setThermalThrottlingNative(throttled: Boolean)
     private external fun loadLutNative(bytes: ByteArray)
-    private external fun captureRetroactiveFrameNative(): ByteArray?
+    private external fun captureRetroactiveFrameNative(timestampNs: Long): ByteArray?
     private external fun captureHiResBurstNative(count: Int): ByteArray?
 
     fun processExternalRawBytes(bytes: java.nio.ByteBuffer, width: Int, height: Int): ByteArray? {
@@ -237,14 +239,12 @@ object FilmicEngine {
 
     fun exportDng(bytes: ByteArray, width: Int, height: Int): ByteArray? {
         try {
-            return exportDngNative(bytes, width, height)
-        } catch (e: UnsatisfiedLinkError) {
-            Log.w("FilmicEngine", "exportDngNative not linked")
+            return uniffi.filmic_engine.exportDng(bytes, width.toUInt(), height.toUInt())
+        } catch (e: Throwable) {
+            Log.e("FilmicEngine", "exportDng failed", e)
             return null
         }
     }
-
-    private external fun exportDngNative(bytes: ByteArray, width: Int, height: Int): ByteArray?
 
     external fun processExternalRawBytesNative(
         bytes: java.nio.ByteBuffer,
@@ -253,6 +253,7 @@ object FilmicEngine {
     ): ByteArray?
 
     external fun updateRecipeNative(
+        smartAwb: Boolean,
         temperature: Float,
         tint: Float,
         shadowLift: Float,
@@ -277,8 +278,9 @@ object FilmicEngine {
         peakingSensitivity: Float,
         peakingColor: Int,
         zebraStripesEnabled: Boolean,
-        logMode: Boolean,
+        logMode: Int,
         tonemapMode: Int,
+        blackLevel: Float,
         colorMatrix: FloatArray
     )
 }

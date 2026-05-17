@@ -216,6 +216,33 @@ class PreviewViewModelTest {
             assertThat(it.showLevel).isTrue()
         }
     }
+
+    @Test
+    fun setTonemapMode() = runTest(StandardTestDispatcher()) {
+        startCameraUntilRunning()
+        advanceUntilIdle()
+        
+        previewViewModel.filmRecipeController.setTonemapMode(1)
+        advanceUntilIdle()
+        
+        assertIsReady(previewViewModel.captureUiState.value).also {
+            assertThat(it.filmRecipeUiState.tonemapMode).isEqualTo(1)
+        }
+    }
+
+    @Test
+    fun setSmartAwb() = runTest(StandardTestDispatcher()) {
+        startCameraUntilRunning()
+        advanceUntilIdle()
+        
+        previewViewModel.filmRecipeController.setSmartAwb(true)
+        advanceUntilIdle()
+        
+        assertIsReady(previewViewModel.captureUiState.value).also {
+            assertThat(it.filmRecipeUiState.smartAwb).isTrue()
+        }
+    }
+
     private fun TestScope.startCameraUntilRunning() {
         previewViewModel.cameraController.startCamera()
         advanceUntilIdle()

@@ -68,7 +68,7 @@ interface CameraSystem {
     /**
      * Takes a picture using the Zero Shutter Lag (ZSL) retroactive buffer.
      */
-    suspend fun takeZslPicture(onCaptureStarted: (() -> Unit) = {})
+    suspend fun takeZslPicture(timestampNs: Long, onCaptureStarted: (() -> Unit) = {})
 
     /**
      * Takes a picture with the camera. If ignoreUri is set to true, the picture taken will be saved

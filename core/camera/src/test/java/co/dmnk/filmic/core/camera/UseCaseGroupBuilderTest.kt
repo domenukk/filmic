@@ -20,7 +20,10 @@ import android.util.Size
 import co.dmnk.filmic.model.VideoQuality
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class UseCaseGroupBuilderTest {
 
     @Test

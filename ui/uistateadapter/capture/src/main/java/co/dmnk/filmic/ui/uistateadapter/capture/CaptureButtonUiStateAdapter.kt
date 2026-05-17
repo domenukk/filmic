@@ -64,3 +64,12 @@ fun CaptureButtonUiState.Companion.from(
     CaptureButtonUiState
         .Enabled.Idle(captureMode = cameraAppSettings.captureMode, isEnabled = false)
 }
+
+fun CaptureButtonUiState.updateFrom(
+    cameraAppSettings: CameraAppSettings,
+    cameraState: CameraState,
+    lockedState: Boolean
+): CaptureButtonUiState {
+    val newState = CaptureButtonUiState.from(cameraAppSettings, cameraState, lockedState)
+    return if (this == newState) this else newState
+}

@@ -74,3 +74,11 @@ fun StabilizationUiState.Companion.from(
             )
     }
 }
+
+fun StabilizationUiState.updateFrom(
+    cameraAppSettings: CameraAppSettings,
+    cameraState: CameraState
+): StabilizationUiState {
+    val newState = StabilizationUiState.from(cameraAppSettings, cameraState)
+    return if (this == newState) this else newState
+}

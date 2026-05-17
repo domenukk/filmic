@@ -420,6 +420,7 @@ pub extern "system" fn java_set_thermal_throttling_native<'local>(
 pub extern "system" fn java_update_recipe_native<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
+    smart_awb: jni::sys::jboolean,
     temperature: f32,
     tint: f32,
     shadow_lift: f32,
@@ -444,8 +445,9 @@ pub extern "system" fn java_update_recipe_native<'local>(
     peaking_sensitivity: f32,
     peaking_color: jni::sys::jint,
     zebra_stripes_enabled: jni::sys::jboolean,
-    log_mode: jni::sys::jboolean,
+    log_mode: jni::sys::jint,
     tonemap_mode: jni::sys::jint,
+    black_level: f32,
     color_matrix: JObject<'local>,
 ) {
     if temperature <= 0.0 {
@@ -462,6 +464,7 @@ pub extern "system" fn java_update_recipe_native<'local>(
         return;
     }
     let mut recipe = get_active_recipe();
+    recipe.smart_awb = smart_awb != 0;
     recipe.temperature = temperature;
     recipe.tint = tint;
     recipe.shadow_lift = shadow_lift;
@@ -486,8 +489,9 @@ pub extern "system" fn java_update_recipe_native<'local>(
     recipe.peaking_sensitivity = peaking_sensitivity;
     recipe.peaking_color = peaking_color;
     recipe.zebra_stripes_enabled = zebra_stripes_enabled != 0;
-    recipe.log_mode = log_mode != 0;
+    recipe.log_mode = log_mode;
     recipe.tonemap_mode = tonemap_mode;
+    recipe.black_level = black_level;
 
     // Parse color matrix from FloatArray
     if !color_matrix.is_null() {
@@ -647,59 +651,30 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
     }
 }
 
-#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_exportDngNative")]
-pub extern "system" fn java_export_dng_native<'local>(
-    mut env: JNIEnv<'local>,
-    _class: JClass<'local>,
-    j_raw_data: JByteArray<'local>,
-    width: jni::sys::jint,
-    height: jni::sys::jint,
-) -> jni::sys::jbyteArray {
-    if j_raw_data.is_null() {
-        env.throw_new(ILLEGAL_ARGUMENT_EXCEPTION, "Raw data cannot be null")
-            .unwrap();
-        return std::ptr::null_mut();
-    }
-
-    let raw_data = match env.convert_byte_array(j_raw_data) {
-        Ok(b) => b,
-        Err(e) => {
-            env.throw_new(RUNTIME_EXCEPTION, format!("Failed to get raw data: {}", e))
-                .unwrap();
-            return std::ptr::null_mut();
-        }
-    };
-
-    let mut dng_bytes = Vec::new();
-    let cursor = std::io::Cursor::new(&mut dng_bytes);
-
-    if let Err(e) = crate::pipeline::raw::export_dng(cursor, &raw_data, width as u32, height as u32)
-    {
-        env.throw_new(RUNTIME_EXCEPTION, format!("Failed to export DNG: {}", e))
-            .unwrap();
-        return std::ptr::null_mut();
-    }
-
-    match env.byte_array_from_slice(&dng_bytes) {
-        Ok(byte_array) => byte_array.into_raw(),
-        Err(e) => {
-            env.throw_new(
-                RUNTIME_EXCEPTION,
-                format!("Failed to create byte array: {}", e),
-            )
-            .unwrap();
-            std::ptr::null_mut()
-        }
-    }
-}
-
 #[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_captureRetroactiveFrameNative")]
 pub extern "system" fn java_capture_retroactive_frame<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
+    timestamp_ns: jni::sys::jlong,
 ) -> jni::sys::jbyteArray {
     let frame = match crate::get_zsl_buffer().lock() {
-        Ok(mut buffer) => buffer.pop_back(),
+        Ok(mut buffer) => {
+            if buffer.is_empty() {
+                None
+            } else {
+                let target_ts = timestamp_ns as u64;
+                let mut closest_idx = 0;
+                let mut min_diff = u64::MAX;
+                for (i, f) in buffer.iter().enumerate() {
+                    let diff = f.timestamp_ns.abs_diff(target_ts);
+                    if diff < min_diff {
+                        min_diff = diff;
+                        closest_idx = i;
+                    }
+                }
+                buffer.remove(closest_idx)
+            }
+        }
         Err(e) => {
             env.throw_new(
                 RUNTIME_EXCEPTION,

@@ -252,7 +252,7 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
         // no-op for fake
     }
 
-    override suspend fun takeZslPicture(onCaptureStarted: () -> Unit) {
+    override suspend fun takeZslPicture(timestampNs: Long, onCaptureStarted: () -> Unit) {
         numPicturesTaken++
         onCaptureStarted()
     }

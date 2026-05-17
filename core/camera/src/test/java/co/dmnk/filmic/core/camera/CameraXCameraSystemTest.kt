@@ -793,6 +793,8 @@ class CameraXCameraSystemTest {
     fun runCamera_loadsDefaultLut(): Unit = runBlocking {
         val cameraSystem = createAndInitCameraXCameraSystem()
 
+        cameraSystem.setFilmRecipe(RecipeLibrary.CHROME_64)
+
         io.mockk.every { FilmicEngine.loadLutFromAsset(any(), any()) } returns Unit
 
         val job = launch {
@@ -808,7 +810,7 @@ class CameraXCameraSystemTest {
             kotlinx.coroutines.yield()
         }
 
-        io.mockk.verify { FilmicEngine.loadLutFromAsset(any(), "luts/fuji_superia_400.cube") }
+        io.mockk.verify { FilmicEngine.loadLutFromAsset(any(), "luts/chrome_64.cube") }
 
         job.cancel()
     }

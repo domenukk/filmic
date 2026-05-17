@@ -41,8 +41,10 @@ dictionary FilmRecipe {
     f32 peaking_sensitivity = 0.0;
     i32 peaking_color = 0;
     boolean zebra_stripes_enabled = false;
-    boolean log_mode = false;
+    i32 log_mode = 0;
     i32 tonemap_mode = 0;
+    f32 black_level = 0.0;
+    i32 is_raw = 1;
     sequence<f32> color_matrix;
 };
 
@@ -56,6 +58,13 @@ namespace filmic_engine {
     string get_active_film_stock();
     void load_lut(bytes data);
     
+    string recipe_to_json(FilmRecipe recipe);
+    [Throws=EngineError]
+    FilmRecipe recipe_from_json(string json);
+
     [Throws=EngineError]
     bytes process_external_raw_bytes(bytes file_bytes, FilmRecipe recipe, u32 width, u32 height);
+
+    [Throws=EngineError]
+    bytes export_dng(bytes raw_data, u32 width, u32 height);
 };

@@ -50,8 +50,10 @@ pub struct FilmRecipe {
     pub peaking_color: i32,
     pub zebra_stripes_enabled: bool,
     pub time: f32,
-    pub log_mode: bool,
+    pub log_mode: i32,     // 0=Off, 1=Encode (Strategy B), 2=Decode (Strategy C)
     pub tonemap_mode: i32, // 0=AgX, 1=ACES, 2=Reinhard
+    pub black_level: f32,
+    pub is_raw: i32, // 0=False, 1=True
 }
 
 impl Default for FilmRecipe {
@@ -94,8 +96,10 @@ impl Default for FilmRecipe {
             peaking_color: 0,
             zebra_stripes_enabled: false,
             time: 0.0,
-            log_mode: false,
+            log_mode: 0,
             tonemap_mode: 0, // AgX
+            black_level: 0.0,
+            is_raw: 1,
         }
     }
 }

@@ -80,3 +80,13 @@ fun ZoomControlUiState.Companion.from(
         animatingToValue = animateZoomState
     )
 }
+
+fun ZoomControlUiState.updateFrom(
+    animateZoomState: Float?,
+    systemConstraints: CameraSystemConstraints,
+    cameraAppSettings: CameraAppSettings,
+    cameraState: CameraState
+): ZoomControlUiState {
+    val newState = ZoomControlUiState.from(animateZoomState, systemConstraints, cameraAppSettings, cameraState)
+    return if (this == newState) this else newState
+}

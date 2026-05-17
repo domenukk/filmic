@@ -47,3 +47,8 @@ fun ElapsedTimeUiState.Companion.from(cameraState: CameraState): ElapsedTimeUiSt
         is VideoRecordingState.Starting -> ElapsedTimeUiState.Enabled(0L)
     }
 }
+
+fun ElapsedTimeUiState.updateFrom(cameraState: CameraState): ElapsedTimeUiState {
+    val newState = ElapsedTimeUiState.from(cameraState)
+    return if (this == newState) this else newState
+}

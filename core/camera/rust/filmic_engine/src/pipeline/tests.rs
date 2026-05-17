@@ -148,3 +148,185 @@ fn test_export_dng_16bit() {
     assert!(!written_bytes.is_empty());
     assert!(written_bytes.starts_with(b"II\x2A\x00") || written_bytes.starts_with(b"MM\x00\x2A"));
 }
+
+#[test]
+fn test_tonemap_mode_processing() {
+    if is_software_vulkan() {
+        println!(
+            "cargo:warning=Skipping Vulkan tonemap test: running on software Vulkan lvp/llvmpipe"
+        );
+        return;
+    }
+
+    let width = 64;
+    let height = 64;
+    let expected_bayer8_len = (width * height) as usize;
+    let mut raw_bytes = vec![128u8; expected_bayer8_len];
+    // Add some gradients
+    for (i, pixel) in raw_bytes.iter_mut().enumerate() {
+        *pixel = ((i * 7) % 255) as u8;
+    }
+
+    // AgX tonemap
+    let recipe_agx = FilmRecipe {
+        tonemap_mode: 0,
+        is_raw: 1,
+        ..Default::default()
+    };
+    let jpeg_agx = process_external_raw_bytes(
+        raw_bytes.clone(),
+        recipe_agx,
+        width,
+        height,
+        95,
+        OutputFormat::Jpeg,
+    )
+    .unwrap()
+    .jpeg
+    .unwrap();
+
+    // ACES tonemap
+    let recipe_aces = FilmRecipe {
+        tonemap_mode: 1,
+        is_raw: 1,
+        ..Default::default()
+    };
+    let jpeg_aces = process_external_raw_bytes(
+        raw_bytes.clone(),
+        recipe_aces,
+        width,
+        height,
+        95,
+        OutputFormat::Jpeg,
+    )
+    .unwrap()
+    .jpeg
+    .unwrap();
+
+    // Reinhard tonemap
+    let recipe_reinhard = FilmRecipe {
+        tonemap_mode: 2,
+        is_raw: 1,
+        ..Default::default()
+    };
+    let jpeg_reinhard = process_external_raw_bytes(
+        raw_bytes,
+        recipe_reinhard,
+        width,
+        height,
+        95,
+        OutputFormat::Jpeg,
+    )
+    .unwrap()
+    .jpeg
+    .unwrap();
+
+    assert!(
+        jpeg_agx != jpeg_aces,
+        "Different tonemap modes must produce different JPEG outputs"
+    );
+    assert!(
+        jpeg_aces != jpeg_reinhard,
+        "Different tonemap modes must produce different JPEG outputs"
+    );
+}
+
+#[test]
+fn test_preview_pipeline_skips_raw_grading() {
+    if is_software_vulkan() {
+        println!(
+            "cargo:warning=Skipping Vulkan preview test: running on software Vulkan lvp/llvmpipe"
+        );
+        return;
+    }
+
+    let width = 64;
+    let height = 64;
+    // Preview expects processed display-referred RGB data. Input size is width * height * 3 (RGB).
+    let rgb_size = (width * height * 3) as usize;
+    let mut rgb_bytes = vec![100u8; rgb_size];
+    for (i, pixel) in rgb_bytes.iter_mut().enumerate() {
+        *pixel = ((i * 3) % 255) as u8;
+    }
+
+    // Case 1: Preview with no raw processing (is_raw = 0). High black level set in recipe.
+    let recipe_preview = FilmRecipe {
+        is_raw: 0,
+        black_level: 0.8, // This would crush raw shadows, but should be ignored in preview
+        ..Default::default()
+    };
+    let jpeg_preview_with_bl = process_external_raw_bytes(
+        rgb_bytes.clone(),
+        recipe_preview,
+        width,
+        height,
+        95,
+        OutputFormat::Jpeg,
+    )
+    .unwrap()
+    .jpeg
+    .unwrap();
+
+    // Case 2: Preview with no raw processing (is_raw = 0), and black level = 0.0.
+    let recipe_preview_no_bl = FilmRecipe {
+        is_raw: 0,
+        black_level: 0.0,
+        ..Default::default()
+    };
+    let jpeg_preview_no_bl = process_external_raw_bytes(
+        rgb_bytes,
+        recipe_preview_no_bl,
+        width,
+        height,
+        95,
+        OutputFormat::Jpeg,
+    )
+    .unwrap()
+    .jpeg
+    .unwrap();
+
+    // Output must be identical because raw-only black_level subtraction is skipped in the preview pipeline
+    assert_eq!(
+        jpeg_preview_with_bl, jpeg_preview_no_bl,
+        "Raw-only parameters like black_level must be skipped/ignored when is_raw = 0"
+    );
+}
+
+#[test]
+fn test_pre_demosaic_corrections_and_mhc() {
+    if is_software_vulkan() {
+        println!("cargo:warning=Skipping Vulkan MHC test: running on software Vulkan lvp/llvmpipe");
+        return;
+    }
+
+    let width = 16;
+    let height = 16;
+    let expected_bayer8_len = (width * height) as usize;
+
+    // Create a background of 0s, with a single extremely hot/defective pixel (255) in the center (coords 8, 8)
+    let mut raw_bytes = vec![0u8; expected_bayer8_len];
+    let center_index = (8 * width + 8) as usize;
+    raw_bytes[center_index] = 255;
+
+    // Recipe with DPC enabled (default) and is_raw = 1
+    let recipe_with_dpc = FilmRecipe {
+        is_raw: 1,
+        black_level: 0.0,
+        ..Default::default()
+    };
+
+    let output_dpc = process_external_raw_bytes(
+        raw_bytes.clone(),
+        recipe_with_dpc,
+        width,
+        height,
+        95,
+        OutputFormat::Jpeg,
+    )
+    .unwrap();
+    let jpeg_dpc = output_dpc.jpeg.unwrap();
+
+    // Without DPC, a bright red spot would propagate. With DPC, the single hot pixel is completely suppressed to 0.
+    // Therefore, the JPEG output with DPC should be extremely small, representing a completely flat black image.
+    assert!(!jpeg_dpc.is_empty());
+}

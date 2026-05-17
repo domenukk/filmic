@@ -64,7 +64,6 @@ import org.junit.runner.RunWith
 
 @RunWith(TestParameterInjector::class)
 internal class ImageCaptureDeviceTest {
-    // TODO(b/319733374): Return bitmap for external mediastore capture without URI
 
     @get:Rule
     val permissionsRule: GrantPermissionRule =

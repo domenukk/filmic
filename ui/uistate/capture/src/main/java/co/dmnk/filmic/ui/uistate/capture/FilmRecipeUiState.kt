@@ -42,6 +42,8 @@ data class FilmRecipeUiState(
     val chromaticAberrationAmount: Float = 0f,
     val lensDistortionAmount: Float = 0f,
     val logMode: Boolean = false,
+    val tonemapMode: Int = 0,
+    val smartAwb: Boolean = true,
     val iso: Int = 0,
     val exposureBias: Int = 0,
     val showAnalogConfig: Boolean = false,

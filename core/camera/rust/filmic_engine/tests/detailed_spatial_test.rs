@@ -290,4 +290,76 @@ mod tests {
             device.destroy_device(None);
         }
     }
+
+    #[test]
+    fn test_nlm_denoise_luma_spatial() {
+        let (engine, p_device, device, _queue, command_pool, ctx) = setup_vulkan();
+        let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
+
+        let recipe = FilmRecipe {
+            denoise_luma: 1.0,
+            denoise_chroma: 1.0,
+            smart_awb: false,
+            tonemap_mode: 0,
+            ..Default::default()
+        };
+
+        // Checkerboard
+        let mut raw_data = vec![0u8; (TEST_WIDTH * TEST_HEIGHT) as usize];
+        for y in 0..TEST_HEIGHT {
+            for x in 0..TEST_WIDTH {
+                let idx = (y * TEST_WIDTH + x) as usize;
+                raw_data[idx] = if (x + y) % 2 == 0 { 100 } else { 150 };
+            }
+        }
+
+        let result = pipeline
+            .process(&ctx, &raw_data, TEST_WIDTH, TEST_HEIGHT, &recipe, None)
+            .unwrap();
+
+        // Just ensure it processed without crashing, denoise uses shared memory
+        // and complex math that might fail if not bound correctly.
+        assert!(result.len() == (TEST_WIDTH * TEST_HEIGHT * 4) as usize);
+
+        pipeline.destroy();
+        unsafe {
+            device.destroy_command_pool(command_pool, None);
+            device.destroy_device(None);
+        }
+    }
+
+    #[test]
+    fn test_local_tonemapping_spatial() {
+        let (engine, p_device, device, _queue, command_pool, ctx) = setup_vulkan();
+        let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
+
+        let recipe = FilmRecipe {
+            denoise_luma: 0.0,
+            denoise_chroma: 0.0,
+            smart_awb: false,
+            tonemap_mode: 0, // AgX and local tonemapping
+            ..Default::default()
+        };
+
+        let mut raw_data = vec![0u8; (TEST_WIDTH * TEST_HEIGHT) as usize];
+        let half_w = TEST_WIDTH / 2;
+        for y in 0..TEST_HEIGHT {
+            for x in 0..TEST_WIDTH {
+                let idx = (y * TEST_WIDTH + x) as usize;
+                raw_data[idx] = if x < half_w { 50 } else { 200 };
+            }
+        }
+
+        let result = pipeline
+            .process(&ctx, &raw_data, TEST_WIDTH, TEST_HEIGHT, &recipe, None)
+            .unwrap();
+
+        assert!(result.len() == (TEST_WIDTH * TEST_HEIGHT * 4) as usize);
+
+        pipeline.destroy();
+        unsafe {
+            device.destroy_command_pool(command_pool, None);
+            device.destroy_device(None);
+        }
+    }
 }

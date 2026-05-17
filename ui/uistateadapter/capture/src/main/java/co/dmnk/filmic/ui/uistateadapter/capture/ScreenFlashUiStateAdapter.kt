@@ -29,3 +29,10 @@ fun ScreenFlashUiState.Companion.from(
 ): ScreenFlashUiState {
     return trackedCaptureUiState.screenFlashUiState
 }
+
+fun ScreenFlashUiState.updateFrom(
+    trackedCaptureUiState: TrackedCaptureUiState
+): ScreenFlashUiState {
+    val newState = ScreenFlashUiState.from(trackedCaptureUiState)
+    return if (this == newState) this else newState
+}

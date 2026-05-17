@@ -16,11 +16,10 @@
 package co.dmnk.filmic.core.camera.service
 
 import android.provider.MediaStore
-import com.google.common.truth.Truth.assertThat
 import co.dmnk.filmic.core.camera.FilmicEngine
+import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockkObject
-import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import java.nio.ByteBuffer
 import org.junit.After
@@ -34,11 +33,15 @@ import org.robolectric.shadows.ShadowLog
 @RunWith(RobolectricTestRunner::class)
 class RawProcessingServiceTest {
 
+    companion object {
+        init {
+            System.setProperty("skip_native_lib_load", "true")
+        }
+    }
+
     @Before
     fun setUp() {
         ShadowLog.stream = System.out
-        mockkStatic(System::class)
-        every { System.loadLibrary(any()) } returns Unit
         mockkObject(FilmicEngine)
     }
 
@@ -57,6 +60,7 @@ class RawProcessingServiceTest {
 
         val expectedJpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0x00.toByte()) // Mock JPEG
         every { FilmicEngine.processExternalRawBytes(any(), any(), any()) } returns expectedJpeg
+        every { FilmicEngine.exportDng(any(), any(), any()) } returns byteArrayOf(1, 2, 3)
 
         val controller = Robolectric.buildService(RawProcessingService::class.java).create()
         val service = controller.get()

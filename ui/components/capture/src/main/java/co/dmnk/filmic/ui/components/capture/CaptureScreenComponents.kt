@@ -634,7 +634,7 @@ fun CaptureButton(
     captureButtonUiState: CaptureButtonUiState,
     isQuickSettingsOpen: Boolean,
     onIncrementZoom: (Float) -> Unit = {},
-    onCaptureImage: (ContentResolver) -> Unit = {},
+    onCaptureImage: (ContentResolver, Long) -> Unit = { _, _ -> },
     onStartVideoRecording: () -> Unit = {},
     onStopVideoRecording: () -> Unit = {},
     onLockVideoRecording: (Boolean) -> Unit = {},
@@ -645,11 +645,11 @@ fun CaptureButton(
     CaptureButton(
         modifier = modifier.testTag(CAPTURE_BUTTON),
         onIncrementZoom = onIncrementZoom,
-        onImageCapture = {
+        onImageCapture = { timestampNs ->
             if (captureButtonUiState is CaptureButtonUiState.Enabled &&
                 captureButtonUiState.isEnabled
             ) {
-                onCaptureImage(context.contentResolver)
+                onCaptureImage(context.contentResolver, timestampNs)
             }
             if (isQuickSettingsOpen) {
                 quickSettingsController?.toggleQuickSettings()

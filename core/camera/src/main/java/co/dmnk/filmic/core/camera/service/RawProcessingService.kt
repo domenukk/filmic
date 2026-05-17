@@ -112,14 +112,17 @@ class RawProcessingService : Service() {
                     // Write EXIF orientation to correct the rotation
                     try {
                         contentResolver.openFileDescriptor(uri, "rw")?.use { pfd ->
-                            val exif = ExifInterface(pfd.fileDescriptor)
-                            exif.setAttribute(
-                                ExifInterface.TAG_ORIENTATION,
-                                rotationDegreesToExifOrientation(
-                                    frame.rotationDegrees
-                                ).toString()
-                            )
-                            exif.saveAttributes()
+                            val fd = pfd.fileDescriptor
+                            if (fd != null && fd.valid()) {
+                                val exif = ExifInterface(fd)
+                                exif.setAttribute(
+                                    ExifInterface.TAG_ORIENTATION,
+                                    rotationDegreesToExifOrientation(
+                                        frame.rotationDegrees
+                                    ).toString()
+                                )
+                                exif.saveAttributes()
+                            }
                         }
                     } catch (e: Exception) {
                         Log.e(TAG, "Failed to write EXIF orientation", e)

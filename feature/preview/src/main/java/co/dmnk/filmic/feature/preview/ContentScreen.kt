@@ -568,6 +568,10 @@ fun ContentScreen(
             onLensDistortionAmountChange = { filmRecipeController?.setLensDistortionAmount(it) },
             logMode = recipeUiState.logMode,
             onLogModeChange = { filmRecipeController?.setLogMode(it) },
+            tonemapMode = recipeUiState.tonemapMode,
+            onTonemapModeChange = { filmRecipeController?.setTonemapMode(it) },
+            smartAwb = recipeUiState.smartAwb,
+            onSmartAwbChange = { filmRecipeController?.setSmartAwb(it) },
             filmStock = recipeUiState.filmStock,
             onFilmStockChange = { filmRecipeController?.setFilmStock(it) },
             onSavePreset = { name: String ->
@@ -844,14 +848,14 @@ fun CaptureButtonContainer(
             captureUiState.quickSettingsUiState as?
                 QuickSettingsUiState.Available
             )?.quickSettingsIsOpen ?: false,
-        onCaptureImage = {
+        onCaptureImage = { contentResolver, timestampNs ->
             runCaptureAction {
                 if (hiResEnabled) {
-                    captureController?.captureHiResBurst(burstCount, it)
+                    captureController?.captureHiResBurst(burstCount, contentResolver)
                 } else if (zslEnabled) {
-                    captureController?.captureZslImage(it)
+                    captureController?.captureZslImage(contentResolver, timestampNs)
                 } else {
-                    captureController?.captureImage(it)
+                    captureController?.captureImage(contentResolver)
                 }
             }
         },

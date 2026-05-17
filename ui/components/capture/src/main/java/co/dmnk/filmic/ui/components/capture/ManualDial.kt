@@ -81,6 +81,7 @@ fun ManualDial(
                 )
             }
             .pointerInput(Unit) {
+                var lastThumpTime = 0L
                 detectHorizontalDragGestures(
                     onDragStart = {
                         isDragging = true
@@ -88,14 +89,32 @@ fun ManualDial(
                     },
                     onHorizontalDrag = { change, dragAmount ->
                         change.consume()
-                        floatValue = (floatValue - dragAmount / pixelsPerUnit).coerceIn(
+                        val previousFloatValue = floatValue
+                        val attemptedFloatValue = previousFloatValue - dragAmount / pixelsPerUnit
+                        floatValue = attemptedFloatValue.coerceIn(
                             range.first.toFloat(),
                             range.last.toFloat()
                         )
                         val newIntValue = floatValue.roundToInt()
+                        
                         if (newIntValue != value) {
                             updatedOnValueChange(newIntValue)
-                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            
+                            // Vary haptic intensity based on dial rotation delta
+                            val haptic = if (kotlin.math.abs(dragAmount) > 15f) {
+                                HapticFeedbackConstants.KEYBOARD_TAP
+                            } else {
+                                HapticFeedbackConstants.CLOCK_TICK
+                            }
+                            view.performHapticFeedback(haptic)
+                        } else if ((attemptedFloatValue < range.first && previousFloatValue == range.first.toFloat()) ||
+                                   (attemptedFloatValue > range.last && previousFloatValue == range.last.toFloat())) {
+                            // Implement "End-of-Range" haptic thumps at limits
+                            val now = System.currentTimeMillis()
+                            if (kotlin.math.abs(dragAmount) > 2f && now - lastThumpTime > 200) {
+                                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                lastThumpTime = now
+                            }
                         }
                     },
                     onDragEnd = {

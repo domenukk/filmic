@@ -411,11 +411,11 @@ impl GpuPipeline {
             grain_color_correlation: recipe.grain_color_correlation,
             chromatic_aberration_amount: recipe.chromatic_aberration_amount,
             lens_distortion_amount: recipe.lens_distortion_amount,
-            log_mode: if recipe.log_mode { 1 } else { 0 },
+            log_mode: recipe.log_mode,
             lut_enabled: if lut_enabled { 1 } else { 0 },
             tonemap_mode: recipe.tonemap_mode,
-            is_raw: 1, // Defaulting to 1 for capture path, preview path sets this to 0 downstream
-            black_level: 0.0,
+            is_raw: recipe.is_raw,
+            black_level: recipe.black_level,
         }
     }
 

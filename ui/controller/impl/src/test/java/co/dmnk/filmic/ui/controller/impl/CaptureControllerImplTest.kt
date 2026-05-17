@@ -111,7 +111,7 @@ class CaptureControllerImplTest {
         val captureEvents = Channel<CaptureEvent>(Channel.UNLIMITED)
         val contentResolver: ContentResolver = mockk(relaxed = true)
 
-        coEvery { cameraSystem.takeZslPicture(any()) } returns Unit
+        coEvery { cameraSystem.takeZslPicture(any(), any()) } returns Unit
 
         val controller = CaptureControllerImpl(
             trackedCaptureUiState = MutableStateFlow(TrackedCaptureUiState()),
@@ -131,13 +131,13 @@ class CaptureControllerImplTest {
             coroutineContext = testDispatcher
         )
 
-        controller.captureZslImage(contentResolver)
+        controller.captureZslImage(contentResolver, 0L)
 
         // Give coroutine time to run
         testScheduler.advanceUntilIdle()
 
         // Verify cameraSystem.takeZslPicture was called
-        coVerify { cameraSystem.takeZslPicture(any()) }
+        coVerify { cameraSystem.takeZslPicture(any(), any()) }
 
         // Verify that SingleImageSaved event was emitted with Uri.EMPTY
         val event = captureEvents.tryReceive().getOrNull()

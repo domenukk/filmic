@@ -59,12 +59,19 @@ class RecipeExifPostProcessor @Inject constructor(
         )
         val recipeJson = RecipeJsonSerializer.toJson(preset)
 
-        val pfd = context.contentResolver.openFileDescriptor(uri, "rw")
-            ?: throw java.io.IOException("Failed to open file descriptor for URI: $uri")
-        pfd.use {
-            val exif = ExifInterface(it.fileDescriptor)
+        if (uri.scheme == "file") {
+            val file = java.io.File(uri.path ?: throw java.io.IOException("File URI path is null"))
+            val exif = ExifInterface(file.absolutePath)
             exif.setAttribute(ExifInterface.TAG_USER_COMMENT, recipeJson)
             exif.saveAttributes()
+        } else {
+            val pfd = context.contentResolver.openFileDescriptor(uri, "rw")
+                ?: throw java.io.IOException("Failed to open file descriptor for URI: $uri")
+            pfd.use {
+                val exif = ExifInterface(it.fileDescriptor)
+                exif.setAttribute(ExifInterface.TAG_USER_COMMENT, recipeJson)
+                exif.saveAttributes()
+            }
         }
     }
 }

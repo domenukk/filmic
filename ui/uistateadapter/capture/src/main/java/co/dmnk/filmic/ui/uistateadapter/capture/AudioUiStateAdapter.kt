@@ -41,3 +41,11 @@ fun AudioUiState.Companion.from(
 } else {
     AudioUiState.Enabled.Mute
 }
+
+fun AudioUiState.updateFrom(
+    cameraAppSettings: CameraAppSettings,
+    cameraState: CameraState
+): AudioUiState {
+    val newState = AudioUiState.from(cameraAppSettings, cameraState)
+    return if (this == newState) this else newState
+}

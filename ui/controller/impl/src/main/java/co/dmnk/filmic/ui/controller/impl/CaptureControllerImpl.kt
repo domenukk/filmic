@@ -165,7 +165,7 @@ class CaptureControllerImpl(
         }
     }
 
-    override fun captureZslImage(contentResolver: ContentResolver) {
+    override fun captureZslImage(contentResolver: ContentResolver, timestampNs: Long) {
         Log.d(TAG, "captureZslImage")
         captureInProgressCount.incrementAndGet()
         scope.launch {
@@ -178,7 +178,7 @@ class CaptureControllerImpl(
             captureImageInternal(
                 saveLocation = saveLocation,
                 doTakePicture = {
-                    cameraSystem.takeZslPicture {
+                    cameraSystem.takeZslPicture(timestampNs) {
                         trackedCaptureUiState.update { old ->
                             old.copy(lastBlinkTimeStamp = System.currentTimeMillis())
                         }

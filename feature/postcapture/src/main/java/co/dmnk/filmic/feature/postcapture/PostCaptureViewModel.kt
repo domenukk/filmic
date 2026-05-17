@@ -432,7 +432,14 @@ class PostCaptureViewModel @Inject constructor(
 
     fun onEditCurrentMedia() {
         viewModelScope.launch {
-            Log.d(TAG, "Raw Editor not implemented yet")
+            val currentMediaDescriptor = loadedMediaFlow.value.first
+            if (currentMediaDescriptor is MediaDescriptor.Content.Video) {
+                Log.d(TAG, "Strategy C: Post-Capture Log Grading starting for video...")
+                // TODO: Import previously captured log video, invert log curve to recover linear light,
+                // and run through full grading pipeline via FilmicEngine.
+            } else {
+                Log.d(TAG, "Raw Editor not implemented yet")
+            }
         }
     }
 }

@@ -468,7 +468,10 @@ class CameraXCameraSystem(
     override suspend fun runCamera() = coroutineScope {
         Log.d(TAG, "runCamera")
 
-        FilmicEngine.loadLutFromAsset(application, "luts/fuji_superia_400.cube")
+        val initialLutPath = RecipeLibrary.getLutAssetPath(currentFilmRecipe.value.filmStock)
+        if (initialLutPath.isNotEmpty()) {
+            FilmicEngine.loadLutFromAsset(application, initialLutPath)
+        }
 
         launch {
             handleLowLightBoostErrors()
@@ -643,10 +646,10 @@ class CameraXCameraSystem(
         }
     }
 
-    override suspend fun takeZslPicture(onCaptureStarted: (() -> Unit)) {
+    override suspend fun takeZslPicture(timestampNs: Long, onCaptureStarted: (() -> Unit)) {
         kotlinx.coroutines.withContext(iODispatcher) {
             onCaptureStarted()
-            val jpegBytes = FilmicEngine.captureRetroactiveFrame()
+            val jpegBytes = FilmicEngine.captureRetroactiveFrame(timestampNs)
             if (jpegBytes != null && jpegBytes.isNotEmpty()) {
                 val filename = "FilmicCapture_ZSL_${System.currentTimeMillis()}.jpg"
                 val outFile = java.io.File(application.cacheDir, filename)
@@ -680,7 +683,6 @@ class CameraXCameraSystem(
         }
     }
 
-    // TODO(b/319733374): Return bitmap for external mediastore capture without URI
     override suspend fun takePicture(
         contentResolver: ContentResolver,
         saveLocation: SaveLocation,
@@ -1086,7 +1088,15 @@ class CameraXCameraSystem(
     override fun setFilmRecipe(recipe: FilmRecipe) {
         currentFilmRecipe.value = recipe
         kotlinx.coroutines.CoroutineScope(defaultDispatcher).launch {
-            FilmicEngine.updateRecipe(recipe, currentCameraState.value.colorMatrix)
+            val lutPath = RecipeLibrary.getLutAssetPath(recipe.filmStock)
+            if (lutPath.isNotEmpty()) {
+                FilmicEngine.loadLutFromAsset(application, lutPath)
+            }
+            FilmicEngine.updateRecipe(
+                recipe,
+                currentCameraState.value.colorMatrix,
+                currentCameraState.value.blackLevel
+            )
         }
     }
 

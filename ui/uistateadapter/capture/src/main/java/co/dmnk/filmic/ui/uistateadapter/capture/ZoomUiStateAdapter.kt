@@ -47,3 +47,12 @@ fun ZoomUiState.Companion.from(
     primaryZoomRatio = cameraState.zoomRatios[lensFacing],
     primaryLinearZoom = cameraState.linearZoomScales[lensFacing]
 )
+
+fun ZoomUiState.updateFrom(
+    systemConstraints: CameraSystemConstraints,
+    lensFacing: LensFacing,
+    cameraState: CameraState
+): ZoomUiState {
+    val newState = ZoomUiState.from(systemConstraints, lensFacing, cameraState)
+    return if (this == newState) this else newState
+}

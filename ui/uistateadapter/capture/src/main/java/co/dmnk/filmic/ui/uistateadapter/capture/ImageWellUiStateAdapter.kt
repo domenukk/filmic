@@ -46,3 +46,11 @@ fun ImageWellUiState.Companion.from(
         ImageWellUiState.Unavailable
     }
 }
+
+fun ImageWellUiState.updateFrom(
+    mediaDescriptor: MediaDescriptor,
+    videoRecordingState: VideoRecordingState
+): ImageWellUiState {
+    val newState = ImageWellUiState.from(mediaDescriptor, videoRecordingState)
+    return if (this == newState) this else newState
+}

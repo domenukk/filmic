@@ -332,7 +332,9 @@ class PreviewViewModel @Inject constructor(
                         peakingSensitivity = settings.peakingSensitivity,
                         peakingColor = settings.peakingColor,
                         zebraStripesEnabled = settings.zebraStripesEnabled,
-                        logMode = recipeUiState.logMode,
+                        logMode = if (recipeUiState.logMode) 1 else 0,
+                        tonemapMode = recipeUiState.tonemapMode,
+                        smartAwb = recipeUiState.smartAwb,
                         colorMatrix = listOf(
                             1f, 0f, 0f, 0f,
                             0f, 1f, 0f, 0f,

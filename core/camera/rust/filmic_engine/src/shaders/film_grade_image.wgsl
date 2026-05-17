@@ -156,21 +156,36 @@ fn apply_lens_distortion(uv: vec2<f32>, amount: f32) -> vec2<f32> {
     return uv + cc * (dist * amount);
 }
 
-fn apply_chromatic_aberration(uv: vec2<f32>, amount: f32) -> vec3<f32> {
-    if (amount <= 0.0) {
-        return get_pixel_color_bilinear(uv);
+fn apply_lens_shading_correction(uv: vec2<f32>, color: vec3<f32>) -> vec3<f32> {
+    // Procedural Per-channel gain map to correct vignetting and color shading
+    let dist = distance(uv, vec2<f32>(0.5));
+    let r2 = dist * dist;
+    let gain_r = 1.0 + 0.5 * r2;
+    let gain_g = 1.0 + 0.3 * r2;
+    let gain_b = 1.0 + 0.6 * r2;
+    return color * vec3<f32>(gain_r, gain_g, gain_b);
+}
+
+fn apply_chromatic_aberration_correction(coords: vec2<i32>, color: vec3<f32>, center_luma: f32) -> vec3<f32> {
+    if (pc.chromatic_aberration_amount <= 0.0) {
+        return color;
     }
-    let cc = uv - 0.5;
-    let shift = cc * amount * 0.01;
+    // Detect high-contrast edges using local luma gradient
+    let local_coords = vec2<i32>(coords.x % 8, coords.y % 8) + 3;
+    let l_left = get_luma(shared_pixels[local_coords.y][local_coords.x - 1].rgb);
+    let l_right = get_luma(shared_pixels[local_coords.y][local_coords.x + 1].rgb);
+    let l_up = get_luma(shared_pixels[local_coords.y - 1][local_coords.x].rgb);
+    let l_down = get_luma(shared_pixels[local_coords.y + 1][local_coords.x].rgb);
+    let grad_x = l_right - l_left;
+    let grad_y = l_down - l_up;
+    let edge = sqrt(grad_x * grad_x + grad_y * grad_y);
     
-    let uv_r = uv + shift;
-    let uv_b = uv - shift;
-    
-    let color_r = get_pixel_color_bilinear(uv_r).r;
-    let color_g = get_pixel_color_bilinear(uv).g;
-    let color_b = get_pixel_color_bilinear(uv_b).b;
-    
-    return vec3<f32>(color_r, color_g, color_b);
+    // Suppress purple/green fringes on high-contrast edges by desaturating
+    if (edge > 0.1) {
+        let blend = clamp(edge * pc.chromatic_aberration_amount * 5.0, 0.0, 1.0);
+        return mix(color, vec3<f32>(center_luma), blend);
+    }
+    return color;
 }
 
 fn apply_light_leak(color: vec3<f32>, uv: vec2<f32>, intensity: f32) -> vec3<f32> {
@@ -218,17 +233,79 @@ fn apply_cas_sharpening(coords: vec2<i32>, color: vec3<f32>, sharpening: f32, si
     return (color + (a + b + d + e) * w) / (1.0 + 4.0 * w);
 }
 
-fn apply_lut(color: vec3<f32>) -> vec3<f32> {
+fn apply_lut(color_in: vec3<f32>) -> vec3<f32> {
     if (pc.lut_enabled > 0) {
-        return textureSampleLevel(lut_tex, lut_samp, color, 0.0).rgb;
+        // Tetrahedral LUT Interpolation
+        let c = clamp(color_in, vec3<f32>(0.0), vec3<f32>(1.0));
+        let dims = vec3<f32>(textureDimensions(lut_tex, 0));
+        let scale = dims - vec3<f32>(1.0);
+        let scaled_c = c * scale;
+        
+        let base = vec3<i32>(floor(scaled_c));
+        let fract_c = fract(scaled_c);
+        
+        let max_idx = vec3<i32>(dims) - vec3<i32>(1);
+        let base_c = clamp(base, vec3<i32>(0), max_idx);
+        
+        let v000 = textureLoad(lut_tex, base_c, 0).rgb;
+        
+        var c1 = vec3<i32>(0);
+        var c2 = vec3<i32>(0);
+        var c3 = vec3<i32>(0);
+        
+        if (fract_c.x > fract_c.y) {
+            if (fract_c.y > fract_c.z) {
+                c1 = vec3<i32>(1, 0, 0); c2 = vec3<i32>(1, 1, 0); c3 = vec3<i32>(1, 1, 1);
+            } else if (fract_c.x > fract_c.z) {
+                c1 = vec3<i32>(1, 0, 0); c2 = vec3<i32>(1, 0, 1); c3 = vec3<i32>(1, 1, 1);
+            } else {
+                c1 = vec3<i32>(0, 0, 1); c2 = vec3<i32>(1, 0, 1); c3 = vec3<i32>(1, 1, 1);
+            }
+        } else {
+            if (fract_c.z > fract_c.y) {
+                c1 = vec3<i32>(0, 0, 1); c2 = vec3<i32>(0, 1, 1); c3 = vec3<i32>(1, 1, 1);
+            } else if (fract_c.z > fract_c.x) {
+                c1 = vec3<i32>(0, 1, 0); c2 = vec3<i32>(0, 1, 1); c3 = vec3<i32>(1, 1, 1);
+            } else {
+                c1 = vec3<i32>(0, 1, 0); c2 = vec3<i32>(1, 1, 0); c3 = vec3<i32>(1, 1, 1);
+            }
+        }
+        
+        let v1 = textureLoad(lut_tex, clamp(base + c1, vec3<i32>(0), max_idx), 0).rgb;
+        let v2 = textureLoad(lut_tex, clamp(base + c2, vec3<i32>(0), max_idx), 0).rgb;
+        let v3 = textureLoad(lut_tex, clamp(base + c3, vec3<i32>(0), max_idx), 0).rgb;
+        
+        var result = vec3<f32>(0.0);
+        if (fract_c.x > fract_c.y) {
+            if (fract_c.y > fract_c.z) {
+                result = (1.0 - fract_c.x) * v000 + (fract_c.x - fract_c.y) * v1 + (fract_c.y - fract_c.z) * v2 + fract_c.z * v3;
+            } else if (fract_c.x > fract_c.z) {
+                result = (1.0 - fract_c.x) * v000 + (fract_c.x - fract_c.z) * v1 + (fract_c.z - fract_c.y) * v2 + fract_c.y * v3;
+            } else {
+                result = (1.0 - fract_c.z) * v000 + (fract_c.z - fract_c.x) * v1 + (fract_c.x - fract_c.y) * v2 + fract_c.y * v3;
+            }
+        } else {
+            if (fract_c.z > fract_c.y) {
+                result = (1.0 - fract_c.z) * v000 + (fract_c.z - fract_c.y) * v1 + (fract_c.y - fract_c.x) * v2 + fract_c.x * v3;
+            } else if (fract_c.z > fract_c.x) {
+                result = (1.0 - fract_c.y) * v000 + (fract_c.y - fract_c.z) * v1 + (fract_c.z - fract_c.x) * v2 + fract_c.x * v3;
+            } else {
+                result = (1.0 - fract_c.y) * v000 + (fract_c.y - fract_c.x) * v1 + (fract_c.x - fract_c.z) * v2 + fract_c.z * v3;
+            }
+        }
+        return result;
     }
-    return color;
+    return color_in;
 }
 
 
 
 fn apply_log_curve(c: vec3<f32>) -> vec3<f32> {
     return log2(c + vec3<f32>(1.0));
+}
+
+fn invert_log_curve(c: vec3<f32>) -> vec3<f32> {
+    return pow(vec3<f32>(2.0), c) - vec3<f32>(1.0);
 }
 
 // --- NLM-Inspired Patch-Based Denoise ---
@@ -395,7 +472,36 @@ fn apply_basic_adjustments(color_in: vec3<f32>) -> vec3<f32> {
     return color;
 }
 
-fn apply_capture_effects(color_in: vec3<f32>) -> vec3<f32> {
+fn apply_local_tonemapping(coords: vec2<i32>, color: vec3<f32>, center_luma: f32) -> vec3<f32> {
+    // Fast bilateral filter for local base layer
+    var sum_luma = 0.0;
+    var sum_w = 0.0;
+    let local_coords = vec2<i32>(coords.x % 8, coords.y % 8) + 3;
+    let sigma_s2 = 4.0;
+    let sigma_r2 = 0.1;
+    
+    for (var dy: i32 = -2; dy <= 2; dy++) {
+        for (var dx: i32 = -2; dx <= 2; dx++) {
+            let n_color = shared_pixels[local_coords.y + dy][local_coords.x + dx].rgb;
+            let n_luma = get_luma(n_color);
+            let dist_s = f32(dx * dx + dy * dy);
+            let dist_r = n_luma - center_luma;
+            let w = exp(-dist_s / (2.0 * sigma_s2) - (dist_r * dist_r) / (2.0 * sigma_r2));
+            sum_luma += n_luma * w;
+            sum_w += w;
+        }
+    }
+    let base_luma = sum_luma / max(sum_w, 1e-5);
+    
+    // Compress base layer (HDR scene handling)
+    let compressed_base = base_luma / (1.0 + base_luma);
+    let detail = center_luma / max(base_luma, 1e-5);
+    let local_mapped_luma = compressed_base * detail;
+    
+    return color * (local_mapped_luma / max(center_luma, 1e-5));
+}
+
+fn apply_capture_effects(color_in: vec3<f32>, coords: vec2<i32>, center_luma: f32) -> vec3<f32> {
     var color = color_in;
     // HDR Intensity (ACES base scale) — only for raw/linear input
     let hdr_contrast = 1.0 + pc.hdr_intensity;
@@ -403,6 +509,9 @@ fn apply_capture_effects(color_in: vec3<f32>) -> vec3<f32> {
     
     // S-Curve
     color = apply_s_curve(color, pc.curves_midpoint);
+    
+    // Local Tonemapping
+    color = apply_local_tonemapping(coords, color, center_luma);
     
     // Tonemapping — designed for linear HDR data
     if (pc.tonemap_mode == 1) {
@@ -468,8 +577,11 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     
     if (pc.is_raw > 0) {
         let distorted_uv = apply_lens_distortion(uv, pc.lens_distortion_amount);
-        center_color = apply_chromatic_aberration(distorted_uv, pc.chromatic_aberration_amount);
+        center_color = get_pixel_color_bilinear(distorted_uv);
+        center_color = apply_lens_shading_correction(distorted_uv, center_color);
         center_luma = get_luma(center_color);
+        
+        center_color = apply_chromatic_aberration_correction(coords, center_color, center_luma);
         
         center_color = apply_nlm_denoise(coords, center_color, center_luma, size);
         center_color = apply_clarity(coords, center_color, center_luma, size);
@@ -477,6 +589,9 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
         center_color = apply_cas_sharpening(coords, center_color, pc.sharpening, size);
     } else {
         center_color = get_pixel_color(coords);
+        if (pc.log_mode == 2) {
+            center_color = invert_log_curve(center_color);
+        }
         center_luma = get_luma(center_color);
     }
     
@@ -485,23 +600,32 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     if (pc.is_raw > 0) {
         // Apply color matrix from uniform buffer
         color = (film_sim.matrix * vec4<f32>(color, 1.0)).rgb;
+        
+        // Sample LUT post-transform against linear pixels
+        if (pc.lut_enabled > 0) {
+            color = textureSampleLevel(lut_tex, lut_samp, clamp(color, vec3<f32>(0.0), vec3<f32>(1.0)), 0.0).rgb;
+        }
     }
 
-    if (pc.log_mode > 0) {
+    if (pc.log_mode == 1) {
         return vec4<f32>(apply_log_curve(color), 1.0);
     }
     
     color = apply_basic_adjustments(color);
     
     if (pc.is_raw > 0) {
-        color = apply_capture_effects(color);
+        let current_luma = get_luma(color);
+        color = apply_capture_effects(color, coords, current_luma);
     }
     
     color = apply_saturation(color, pc.saturation);
     color = apply_vignette(color, uv, pc.vignette_amount);
     color = apply_light_leak(color, uv, pc.light_leak_intensity);
     color = apply_film_grain(color, coords, pc.grain_amount, pc.grain_roughness, pc.grain_color_correlation, pc.time);
-    color = apply_lut(color);
+    
+    if (pc.is_raw == 0) {
+        color = apply_lut(color);
+    }
     
 // #if PREVIEW
     color = apply_preview_overlays(color, coords, size);
