@@ -37,18 +37,32 @@ object FilmicEngine {
         if (System.getProperty("skip_native_lib_load") == "true") return
         if (assetPath.isEmpty()) return
         try {
-            val inputStream = context.assets.open(assetPath)
-            val bytes = inputStream.readBytes()
-            inputStream.close()
+            val afd = context.assets.openFd(assetPath)
+            val channel = java.io.FileInputStream(afd.fileDescriptor).channel
+            val byteBuffer = channel.map(
+                java.nio.channels.FileChannel.MapMode.READ_ONLY,
+                afd.startOffset,
+                afd.length
+            )
             try {
-                loadLutNative(bytes)
+                loadLutDirectNative(byteBuffer)
             } catch (e: UnsatisfiedLinkError) {
-                Log.w("FilmicEngine", "loadLutNative not linked")
+                Log.w(
+                    "FilmicEngine",
+                    "loadLutDirectNative not linked, falling back to loadLutNative"
+                )
+                // Fallback to legacy byte array copy
+                val inputStream = context.assets.open(assetPath)
+                val bytes = inputStream.readBytes()
+                inputStream.close()
+                loadLutNative(bytes)
             } catch (e: Exception) {
-                Log.w("FilmicEngine", "loadLut failed", e)
+                Log.e("FilmicEngine", "loadLut failed", e)
+            } finally {
+                afd.close()
             }
         } catch (e: Exception) {
-            Log.e("FilmicEngine", "Failed to load LUT from asset: $assetPath", e)
+            Log.e("FilmicEngine", "Failed to memory map LUT asset: $assetPath", e)
         }
     }
 
@@ -57,6 +71,14 @@ object FilmicEngine {
             bindSurfaceNative(surface, matrix)
         } catch (e: UnsatisfiedLinkError) {
             Log.w("FilmicEngine", "bindSurfaceNative not linked (likely host test)")
+        }
+    }
+
+    fun unbindSurface() {
+        try {
+            unbindSurfaceNative()
+        } catch (e: UnsatisfiedLinkError) {
+            Log.w("FilmicEngine", "unbindSurfaceNative not linked")
         }
     }
 
@@ -186,6 +208,9 @@ object FilmicEngine {
                 peakingSensitivity = recipe.peakingSensitivity,
                 peakingColor = recipe.peakingColor,
                 zebraStripesEnabled = recipe.zebraStripesEnabled,
+                falseColorEnabled = recipe.falseColorEnabled,
+                waveformEnabled = recipe.waveformEnabled,
+                autoSmartMode = recipe.autoSmartMode,
                 logMode = recipe.logMode.toInt(),
                 tonemapMode = recipe.tonemapMode,
                 blackLevel = blackLevel,
@@ -215,6 +240,7 @@ object FilmicEngine {
     }
 
     private external fun bindSurfaceNative(surface: Surface, matrix: FloatArray)
+    private external fun unbindSurfaceNative()
     private external fun bindEncoderSurfaceNative(surface: Surface)
     private external fun unbindEncoderSurfaceNative()
     private external fun dispatchRawFrameNative(buffer: android.hardware.HardwareBuffer)
@@ -225,6 +251,7 @@ object FilmicEngine {
     )
     private external fun setThermalThrottlingNative(throttled: Boolean)
     private external fun loadLutNative(bytes: ByteArray)
+    private external fun loadLutDirectNative(bytes: java.nio.ByteBuffer)
     private external fun captureRetroactiveFrameNative(timestampNs: Long): ByteArray?
     private external fun captureHiResBurstNative(count: Int): ByteArray?
 
@@ -278,6 +305,9 @@ object FilmicEngine {
         peakingSensitivity: Float,
         peakingColor: Int,
         zebraStripesEnabled: Boolean,
+        falseColorEnabled: Boolean,
+        waveformEnabled: Boolean,
+        autoSmartMode: Boolean,
         logMode: Int,
         tonemapMode: Int,
         blackLevel: Float,

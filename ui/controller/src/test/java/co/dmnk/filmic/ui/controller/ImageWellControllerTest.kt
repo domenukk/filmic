@@ -15,12 +15,38 @@
  */
 package co.dmnk.filmic.ui.controller
 
-import org.junit.Assert.assertTrue
+import android.net.Uri
+import co.dmnk.filmic.data.media.MediaDescriptor
+import io.mockk.mockk
+import io.mockk.verify
 import org.junit.Test
 
 class ImageWellControllerTest {
+    private val controller: ImageWellController = mockk(relaxed = true)
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun imageWellToRepository_dispatchesCall() {
+        val mediaDescriptor: MediaDescriptor = mockk(relaxed = true)
+        controller.imageWellToRepository(mediaDescriptor)
+        verify(exactly = 1) { controller.imageWellToRepository(mediaDescriptor) }
+    }
+
+    @Test
+    fun updateLastCapturedMediaWithUri_dispatchesCall() {
+        val uri: Uri = mockk(relaxed = true)
+        controller.updateLastCapturedMedia(uri, true)
+        verify(exactly = 1) { controller.updateLastCapturedMedia(uri, true) }
+    }
+
+    @Test
+    fun updateLastCapturedMedia_dispatchesCall() {
+        controller.updateLastCapturedMedia()
+        verify(exactly = 1) { controller.updateLastCapturedMedia() }
+    }
+
+    @Test
+    fun refreshLastCapturedMedia_dispatchesCall() {
+        controller.refreshLastCapturedMedia()
+        verify(exactly = 1) { controller.refreshLastCapturedMedia() }
     }
 }

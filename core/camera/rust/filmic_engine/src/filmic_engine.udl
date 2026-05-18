@@ -41,6 +41,9 @@ dictionary FilmRecipe {
     f32 peaking_sensitivity = 0.0;
     i32 peaking_color = 0;
     boolean zebra_stripes_enabled = false;
+    boolean false_color_enabled = false;
+    boolean waveform_enabled = false;
+    boolean auto_smart_mode = false;
     i32 log_mode = 0;
     i32 tonemap_mode = 0;
     f32 black_level = 0.0;

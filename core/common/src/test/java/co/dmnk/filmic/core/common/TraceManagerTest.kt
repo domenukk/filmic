@@ -15,12 +15,32 @@
  */
 package co.dmnk.filmic.core.common
 
-import org.junit.Assert.assertTrue
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class TraceManagerTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verifyTraceFirstFramePreviewExecutesBlock() = runTest {
+        var executed = false
+        traceFirstFramePreview(101) {
+            executed = true
+        }
+        assertThat(executed).isTrue()
+        assertThat(FIRST_FRAME_TRACE_PREVIEW).isEqualTo("firstFrameTracePreview")
+    }
+
+    @Test
+    fun verifyTraceFirstFrameMainActivityExecutesBlock() = runTest {
+        var executed = false
+        traceFirstFrameMainActivity(202) {
+            executed = true
+        }
+        assertThat(executed).isTrue()
+        assertThat(FIRST_FRAME_TRACE_MAIN_ACTIVITY).isEqualTo("firstFrameTraceMainActivity")
     }
 }

@@ -64,6 +64,23 @@ pub fn create_compute_shader<'a>(
     Ok(ShaderModuleWrapper::new(device, shader_module))
 }
 
+pub fn get_specialized_shader_source(
+    base_source: &str,
+    log_mode: i32,
+    lut_enabled: bool,
+    tonemap_mode: i32,
+    is_raw: i32,
+) -> String {
+    base_source
+        .replace("__SPECIALIZED_LOG_MODE__", &log_mode.to_string())
+        .replace(
+            "__SPECIALIZED_LUT_ENABLED__",
+            if lut_enabled { "1" } else { "0" },
+        )
+        .replace("__SPECIALIZED_TONEMAP_MODE__", &tonemap_mode.to_string())
+        .replace("__SPECIALIZED_IS_RAW__", &is_raw.to_string())
+}
+
 #[repr(C)]
 #[derive(Copy, Clone, Debug)]
 pub struct PushConstants {
@@ -99,6 +116,9 @@ pub struct PushConstants {
     pub tonemap_mode: i32, // 0=AgX, 1=ACES, 2=Reinhard
     pub is_raw: i32,
     pub black_level: f32,
+    pub false_color_enabled: i32,
+    pub waveform_enabled: i32,
+    pub auto_smart_mode: i32,
 }
 
 #[derive(Debug, Copy, Clone)]
@@ -156,6 +176,9 @@ impl Default for PushConstants {
             tonemap_mode: 0, // AgX default
             is_raw: 1,       // Default to true for backward comp
             black_level: 0.0,
+            false_color_enabled: 0,
+            waveform_enabled: 0,
+            auto_smart_mode: 0,
         }
     }
 }

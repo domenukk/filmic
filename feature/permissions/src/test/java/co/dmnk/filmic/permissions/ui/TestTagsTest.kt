@@ -15,12 +15,19 @@
  */
 package co.dmnk.filmic.permissions.ui
 
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TestTagsTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun testTags_haveCorrectValues() {
+        assertEquals("RequestPermissionButton", REQUEST_PERMISSION_BUTTON)
+        assertEquals("CameraPermissionButton", CAMERA_PERMISSION_BUTTON)
+        assertEquals("RecordAudioPermissionButton", RECORD_AUDIO_PERMISSION_BUTTON)
+        assertEquals(
+            "WriteExternalStoragePermissionButton",
+            WRITE_EXTERNAL_STORAGE_PERMISSION_BUTTON
+        )
     }
 }

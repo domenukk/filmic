@@ -193,12 +193,12 @@ object RecipeLibrary {
     fun getLutAssetPath(filmStock: String): String {
         return when (filmStock) {
             "Chrome 64" -> "luts/chrome_64.cube"
-            "Portra Soft" -> "luts/portra_soft.cube"
+            "Portra Soft" -> "luts/kodak_portra_400.cube"
             "M-Monochrome" -> "luts/m_monochrome.cube"
-            "Vivid 400" -> "luts/vivid_400.cube"
+            "Vivid 400" -> "luts/fuji_superia_400.cube"
             "Golden 200" -> "luts/golden_200.cube"
             "Classic B&W" -> "luts/classic_bw.cube"
-            "Nostalgic Sun" -> "luts/golden_200.cube"
+            "Nostalgic Sun" -> "luts/cinestill_800t.cube"
             "Standard" -> ""
             else -> ""
         }

@@ -15,12 +15,37 @@
  */
 package co.dmnk.filmic.ui.controller.impl
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.core.camera.CameraSystem
+import co.dmnk.filmic.model.TestPattern
+import co.dmnk.filmic.ui.uistate.capture.TrackedCaptureUiState
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DebugControllerImplTest {
+    private val cameraSystem: CameraSystem = mockk(relaxed = true)
+    private val trackedCaptureUiState = MutableStateFlow(TrackedCaptureUiState())
+    private val controller = DebugControllerImpl(cameraSystem, trackedCaptureUiState)
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun toggleDebugHidingComponents_flipsState() {
+        val initial = trackedCaptureUiState.value.debugHidingComponents
+        controller.toggleDebugHidingComponents()
+        assertEquals(!initial, trackedCaptureUiState.value.debugHidingComponents)
+    }
+
+    @Test
+    fun toggleDebugOverlay_flipsState() {
+        val initial = trackedCaptureUiState.value.isDebugOverlayOpen
+        controller.toggleDebugOverlay()
+        assertEquals(!initial, trackedCaptureUiState.value.isDebugOverlayOpen)
+    }
+
+    @Test
+    fun setTestPattern_callsCameraSystem() {
+        controller.setTestPattern(TestPattern.Off)
+        verify(exactly = 1) { cameraSystem.setTestPattern(TestPattern.Off) }
     }
 }

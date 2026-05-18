@@ -462,7 +462,10 @@ fun LowLightBoostPrioritySetting(
                 )
             }
         } else {
-            disabledRationaleString((lowLightBoostPriorityUiState as LowLightBoostPriorityUiState.Disabled).disabledRationale)
+            disabledRationaleString(
+                (lowLightBoostPriorityUiState as LowLightBoostPriorityUiState.Disabled)
+                    .disabledRationale
+            )
         },
         popupContents = {
             val enabledState =
@@ -584,7 +587,10 @@ fun TargetFpsSetting(
                 TARGET_FPS_30 -> stringResource(id = R.string.fps_description, TARGET_FPS_30)
                 TARGET_FPS_60 -> stringResource(id = R.string.fps_description, TARGET_FPS_60)
                 TARGET_FPS_AUTO -> stringResource(id = R.string.fps_description_auto)
-                else -> throw IllegalArgumentException("Unknown FPS selection: ${fpsUiState.currentSelection}")
+                else ->
+                    throw IllegalArgumentException(
+                        "Unknown FPS selection: ${fpsUiState.currentSelection}"
+                    )
             }
         } else {
             disabledRationaleString((fpsUiState as FpsUiState.Disabled).disabledRationale)

@@ -15,12 +15,12 @@
  */
 package co.dmnk.filmic.ui.uistateadapter.capture
 
-import com.google.common.truth.Truth.assertThat
 import co.dmnk.filmic.core.camera.CameraState
 import co.dmnk.filmic.core.camera.VideoRecordingState
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.settings.model.CameraAppSettings
 import co.dmnk.filmic.ui.uistate.capture.CaptureButtonUiState
+import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
@@ -107,5 +107,50 @@ class CaptureButtonUiStateAdapterTest {
 
         assertThat(uiState).isInstanceOf(CaptureButtonUiState.Enabled.Idle::class.java)
         assertThat(uiState.isEnabled).isTrue()
+    }
+
+    @Test
+    fun updateFrom_sameState_returnsSameInstance() {
+        val cameraState = defaultCameraState.copy(
+            videoRecordingState = VideoRecordingState.Inactive()
+        )
+        val initialUiState = CaptureButtonUiState.from(
+            defaultCameraAppSettings,
+            cameraState,
+            lockedState = false
+        )
+
+        val updatedUiState = initialUiState.updateFrom(
+            defaultCameraAppSettings,
+            cameraState,
+            lockedState = false
+        )
+
+        assertThat(updatedUiState).isSameInstanceAs(initialUiState)
+    }
+
+    @Test
+    fun updateFrom_differentState_returnsNewInstance() {
+        val initialCameraState = defaultCameraState.copy(
+            videoRecordingState = VideoRecordingState.Inactive()
+        )
+        val initialUiState = CaptureButtonUiState.from(
+            defaultCameraAppSettings,
+            initialCameraState,
+            lockedState = false
+        )
+
+        val newCameraState = defaultCameraState.copy(
+            videoRecordingState = VideoRecordingState.Active.Recording(0L, 0.0, 0L)
+        )
+        val updatedUiState = initialUiState.updateFrom(
+            defaultCameraAppSettings,
+            newCameraState,
+            lockedState = true
+        )
+
+        assertThat(updatedUiState)
+            .isInstanceOf(CaptureButtonUiState.Enabled.Recording.LockedRecording::class.java)
+        assertThat(updatedUiState).isNotSameInstanceAs(initialUiState)
     }
 }

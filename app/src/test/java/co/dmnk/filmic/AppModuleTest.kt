@@ -15,12 +15,27 @@
  */
 package co.dmnk.filmic
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.SaveMode
+import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class AppModuleTest {
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun providesDefaultCaptureModeOverride_returnsStandard() {
+        val captureMode = AppModule.providesDefaultCaptureModeOverride()
+        assertThat(captureMode).isEqualTo(CaptureMode.STANDARD)
+    }
+
+    @Test
+    fun providesSaveMode_returnsImmediate() {
+        val saveMode = AppModule.providesSaveMode()
+        assertThat(saveMode).isEqualTo(SaveMode.Immediate)
+    }
+
+    @Test
+    fun providesFilePathGenerator_returnsJcaFilePathGenerator() {
+        val generator = AppModule.providesFilePathGenerator()
+        assertThat(generator).isInstanceOf(JcaFilePathGenerator::class.java)
     }
 }

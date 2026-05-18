@@ -91,7 +91,6 @@ pub fn process_external_raw_bytes(
 }
 
 /// GPU-only processing pipeline. Returns an error if Vulkan is unavailable.
-#[allow(unused_variables)]
 pub fn process_external_raw_bytes_slice(
     file_bytes: &[u8],
     recipe: &crate::recipe::FilmRecipe,

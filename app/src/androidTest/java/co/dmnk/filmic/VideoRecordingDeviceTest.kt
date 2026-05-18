@@ -24,7 +24,6 @@ import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.UiDevice
-import com.google.common.truth.Truth
 import co.dmnk.filmic.feature.postcapture.ui.VIEWER_POST_CAPTURE_VIDEO
 import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
 import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_FAILURE_TAG
@@ -48,6 +47,7 @@ import co.dmnk.filmic.utils.runScenarioTestForResult
 import co.dmnk.filmic.utils.tapStartLockedVideoRecording
 import co.dmnk.filmic.utils.waitForCaptureButton
 import co.dmnk.filmic.utils.waitForNodeWithTag
+import com.google.common.truth.Truth
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import org.junit.Rule
@@ -97,8 +97,6 @@ internal class VideoRecordingDeviceTest {
             composeTestRule.pressAndDragToLockVideoRecording()
 
             // stop recording
-            // fixme: this shouldn't need two clicks
-            composeTestRule.onNodeWithTag(CAPTURE_BUTTON).assertExists().performClick()
             composeTestRule.onNodeWithTag(CAPTURE_BUTTON).assertExists().performClick()
 
             verifyVideoCaptureSuccess()

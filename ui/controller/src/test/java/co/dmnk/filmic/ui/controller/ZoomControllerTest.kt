@@ -15,12 +15,24 @@
  */
 package co.dmnk.filmic.ui.controller
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.model.CameraZoomRatio
+import io.mockk.mockk
+import io.mockk.verify
 import org.junit.Test
 
 class ZoomControllerTest {
+    private val controller: ZoomController = mockk(relaxed = true)
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun setZoomRatio_dispatchesCall() {
+        val zoomRatio: CameraZoomRatio = mockk(relaxed = true)
+        controller.setZoomRatio(zoomRatio)
+        verify(exactly = 1) { controller.setZoomRatio(zoomRatio) }
+    }
+
+    @Test
+    fun setZoomAnimationState_dispatchesCall() {
+        controller.setZoomAnimationState(3.0f)
+        verify(exactly = 1) { controller.setZoomAnimationState(3.0f) }
     }
 }

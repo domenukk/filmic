@@ -41,6 +41,10 @@ android {
 
 dependencies {
     testImplementation(libs.junit)
+    testImplementation("io.mockk:mockk:1.13.10")
+    testImplementation("io.mockk:mockk-agent:1.13.10")
+    testImplementation(libs.truth)
+    testImplementation(libs.kotlinx.coroutines.test)
     implementation(libs.camera.core)
     implementation(libs.dagger.hilt.android)
     kapt(libs.dagger.hilt.compiler)

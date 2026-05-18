@@ -20,7 +20,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import co.dmnk.filmic.settings.ui.BTN_SWITCH_SETTING_GRID_LINES_TAG
+import co.dmnk.filmic.settings.ui.BTN_SWITCH_SETTING_HI_RES_TAG
 import co.dmnk.filmic.settings.ui.BTN_SWITCH_SETTING_ZEBRA_STRIPES_TAG
+import co.dmnk.filmic.settings.ui.BTN_SWITCH_SETTING_ZSL_TAG
 import co.dmnk.filmic.settings.ui.SETTINGS_TITLE
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -79,5 +82,104 @@ class SettingsScreenTest {
             .performScrollTo()
             .performClick()
         assertTrue(zebraStripesEnabled)
+    }
+
+    @Test
+    fun settingsScreen_displaysGridLinesSwitch() {
+        composeTestRule.setContent {
+            SettingsScreen(
+                uiState = TYPICAL_SETTINGS_UISTATE,
+                versionInfo = VersionInfoHolder("1.0.0", "debug")
+            )
+        }
+
+        composeTestRule.onNodeWithTag(BTN_SWITCH_SETTING_GRID_LINES_TAG)
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun settingsScreen_gridLinesSwitch_toggles() {
+        var gridLinesEnabled = false
+        composeTestRule.setContent {
+            SettingsScreen(
+                uiState = TYPICAL_SETTINGS_UISTATE.copy(
+                    gridLinesUiState = GridLinesUiState.Enabled(false)
+                ),
+                versionInfo = VersionInfoHolder("1.0.0", "debug"),
+                setGridLinesEnabled = { gridLinesEnabled = it }
+            )
+        }
+
+        composeTestRule.onNodeWithTag(BTN_SWITCH_SETTING_GRID_LINES_TAG)
+            .performScrollTo()
+            .performClick()
+        assertTrue(gridLinesEnabled)
+    }
+
+    @Test
+    fun settingsScreen_displaysZslSwitch() {
+        composeTestRule.setContent {
+            SettingsScreen(
+                uiState = TYPICAL_SETTINGS_UISTATE,
+                versionInfo = VersionInfoHolder("1.0.0", "debug")
+            )
+        }
+
+        composeTestRule.onNodeWithTag(BTN_SWITCH_SETTING_ZSL_TAG)
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun settingsScreen_zslSwitch_toggles() {
+        var zslEnabled = false
+        composeTestRule.setContent {
+            SettingsScreen(
+                uiState = TYPICAL_SETTINGS_UISTATE.copy(
+                    zslUiState = ZslUiState.Enabled(false)
+                ),
+                versionInfo = VersionInfoHolder("1.0.0", "debug"),
+                setZslEnabled = { zslEnabled = it }
+            )
+        }
+
+        composeTestRule.onNodeWithTag(BTN_SWITCH_SETTING_ZSL_TAG)
+            .performScrollTo()
+            .performClick()
+        assertTrue(zslEnabled)
+    }
+
+    @Test
+    fun settingsScreen_displaysHiResSwitch() {
+        composeTestRule.setContent {
+            SettingsScreen(
+                uiState = TYPICAL_SETTINGS_UISTATE,
+                versionInfo = VersionInfoHolder("1.0.0", "debug")
+            )
+        }
+
+        composeTestRule.onNodeWithTag(BTN_SWITCH_SETTING_HI_RES_TAG)
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun settingsScreen_hiResSwitch_toggles() {
+        var hiResEnabled = false
+        composeTestRule.setContent {
+            SettingsScreen(
+                uiState = TYPICAL_SETTINGS_UISTATE.copy(
+                    hiResUiState = HiResUiState.Enabled(false)
+                ),
+                versionInfo = VersionInfoHolder("1.0.0", "debug"),
+                setHiResEnabled = { hiResEnabled = it }
+            )
+        }
+
+        composeTestRule.onNodeWithTag(BTN_SWITCH_SETTING_HI_RES_TAG)
+            .performScrollTo()
+            .performClick()
+        assertTrue(hiResEnabled)
     }
 }

@@ -1,5 +1,4 @@
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_true_raw_demosaic_pipeline() {
     use filmic_engine::{FilmRecipe, pipeline::formats::OutputFormat, process_external_raw_bytes};
     let width = 4u32;
@@ -52,7 +51,6 @@ fn test_true_raw_demosaic_pipeline() {
 }
 
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_jpeg_input_accepted_and_processed() {
     use filmic_engine::{FilmRecipe, pipeline::formats::OutputFormat, process_external_raw_bytes};
     // Create a real minimal JPEG using the image crate
@@ -82,7 +80,6 @@ fn test_jpeg_input_accepted_and_processed() {
 }
 
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_e2e_16bit_raw_to_jpeg() {
     use filmic_engine::{FilmRecipe, pipeline::formats::OutputFormat, process_external_raw_bytes};
     let width = 16u32;
@@ -175,7 +172,6 @@ fn test_e2e_16bit_dng_export() {
 }
 
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_jpeg_plus_raw_output_format() {
     use filmic_engine::{FilmRecipe, pipeline::formats::OutputFormat, process_external_raw_bytes};
     let width = 4u32;
@@ -206,4 +202,37 @@ fn test_jpeg_plus_raw_output_format() {
         raw_bytes.len(),
         "RAW data length mismatch"
     );
+}
+
+#[test]
+fn test_corrupted_lut_handling() {
+    let corrupted_cube = "TITLE \"Corrupted\"\nLUT_3D_SIZE ABC\n0.0 0.0 0.0";
+    let res = filmic_engine::color_science::lut::FilmPreset::from_cube(corrupted_cube);
+    assert!(res.is_err(), "Corrupted LUT file should return error");
+}
+
+#[test]
+fn test_out_of_bounds_bayer_stride() {
+    use filmic_engine::{FilmRecipe, pipeline::formats::OutputFormat, process_external_raw_bytes};
+    let width = 100u32;
+    let height = 100u32;
+    // Provide only 10 bytes for a 100x100 image
+    let small_buffer = vec![0u8; 10];
+    let recipe = FilmRecipe::default();
+    let res =
+        process_external_raw_bytes(small_buffer, recipe, width, height, 95, OutputFormat::Jpeg);
+    assert!(
+        res.is_err(),
+        "Mismatched Bayer buffer size should return error"
+    );
+}
+
+#[test]
+#[cfg(target_os = "android")]
+fn test_jni_buffer_lock_failure() {
+    use filmic_engine::jni::HardwareBufferGuard;
+    // Test that locking a null or dummy pointer safely returns an error
+    let mut guard = unsafe { HardwareBufferGuard::new(std::ptr::null_mut()) };
+    let res = unsafe { guard.lock(0, -1, std::ptr::null()) };
+    assert!(res.is_err(), "Locking invalid buffer should return error");
 }

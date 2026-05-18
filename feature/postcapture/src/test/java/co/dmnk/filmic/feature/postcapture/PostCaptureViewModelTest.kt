@@ -20,7 +20,6 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.test.platform.app.InstrumentationRegistry
-import com.google.common.truth.Truth.assertThat
 import co.dmnk.filmic.data.media.Media
 import co.dmnk.filmic.data.media.MediaDescriptor
 import co.dmnk.filmic.data.media.testing.FakeMediaRepository
@@ -33,6 +32,7 @@ import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_SAVE_SU
 import co.dmnk.filmic.ui.uistate.SnackBarUiState
 import co.dmnk.filmic.ui.uistate.postcapture.MediaViewerUiState
 import co.dmnk.filmic.ui.uistate.postcapture.PostCaptureUiState
+import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -79,7 +79,14 @@ internal class PostCaptureViewModelTest {
         testThumbnail,
         true
     )
-    private val testVideoMedia = Media.Video(testVideoUri)
+    private val testVideoMedia = Media.Video(
+        uri = testVideoUri,
+        file = null,
+        durationMillis = 1000L,
+        width = 1920,
+        height = 1080,
+        codec = "video/mp4"
+    )
 
     @Before
     fun setup() = runTest(testDispatcher) {

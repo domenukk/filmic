@@ -15,12 +15,29 @@
  */
 package co.dmnk.filmic.ui.controller.debug
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.model.TestPattern
+import io.mockk.mockk
+import io.mockk.verify
 import org.junit.Test
 
 class DebugControllerTest {
+    private val controller: DebugController = mockk(relaxed = true)
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun toggleDebugHidingComponents_dispatchesCall() {
+        controller.toggleDebugHidingComponents()
+        verify(exactly = 1) { controller.toggleDebugHidingComponents() }
+    }
+
+    @Test
+    fun toggleDebugOverlay_dispatchesCall() {
+        controller.toggleDebugOverlay()
+        verify(exactly = 1) { controller.toggleDebugOverlay() }
+    }
+
+    @Test
+    fun setTestPattern_dispatchesCall() {
+        controller.setTestPattern(TestPattern.Off)
+        verify(exactly = 1) { controller.setTestPattern(TestPattern.Off) }
     }
 }

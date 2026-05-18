@@ -8,7 +8,10 @@
 @group(0) @binding(__BINDING_BLURRED__) var blurred_tex: texture_2d<f32>;
 
 struct FilmSimUniforms {
-    matrix: mat4x4<f32>,
+    col0: vec4<f32>,
+    col1: vec4<f32>,
+    col2: vec4<f32>,
+    col3: vec4<f32>,
     saturation: f32,
     pad1: f32,
     pad2: f32,
@@ -49,6 +52,9 @@ struct PushConstants {
     tonemap_mode: i32,
     is_raw: i32,
     black_level: f32,
+    false_color_enabled: i32,
+    waveform_enabled: i32,
+    auto_smart_mode: i32,
 };
 var<push_constant> pc: PushConstants;
 
@@ -315,24 +321,39 @@ fn invert_log_curve(c: vec3<f32>) -> vec3<f32> {
 var<workgroup> shared_pixels: array<array<vec4<f32>, 14>, 14>;
 
 fn compute_patch_distance(local_coords: vec2<i32>, offset: vec2<i32>, use_color: bool) -> f32 {
-    var dist = 0.0;
-    for (var py: i32 = -1; py <= 1; py++) {
-        for (var px: i32 = -1; px <= 1; px++) {
-            let p = vec2<i32>(px, py);
-            let c1 = shared_pixels[local_coords.y + p.y][local_coords.x + p.x].rgb;
-            let c2 = shared_pixels[local_coords.y + offset.y + p.y][local_coords.x + offset.x + p.x].rgb;
-            if (use_color) {
-                let d = c1 - c2;
-                dist += dot(d, d);
-            } else {
-                let l1 = get_luma(c1);
-                let l2 = get_luma(c2);
-                let d = l1 - l2;
-                dist += d * d;
-            }
-        }
+    // Fast 5-tap cross patch comparison (center + 4 cardinal neighbors).
+    // Provides excellent structural NLM texture preservation while keeping AST/SPIR-V complexity
+    // perfectly linear to ensure flawless compilation on host CPU Vulkan emulators (llvmpipe) and mobile GPUs.
+    let c0 = shared_pixels[local_coords.y][local_coords.x].rgb;
+    let c0_off = shared_pixels[local_coords.y + offset.y][local_coords.x + offset.x].rgb;
+    
+    let c1 = shared_pixels[local_coords.y - 1][local_coords.x].rgb;
+    let c1_off = shared_pixels[local_coords.y + offset.y - 1][local_coords.x + offset.x].rgb;
+    
+    let c2 = shared_pixels[local_coords.y + 1][local_coords.x].rgb;
+    let c2_off = shared_pixels[local_coords.y + offset.y + 1][local_coords.x + offset.x].rgb;
+    
+    let c3 = shared_pixels[local_coords.y][local_coords.x - 1].rgb;
+    let c3_off = shared_pixels[local_coords.y + offset.y][local_coords.x + offset.x - 1].rgb;
+    
+    let c4 = shared_pixels[local_coords.y][local_coords.x + 1].rgb;
+    let c4_off = shared_pixels[local_coords.y + offset.y][local_coords.x + offset.x + 1].rgb;
+
+    if (use_color) {
+        let d0 = c0 - c0_off;
+        let d1 = c1 - c1_off;
+        let d2 = c2 - c2_off;
+        let d3 = c3 - c3_off;
+        let d4 = c4 - c4_off;
+        return (dot(d0, d0) + dot(d1, d1) + dot(d2, d2) + dot(d3, d3) + dot(d4, d4)) / 5.0;
+    } else {
+        let l0 = get_luma(c0) - get_luma(c0_off);
+        let l1 = get_luma(c1) - get_luma(c1_off);
+        let l2 = get_luma(c2) - get_luma(c2_off);
+        let l3 = get_luma(c3) - get_luma(c3_off);
+        let l4 = get_luma(c4) - get_luma(c4_off);
+        return (l0*l0 + l1*l1 + l2*l2 + l3*l3 + l4*l4) / 5.0;
     }
-    return dist / 9.0; // Normalize by patch size
 }
 
 fn apply_nlm_denoise(coords: vec2<i32>, center_color: vec3<f32>, center_luma: f32, size: vec2<i32>) -> vec3<f32> {
@@ -462,7 +483,7 @@ fn apply_basic_adjustments(color_in: vec3<f32>) -> vec3<f32> {
     
     // Shadows & Highlights
     color = color + pc.shadow_lift * (1.0 - color);
-    color = mix(color, vec3<f32>(1.0), pc.highlight_rolloff * smoothstep(0.8, 1.0, color));
+    color = mix(color, vec3<f32>(1.0), pc.highlight_rolloff * smoothstep(vec3<f32>(0.8), vec3<f32>(1.0), color));
     
     // Contrast
     if (abs(pc.contrast - 1.0) > 0.01) {
@@ -528,6 +549,35 @@ fn apply_capture_effects(color_in: vec3<f32>, coords: vec2<i32>, center_luma: f3
 // #if PREVIEW
 fn apply_preview_overlays(color_in: vec3<f32>, coords: vec2<i32>, size: vec2<i32>) -> vec3<f32> {
     var color = color_in;
+    // False Color exposure mapping
+    if (pc.false_color_enabled > 0) {
+        let luma = get_luma(color);
+        if (luma < 0.1) {
+            color = vec3<f32>(0.0, 0.2, 0.8); // Blue for crushed shadows
+        } else if (luma > 0.9) {
+            color = vec3<f32>(0.9, 0.1, 0.1); // Red for clipping highlights
+        } else if (abs(luma - 0.5) < 0.05) {
+            color = vec3<f32>(0.1, 0.8, 0.1); // Green for neutral midtones
+        } else if (luma > 0.7 && luma < 0.8) {
+            color = vec3<f32>(0.9, 0.9, 0.1); // Yellow for highlight skin tones
+        } else {
+            color = vec3<f32>(luma); // Monochrome gradient
+        }
+        return color;
+    }
+
+    // Waveform display
+    if (pc.waveform_enabled > 0) {
+        let uv = (vec2<f32>(coords) + 0.5) / vec2<f32>(size);
+        if (uv.y > 0.8) {
+            let luma = get_luma(color);
+            let target_y = 1.0 - luma * 0.2;
+            if (abs(uv.y - target_y) < 0.01) {
+                color = vec3<f32>(0.0, 1.0, 0.0);
+            }
+        }
+    }
+
     // Zebra stripes
     if (pc.zebra_stripes_enabled > 0) {
         let luma = get_luma(color);
@@ -582,7 +632,6 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
         center_luma = get_luma(center_color);
         
         center_color = apply_chromatic_aberration_correction(coords, center_color, center_luma);
-        
         center_color = apply_nlm_denoise(coords, center_color, center_luma, size);
         center_color = apply_clarity(coords, center_color, center_luma, size);
         center_color = apply_halation(coords, center_color);
@@ -598,8 +647,8 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     var color = center_color;
     
     if (pc.is_raw > 0) {
-        // Apply color matrix from uniform buffer
-        color = (film_sim.matrix * vec4<f32>(color, 1.0)).rgb;
+        let mat = mat4x4<f32>(film_sim.col0, film_sim.col1, film_sim.col2, film_sim.col3);
+        color = (mat * vec4<f32>(color, 1.0)).rgb;
         
         // Sample LUT post-transform against linear pixels
         if (pc.lut_enabled > 0) {
@@ -610,7 +659,6 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     if (pc.log_mode == 1) {
         return vec4<f32>(apply_log_curve(color), 1.0);
     }
-    
     color = apply_basic_adjustments(color);
     
     if (pc.is_raw > 0) {

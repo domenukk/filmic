@@ -162,6 +162,7 @@ class VulkanSurfaceProcessor(
         Log.d(TAG, "onOutputSurface size: ${surfaceOutput.size}")
         val surface = surfaceOutput.getSurface(Runnable::run) { result ->
             Log.d(TAG, "SurfaceOutput complete: $result")
+            FilmicEngine.unbindSurface()
         }
         val matrix = FloatArray(16)
         val sourceMatrix = FloatArray(16).apply {

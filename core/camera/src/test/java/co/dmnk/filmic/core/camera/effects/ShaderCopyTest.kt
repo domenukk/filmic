@@ -15,17 +15,57 @@
  */
 package co.dmnk.filmic.core.camera.effects
 
-import androidx.camera.core.DynamicRange
+import android.content.Context
+import android.view.Surface
+import androidx.test.core.app.ApplicationProvider
+import co.dmnk.filmic.core.camera.FilmicEngine
+import co.dmnk.filmic.core.camera.RecipeLibrary
+import io.mockk.mockk
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
 class ShaderCopyTest {
+
+    companion object {
+        init {
+            System.setProperty("skip_native_lib_load", "true")
+        }
+    }
+
     @Test
-    fun shaderCopy_initializes() {
-        val shaderCopy = ShaderCopy(DynamicRange.SDR)
-        assertNotNull(shaderCopy)
+    fun filmicEngine_canBeInitialized() {
+        assertNotNull(FilmicEngine)
+    }
+
+    @Test
+    fun filmicEngine_gracefullyHandlesUnlinkedLutLoad() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        // Should catch UnsatisfiedLinkError and log warning rather than crashing
+        FilmicEngine.loadLutFromAsset(context, "")
+        FilmicEngine.loadLutFromAsset(context, "luts/kodak_portra_400.cube")
+    }
+
+    @Test
+    fun filmicEngine_gracefullyHandlesUnlinkedSurfaceBindings() {
+        val surface = mockk<Surface>(relaxed = true)
+        val matrix = FloatArray(16)
+        FilmicEngine.bindSurface(surface, matrix)
+        FilmicEngine.unbindSurface()
+
+        FilmicEngine.bindEncoderSurface(surface)
+        FilmicEngine.unbindEncoderSurface()
+    }
+
+    @Test
+    fun filmicEngine_gracefullyHandlesUnlinkedRecipeUpdate() {
+        val recipe = RecipeLibrary.STANDARD
+        val colorMatrix = FloatArray(16)
+        val blackLevel = 0.05f
+        FilmicEngine.updateRecipe(recipe, colorMatrix, blackLevel)
     }
 }

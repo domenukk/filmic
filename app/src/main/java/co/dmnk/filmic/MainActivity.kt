@@ -95,6 +95,16 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         android.util.Log.d("MainActivity", "onCreate super done")
+        if (intent?.action == MediaStore.ACTION_IMAGE_CAPTURE_SECURE ||
+            intent?.action == MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE
+        ) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                setShowWhenLocked(true)
+            } else {
+                @Suppress("DEPRECATION")
+                window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+            }
+        }
         var uiState: MainActivityUiState by mutableStateOf(Loading)
 
         lifecycleScope.launch {
@@ -206,7 +216,8 @@ class MainActivity : ComponentActivity() {
                         else -> {
                             Log.e(
                                 TAG,
-                                "Invalid debug single lens mode argument: \"$it\". Valid values are \"FRONT\" or \"BACK\""
+                                "Invalid debug single lens mode argument: \"$it\". " +
+                                    "Valid values are \"FRONT\" or \"BACK\""
                             )
                             null
                         }
@@ -217,9 +228,11 @@ class MainActivity : ComponentActivity() {
     private val externalCaptureMode: ExternalCaptureMode
         get() = intent?.action?.let { action ->
             when (action) {
-                MediaStore.ACTION_IMAGE_CAPTURE, MediaStore.ACTION_IMAGE_CAPTURE_SECURE -> ExternalCaptureMode.ImageCapture
+                MediaStore.ACTION_IMAGE_CAPTURE,
+                MediaStore.ACTION_IMAGE_CAPTURE_SECURE -> ExternalCaptureMode.ImageCapture
                 MediaStore.ACTION_VIDEO_CAPTURE -> ExternalCaptureMode.VideoCapture
-                MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA, MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE ->
+                MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA,
+                MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE ->
                     ExternalCaptureMode.MultipleImageCapture
                 Intent.ACTION_EDIT, Intent.ACTION_VIEW -> ExternalCaptureMode.EditMedia
 
@@ -269,12 +282,26 @@ class MainActivity : ComponentActivity() {
                     Log.d(TAG, "onImageCapture, event: $event")
                     if (event is ImageCaptureEvent.ImageCaptured) {
                         val resultIntent = Intent()
-                        if (captureUris.isEmpty() && event.capturedUri != null) {
+                        if (
+                            captureUris.isEmpty() &&
+                            event.capturedUri != null &&
+                            event.capturedUri != Uri.EMPTY
+                        ) {
                             try {
-                                val bitmap = BitmapFactory.decodeFile(event.capturedUri!!.path)
-                                val thumbnail = Bitmap.createScaledBitmap(bitmap, 120, 120, true)
-                                resultIntent.putExtra("data", thumbnail)
-                                File(event.capturedUri!!.path).delete()
+                                event.capturedUri?.path?.let { path ->
+                                    val bitmap = BitmapFactory.decodeFile(path)
+                                    if (bitmap != null) {
+                                        val thumbnail =
+                                            Bitmap.createScaledBitmap(bitmap, 120, 120, true)
+                                        resultIntent.putExtra("data", thumbnail)
+                                    } else {
+                                        Log.e(
+                                            TAG,
+                                            "BitmapFactory.decodeFile returned null for path: $path"
+                                        )
+                                    }
+                                    File(path).delete()
+                                }
                             } catch (e: Exception) {
                                 Log.e(TAG, "Failed to create bitmap from cache file", e)
                             }

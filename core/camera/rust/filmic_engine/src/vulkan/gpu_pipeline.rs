@@ -309,6 +309,8 @@ pub struct GpuPipeline {
     passthrough_layout: vk::DescriptorSetLayout,
     passthrough_pipeline_layout: vk::PipelineLayout,
     passthrough_pipeline: vk::Pipeline,
+    main_pipeline_cache:
+        std::sync::Mutex<std::collections::HashMap<(i32, bool, i32, i32), vk::Pipeline>>,
 }
 
 impl std::fmt::Debug for GpuPipeline {
@@ -373,6 +375,7 @@ impl GpuPipeline {
             passthrough_layout,
             passthrough_pipeline_layout,
             passthrough_pipeline,
+            main_pipeline_cache: std::sync::Mutex::new(std::collections::HashMap::new()),
         })
     }
 
@@ -416,6 +419,9 @@ impl GpuPipeline {
             tonemap_mode: recipe.tonemap_mode,
             is_raw: recipe.is_raw,
             black_level: recipe.black_level,
+            false_color_enabled: if recipe.false_color_enabled { 1 } else { 0 },
+            waveform_enabled: if recipe.waveform_enabled { 1 } else { 0 },
+            auto_smart_mode: if recipe.auto_smart_mode { 1 } else { 0 },
         }
     }
 
@@ -575,7 +581,6 @@ impl GpuPipeline {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
     unsafe fn record_blur_pass(
         &self,
         command_buffer: vk::CommandBuffer,
@@ -583,8 +588,7 @@ impl GpuPipeline {
         output_view: vk::ImageView,
         width: u32,
         height: u32,
-        direction_x: i32,
-        direction_y: i32,
+        direction: [i32; 2],
     ) -> Result<vk::DescriptorSet, String> {
         unsafe {
             let alloc_info = vk::DescriptorSetAllocateInfo::builder()
@@ -638,8 +642,8 @@ impl GpuPipeline {
             let pc = BlurPushConstants {
                 width: width as f32,
                 height: height as f32,
-                direction_x,
-                direction_y,
+                direction_x: direction[0],
+                direction_y: direction[1],
             };
             let pc_slice = std::slice::from_raw_parts(
                 std::ptr::from_ref(&pc).cast::<u8>(),
@@ -669,10 +673,10 @@ impl GpuPipeline {
         &self,
         command_buffer: vk::CommandBuffer,
         resources: &ProcessResources,
+        recipe: &FilmRecipe,
         lut: Option<&GpuImage3D>,
         pc_slice: &[u8],
-        width: u32,
-        height: u32,
+        dimensions: [u32; 2],
     ) -> Result<vk::DescriptorSet, String> {
         unsafe {
             let alloc_info = vk::DescriptorSetAllocateInfo::builder()
@@ -764,10 +768,16 @@ impl GpuPipeline {
             ];
             self.common.device.update_descriptor_sets(&writes2, &[]);
 
+            let spec_pipeline = self.get_or_create_specialized_pipeline(
+                recipe.log_mode,
+                lut.is_some(),
+                recipe.tonemap_mode,
+                recipe.is_raw,
+            )?;
             self.common.device.cmd_bind_pipeline(
                 command_buffer,
                 vk::PipelineBindPoint::COMPUTE,
-                self.main_pipeline,
+                spec_pipeline,
             );
             self.common.device.cmd_bind_descriptor_sets(
                 command_buffer,
@@ -786,8 +796,8 @@ impl GpuPipeline {
             );
             self.common.device.cmd_dispatch(
                 command_buffer,
-                width.div_ceil(WORKGROUP_SIZE_MAIN),
-                height.div_ceil(WORKGROUP_SIZE_MAIN),
+                dimensions[0].div_ceil(WORKGROUP_SIZE_MAIN),
+                dimensions[1].div_ceil(WORKGROUP_SIZE_MAIN),
                 1,
             );
 
@@ -959,8 +969,7 @@ impl GpuPipeline {
                 resources.temp_blur_image.view,
                 width,
                 height,
-                1,
-                0,
+                [1, 0],
             )?;
 
             // Memory barrier between blur passes
@@ -984,8 +993,7 @@ impl GpuPipeline {
                 resources.blurred_rgb_image.view,
                 width,
                 height,
-                0,
-                1,
+                [0, 1],
             )?;
 
             // Memory barrier to ensure blur completes before main pass
@@ -1053,8 +1061,14 @@ impl GpuPipeline {
                 .write_data(&self.common.device, &[uniforms])
                 .map_err(|e| format!("Failed to write film sim uniforms: {:?}", e))?;
 
-            let main_set =
-                self.record_main_pass(command_buffer, &resources, lut, pc_slice, width, height)?;
+            let main_set = self.record_main_pass(
+                command_buffer,
+                &resources,
+                recipe,
+                lut,
+                pc_slice,
+                [width, height],
+            )?;
 
             // Memory barrier to ensure main pass writes are visible to transfer
             let barrier = vk::ImageMemoryBarrier::builder()
@@ -1305,8 +1319,7 @@ impl GpuPipeline {
                 resources.temp_blur_image.view,
                 width,
                 height,
-                1,
-                0,
+                [1, 0],
             )?;
 
             // Memory barrier between blur passes
@@ -1330,8 +1343,7 @@ impl GpuPipeline {
                 resources.blurred_rgb_image.view,
                 width,
                 height,
-                0,
-                1,
+                [0, 1],
             )?;
 
             // Memory barrier to ensure blur completes before main pass
@@ -1399,8 +1411,14 @@ impl GpuPipeline {
                 .write_data(&self.common.device, &[uniforms])
                 .map_err(|e| format!("Failed to write film sim uniforms: {:?}", e))?;
 
-            let main_set =
-                self.record_main_pass(command_buffer, &resources, lut, pc_slice, width, height)?;
+            let main_set = self.record_main_pass(
+                command_buffer,
+                &resources,
+                recipe,
+                lut,
+                pc_slice,
+                [width, height],
+            )?;
 
             // Memory barrier to ensure main pass writes are visible to transfer
             let barrier = vk::ImageMemoryBarrier::builder()
@@ -1516,6 +1534,63 @@ impl GpuPipeline {
         Ok(out_data)
     }
 
+    unsafe fn get_or_create_specialized_pipeline(
+        &self,
+        log_mode: i32,
+        lut_enabled: bool,
+        tonemap_mode: i32,
+        is_raw: i32,
+    ) -> Result<vk::Pipeline, String> {
+        let key = (log_mode, lut_enabled, tonemap_mode, is_raw);
+        {
+            let cache = self.main_pipeline_cache.lock().unwrap();
+            if let Some(&pipeline) = cache.get(&key) {
+                return Ok(pipeline);
+            }
+        }
+
+        let spec_source = crate::vulkan::pipeline::get_specialized_shader_source(
+            crate::vulkan::shader_bindings::film_grade_image_capture_specialized::SOURCE,
+            log_mode,
+            lut_enabled,
+            tonemap_mode,
+            is_raw,
+        );
+
+        let shader_module =
+            crate::vulkan::pipeline::create_compute_shader(&self.common.device, &spec_source)
+                .map_err(|e| format!("Failed to compile specialized capture shader: {:?}", e))?;
+
+        let main_name = std::ffi::CString::new("main").unwrap();
+        let shader_stage_info = vk::PipelineShaderStageCreateInfo::builder()
+            .stage(vk::ShaderStageFlags::COMPUTE)
+            .module(shader_module.module())
+            .name(&main_name);
+
+        let pipeline_info = vk::ComputePipelineCreateInfo::builder()
+            .stage(shader_stage_info.build())
+            .layout(self.main_pipeline_layout);
+
+        let pipeline = unsafe {
+            self.common
+                .device
+                .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info.build()], None)
+                .map_err(|e| {
+                    format!(
+                        "Failed to create specialized capture compute pipeline: {:?}",
+                        e
+                    )
+                })?[0]
+        };
+
+        self.main_pipeline_cache
+            .lock()
+            .unwrap()
+            .insert(key, pipeline);
+
+        Ok(pipeline)
+    }
+
     pub fn destroy(&self) {
         unsafe {
             self.common
@@ -1527,6 +1602,9 @@ impl GpuPipeline {
             self.common
                 .device
                 .destroy_descriptor_set_layout(self.demosaic_layout, None);
+            for (_, pipe) in self.main_pipeline_cache.lock().unwrap().drain() {
+                self.common.device.destroy_pipeline(pipe, None);
+            }
             self.common
                 .device
                 .destroy_pipeline(self.main_pipeline, None);

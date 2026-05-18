@@ -29,6 +29,7 @@ import javax.inject.Singleton
 interface SettingsModule {
 
     @Binds
+    @Singleton
     fun bindsSettingsRepository(
         localSettingsRepository: LocalSettingsRepository
     ): SettingsRepository

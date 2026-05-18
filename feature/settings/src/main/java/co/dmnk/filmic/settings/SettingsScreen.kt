@@ -49,7 +49,10 @@ import co.dmnk.filmic.model.StabilizationMode
 import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.model.VideoQuality
 import co.dmnk.filmic.settings.ui.AspectRatioSetting
+import co.dmnk.filmic.settings.ui.BTN_SWITCH_SETTING_GRID_LINES_TAG
+import co.dmnk.filmic.settings.ui.BTN_SWITCH_SETTING_HI_RES_TAG
 import co.dmnk.filmic.settings.ui.BTN_SWITCH_SETTING_ZEBRA_STRIPES_TAG
+import co.dmnk.filmic.settings.ui.BTN_SWITCH_SETTING_ZSL_TAG
 import co.dmnk.filmic.settings.ui.ColorSelectorSettingUI
 import co.dmnk.filmic.settings.ui.DarkModeSetting
 import co.dmnk.filmic.settings.ui.DefaultCameraFacing
@@ -288,6 +291,7 @@ fun SettingsList(
     )
 
     SwitchSettingUI(
+        modifier = Modifier.testTag(BTN_SWITCH_SETTING_GRID_LINES_TAG),
         title = stringResource(id = R.string.grid_lines_title),
         settingValue = (uiState.gridLinesUiState as GridLinesUiState.Enabled).isEnabled,
         onSwitchChanged = setGridLinesEnabled,
@@ -297,6 +301,7 @@ fun SettingsList(
     )
 
     SwitchSettingUI(
+        modifier = Modifier.testTag(BTN_SWITCH_SETTING_ZSL_TAG),
         title = stringResource(id = R.string.zsl_title),
         settingValue = (uiState.zslUiState as ZslUiState.Enabled).isEnabled,
         onSwitchChanged = setZslEnabled,
@@ -306,6 +311,7 @@ fun SettingsList(
     )
 
     SwitchSettingUI(
+        modifier = Modifier.testTag(BTN_SWITCH_SETTING_HI_RES_TAG),
         title = stringResource(id = R.string.hi_res_title),
         settingValue = (uiState.hiResUiState as HiResUiState.Enabled).isEnabled,
         onSwitchChanged = setHiResEnabled,

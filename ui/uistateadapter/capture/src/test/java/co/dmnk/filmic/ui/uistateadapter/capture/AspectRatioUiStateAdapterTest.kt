@@ -15,12 +15,59 @@
  */
 package co.dmnk.filmic.ui.uistateadapter.capture
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.settings.model.CameraAppSettings
+import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
+import co.dmnk.filmic.ui.uistate.capture.AspectRatioUiState
+import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class AspectRatioUiStateAdapterTest {
+
+    private val defaultAppSettings = CameraAppSettings(aspectRatio = AspectRatio.NINE_SIXTEEN)
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun from_returnsAvailableWithConfiguredAspectRatios() {
+        val result = AspectRatioUiState.from(defaultAppSettings)
+
+        assertThat(result).isInstanceOf(AspectRatioUiState.Available::class.java)
+        val availableState = result as AspectRatioUiState.Available
+        assertThat(availableState.selectedAspectRatio).isEqualTo(AspectRatio.NINE_SIXTEEN)
+        assertThat(availableState.availableAspectRatios).containsExactly(
+            SingleSelectableUiState.SelectableUi(AspectRatio.NINE_SIXTEEN),
+            SingleSelectableUiState.SelectableUi(AspectRatio.THREE_FOUR),
+            SingleSelectableUiState.SelectableUi(AspectRatio.ONE_ONE)
+        ).inOrder()
+    }
+
+    @Test
+    fun updateFrom_unavailableState_returnsAvailable() {
+        val unavailableState = AspectRatioUiState.Unavailable
+        val result = unavailableState.updateFrom(defaultAppSettings)
+
+        assertThat(result).isInstanceOf(AspectRatioUiState.Available::class.java)
+        assertThat((result as AspectRatioUiState.Available).selectedAspectRatio)
+            .isEqualTo(AspectRatio.NINE_SIXTEEN)
+    }
+
+    @Test
+    fun updateFrom_availableStateWithNewRatio_returnsUpdatedAvailable() {
+        val initialState = AspectRatioUiState.from(defaultAppSettings)
+        val newAppSettings = defaultAppSettings.copy(aspectRatio = AspectRatio.THREE_FOUR)
+
+        val result = initialState.updateFrom(newAppSettings)
+
+        assertThat(result).isInstanceOf(AspectRatioUiState.Available::class.java)
+        assertThat((result as AspectRatioUiState.Available).selectedAspectRatio)
+            .isEqualTo(AspectRatio.THREE_FOUR)
+    }
+
+    @Test
+    fun updateFrom_availableStateWithSameRatio_returnsSameInstance() {
+        val initialState = AspectRatioUiState.from(defaultAppSettings)
+
+        val result = initialState.updateFrom(defaultAppSettings)
+
+        assertThat(result).isSameInstanceAs(initialState)
     }
 }

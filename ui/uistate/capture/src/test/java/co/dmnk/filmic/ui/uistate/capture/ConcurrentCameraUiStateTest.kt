@@ -15,12 +15,45 @@
  */
 package co.dmnk.filmic.ui.uistate.capture
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.model.ConcurrentCameraMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class ConcurrentCameraUiStateTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun unavailableState_supportsEquality() {
+        val state1 = ConcurrentCameraUiState.Unavailable
+        val state2 = ConcurrentCameraUiState.Unavailable
+
+        assertEquals(state1, state2)
+        assertEquals(state1.hashCode(), state2.hashCode())
+    }
+
+    @Test
+    fun availableState_preservesValuesAndSupportsEquality() {
+        val state1 = ConcurrentCameraUiState.Available(
+            selectedConcurrentCameraMode = ConcurrentCameraMode.OFF,
+            isEnabled = false
+        )
+        val state2 = ConcurrentCameraUiState.Available(
+            selectedConcurrentCameraMode = ConcurrentCameraMode.OFF,
+            isEnabled = false
+        )
+        val state3 = ConcurrentCameraUiState.Available(
+            selectedConcurrentCameraMode = ConcurrentCameraMode.DUAL,
+            isEnabled = true
+        )
+
+        assertEquals(ConcurrentCameraMode.OFF, state1.selectedConcurrentCameraMode)
+        assertFalse(state1.isEnabled)
+
+        assertEquals(state1, state2)
+        assertEquals(state1.hashCode(), state2.hashCode())
+
+        assertNotEquals(state1, state3)
+        assertNotEquals(state1 as Any, ConcurrentCameraUiState.Unavailable as Any)
     }
 }

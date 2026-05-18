@@ -22,15 +22,20 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import co.dmnk.filmic.core.camera.VideoRecordingState
 import co.dmnk.filmic.model.ExternalCaptureMode
-import co.dmnk.filmic.model.VideoRecordingState
 import co.dmnk.filmic.ui.uistate.capture.CaptureModeToggleUiState
 import co.dmnk.filmic.ui.uistate.capture.FilmRecipeUiState
 import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
 import co.dmnk.filmic.ui.uistate.capture.compound.CaptureUiState
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@Config(sdk = [34])
+@RunWith(RobolectricTestRunner::class)
 class GalleryEditFlowTest {
     @get:Rule
     val composeTestRule = createComposeRule()

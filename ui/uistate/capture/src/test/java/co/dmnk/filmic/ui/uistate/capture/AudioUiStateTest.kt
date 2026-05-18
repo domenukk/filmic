@@ -15,12 +15,33 @@
  */
 package co.dmnk.filmic.ui.uistate.capture
 
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class AudioUiStateTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun disabledAndMuteStates_haveZeroAmplitudeAndSupportEquality() {
+        assertEquals(0.0, AudioUiState.Disabled.amplitude, 0.0)
+        assertEquals(0.0, AudioUiState.Enabled.Mute.amplitude, 0.0)
+
+        assertEquals(AudioUiState.Disabled, AudioUiState.Disabled)
+        assertEquals(AudioUiState.Enabled.Mute, AudioUiState.Enabled.Mute)
+        assertNotEquals(AudioUiState.Disabled as Any, AudioUiState.Enabled.Mute as Any)
+    }
+
+    @Test
+    fun onState_preservesAmplitudeAndSupportsEquality() {
+        val state1 = AudioUiState.Enabled.On(0.75)
+        val state2 = AudioUiState.Enabled.On(0.75)
+        val state3 = AudioUiState.Enabled.On(0.25)
+
+        assertEquals(0.75, state1.amplitude, 0.0)
+        assertEquals(state1, state2)
+        assertEquals(state1.hashCode(), state2.hashCode())
+        assertNotEquals(state1, state3)
+        assertNotEquals(state1 as Any, AudioUiState.Enabled.Mute as Any)
+        assertNotEquals(state1 as Any, AudioUiState.Disabled as Any)
     }
 }

@@ -43,7 +43,13 @@ data class CameraState(
     val blackLevel: Float = 0.0f
 )
 
-data class DebugInfo(val logicalCameraId: String?, val physicalCameraId: String?)
+data class DebugInfo(
+    val logicalCameraId: String?,
+    val physicalCameraId: String?,
+    val depthMapAvailable: Boolean = false,
+    val dualDisparityAvailable: Boolean = false,
+    val activeFacesCount: Int = 0
+)
 
 /**
  * Represents the UI state of an autofocus event

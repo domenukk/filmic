@@ -60,7 +60,10 @@ class PreviewScreenTest {
             override fun captureImage(contentResolver: android.content.ContentResolver) {
                 captureCalled = true
             }
-            override fun captureZslImage(contentResolver: android.content.ContentResolver) {
+            override fun captureZslImage(
+                contentResolver: android.content.ContentResolver,
+                timestampNs: Long
+            ) {
                 captureCalled = true
             }
             override fun captureHiResBurst(

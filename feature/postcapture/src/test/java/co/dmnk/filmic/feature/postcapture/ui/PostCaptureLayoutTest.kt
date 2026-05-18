@@ -15,12 +15,46 @@
  */
 package co.dmnk.filmic.feature.postcapture.ui
 
-import org.junit.Assert.assertTrue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.dp
+import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class PostCaptureLayoutTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun postCaptureLayout_rendersAllProvidedSlots() {
+        composeTestRule.setContent {
+            PostCaptureLayout(
+                mediaSurface = { Box(modifier = it.testTag("surface")) },
+                exitButton = { Box(modifier = it.size(10.dp).testTag("exit")) },
+                saveButton = { Box(modifier = it.size(10.dp).testTag("save")) },
+                shareButton = { Box(modifier = it.size(10.dp).testTag("share")) },
+                editButton = { Box(modifier = it.size(10.dp).testTag("edit")) },
+                audioToMidiButton = { Box(modifier = it.size(10.dp).testTag("audioToMidi")) },
+                deleteButton = { Box(modifier = it.size(10.dp).testTag("delete")) },
+                snackBar = { modifier, _ -> Box(modifier = modifier.testTag("snackbar")) }
+            )
+        }
+
+        composeTestRule.onNodeWithTag("surface").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("exit").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("save").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("share").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("edit").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("audioToMidi").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("delete").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("snackbar").assertExists()
     }
 }

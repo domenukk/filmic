@@ -73,6 +73,7 @@ dependencies {
     implementation(project(":ui:uistate"))
 
     // Testing
+    testImplementation("io.mockk:mockk:1.13.10")
     testImplementation(libs.junit)
     testImplementation(libs.truth)
     testImplementation(libs.kotlinx.coroutines.test)

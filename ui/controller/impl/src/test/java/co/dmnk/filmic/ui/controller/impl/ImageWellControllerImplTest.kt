@@ -15,12 +15,99 @@
  */
 package co.dmnk.filmic.ui.controller.impl
 
-import org.junit.Assert.assertTrue
+import android.net.Uri
+import co.dmnk.filmic.data.media.MediaDescriptor
+import co.dmnk.filmic.data.media.MediaRepository
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ImageWellControllerImplTest {
+    private val testDispatcher = StandardTestDispatcher()
+    private val testScope = TestScope(testDispatcher)
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun imageWellToRepository_postsToRepository() = testScope.runTest {
+        val mediaRepository: MediaRepository = mockk(relaxed = true)
+        val mediaDescriptor: MediaDescriptor = mockk(relaxed = true)
+        var callbackCalledWith: MediaDescriptor? = null
+
+        val controller = ImageWellControllerImpl(
+            mediaRepository = mediaRepository,
+            updateLastCapturedMediaCallback = { callbackCalledWith = it },
+            coroutineContext = testDispatcher
+        )
+
+        controller.imageWellToRepository(mediaDescriptor)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { mediaRepository.setCurrentMedia(mediaDescriptor) }
+    }
+
+    @Test
+    fun updateLastCapturedMediaWithUri_fetchesAndCallsCallback() = testScope.runTest {
+        val mediaRepository: MediaRepository = mockk(relaxed = true)
+        val mediaDescriptor: MediaDescriptor = mockk(relaxed = true)
+        val uri: Uri = mockk(relaxed = true)
+        coEvery { mediaRepository.getMediaDescriptor(uri, true) } returns mediaDescriptor
+
+        var callbackCalledWith: MediaDescriptor? = null
+
+        val controller = ImageWellControllerImpl(
+            mediaRepository = mediaRepository,
+            updateLastCapturedMediaCallback = { callbackCalledWith = it },
+            coroutineContext = testDispatcher
+        )
+
+        controller.updateLastCapturedMedia(uri, true)
+        advanceUntilIdle()
+
+        assertEquals(mediaDescriptor, callbackCalledWith)
+    }
+
+    @Test
+    fun refreshLastCapturedMedia_fetchesAndCallsCallback() = testScope.runTest {
+        val mediaRepository: MediaRepository = mockk(relaxed = true)
+        val mediaDescriptor: MediaDescriptor = mockk(relaxed = true)
+        coEvery { mediaRepository.getLastCapturedMedia() } returns mediaDescriptor
+
+        var callbackCalledWith: MediaDescriptor? = null
+
+        val controller = ImageWellControllerImpl(
+            mediaRepository = mediaRepository,
+            updateLastCapturedMediaCallback = { callbackCalledWith = it },
+            coroutineContext = testDispatcher
+        )
+
+        controller.refreshLastCapturedMedia()
+        advanceUntilIdle()
+
+        assertEquals(mediaDescriptor, callbackCalledWith)
+    }
+
+    @Test
+    fun updateLastCapturedMedia_delegatesToRefresh() = testScope.runTest {
+        val mediaRepository: MediaRepository = mockk(relaxed = true)
+        val mediaDescriptor: MediaDescriptor = mockk(relaxed = true)
+        coEvery { mediaRepository.getLastCapturedMedia() } returns mediaDescriptor
+
+        var callbackCalledWith: MediaDescriptor? = null
+
+        val controller = ImageWellControllerImpl(
+            mediaRepository = mediaRepository,
+            updateLastCapturedMediaCallback = { callbackCalledWith = it },
+            coroutineContext = testDispatcher
+        )
+
+        controller.updateLastCapturedMedia()
+        advanceUntilIdle()
+
+        assertEquals(mediaDescriptor, callbackCalledWith)
     }
 }

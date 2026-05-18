@@ -49,6 +49,9 @@ pub struct FilmRecipe {
     pub peaking_sensitivity: f32,
     pub peaking_color: i32,
     pub zebra_stripes_enabled: bool,
+    pub false_color_enabled: bool,
+    pub waveform_enabled: bool,
+    pub auto_smart_mode: bool,
     pub time: f32,
     pub log_mode: i32,     // 0=Off, 1=Encode (Strategy B), 2=Decode (Strategy C)
     pub tonemap_mode: i32, // 0=AgX, 1=ACES, 2=Reinhard
@@ -95,6 +98,9 @@ impl Default for FilmRecipe {
             peaking_sensitivity: 0.0,
             peaking_color: 0,
             zebra_stripes_enabled: false,
+            false_color_enabled: false,
+            waveform_enabled: false,
+            auto_smart_mode: false,
             time: 0.0,
             log_mode: 0,
             tonemap_mode: 0, // AgX

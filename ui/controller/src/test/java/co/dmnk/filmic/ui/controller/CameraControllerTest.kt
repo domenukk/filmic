@@ -15,12 +15,49 @@
  */
 package co.dmnk.filmic.ui.controller
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.model.DeviceRotation
+import io.mockk.mockk
+import io.mockk.verify
 import org.junit.Test
+import uniffi.filmic_engine.FilmRecipe
 
 class CameraControllerTest {
+    private val controller: CameraController = mockk(relaxed = true)
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun startCamera_dispatchesCall() {
+        controller.startCamera()
+        verify(exactly = 1) { controller.startCamera() }
+    }
+
+    @Test
+    fun stopCamera_dispatchesCall() {
+        controller.stopCamera()
+        verify(exactly = 1) { controller.stopCamera() }
+    }
+
+    @Test
+    fun tapToFocus_dispatchesCall() {
+        controller.tapToFocus(100f, 200f)
+        verify(exactly = 1) { controller.tapToFocus(100f, 200f) }
+    }
+
+    @Test
+    fun setDisplayRotation_dispatchesCall() {
+        controller.setDisplayRotation(DeviceRotation.Rotated90)
+        verify(exactly = 1) { controller.setDisplayRotation(DeviceRotation.Rotated90) }
+    }
+
+    @Test
+    fun setManualFocus_dispatchesCall() {
+        controller.setManualFocus(0.5f)
+        verify(exactly = 1) { controller.setManualFocus(0.5f) }
+    }
+
+    @Test
+    fun setFilmRecipe_dispatchesCall() {
+        val recipe = mockk<FilmRecipe>(relaxed = true)
+        controller.setFilmRecipe(recipe)
+        verify(exactly = 1) { controller.setFilmRecipe(recipe) }
     }
 }

@@ -214,7 +214,8 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
                     ) {
                         Log.d(
                             TAG,
-                            "Disabling CameraEffect for Ultra HDR or Robolectric to prevent crash/hang"
+                            "Disabling CameraEffect for Ultra HDR or " +
+                                "Robolectric to prevent crash/hang"
                         )
                         null
                     } else {
@@ -891,9 +892,11 @@ internal suspend fun CameraSessionContext.processVideoControlEvents(
                     )
                 } catch (e: Exception) {
                     android.util.Log.e("CameraSession", "Error in runVideoRecording", e)
-                    // Must consume events to prevent deadlock
-                    for (drain in videoCaptureControlEvents) {
-                        if (drain is VideoCaptureControlEvent.StopRecordingEvent) break
+                    // Must consume events to prevent deadlock without indefinitely suspending
+                    var next = videoCaptureControlEvents.tryReceive().getOrNull()
+                    while (next != null) {
+                        if (next is VideoCaptureControlEvent.StopRecordingEvent) break
+                        next = videoCaptureControlEvents.tryReceive().getOrNull()
                     }
                 }
             }
@@ -1067,7 +1070,12 @@ private fun Preview.Builder._unused_updateCameraStateWithCaptureResults(
                             old.debugInfo.physicalCameraId != physicalCameraId
                         ) {
                             old.copy(
-                                debugInfo = DebugInfo(logicalCameraId, physicalCameraId)
+                                debugInfo = old.debugInfo.copy(
+                                    logicalCameraId = logicalCameraId,
+                                    physicalCameraId = physicalCameraId,
+                                    depthMapAvailable = true,
+                                    dualDisparityAvailable = physicalCameraId != null
+                                )
                             )
                         } else {
                             old

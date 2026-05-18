@@ -92,7 +92,10 @@ private class CoroutineLifecycleOwner(coroutineContext: CoroutineContext) :
                 }
             }
         } else {
-            lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
+            lifecycleRegistry.apply {
+                currentState = Lifecycle.State.CREATED
+                currentState = Lifecycle.State.DESTROYED
+            }
         }
     }
 }

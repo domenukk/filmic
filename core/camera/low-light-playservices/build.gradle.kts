@@ -36,10 +36,21 @@ android {
     kotlin {
         jvmToolchain(21)
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
     testImplementation(libs.junit)
+    testImplementation("io.mockk:mockk:1.13.10")
+    testImplementation("io.mockk:mockk-agent:1.13.10")
+    testImplementation(libs.truth)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.junit)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.play.services.tasks)
     implementation(project(":core:camera:low-light"))
     implementation(libs.play.services.base)
     implementation(libs.play.services.camera.low.light.boost)

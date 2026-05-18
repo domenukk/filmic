@@ -15,12 +15,28 @@
  */
 package co.dmnk.filmic.ui.uistate.postcapture
 
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class DeleteButtonUiStateTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun readyState_isSingleton() {
+        val state1 = DeleteButtonUiState.Ready
+        val state2 = DeleteButtonUiState.Ready
+        assertEquals(state1, state2)
+    }
+
+    @Test
+    fun unavailableState_isSingleton() {
+        val state1 = DeleteButtonUiState.Unavailable
+        val state2 = DeleteButtonUiState.Unavailable
+        assertEquals(state1, state2)
+    }
+
+    @Test
+    fun states_areDistinct() {
+        assertNotEquals(DeleteButtonUiState.Ready, DeleteButtonUiState.Unavailable)
     }
 }

@@ -15,12 +15,28 @@
  */
 package co.dmnk.filmic.ui.uistate.capture
 
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class ElapsedTimeUiStateTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun unavailableState() {
+        val state: ElapsedTimeUiState = ElapsedTimeUiState.Unavailable
+        assertEquals(ElapsedTimeUiState.Unavailable, state)
+    }
+
+    @Test
+    fun enabledState() {
+        val state1 = ElapsedTimeUiState.Enabled(1000L)
+        val state2 = ElapsedTimeUiState.Enabled(1000L)
+        val state3 = ElapsedTimeUiState.Enabled(2000L)
+
+        assertEquals(1000L, state1.elapsedTimeNanos)
+        assertEquals(state1, state2)
+        assertEquals(state1.hashCode(), state2.hashCode())
+        assertNotEquals(state1, state3)
+        assertNotEquals(state1 as Any, ElapsedTimeUiState.Unavailable as Any)
     }
 }

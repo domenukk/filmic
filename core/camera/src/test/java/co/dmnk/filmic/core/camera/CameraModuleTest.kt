@@ -15,12 +15,23 @@
  */
 package co.dmnk.filmic.core.camera
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.core.camera.postprocess.ImagePostProcessor
+import io.mockk.mockk
+import javax.inject.Provider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 class CameraModuleTest {
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verifyRecipePostProcessModuleBinding() {
+        val mockProcessor: RecipeExifPostProcessor = mockk()
+        val processorProvider = Provider { mockProcessor }
+
+        val entry = RecipePostProcessModule.provideRecipeExifPostProcessorEntry(processorProvider)
+
+        assertEquals(RecipeExifPostProcessorFeatureKey, entry.key)
+        val imagePostProcessor: ImagePostProcessor = entry.value.get()
+        assertSame(mockProcessor, imagePostProcessor)
     }
 }

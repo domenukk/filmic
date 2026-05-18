@@ -335,6 +335,9 @@ class PreviewViewModel @Inject constructor(
                         logMode = if (recipeUiState.logMode) 1 else 0,
                         tonemapMode = recipeUiState.tonemapMode,
                         smartAwb = recipeUiState.smartAwb,
+                        autoSmartMode = recipeUiState.autoSmartMode,
+                        falseColorEnabled = recipeUiState.falseColorEnabled,
+                        waveformEnabled = recipeUiState.waveformEnabled,
                         colorMatrix = listOf(
                             1f, 0f, 0f, 0f,
                             0f, 1f, 0f, 0f,

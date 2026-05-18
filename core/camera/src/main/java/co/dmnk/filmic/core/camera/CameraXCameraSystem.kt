@@ -688,6 +688,7 @@ class CameraXCameraSystem(
         saveLocation: SaveLocation,
         onCaptureStarted: (() -> Unit)
     ): ImageCapture.OutputFileResults {
+        var cacheFile: File? = null
         val (outputFileOptions, closeable) = when (saveLocation) {
             is SaveLocation.Default -> {
                 val filename = filePathGenerator.generateImageFilename()
@@ -732,6 +733,7 @@ class CameraXCameraSystem(
                     ".jpg", // Use .jpg to support Ultra HDR
                     cacheDir
                 )
+                cacheFile = tempFile
                 Log.d(TAG, "cached image location: ${tempFile.absolutePath}")
 
                 // 3. Build OutputFileOptions directly with the File object
@@ -757,7 +759,18 @@ class CameraXCameraSystem(
             closeable?.close()
         }
 
-        return outputFileResults.also { results ->
+        val finalOutputFileResults =
+            if (
+                saveLocation is SaveLocation.Cache &&
+                cacheFile != null &&
+                outputFileResults.savedUri == null
+            ) {
+                ImageCapture.OutputFileResults(android.net.Uri.fromFile(cacheFile))
+            } else {
+                outputFileResults
+            }
+
+        return finalOutputFileResults.also { results ->
             results.savedUri?.let { uri ->
                 for ((key, value) in imagePostProcessors) {
                     value.get().postProcessImage(uri)

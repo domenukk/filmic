@@ -24,12 +24,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
-import co.dmnk.filmic.core.camera.FilmicEngine
 import co.dmnk.filmic.core.camera.RecipeJsonSerializer
 import co.dmnk.filmic.settings.model.FilmPreset
 import co.dmnk.filmic.ui.controller.recipe.FilmRecipeController
 import co.dmnk.filmic.ui.uistate.capture.FilmRecipeUiState
-import java.nio.ByteBuffer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -140,6 +138,7 @@ fun filmRecipeImportLauncher(
 @Composable
 fun rawPickerLauncher(
     controller: FilmRecipeController?,
+    onRawBytesLoaded: (ByteArray, Int, Int) -> Unit,
     context: Context = LocalContext.current
 ): ManagedActivityResultLauncher<Array<String>, android.net.Uri?> {
     val scope = rememberCoroutineScope()
@@ -147,44 +146,31 @@ fun rawPickerLauncher(
         contract = ActivityResultContracts.OpenDocument(),
         onResult = { uri ->
             uri?.let {
-                scope.launch(Dispatchers.Default) {
+                scope.launch(Dispatchers.IO) {
                     try {
-                        val inputStream = context.contentResolver.openInputStream(it)
-                        val byteArray = inputStream?.readBytes() ?: ByteArray(0)
-                        inputStream?.close()
+                        val byteArray =
+                            context.contentResolver.openInputStream(it)?.use { inputStream ->
+                                inputStream.readBytes()
+                            } ?: ByteArray(0)
 
-                        val options = BitmapFactory.Options()
-                        options.inJustDecodeBounds = true
-                        BitmapFactory.decodeByteArray(
-                            byteArray,
-                            0,
-                            byteArray.size,
-                            options
-                        )
-                        val width = if (options.outWidth > 0) options.outWidth else 4000
-                        val height = if (options.outHeight > 0) options.outHeight else 3000
-
-                        val byteBuffer = ByteBuffer.allocateDirect(byteArray.size)
-                        byteBuffer.put(byteArray)
-
-                        val resultBytes = FilmicEngine.processExternalRawBytesNative(
-                            byteBuffer,
-                            width,
-                            height
-                        )
-
-                        if (resultBytes != null && resultBytes.isNotEmpty()) {
-                            val resultBitmap = BitmapFactory.decodeByteArray(
-                                resultBytes,
+                        if (byteArray.isNotEmpty()) {
+                            val options = BitmapFactory.Options()
+                            options.inJustDecodeBounds = true
+                            BitmapFactory.decodeByteArray(
+                                byteArray,
                                 0,
-                                resultBytes.size
+                                byteArray.size,
+                                options
                             )
+                            val width = if (options.outWidth > 0) options.outWidth else 4000
+                            val height = if (options.outHeight > 0) options.outHeight else 3000
+
                             scope.launch(Dispatchers.Main) {
-                                controller?.setProcessedBitmap(resultBitmap)
+                                onRawBytesLoaded(byteArray, width, height)
                             }
                         }
                     } catch (e: Exception) {
-                        Log.e(TAG, "Failed to process external RAW", e)
+                        Log.e(TAG, "Failed to load external RAW", e)
                     }
                 }
             }

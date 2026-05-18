@@ -181,15 +181,17 @@ private fun ComposeTestRule.idleForVideoDuration(
     durationMillis: Long = VIDEO_DURATION_MILLIS,
     earlyExitPredicate: () -> Boolean = {
         // If the video capture fails, there is no point to continue the recording, so stop idling
-        onNodeWithTag(VIDEO_CAPTURE_FAILURE_TAG).isDisplayed()
+        onAllNodes(hasTestTag(VIDEO_CAPTURE_FAILURE_TAG)).fetchSemanticsNodes().isNotEmpty()
     }
 ) {
-    // TODO: replace with a check for the timestamp UI of the video duration
     try {
-        waitUntil(timeoutMillis = durationMillis) {
-            earlyExitPredicate()
+        waitUntilVideoRecordingDurationAtLeast(durationMillis) {
+            if (earlyExitPredicate()) {
+                throw AssumptionViolatedException("Video capture failure or early exit triggered")
+            }
         }
     } catch (_: ComposeTimeoutException) {
+    } catch (_: AssumptionViolatedException) {
     }
 }
 
@@ -236,10 +238,8 @@ private fun ComposeTestRule.waitUntilVideoRecordingDurationAtLeast(
 ) {
     waitUntil(timeoutMillis = ELAPSED_TIME_TEXT_TIMEOUT_MILLIS) {
         checkWhileWaiting()
-        val text = onNodeWithTag(ELAPSED_TIME_TAG)
-            .fetchSemanticsNode()
-            .config.getOrNull(SemanticsProperties.Text)
-            ?.firstOrNull()?.text
+        val node = onAllNodes(hasTestTag(ELAPSED_TIME_TAG)).fetchSemanticsNodes().firstOrNull()
+        val text = node?.config?.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text
 
         val duration = text?.let { parseMinSecToMillis(it) }
 
@@ -622,7 +622,8 @@ inline fun <T> SettingsScreenScope.visitSettingDialog(
         }
 
     onNodeWithTag(dialogTestTag).assertExists(
-        "Opening setting with tag $settingTestTag did not cause dialog with tag $dialogTestTag to open"
+        "Opening setting with tag $settingTestTag did not cause dialog " +
+            "with tag $dialogTestTag to open"
     )
 
     try {
@@ -696,7 +697,8 @@ inline fun <T> ComposeTestRule.visitQuickSettings(
             } else {
                 Log.d(
                     "ComposeTestRuleExt",
-                    "Bottom sheet with tag $QUICK_SETTINGS_BOTTOM_SHEET is not visible. Skipping quick settings closure."
+                    "Bottom sheet with tag $QUICK_SETTINGS_BOTTOM_SHEET is not visible. " +
+                        "Skipping quick settings closure."
                 )
             }
 
@@ -749,7 +751,7 @@ fun ComposeTestRule.setHdrEnabled(enabled: Boolean) {
 
         if (isHdrEnabled() != enabled) {
             onNodeWithTag(QUICK_SETTINGS_HDR_BUTTON)
-                .assume(isEnabled()) { "Device does not support HDR." }
+                .assert(isEnabled()) { "Device does not support HDR." }
                 .performClick()
         }
         waitUntil(1000) { isHdrEnabled() == enabled }
@@ -761,7 +763,7 @@ fun ComposeTestRule.setConcurrentCameraMode(concurrentMode: ConcurrentCameraMode
         searchForQuickSetting(QUICK_SETTINGS_CONCURRENT_CAMERA_MODE_BUTTON)
         waitForNodeWithTag(tag = QUICK_SETTINGS_CONCURRENT_CAMERA_MODE_BUTTON)
         onNodeWithTag(QUICK_SETTINGS_CONCURRENT_CAMERA_MODE_BUTTON)
-            .assume(isEnabled()) { "Device does not support concurrent camera." }
+            .assert(isEnabled()) { "Device does not support concurrent camera." }
             .let {
                 if (getConcurrentState() != concurrentMode) {
                     it.assertExists().performClick()

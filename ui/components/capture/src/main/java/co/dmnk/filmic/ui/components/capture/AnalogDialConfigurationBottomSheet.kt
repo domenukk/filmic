@@ -47,6 +47,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.dmnk.filmic.core.camera.RecipeLibrary
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private val AnalogRed = Color(0xFFE53935)
 private val TechnicalGrey = Color(0xFF9E9E9E)
@@ -57,11 +59,12 @@ private fun RangefinderButton(
     painter: androidx.compose.ui.graphics.painter.Painter,
     contentDescription: String?,
     isActive: Boolean,
-    size: androidx.compose.ui.unit.Dp
+    size: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier
 ) {
     androidx.compose.material3.IconButton(
         onClick = onClick,
-        modifier = Modifier.size(size)
+        modifier = modifier.size(size)
     ) {
         androidx.compose.material3.Icon(
             painter = painter,
@@ -156,6 +159,12 @@ fun AnalogDialConfigurationBottomSheet(
     onTonemapModeChange: (Int) -> Unit,
     smartAwb: Boolean,
     onSmartAwbChange: (Boolean) -> Unit,
+    autoSmartMode: Boolean = false,
+    onAutoSmartModeChange: (Boolean) -> Unit = {},
+    falseColorEnabled: Boolean = false,
+    onFalseColorEnabledChange: (Boolean) -> Unit = {},
+    waveformEnabled: Boolean = false,
+    onWaveformEnabledChange: (Boolean) -> Unit = {},
     filmStock: String,
     onFilmStockChange: (String) -> Unit,
     onSavePreset: (String) -> Unit,
@@ -224,69 +233,101 @@ fun AnalogDialConfigurationBottomSheet(
             }
             Spacer(modifier = Modifier.height(8.dp))
 
-            androidx.compose.foundation.lazy.LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
+            val initialPage = remember {
+                RecipeLibrary.ALL_RECIPES
+                    .indexOfFirst { it.filmStock == filmStock }
+                    .coerceAtLeast(0)
+            }
+            val pagerState = androidx.compose.foundation.pager.rememberPagerState(
+                initialPage = initialPage,
+                pageCount = { RecipeLibrary.ALL_RECIPES.size }
+            )
+
+            var isInitialLaunch by remember { mutableStateOf(true) }
+            val activePage = androidx.compose.runtime.remember {
+                androidx.compose.runtime.derivedStateOf {
+                    (pagerState.currentPage + pagerState.currentPageOffsetFraction.roundToInt())
+                        .coerceIn(0, RecipeLibrary.ALL_RECIPES.size - 1)
+                }
+            }.value
+
+            androidx.compose.runtime.LaunchedEffect(activePage) {
+                if (isInitialLaunch) {
+                    isInitialLaunch = false
+                    return@LaunchedEffect
+                }
+                val recipe = RecipeLibrary.ALL_RECIPES[activePage]
+                if (recipe.filmStock != filmStock) {
+                    onTemperatureChange(recipe.temperature)
+                    onTintChange(recipe.tint)
+                    onShadowLiftChange(recipe.shadowLift)
+                    onHighlightRolloffChange(recipe.highlightRolloff)
+                    onSaturationChange(recipe.saturation)
+                    onContrastChange(recipe.contrast)
+                    onClarityChange(recipe.clarity)
+                    onGrainChange(recipe.grainAmount)
+                    onVignetteAmountChange(recipe.vignetteAmount)
+                    onHdrIntensityChange(recipe.hdrIntensity)
+                    onCurvesMidpointChange(recipe.curvesMidpoint)
+                    onHalationAmountChange(recipe.halationAmount)
+                    onLightLeakIntensityChange(recipe.lightLeakIntensity)
+                    onDenoiseChromaChange(1.0f)
+                    onSharpeningChange(0.0f)
+                    onDenoiseLumaChange(1.0f)
+                    onFacePriorityWeightChange(0.0f)
+                    onGrainRoughnessChange(0.5f)
+                    onGrainColorCorrelationChange(0.0f)
+                    onFilmStockChange(recipe.filmStock)
+                    presetName = "${recipe.filmStock} Variant"
+                }
+            }
+
+            androidx.compose.foundation.pager.HorizontalPager(
+                state = pagerState,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    horizontal = 64.dp
+                ),
+                pageSpacing = 12.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .alpha(if (draggedSliderLabel != null) 0.0f else 1f)
-            ) {
-                items(
-                    RecipeLibrary.ALL_RECIPES.size
-                ) { index ->
-                    val recipe = RecipeLibrary
-                        .ALL_RECIPES[index]
-                    val isSelected = recipe.filmStock == filmStock
+            ) { page ->
+                val recipe = RecipeLibrary.ALL_RECIPES[page]
+                val isSelected = page == pagerState.currentPage
 
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        RangefinderButton(
-                            onClick = {
-                                onTemperatureChange(recipe.temperature)
-                                onTintChange(recipe.tint)
-                                onShadowLiftChange(recipe.shadowLift)
-                                onHighlightRolloffChange(recipe.highlightRolloff)
-                                onSaturationChange(recipe.saturation)
-                                onContrastChange(recipe.contrast)
-                                onClarityChange(recipe.clarity)
-                                onGrainChange(recipe.grainAmount)
-                                onVignetteAmountChange(recipe.vignetteAmount)
-                                onHdrIntensityChange(recipe.hdrIntensity)
-                                onCurvesMidpointChange(recipe.curvesMidpoint)
-                                onHalationAmountChange(recipe.halationAmount)
-                                onLightLeakIntensityChange(recipe.lightLeakIntensity)
-                                onDenoiseChromaChange(1.0f)
-                                onSharpeningChange(0.0f)
-                                onDenoiseLumaChange(1.0f)
-                                onFacePriorityWeightChange(0.0f)
-                                onGrainRoughnessChange(0.5f)
-                                onGrainColorCorrelationChange(0.0f)
-                                onFilmStockChange(recipe.filmStock)
-                                presetName = "${recipe.filmStock} Variant"
-                            },
-                            painter = painterResource(
-                                if (recipe.saturation == 0.0f) {
-                                    R.drawable.ic_film_strip
-                                } else {
-                                    R.drawable.ic_filter_hdr_filled
-                                }
-                            ),
-                            contentDescription = recipe.filmStock,
-                            isActive = isSelected,
-                            size = 64.dp
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = recipe.filmStock.uppercase(),
-                            fontSize = 10.sp,
-                            color = if (isSelected) AnalogRed else TechnicalGrey,
-                            fontFamily = FontFamily.Monospace,
-                            letterSpacing = 1.sp
-                        )
-                    }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    RangefinderButton(
+                        onClick = {
+                            coroutineScope.launch {
+                                pagerState.scrollToPage(page)
+                            }
+                        },
+                        painter = painterResource(
+                            if (recipe.saturation == 0.0f) {
+                                R.drawable.ic_film_strip
+                            } else {
+                                R.drawable.ic_filter_hdr_filled
+                            }
+                        ),
+                        contentDescription = recipe.filmStock,
+                        isActive = isSelected,
+                        size = 64.dp,
+                        modifier = Modifier.testTag("STOCK_BTN_${recipe.filmStock}")
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = recipe.filmStock.uppercase(),
+                        fontSize = 10.sp,
+                        color = if (isSelected) AnalogRed else TechnicalGrey,
+                        fontFamily = FontFamily.Monospace,
+                        letterSpacing = 1.sp
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
 
-            val currentRecipe = co.dmnk.filmic.core.camera.RecipeLibrary
+            val currentRecipe = RecipeLibrary
                 .ALL_RECIPES.find { it.filmStock == filmStock }
             if (currentRecipe?.description?.isNotEmpty() == true) {
                 Text(
@@ -326,7 +367,10 @@ fun AnalogDialConfigurationBottomSheet(
 
             // Tone Mapping Mode
             Text(text = "Tone Mapping", style = MaterialTheme.typography.labelLarge)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 listOf("AgX", "ACES", "Reinhard").forEachIndexed { index, name ->
                     Button(
                         onClick = { onTonemapModeChange(index) },
@@ -343,7 +387,10 @@ fun AnalogDialConfigurationBottomSheet(
 
             // AWB Method
             Text(text = "AWB Method", style = MaterialTheme.typography.labelLarge)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Button(
                     onClick = { onSmartAwbChange(false) },
                     modifier = Modifier.weight(1f),
@@ -362,6 +409,44 @@ fun AnalogDialConfigurationBottomSheet(
                 ) {
                     Text("Weighted", fontSize = 12.sp)
                 }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "Auto Smart Mode", style = MaterialTheme.typography.labelLarge)
+                androidx.compose.material3.Switch(
+                    checked = autoSmartMode,
+                    onCheckedChange = onAutoSmartModeChange,
+                    modifier = Modifier.testTag("SWITCH_AUTO_SMART_MODE")
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "False Color Monitor", style = MaterialTheme.typography.labelLarge)
+                androidx.compose.material3.Switch(
+                    checked = falseColorEnabled,
+                    onCheckedChange = onFalseColorEnabledChange,
+                    modifier = Modifier.testTag("SWITCH_FALSE_COLOR")
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "Waveform Monitor", style = MaterialTheme.typography.labelLarge)
+                androidx.compose.material3.Switch(
+                    checked = waveformEnabled,
+                    onCheckedChange = onWaveformEnabledChange,
+                    modifier = Modifier.testTag("SWITCH_WAVEFORM")
+                )
             }
             Spacer(modifier = Modifier.height(16.dp))
 

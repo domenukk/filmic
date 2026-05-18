@@ -594,33 +594,50 @@ impl VulkanContext {
         raw_bytes: &[u8],
         width: u32,
         height: u32,
-        recipe: crate::recipe::FilmRecipe,
-    ) -> Option<Vec<u8>> {
+        recipe: &crate::recipe::FilmRecipe,
+        quality: u8,
+    ) -> Result<Vec<u8>, String> {
         if let Some(pipeline) = &self.gpu_pipeline {
+            let (pdevice, _) = self
+                .engine
+                .pick_physical_device()
+                .map_err(|e| format!("No physical device: {:?}", e))?;
+
             let ctx = crate::vulkan::memory::UploadContext {
                 instance: &self.engine.instance,
-                p_device: self.engine.pick_physical_device().ok()?.0,
+                p_device: pdevice,
                 device: &self.device,
                 queue: self.queue,
                 command_pool: self.command_pool,
             };
-            if let Ok(rgb_bytes) = pipeline.process(
+
+            let rgba_bytes = pipeline.process(
                 &ctx,
                 raw_bytes,
                 width,
                 height,
-                &recipe,
+                recipe,
                 self.lut_image.as_ref(),
-            ) {
-                let buffer = crate::pipeline::RgbBuffer {
-                    width,
-                    height,
-                    pixels: rgb_bytes,
-                };
-                return crate::pipeline::encode_jpeg(&buffer, 95).ok();
+            )?;
+
+            // GPU pipeline outputs RGBA (4 bytes/pixel) — strip alpha for RGB JPEG encoding
+            let pixel_count = (width * height) as usize;
+            let mut rgb_pixels = Vec::with_capacity(pixel_count * 3);
+            for rgba in rgba_bytes.chunks_exact(4) {
+                rgb_pixels.extend_from_slice(&rgba[..3]);
             }
+
+            let buffer = crate::pipeline::RgbBuffer {
+                width,
+                height,
+                pixels: rgb_pixels,
+            };
+
+            crate::pipeline::encode_jpeg(&buffer, quality)
+                .map_err(|e| format!("JPEG encoding failed: {}", e))
+        } else {
+            Err("GpuPipeline is not initialized in VulkanContext".to_string())
         }
-        None
     }
 
     pub fn set_thermal_throttling(&mut self, _throttled: bool) {}

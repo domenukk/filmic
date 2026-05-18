@@ -670,6 +670,12 @@ information. This includes any JS/CSS files that you might be serving out to
 browsers. (This is to help well-intentioned people avoid accidental copying that
 doesn't comply with the license.)
 
+## LUT Licensing (CC BY-NC-SA 4.0)
+
+The pre-bundled film simulation LUTs (`.cube` files) used in this app are based on or sourced from [onepill/FujifilmCameraProfiles](https://github.com/onepill/FujifilmCameraProfiles).
+They are distributed under the **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)** license.
+These assets are non-commercial and must retain this attribution if modified or shared. The codebase itself remains under the Apache 2.0 license.
+
 Apache header:
 
     Copyright (C) 2024 The Android Open Source Project

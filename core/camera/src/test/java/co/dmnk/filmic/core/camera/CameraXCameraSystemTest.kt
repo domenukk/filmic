@@ -698,7 +698,8 @@ class CameraXCameraSystemTest {
                 if (event is ImageCaptureControlEvent.TakePictureToFile) {
                     event.response.complete(mockResults)
                 } else if (event is ImageCaptureControlEvent.TakePicture) {
-                    val imageProxyMock = io.mockk.mockk<androidx.camera.core.ImageProxy>(relaxed = true)
+                    val imageProxyMock =
+                        io.mockk.mockk<androidx.camera.core.ImageProxy>(relaxed = true)
                     event.response.complete(imageProxyMock)
                 }
             } catch (e: Exception) {}

@@ -1,5 +1,4 @@
 #[cfg(test)]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 mod tests {
     use ash::vk;
     use filmic_engine::{
@@ -62,6 +61,7 @@ mod tests {
             vignette_amount: 1.0,
             denoise_chroma: 0.0,
             smart_awb: false,
+            is_raw: 0,
             ..Default::default()
         };
 
@@ -125,6 +125,7 @@ mod tests {
             light_leak_intensity: 1.0,
             denoise_chroma: 0.0,
             smart_awb: false,
+            is_raw: 0,
             ..Default::default()
         };
 

@@ -234,8 +234,9 @@ class CaptureControllerImplTest {
     @Test
     fun stopVideoRecording_invokesCameraSystem() = testScope.runTest {
         val cameraSystem: CameraSystem = mockk(relaxed = true)
+        val stateFlow = MutableStateFlow(TrackedCaptureUiState(isRecordingLocked = true))
         val controller = CaptureControllerImpl(
-            trackedCaptureUiState = MutableStateFlow(TrackedCaptureUiState()),
+            trackedCaptureUiState = stateFlow,
             cameraSystem = cameraSystem,
             mediaRepository = mockk(relaxed = true),
             saveMode = SaveMode.Immediate,
@@ -251,6 +252,7 @@ class CaptureControllerImplTest {
         testScheduler.advanceUntilIdle()
 
         coVerify { cameraSystem.stopVideoRecording() }
+        assertTrue(!stateFlow.value.isRecordingLocked)
     }
 
     @Test

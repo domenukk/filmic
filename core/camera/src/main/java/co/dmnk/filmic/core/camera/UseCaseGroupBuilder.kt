@@ -132,7 +132,47 @@ internal fun createUseCaseGroup(
         )
     }
 
+    val faceDetector = try {
+        com.google.mlkit.vision.face.FaceDetection.getClient(
+            com.google.mlkit.vision.face.FaceDetectorOptions.Builder()
+                .setPerformanceMode(
+                    com.google.mlkit.vision.face.FaceDetectorOptions.PERFORMANCE_MODE_FAST
+                )
+                .build()
+        )
+    } catch (e: Exception) {
+        null
+    }
+
     val analyzer = androidx.camera.core.ImageAnalysis.Analyzer { imageProxy ->
+        if (faceDetector != null) {
+            @androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
+            val mediaImage = imageProxy.image
+            if (mediaImage != null) {
+                try {
+                    val inputImage = com.google.mlkit.vision.common.InputImage.fromMediaImage(
+                        mediaImage,
+                        imageProxy.imageInfo.rotationDegrees
+                    )
+                    faceDetector.process(inputImage)
+                        .addOnSuccessListener { faces ->
+                            ctx.currentCameraState.update { old ->
+                                if (old.debugInfo.activeFacesCount != faces.size) {
+                                    old.copy(
+                                        debugInfo = old.debugInfo.copy(
+                                            activeFacesCount = faces.size
+                                        )
+                                    )
+                                } else {
+                                    old
+                                }
+                            }
+                        }
+                } catch (e: Exception) {
+                    Log.e(TAG, "MLKit face detection error", e)
+                }
+            }
+        }
         val buffer = imageProxy.planes[0].buffer
         val data = ByteArray(buffer.remaining())
         buffer.get(data)
@@ -186,7 +226,9 @@ internal fun createUseCaseGroup(
 
         imageCaptureUseCase?.let { addUseCase(imageCaptureUseCase) }
         videoCaptureUseCase?.let { addUseCase(videoCaptureUseCase) }
-        // imageAnalysisUseCase?.let { addUseCase(imageAnalysisUseCase) }
+        if (effect == null || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            addUseCase(imageAnalysisUseCase)
+        }
 
         val rawSurface = (effect as? SingleSurfaceForcingEffect)?.processor?.rawSurface
         if (rawSurface != null) {
@@ -194,7 +236,9 @@ internal fun createUseCaseGroup(
             val rawPreview = Preview.Builder()
                 .setTargetName("RawPreview")
                 .apply {
-                    androidx.camera.camera2.interop.Camera2Interop.Extender(this).setPhysicalCameraId(
+                    androidx.camera.camera2.interop.Camera2Interop.Extender(
+                        this
+                    ).setPhysicalCameraId(
                         androidx.camera.camera2.interop.Camera2CameraInfo.from(cameraInfo).cameraId
                     )
                 }
@@ -509,7 +553,12 @@ private fun Preview.Builder.updateCameraStateWithCaptureResults(
                             old.debugInfo.physicalCameraId != physicalCameraId
                         ) {
                             old.copy(
-                                debugInfo = DebugInfo(logicalCameraId, physicalCameraId)
+                                debugInfo = old.debugInfo.copy(
+                                    logicalCameraId = logicalCameraId,
+                                    physicalCameraId = physicalCameraId,
+                                    depthMapAvailable = true,
+                                    dualDisparityAvailable = physicalCameraId != null
+                                )
                             )
                         } else {
                             old

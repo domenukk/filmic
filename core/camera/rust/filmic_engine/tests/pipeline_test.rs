@@ -1,24 +1,18 @@
 use ash::vk;
-use filmic_engine::vulkan::{
-    engine::VulkanEngine,
-    memory::GpuBuffer,
-    pipeline::{ComputeDispatcher, PushConstants, create_compute_shader},
-};
-#[cfg(any(target_os = "android", target_os = "macos"))]
 use filmic_engine::{
     recipe::FilmRecipe,
-    vulkan::{gpu_pipeline::GpuPipeline, memory::UploadContext},
+    vulkan::{
+        engine::VulkanEngine,
+        gpu_pipeline::GpuPipeline,
+        memory::{GpuBuffer, UploadContext},
+        pipeline::{ComputeDispatcher, PushConstants, create_compute_shader},
+    },
 };
 
-#[cfg(any(target_os = "android", target_os = "macos"))]
 const MIN_GRAIN_VARIANCE_INCREASE: f64 = 50.0;
-#[cfg(any(target_os = "android", target_os = "macos"))]
 const TEST_WIDTH: u32 = 256;
-#[cfg(any(target_os = "android", target_os = "macos"))]
 const TEST_HEIGHT: u32 = 256;
-#[cfg(any(target_os = "android", target_os = "macos"))]
 const TEST_GRAY_VALUE: u8 = 128;
-#[cfg(any(target_os = "android", target_os = "macos"))]
 const TEST_WHITE_VALUE: u8 = 255;
 
 #[test]
@@ -421,7 +415,6 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
 }
 
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_gpu_pipeline_ignores_preview_features() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -489,7 +482,6 @@ fn test_gpu_pipeline_ignores_preview_features() {
 }
 
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_grain_effect_adds_noise() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -525,6 +517,7 @@ fn test_grain_effect_adds_noise() {
         denoise_chroma: 0.0,
         smart_awb: false,
         smart_exposure: false,
+        is_raw: 0,
         ..FilmRecipe::default()
     };
 
@@ -532,6 +525,7 @@ fn test_grain_effect_adds_noise() {
         denoise_chroma: 0.0,
         smart_awb: false,
         smart_exposure: false,
+        is_raw: 0,
         ..FilmRecipe::default()
     };
 
@@ -598,7 +592,6 @@ fn test_grain_effect_adds_noise() {
 }
 
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_vignette_darkens_corners() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -632,12 +625,14 @@ fn test_vignette_darkens_corners() {
         vignette_amount: 1.0,
         denoise_chroma: 0.0,
         smart_awb: false,
+        is_raw: 0,
         ..FilmRecipe::default()
     };
 
     let recipe_no_vignette = FilmRecipe {
         denoise_chroma: 0.0,
         smart_awb: false,
+        is_raw: 0,
         ..FilmRecipe::default()
     };
 
@@ -684,7 +679,6 @@ fn test_vignette_darkens_corners() {
 }
 
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_light_leak_brightens_left_edge() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -718,6 +712,7 @@ fn test_light_leak_brightens_left_edge() {
         light_leak_intensity: 1.0,
         denoise_chroma: 0.0,
         smart_awb: false,
+        is_raw: 0,
         ..FilmRecipe::default()
     };
 
@@ -750,7 +745,6 @@ fn test_light_leak_brightens_left_edge() {
 }
 
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_exposure_compensation_scales_brightness() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -784,12 +778,14 @@ fn test_exposure_compensation_scales_brightness() {
         exposure_compensation: 1.0,
         denoise_chroma: 0.0,
         smart_awb: false,
+        is_raw: 0,
         ..FilmRecipe::default()
     };
 
     let recipe_no_exp = FilmRecipe {
         denoise_chroma: 0.0,
         smart_awb: false,
+        is_raw: 0,
         ..FilmRecipe::default()
     };
 
@@ -822,7 +818,6 @@ fn test_exposure_compensation_scales_brightness() {
 }
 
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_saturation_increases_color_variance() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -926,7 +921,6 @@ fn test_saturation_increases_color_variance() {
 }
 
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_contrast_increases_luminance_variance() {
     let engine = VulkanEngine::new().expect("No vulkan instance");
     let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -1500,6 +1494,196 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     compute_dispatcher.destroy(&device);
     gpu_buffer.destroy(&device);
     unsafe {
+        device.destroy_device(None);
+    }
+}
+
+#[test]
+fn test_temperature_shifts_color_balance() {
+    let engine = VulkanEngine::new().expect("No vulkan instance");
+    let (p_device, _) = engine.pick_physical_device().unwrap();
+
+    let queue_family_index = 0;
+    let queue_info = vk::DeviceQueueCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .queue_priorities(&[1.0])
+        .build();
+    let create_info =
+        vk::DeviceCreateInfo::builder().queue_create_infos(std::slice::from_ref(&queue_info));
+    let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.unwrap();
+    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+
+    let pool_info = vk::CommandPoolCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .flags(vk::CommandPoolCreateFlags::TRANSIENT);
+    let command_pool = unsafe { device.create_command_pool(&pool_info, None) }.unwrap();
+
+    let ctx = UploadContext {
+        instance: &engine.instance,
+        p_device,
+        device: &device,
+        queue,
+        command_pool,
+    };
+
+    let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
+
+    let recipe_warm = FilmRecipe {
+        temperature: 8000.0,
+        denoise_chroma: 0.0,
+        smart_awb: false,
+        is_raw: 0,
+        ..FilmRecipe::default()
+    };
+
+    let recipe_neutral = FilmRecipe {
+        temperature: 5500.0,
+        denoise_chroma: 0.0,
+        smart_awb: false,
+        is_raw: 0,
+        ..FilmRecipe::default()
+    };
+
+    let width = TEST_WIDTH;
+    let height = TEST_HEIGHT;
+    let raw_data = vec![TEST_GRAY_VALUE; (width * height) as usize];
+
+    let result_warm = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_warm, None)
+        .unwrap();
+    let result_neutral = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_neutral, None)
+        .unwrap();
+
+    // Output is RGBA
+    let center_idx = (128 * 256 + 128) * 4;
+
+    let r_warm = result_warm[center_idx];
+    let b_warm = result_warm[center_idx + 2];
+
+    let r_neutral = result_neutral[center_idx];
+    let b_neutral = result_neutral[center_idx + 2];
+
+    println!("Warm: R={}, B={}", r_warm, b_warm);
+    println!("Neutral: R={}, B={}", r_neutral, b_neutral);
+
+    // Higher temperature AWB correction reduces Red and increases Blue
+    assert!(
+        r_warm < r_neutral,
+        "Red channel should decrease with higher temperature AWB"
+    );
+    assert!(
+        b_warm > b_neutral,
+        "Blue channel should increase with higher temperature AWB"
+    );
+
+    pipeline.destroy();
+    unsafe {
+        device.destroy_command_pool(command_pool, None);
+        device.destroy_device(None);
+    }
+}
+
+#[test]
+fn test_halation_glow_adds_red_bloom() {
+    let engine = VulkanEngine::new().expect("No vulkan instance");
+    let (p_device, _) = engine.pick_physical_device().unwrap();
+
+    let queue_family_index = 0;
+    let queue_info = vk::DeviceQueueCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .queue_priorities(&[1.0])
+        .build();
+    let create_info =
+        vk::DeviceCreateInfo::builder().queue_create_infos(std::slice::from_ref(&queue_info));
+    let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.unwrap();
+    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+
+    let pool_info = vk::CommandPoolCreateInfo::builder()
+        .queue_family_index(queue_family_index)
+        .flags(vk::CommandPoolCreateFlags::TRANSIENT);
+    let command_pool = unsafe { device.create_command_pool(&pool_info, None) }.unwrap();
+
+    let ctx = UploadContext {
+        instance: &engine.instance,
+        p_device,
+        device: &device,
+        queue,
+        command_pool,
+    };
+
+    let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
+
+    let recipe_halation = FilmRecipe {
+        halation_amount: 1.0,
+        denoise_chroma: 0.0,
+        smart_awb: false,
+        ..FilmRecipe::default()
+    };
+
+    let recipe_no_halation = FilmRecipe {
+        halation_amount: 0.0,
+        denoise_chroma: 0.0,
+        smart_awb: false,
+        ..FilmRecipe::default()
+    };
+
+    let width = TEST_WIDTH;
+    let height = TEST_HEIGHT;
+
+    // Create a black image with a bright white square in the center
+    let mut raw_data = vec![150u8; (width * height) as usize];
+    let square_size = 20;
+    let start_x = width / 2 - square_size / 2;
+    let start_y = height / 2 - square_size / 2;
+    for y in start_y..(start_y + square_size) {
+        for x in start_x..(start_x + square_size) {
+            let idx = (y * width + x) as usize;
+            raw_data[idx] = 255;
+        }
+    }
+
+    let result_halation = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_halation, None)
+        .unwrap();
+    let result_no_halation = pipeline
+        .process(&ctx, &raw_data, width, height, &recipe_no_halation, None)
+        .unwrap();
+
+    // Check a pixel just outside the square (e.g., 3 pixels to the right of the right edge)
+    let test_x = start_x + square_size - 1;
+    let test_y = height / 2;
+    let test_idx = (test_y * width + test_x) as usize * 4;
+
+    let r_halation = result_halation[test_idx];
+    let g_halation = result_halation[test_idx + 1];
+    let b_halation = result_halation[test_idx + 2];
+
+    let r_no_halation = result_no_halation[test_idx];
+
+    println!(
+        "Halation: R={}, G={}, B={}",
+        r_halation, g_halation, b_halation
+    );
+    println!("No Halation: R={}", r_no_halation);
+
+    // Halation should increase Red channel brightness outside highlights
+    assert!(
+        r_halation > r_no_halation,
+        "Halation should increase Red channel brightness in bloom area! Halation: {}, No Halation: {}",
+        r_halation,
+        r_no_halation
+    );
+
+    // Halation bloom is warm (Red > Green/Blue)
+    assert!(
+        r_halation > g_halation,
+        "Halation bloom should be warm (Red > Green)"
+    );
+
+    pipeline.destroy();
+    unsafe {
+        device.destroy_command_pool(command_pool, None);
         device.destroy_device(None);
     }
 }

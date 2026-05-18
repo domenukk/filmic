@@ -15,12 +15,54 @@
  */
 package co.dmnk.filmic.ui.uistateadapter.capture
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.model.ConcurrentCameraMode
+import co.dmnk.filmic.model.ImageOutputFormat
+import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.settings.model.CameraAppSettings
+import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
+import co.dmnk.filmic.ui.uistate.capture.StreamConfigUiState
+import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class StreamConfigsUiStateAdapterTest {
+
+    private val defaultAppSettings = CameraAppSettings(
+        streamConfig = StreamConfig.SINGLE_STREAM,
+        concurrentCameraMode = ConcurrentCameraMode.OFF,
+        imageFormat = ImageOutputFormat.JPEG
+    )
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun from_defaultSettings_returnsAvailableAndActive() {
+        val result = StreamConfigUiState.from(defaultAppSettings)
+
+        assertThat(result).isInstanceOf(StreamConfigUiState.Available::class.java)
+        val availableState = result as StreamConfigUiState.Available
+        assertThat(availableState.selectedStreamConfig).isEqualTo(StreamConfig.SINGLE_STREAM)
+        assertThat(availableState.isActive).isTrue()
+        assertThat(availableState.availableStreamConfigs).containsExactly(
+            SingleSelectableUiState.SelectableUi(StreamConfig.SINGLE_STREAM),
+            SingleSelectableUiState.SelectableUi(StreamConfig.MULTI_STREAM)
+        ).inOrder()
+    }
+
+    @Test
+    fun from_concurrentCameraDual_returnsAvailableAndInactive() {
+        val appSettings = defaultAppSettings.copy(concurrentCameraMode = ConcurrentCameraMode.DUAL)
+        val result = StreamConfigUiState.from(appSettings)
+
+        assertThat(result).isInstanceOf(StreamConfigUiState.Available::class.java)
+        val availableState = result as StreamConfigUiState.Available
+        assertThat(availableState.isActive).isFalse()
+    }
+
+    @Test
+    fun from_imageFormatUltraHdr_returnsAvailableAndInactive() {
+        val appSettings = defaultAppSettings.copy(imageFormat = ImageOutputFormat.JPEG_ULTRA_HDR)
+        val result = StreamConfigUiState.from(appSettings)
+
+        assertThat(result).isInstanceOf(StreamConfigUiState.Available::class.java)
+        val availableState = result as StreamConfigUiState.Available
+        assertThat(availableState.isActive).isFalse()
     }
 }

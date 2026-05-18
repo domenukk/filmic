@@ -15,12 +15,31 @@
  */
 package co.dmnk.filmic.ui.uistate.capture
 
-import org.junit.Assert.assertTrue
+import android.graphics.Bitmap
+import android.net.Uri
+import co.dmnk.filmic.data.media.MediaDescriptor
+import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class ImageWellUiStateTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun unavailableState() {
+        val state: ImageWellUiState = ImageWellUiState.Unavailable
+        assertEquals(ImageWellUiState.Unavailable, state)
+    }
+
+    @Test
+    fun contentState_holdsMediaDescriptor() {
+        val uri = Uri.parse("content://media/external/images/media/1")
+        val bitmap = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
+        val mediaDescriptor = MediaDescriptor.Content.Image(uri, bitmap, false)
+
+        val state = ImageWellUiState.Content(mediaDescriptor)
+
+        assertEquals(mediaDescriptor, state.mediaDescriptor)
     }
 }

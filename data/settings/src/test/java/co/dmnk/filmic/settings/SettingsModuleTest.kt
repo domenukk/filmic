@@ -15,12 +15,31 @@
  */
 package co.dmnk.filmic.settings
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.settings.model.CameraSystemConstraints
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SettingsModuleTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun testConstraintsRepositoryBindingsAndBehavior() = runTest {
+        val settableRepo = SettableConstraintsRepositoryImpl()
+        val readOnlyRepo: ConstraintsRepository = settableRepo
+
+        assertNull(readOnlyRepo.systemConstraints.value)
+
+        val constraints =
+            CameraSystemConstraints(
+                availableLenses = listOf(LensFacing.FRONT, LensFacing.BACK)
+            )
+        settableRepo.updateSystemConstraints(constraints)
+
+        val updatedValue = readOnlyRepo.systemConstraints.value
+        assertNotNull(updatedValue)
+        assertEquals(listOf(LensFacing.FRONT, LensFacing.BACK), updatedValue?.availableLenses)
     }
 }

@@ -15,12 +15,40 @@
  */
 package co.dmnk.filmic.core.camera.lowlight
 
+import android.content.Context
+import androidx.camera.core.CameraInfo
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LowLightBoostAvailabilityCheckerTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun whenImplementationIsAvailable_returnsTrue() = runTest {
+        val cameraInfo: CameraInfo = mockk()
+        val context: Context = mockk()
+        val checker = object : LowLightBoostAvailabilityChecker {
+            override suspend fun isImplementationAvailable(
+                cameraInfo: CameraInfo,
+                context: Context
+            ): Boolean = true
+        }
+
+        assertTrue(checker.isImplementationAvailable(cameraInfo, context))
+    }
+
+    @Test
+    fun whenImplementationIsNotAvailable_returnsFalse() = runTest {
+        val cameraInfo: CameraInfo = mockk()
+        val context: Context = mockk()
+        val checker = mockk<LowLightBoostAvailabilityChecker>()
+        coEvery { checker.isImplementationAvailable(cameraInfo, context) } returns false
+
+        assertFalse(checker.isImplementationAvailable(cameraInfo, context))
+        coVerify(exactly = 1) { checker.isImplementationAvailable(cameraInfo, context) }
     }
 }

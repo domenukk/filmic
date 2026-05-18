@@ -1,6 +1,5 @@
 #![allow(clippy::field_reassign_with_default)]
 #[cfg(test)]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 mod tests {
     use ash::vk;
     use filmic_engine::{

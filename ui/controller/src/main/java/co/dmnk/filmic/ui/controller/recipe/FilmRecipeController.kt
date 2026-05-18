@@ -44,9 +44,18 @@ interface FilmRecipeController {
     fun setLogMode(logMode: Boolean)
     fun setTonemapMode(tonemapMode: Int)
     fun setSmartAwb(smartAwb: Boolean)
+    fun setAutoSmartMode(autoSmartMode: Boolean)
+    fun setFalseColorEnabled(enabled: Boolean)
+    fun setWaveformEnabled(enabled: Boolean)
     fun setIso(iso: Int)
     fun setExposureBias(exposureBias: Int)
     fun setShowAnalogConfig(show: Boolean)
     fun setProcessedBitmap(bitmap: android.graphics.Bitmap?)
     fun resetToDefault()
+    fun getRecipeState(): co.dmnk.filmic.ui.uistate.capture.FilmRecipeUiState
+    fun getTemperature(): Float
+    fun getTint(): Float
+    fun getTonemapMode(): Int
+    fun getSmartAwb(): Boolean
+    fun getGrain(): Float
 }

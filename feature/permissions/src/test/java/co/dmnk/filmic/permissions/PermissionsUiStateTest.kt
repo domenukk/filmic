@@ -15,12 +15,31 @@
  */
 package co.dmnk.filmic.permissions
 
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class PermissionsUiStateTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun permissionsNeeded_hasCorrectPermission() {
+        val state = PermissionsUiState.PermissionsNeeded(PermissionEnum.CAMERA)
+        assertEquals(PermissionEnum.CAMERA, state.currentPermission)
+    }
+
+    @Test
+    fun permissionsNeeded_equality() {
+        val state1 = PermissionsUiState.PermissionsNeeded(PermissionEnum.CAMERA)
+        val state2 = PermissionsUiState.PermissionsNeeded(PermissionEnum.CAMERA)
+        val state3 = PermissionsUiState.PermissionsNeeded(PermissionEnum.RECORD_AUDIO)
+        assertEquals(state1, state2)
+        assertNotEquals(state1, state3)
+    }
+
+    @Test
+    fun allPermissionsGranted_equality() {
+        val state1 = PermissionsUiState.AllPermissionsGranted
+        val state2 = PermissionsUiState.AllPermissionsGranted
+        assertEquals(state1, state2)
     }
 }

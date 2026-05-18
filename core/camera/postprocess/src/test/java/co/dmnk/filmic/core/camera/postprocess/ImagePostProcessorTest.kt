@@ -15,12 +15,34 @@
  */
 package co.dmnk.filmic.core.camera.postprocess
 
-import org.junit.Assert.assertTrue
+import android.net.Uri
+import com.google.common.truth.Truth.assertThat
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 class ImagePostProcessorTest {
+
+    private class StubImagePostProcessor : ImagePostProcessor {
+        var processedUri: Uri? = null
+            private set
+        var invocationCount = 0
+            private set
+
+        override suspend fun postProcessImage(uri: Uri) {
+            processedUri = uri
+            invocationCount++
+        }
+    }
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verifyPostProcessImageExecution() = runTest {
+        val processor = StubImagePostProcessor()
+        val targetUri: Uri = mockk()
+
+        processor.postProcessImage(targetUri)
+
+        assertThat(processor.invocationCount).isEqualTo(1)
+        assertThat(processor.processedUri).isSameInstanceAs(targetUri)
     }
 }

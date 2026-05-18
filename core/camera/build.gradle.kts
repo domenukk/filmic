@@ -136,6 +136,7 @@ dependencies {
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.video)
+    implementation(libs.mlkit.face.detection)
 
 
     // Tracing
@@ -243,7 +244,7 @@ kapt {
 tasks.withType<Test> {
     forkEvery = 1
     testLogging {
-        showStandardStreams = true
+        showStandardStreams = false
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
         showExceptions = true
         showCauses = true

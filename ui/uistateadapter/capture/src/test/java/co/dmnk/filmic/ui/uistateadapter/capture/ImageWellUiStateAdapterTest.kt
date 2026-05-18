@@ -17,10 +17,10 @@ package co.dmnk.filmic.ui.uistateadapter.capture
 
 import android.graphics.Bitmap
 import android.net.Uri
-import com.google.common.truth.Truth.assertThat
 import co.dmnk.filmic.core.camera.VideoRecordingState
 import co.dmnk.filmic.data.media.MediaDescriptor
 import co.dmnk.filmic.ui.uistate.capture.ImageWellUiState
+import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -106,5 +106,34 @@ class ImageWellUiStateAdapterTest {
 
         // Then
         assertThat(result).isEqualTo(ImageWellUiState.Unavailable)
+    }
+
+    @Test
+    fun updateFrom_sameState_returnsSameInstance() {
+        val mediaDescriptor = MediaDescriptor.Content.Image(testUri, testBitmap, false)
+        val videoRecordingState = VideoRecordingState.Inactive()
+
+        val initialUiState = ImageWellUiState.from(mediaDescriptor, videoRecordingState)
+        val updatedUiState = initialUiState.updateFrom(mediaDescriptor, videoRecordingState)
+
+        assertThat(updatedUiState).isSameInstanceAs(initialUiState)
+    }
+
+    @Test
+    fun updateFrom_differentState_returnsNewInstance() {
+        val initialMediaDescriptor = MediaDescriptor.None
+        val initialUiState = ImageWellUiState.from(
+            initialMediaDescriptor,
+            VideoRecordingState.Inactive()
+        )
+
+        val newMediaDescriptor = MediaDescriptor.Content.Image(testUri, testBitmap, false)
+        val updatedUiState = initialUiState.updateFrom(
+            newMediaDescriptor,
+            VideoRecordingState.Inactive()
+        )
+
+        assertThat(updatedUiState).isEqualTo(ImageWellUiState.Content(newMediaDescriptor))
+        assertThat(updatedUiState).isNotSameInstanceAs(initialUiState)
     }
 }

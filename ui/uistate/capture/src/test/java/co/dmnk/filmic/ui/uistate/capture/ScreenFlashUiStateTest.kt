@@ -15,12 +15,38 @@
  */
 package co.dmnk.filmic.ui.uistate.capture
 
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ScreenFlashUiStateTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun defaultValues() {
+        val state = ScreenFlashUiState()
+
+        assertFalse(state.enabled)
+        assertNull(state.screenBrightnessToRestore)
+        // Verify default callback doesn't throw
+        state.onChangeComplete()
+    }
+
+    @Test
+    fun customValues() {
+        var callbackCalled = false
+        val state = ScreenFlashUiState(
+            enabled = true,
+            onChangeComplete = { callbackCalled = true },
+            screenBrightnessToRestore = 0.8f
+        )
+
+        assertTrue(state.enabled)
+        assertEquals(0.8f, state.screenBrightnessToRestore)
+
+        assertFalse(callbackCalled)
+        state.onChangeComplete()
+        assertTrue(callbackCalled)
     }
 }

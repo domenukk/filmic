@@ -15,12 +15,28 @@
  */
 package co.dmnk.filmic.core.camera.postprocess
 
-import org.junit.Assert.assertTrue
+import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class ImagePostProcessorFeatureKeyTest {
+
+    private object TestFeatureA : ImagePostProcessorFeatureKey
+    private object TestFeatureB : ImagePostProcessorFeatureKey
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verifyFeatureKeyEqualityAndDistinctness() {
+        assertThat(TestFeatureA).isEqualTo(TestFeatureA)
+        assertThat(TestFeatureA).isNotEqualTo(TestFeatureB)
+    }
+
+    @Test
+    fun verifyFeatureKeyIndexingInMap() {
+        val featureMap = mapOf<ImagePostProcessorFeatureKey, String>(
+            TestFeatureA to "FeatureProcessorA",
+            TestFeatureB to "FeatureProcessorB"
+        )
+
+        assertThat(featureMap[TestFeatureA]).isEqualTo("FeatureProcessorA")
+        assertThat(featureMap[TestFeatureB]).isEqualTo("FeatureProcessorB")
     }
 }

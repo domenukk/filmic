@@ -15,12 +15,76 @@
  */
 package co.dmnk.filmic.settings.model
 
+import android.util.Range
+import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.DarkMode
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.StabilizationMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CameraAppSettingsTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun testDefaultCameraAppSettings() {
+        val settings = DEFAULT_CAMERA_APP_SETTINGS
+        assertEquals(CaptureMode.STANDARD, settings.captureMode)
+        assertEquals(LensFacing.BACK, settings.cameraLensFacing)
+        assertEquals(DarkMode.DARK, settings.darkMode)
+        assertEquals(FlashMode.OFF, settings.flashMode)
+        assertEquals(StabilizationMode.AUTO, settings.stabilizationMode)
+        assertEquals(DynamicRange.SDR, settings.dynamicRange)
+        assertTrue(settings.audioEnabled)
+        assertTrue(settings.dynamicColor)
+    }
+
+    @Test
+    fun testApplyExternalCaptureMode() {
+        val initialSettings = DEFAULT_CAMERA_APP_SETTINGS
+
+        val imageOnlySettings =
+            initialSettings.applyExternalCaptureMode(ExternalCaptureMode.ImageCapture)
+        assertEquals(CaptureMode.IMAGE_ONLY, imageOnlySettings.captureMode)
+
+        val videoOnlySettings =
+            initialSettings.applyExternalCaptureMode(ExternalCaptureMode.VideoCapture)
+        assertEquals(CaptureMode.VIDEO_ONLY, videoOnlySettings.captureMode)
+
+        val standardSettings =
+            imageOnlySettings.applyExternalCaptureMode(ExternalCaptureMode.Standard)
+        // Should not override because Standard maps to null
+        assertEquals(CaptureMode.IMAGE_ONLY, standardSettings.captureMode)
+    }
+
+    @Test
+    fun testForCurrentLens() {
+        val backConstraints = CameraConstraints(
+            supportedStabilizationModes = setOf(StabilizationMode.OFF),
+            supportedFixedFrameRates = setOf(30),
+            supportedDynamicRanges = setOf(DynamicRange.SDR),
+            supportedImageFormatsMap = emptyMap(),
+            supportedVideoQualitiesMap = emptyMap(),
+            supportedIlluminants = emptySet(),
+            supportedFlashModes = emptySet(),
+            supportedZoomRange = Range(1f, 5f),
+            unsupportedStabilizationFpsMap = emptyMap(),
+            supportedTestPatterns = emptySet()
+        )
+        val systemConstraints = CameraSystemConstraints(
+            availableLenses = listOf(LensFacing.BACK),
+            concurrentCamerasSupported = false,
+            perLensConstraints = mapOf(LensFacing.BACK to backConstraints)
+        )
+
+        val settingsBack = CameraAppSettings(cameraLensFacing = LensFacing.BACK)
+        assertEquals(backConstraints, systemConstraints.forCurrentLens(settingsBack))
+
+        val settingsFront = CameraAppSettings(cameraLensFacing = LensFacing.FRONT)
+        assertNull(systemConstraints.forCurrentLens(settingsFront))
     }
 }

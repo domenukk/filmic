@@ -171,4 +171,95 @@ class ManualDialTest {
 
         assertThat(hapticCount).isGreaterThan(0)
     }
+
+    @Test
+    fun manualDial_hapticFeedback_strongOnFastDrag() {
+        var hapticCount = 0
+        composeTestRule.setContent {
+            val context = LocalContext.current
+            val testView = remember {
+                object : View(context) {
+                    override fun performHapticFeedback(feedbackConstant: Int): Boolean {
+                        if (feedbackConstant == HapticFeedbackConstants.KEYBOARD_TAP) {
+                            hapticCount++
+                        }
+                        return true
+                    }
+                }
+            }
+
+            CompositionLocalProvider(LocalView provides testView) {
+                var stateValue by remember { mutableStateOf(50) }
+                ManualDial(
+                    modifier = Modifier.testTag("ManualDial"),
+                    range = 0..100,
+                    value = stateValue,
+                    onValueChange = {
+                        stateValue = it
+                    },
+                    label = "Test Dial"
+                )
+            }
+        }
+
+        // A fast drag will result in larger dragAmount deltas
+        composeTestRule.onNodeWithTag("ManualDial").performTouchInput {
+            swipe(
+                start = center,
+                end = center + Offset(400f, 0f),
+                durationMillis = 50 // Short duration makes it fast
+            )
+        }
+        composeTestRule.waitForIdle()
+
+        assertThat(hapticCount).isGreaterThan(0)
+    }
+
+    @Test
+    fun manualDial_hapticFeedback_thumpAtLimit() {
+        var hapticCount = 0
+        composeTestRule.setContent {
+            val context = LocalContext.current
+            val testView = remember {
+                object : View(context) {
+                    override fun performHapticFeedback(feedbackConstant: Int): Boolean {
+                        if (feedbackConstant == HapticFeedbackConstants.LONG_PRESS) {
+                            hapticCount++
+                        }
+                        return true
+                    }
+                }
+            }
+
+            CompositionLocalProvider(LocalView provides testView) {
+                // Start at the limit
+                var stateValue by remember { mutableStateOf(100) }
+                ManualDial(
+                    modifier = Modifier.testTag("ManualDial"),
+                    range = 0..100,
+                    value = stateValue,
+                    onValueChange = {
+                        stateValue = it
+                    },
+                    label = "Test Dial"
+                )
+            }
+        }
+
+        // Drag past the limit
+        composeTestRule.onNodeWithTag("ManualDial").performTouchInput {
+            swipe(
+                start = center,
+                // Dragging left increases value in this dial implementation,
+                // wait, let's look at dragLeft_increasesValue:
+                // dragLeft_increasesValue -> end = center - Offset(100f, 0f) -> increases value.
+                // So dragging left increases. We are at 100. We drag left to go past 100.
+                end = center - Offset(200f, 0f),
+                durationMillis = 200
+            )
+        }
+        composeTestRule.waitForIdle()
+
+        assertThat(hapticCount).isGreaterThan(0)
+    }
 }

@@ -15,12 +15,60 @@
  */
 package co.dmnk.filmic.ui.uistate.capture
 
+import co.dmnk.filmic.model.StabilizationMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StabilizationUiStateTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun disabledState_supportsEquality() {
+        val state1 = StabilizationUiState.Disabled
+        val state2 = StabilizationUiState.Disabled
+
+        assertEquals(state1, state2)
+        assertEquals(state1.hashCode(), state2.hashCode())
+    }
+
+    @Test
+    fun specificState_createsSuccessfullyWithNonAutoMode() {
+        val state = StabilizationUiState.Specific(StabilizationMode.ON, active = false)
+
+        assertEquals(StabilizationMode.ON, state.stabilizationMode)
+        assertEquals(false, state.active)
+    }
+
+    @Test
+    fun specificState_throwsExceptionWhenCreatedWithAutoMode() {
+        assertThrows(IllegalArgumentException::class.java) {
+            StabilizationUiState.Specific(StabilizationMode.AUTO, active = true)
+        }
+    }
+
+    @Test
+    fun autoState_createsSuccessfullyAndIsAlwaysActive() {
+        val state = StabilizationUiState.Auto(StabilizationMode.AUTO)
+
+        assertEquals(StabilizationMode.AUTO, state.stabilizationMode)
+        assertTrue(state.active)
+    }
+
+    @Test
+    fun stateComparisons_supportEqualityAndInequality() {
+        val state1 = StabilizationUiState.Specific(StabilizationMode.ON, true)
+        val state2 = StabilizationUiState.Specific(StabilizationMode.ON, true)
+        val state3 = StabilizationUiState.Specific(StabilizationMode.HIGH_QUALITY, true)
+        val state4 = StabilizationUiState.Specific(StabilizationMode.ON, false)
+        val autoState = StabilizationUiState.Auto(StabilizationMode.AUTO)
+
+        assertEquals(state1, state2)
+        assertEquals(state1.hashCode(), state2.hashCode())
+        assertNotEquals(state1, state3)
+        assertNotEquals(state1, state4)
+        assertNotEquals(state1 as Any, autoState as Any)
+        assertNotEquals(state1 as Any, StabilizationUiState.Disabled as Any)
     }
 }

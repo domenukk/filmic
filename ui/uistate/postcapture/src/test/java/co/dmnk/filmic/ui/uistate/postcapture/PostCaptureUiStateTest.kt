@@ -15,12 +15,50 @@
  */
 package co.dmnk.filmic.ui.uistate.postcapture
 
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class PostCaptureUiStateTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun loadingState_isSingleton() {
+        val state1 = PostCaptureUiState.Loading
+        val state2 = PostCaptureUiState.Loading
+        assertEquals(state1, state2)
+    }
+
+    @Test
+    fun readyState_hasCorrectDefaults() {
+        val state = PostCaptureUiState.Ready()
+        assertEquals(MediaViewerUiState.Loading, state.viewerUiState)
+        assertEquals(DeleteButtonUiState.Unavailable, state.deleteButtonUiState)
+        assertEquals(ShareButtonUiState.Unavailable, state.shareButtonUiState)
+    }
+
+    @Test
+    fun readyState_equalityAndInequality() {
+        val state1 = PostCaptureUiState.Ready(
+            viewerUiState = MediaViewerUiState.Error,
+            deleteButtonUiState = DeleteButtonUiState.Ready,
+            shareButtonUiState = ShareButtonUiState.Ready
+        )
+
+        val state2 = PostCaptureUiState.Ready(
+            viewerUiState = MediaViewerUiState.Error,
+            deleteButtonUiState = DeleteButtonUiState.Ready,
+            shareButtonUiState = ShareButtonUiState.Ready
+        )
+
+        val state3 = PostCaptureUiState.Ready(
+            viewerUiState = MediaViewerUiState.Loading,
+            deleteButtonUiState = DeleteButtonUiState.Ready,
+            shareButtonUiState = ShareButtonUiState.Ready
+        )
+
+        assertEquals(state1, state2)
+        assertEquals(state1.hashCode(), state2.hashCode())
+        assertNotEquals(state1, state3)
+        assertNotEquals(state1, PostCaptureUiState.Loading)
     }
 }

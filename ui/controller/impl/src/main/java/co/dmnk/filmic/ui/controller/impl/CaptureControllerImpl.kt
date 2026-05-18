@@ -353,6 +353,9 @@ class CaptureControllerImpl(
     override fun stopVideoRecording() {
         Log.d(TAG, "stopVideoRecording")
         scope.launch {
+            trackedCaptureUiState.update { old ->
+                old.copy(isRecordingLocked = false)
+            }
             cameraSystem.stopVideoRecording()
             recordingJob?.cancel()
         }

@@ -15,12 +15,31 @@
  */
 package co.dmnk.filmic.ui.uistate.capture
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.model.DynamicRange
+import co.dmnk.filmic.model.ImageOutputFormat
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class HdrUiStateTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun unavailableState() {
+        val state: HdrUiState = HdrUiState.Unavailable
+        assertEquals(HdrUiState.Unavailable, state)
+    }
+
+    @Test
+    fun availableState() {
+        val state1 = HdrUiState.Available(ImageOutputFormat.JPEG_ULTRA_HDR, DynamicRange.HLG10)
+        val state2 = HdrUiState.Available(ImageOutputFormat.JPEG_ULTRA_HDR, DynamicRange.HLG10)
+        val state3 = HdrUiState.Available(ImageOutputFormat.JPEG, DynamicRange.SDR)
+
+        assertEquals(ImageOutputFormat.JPEG_ULTRA_HDR, state1.selectedImageFormat)
+        assertEquals(DynamicRange.HLG10, state1.selectedDynamicRange)
+        assertEquals(state1, state2)
+        assertEquals(state1.hashCode(), state2.hashCode())
+        assertNotEquals(state1, state3)
+        assertNotEquals(state1 as Any, HdrUiState.Unavailable as Any)
     }
 }

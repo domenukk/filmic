@@ -156,6 +156,8 @@ pub struct PreviewPipeline {
     current_external_format: u64,
     ycbcr_conversion: vk::SamplerYcbcrConversion,
     ycbcr_sampler: vk::Sampler,
+    pipeline_cache:
+        std::sync::Mutex<std::collections::HashMap<(i32, bool, i32, i32), vk::Pipeline>>,
 }
 
 impl std::fmt::Debug for PreviewPipeline {
@@ -465,6 +467,7 @@ impl PreviewPipeline {
             current_external_format: 0,
             ycbcr_conversion: vk::SamplerYcbcrConversion::null(),
             ycbcr_sampler: vk::Sampler::null(),
+            pipeline_cache: std::sync::Mutex::new(std::collections::HashMap::new()),
             frame_data: std::array::from_fn(|_| None),
         })
     }
@@ -485,6 +488,9 @@ impl PreviewPipeline {
                 .map_err(|e| format!("Failed to wait for device idle: {:?}", e))?;
 
             // Destroy old resources
+            for (_, pipe) in self.pipeline_cache.lock().unwrap().drain() {
+                self.common.device.destroy_pipeline(pipe, None);
+            }
             if self.pipeline != vk::Pipeline::null() {
                 self.common.device.destroy_pipeline(self.pipeline, None);
             }
@@ -1319,10 +1325,17 @@ impl PreviewPipeline {
             }
 
             // --- Pass 2: Film grade ---
+            let recipe = crate::recipe::get_active_recipe();
+            let spec_pipeline = self.get_or_create_specialized_pipeline(
+                recipe.log_mode,
+                lut.is_some(),
+                recipe.tonemap_mode,
+                0,
+            )?;
             self.common.device.cmd_bind_pipeline(
                 cmdbuf,
                 vk::PipelineBindPoint::COMPUTE,
-                self.pipeline,
+                spec_pipeline,
             );
             self.common.device.cmd_bind_descriptor_sets(
                 cmdbuf,
@@ -1333,7 +1346,6 @@ impl PreviewPipeline {
                 &[],
             );
 
-            let recipe = crate::recipe::get_active_recipe();
             let time = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_err(|e| format!("Time went backwards: {:?}", e))?
@@ -1362,7 +1374,7 @@ impl PreviewPipeline {
 
             self.common.device.cmd_dispatch(
                 cmdbuf,
-                desc.stride.div_ceil(8),
+                desc.width.div_ceil(8),
                 desc.height.div_ceil(8),
                 1,
             );
@@ -1548,6 +1560,60 @@ impl PreviewPipeline {
             Ok(())
         }
     }
+
+    unsafe fn get_or_create_specialized_pipeline(
+        &self,
+        log_mode: i32,
+        lut_enabled: bool,
+        tonemap_mode: i32,
+        is_raw: i32,
+    ) -> Result<vk::Pipeline, String> {
+        let key = (log_mode, lut_enabled, tonemap_mode, is_raw);
+        {
+            let cache = self.pipeline_cache.lock().unwrap();
+            if let Some(&pipeline) = cache.get(&key) {
+                return Ok(pipeline);
+            }
+        }
+
+        let spec_source = crate::vulkan::pipeline::get_specialized_shader_source(
+            crate::vulkan::shader_bindings::film_grade_image_preview_specialized::SOURCE,
+            log_mode,
+            lut_enabled,
+            tonemap_mode,
+            is_raw,
+        );
+
+        let shader_module =
+            crate::vulkan::pipeline::create_compute_shader(&self.common.device, &spec_source)
+                .map_err(|e| format!("Failed to compile specialized preview shader: {:?}", e))?;
+
+        let main_name = std::ffi::CString::new("main").unwrap();
+        let shader_stage_info = vk::PipelineShaderStageCreateInfo::builder()
+            .stage(vk::ShaderStageFlags::COMPUTE)
+            .module(shader_module.module())
+            .name(&main_name);
+
+        let pipeline_info = vk::ComputePipelineCreateInfo::builder()
+            .stage(shader_stage_info.build())
+            .layout(self.pipeline_layout);
+
+        let pipeline = unsafe {
+            self.common
+                .device
+                .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info.build()], None)
+                .map_err(|e| {
+                    format!(
+                        "Failed to create specialized preview compute pipeline: {:?}",
+                        e
+                    )
+                })?[0]
+        };
+
+        self.pipeline_cache.lock().unwrap().insert(key, pipeline);
+
+        Ok(pipeline)
+    }
 }
 
 impl Drop for PreviewPipeline {
@@ -1621,6 +1687,9 @@ impl Drop for PreviewPipeline {
             self.common
                 .device
                 .destroy_descriptor_set_layout(self.descriptor_set_layout, None);
+            for (_, pipe) in self.pipeline_cache.lock().unwrap().drain() {
+                self.common.device.destroy_pipeline(pipe, None);
+            }
             self.common.device.destroy_pipeline(self.pipeline, None);
             self.common
                 .device

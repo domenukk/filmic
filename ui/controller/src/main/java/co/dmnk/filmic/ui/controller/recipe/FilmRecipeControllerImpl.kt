@@ -76,6 +76,12 @@ class FilmRecipeControllerImpl(
     override fun setTonemapMode(tonemapMode: Int) =
         updateRecipe { it.copy(tonemapMode = tonemapMode) }
     override fun setSmartAwb(smartAwb: Boolean) = updateRecipe { it.copy(smartAwb = smartAwb) }
+    override fun setAutoSmartMode(autoSmartMode: Boolean) =
+        updateRecipe { it.copy(autoSmartMode = autoSmartMode) }
+    override fun setFalseColorEnabled(enabled: Boolean) =
+        updateRecipe { it.copy(falseColorEnabled = enabled) }
+    override fun setWaveformEnabled(enabled: Boolean) =
+        updateRecipe { it.copy(waveformEnabled = enabled) }
     override fun setIso(iso: Int) = updateRecipe { it.copy(iso = iso) }
     override fun setExposureBias(exposureBias: Int) =
         updateRecipe { it.copy(exposureBias = exposureBias) }
@@ -89,4 +95,11 @@ class FilmRecipeControllerImpl(
             old.copy(filmRecipeUiState = co.dmnk.filmic.ui.uistate.capture.FilmRecipeUiState())
         }
     }
+
+    override fun getRecipeState(): FilmRecipeUiState = trackedCaptureUiState.value.filmRecipeUiState
+    override fun getTemperature(): Float = trackedCaptureUiState.value.filmRecipeUiState.temperature
+    override fun getTint(): Float = trackedCaptureUiState.value.filmRecipeUiState.tint
+    override fun getTonemapMode(): Int = trackedCaptureUiState.value.filmRecipeUiState.tonemapMode
+    override fun getSmartAwb(): Boolean = trackedCaptureUiState.value.filmRecipeUiState.smartAwb
+    override fun getGrain(): Float = trackedCaptureUiState.value.filmRecipeUiState.grain
 }

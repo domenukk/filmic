@@ -15,12 +15,40 @@
  */
 package co.dmnk.filmic.core.camera
 
-import org.junit.Assert.assertTrue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class CoroutineCameraProviderTest {
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verifyCoroutineLifecycleOwner_activeJob() = runTest {
+        val job = Job()
+        val owner = createCoroutineLifecycleOwner(job)
+        assertEquals(Lifecycle.State.RESUMED, owner.lifecycle.currentState)
+
+        job.cancel()
+        assertEquals(Lifecycle.State.DESTROYED, owner.lifecycle.currentState)
+    }
+
+    @Test
+    fun verifyCoroutineLifecycleOwner_inactiveJob() = runTest {
+        val job = Job().apply { cancel() }
+        val owner = createCoroutineLifecycleOwner(job)
+        assertEquals(Lifecycle.State.DESTROYED, owner.lifecycle.currentState)
+    }
+
+    private fun createCoroutineLifecycleOwner(context: CoroutineContext): LifecycleOwner {
+        val clazz = Class.forName("co.dmnk.filmic.core.camera.CoroutineLifecycleOwner")
+        val constructor = clazz.getDeclaredConstructor(CoroutineContext::class.java).apply {
+            isAccessible = true
+        }
+        return constructor.newInstance(context) as LifecycleOwner
     }
 }

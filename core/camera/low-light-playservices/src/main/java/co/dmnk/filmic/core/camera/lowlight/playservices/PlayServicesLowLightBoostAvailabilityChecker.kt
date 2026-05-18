@@ -22,14 +22,15 @@ import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.CameraInfo
+import co.dmnk.filmic.core.camera.lowlight.LowLightBoostAvailabilityChecker
 import com.google.android.gms.cameralowlight.LowLightBoost
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
-import co.dmnk.filmic.core.camera.lowlight.LowLightBoostAvailabilityChecker
 import javax.inject.Inject
 import kotlinx.coroutines.tasks.await
 
 private const val TAG = "PsLlbAvailChecker"
+private const val MIN_GOOGLE_PLAY_SERVICES_VERSION_FOR_VIDEO_TIMESTAMP_FIX = 253300000 // (Y25W33)
 
 class PlayServicesLowLightBoostAvailabilityChecker @Inject constructor() :
     LowLightBoostAvailabilityChecker {
@@ -45,9 +46,8 @@ class PlayServicesLowLightBoostAvailabilityChecker @Inject constructor() :
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val cameraId = camera2Info.cameraId
             try {
-                // TODO: Remove when Google LLB beta07 is available with this fixed.
                 if (!isGooglePlayServicesWithVideoTimestampFixAvailable(context)) {
-                    throw Exception("Google Play Services with video timestamp fix not available.")
+                    return false
                 }
                 val lowLightBoostClient = LowLightBoost.getClient(context)
                 gLlbSupport = lowLightBoostClient.isCameraSupported(cameraId).await()
@@ -75,9 +75,9 @@ class PlayServicesLowLightBoostAvailabilityChecker @Inject constructor() :
     }
 }
 
-// TODO: Remove when Google LLB beta07 is available with this fixed.
 private fun isGooglePlayServicesWithVideoTimestampFixAvailable(context: Context): Boolean {
-    val minVersion = 253300000 // (Y25W33)
-    return GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context, minVersion) ==
-        ConnectionResult.SUCCESS
+    return GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(
+        context,
+        MIN_GOOGLE_PLAY_SERVICES_VERSION_FOR_VIDEO_TIMESTAMP_FIX
+    ) == ConnectionResult.SUCCESS
 }

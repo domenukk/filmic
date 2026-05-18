@@ -71,12 +71,17 @@ sealed interface MediaDescriptor {
  *
  * [Image] will have the bitmap data loaded.
  * [Video] is still a reference to the video file, will switch to a loaded version later on.
- *
- * TODO(yasith): Load the video data to the Video object.
  */
 sealed interface Media {
     data object None : Media
     data object Error : Media
     class Image(val bitmap: Bitmap) : Media
-    class Video(val uri: Uri, val file: File? = null) : Media
+    class Video(
+        val uri: Uri,
+        val file: File? = null,
+        val durationMillis: Long,
+        val width: Int,
+        val height: Int,
+        val codec: String?
+    ) : Media
 }

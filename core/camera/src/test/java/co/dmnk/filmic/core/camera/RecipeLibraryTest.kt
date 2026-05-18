@@ -39,7 +39,7 @@ class RecipeLibraryTest {
             RecipeLibrary.getLutAssetPath("Chrome 64")
         )
         org.junit.Assert.assertEquals(
-            "luts/portra_soft.cube",
+            "luts/kodak_portra_400.cube",
             RecipeLibrary.getLutAssetPath("Portra Soft")
         )
         org.junit.Assert.assertEquals(
@@ -47,7 +47,7 @@ class RecipeLibraryTest {
             RecipeLibrary.getLutAssetPath("M-Monochrome")
         )
         org.junit.Assert.assertEquals(
-            "luts/vivid_400.cube",
+            "luts/fuji_superia_400.cube",
             RecipeLibrary.getLutAssetPath("Vivid 400")
         )
         org.junit.Assert.assertEquals(
@@ -57,6 +57,10 @@ class RecipeLibraryTest {
         org.junit.Assert.assertEquals(
             "luts/classic_bw.cube",
             RecipeLibrary.getLutAssetPath("Classic B&W")
+        )
+        org.junit.Assert.assertEquals(
+            "luts/cinestill_800t.cube",
+            RecipeLibrary.getLutAssetPath("Nostalgic Sun")
         )
         org.junit.Assert.assertEquals(
             "",

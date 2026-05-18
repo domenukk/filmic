@@ -156,52 +156,45 @@ fun ContentScreen(
 
     val exportLauncher = filmRecipeExportLauncher(captureUiState.filmRecipeUiState, context)
     val importLauncher = filmRecipeImportLauncher(filmRecipeController, context)
-    val launcher = rawPickerLauncher(filmRecipeController, context)
-
     var cachedRawBytes by remember { mutableStateOf<ByteArray?>(null) }
     var cachedRawWidth by remember { mutableStateOf(4000) }
     var cachedRawHeight by remember { mutableStateOf(3000) }
 
-    // Handle external intent EditMedia raw loading
-    val recipeState = captureUiState.filmRecipeUiState
-    val recipeHash = remember(recipeState) {
-        with(recipeState) {
-            listOf(
-                temperature, tint, shadowLift, highlightRolloff, clarity, grain,
-                vignetteAmount, saturation, contrast, filmStock, hdrIntensity,
-                curvesMidpoint, lightLeakIntensity, halationAmount, denoiseChroma,
-                sharpening, denoiseLuma, facePriorityWeight, grainRoughness,
-                grainColorCorrelation, chromaticAberrationAmount, lensDistortionAmount,
-                logMode
-            ).hashCode()
-        }
-    }
-    LaunchedEffect(captureUiState.externalCaptureMode, recipeHash) {
-        if (captureUiState.externalCaptureMode == ExternalCaptureMode.Standard ||
-            captureUiState.externalCaptureMode == ExternalCaptureMode.EditMedia
-        ) {
-            val uri = externalUris.firstOrNull()
-            if (uri != null) {
-                kotlinx.coroutines.withContext(Dispatchers.IO) {
-                    try {
-                        val inputStream = context.contentResolver.openInputStream(uri)
-                        val byteArray = inputStream?.readBytes() ?: ByteArray(0)
-                        inputStream?.close()
+    val launcher = rawPickerLauncher(
+        controller = filmRecipeController,
+        onRawBytesLoaded = { bytes, width, height ->
+            cachedRawBytes = bytes
+            cachedRawWidth = width
+            cachedRawHeight = height
+        },
+        context = context
+    )
 
+    // Handle external intent EditMedia raw loading
+    val editUri = externalUris.firstOrNull()
+    LaunchedEffect(captureUiState.externalCaptureMode, editUri) {
+        if (
+            captureUiState.externalCaptureMode == ExternalCaptureMode.EditMedia &&
+            editUri != null
+        ) {
+            kotlinx.coroutines.withContext(Dispatchers.IO) {
+                try {
+                    val byteArray = context.contentResolver.openInputStream(
+                        editUri
+                    )?.use { inputStream ->
+                        inputStream.readBytes()
+                    } ?: ByteArray(0)
+
+                    if (byteArray.isNotEmpty()) {
                         val options = BitmapFactory.Options()
                         options.inJustDecodeBounds = true
-                        BitmapFactory.decodeByteArray(
-                            byteArray,
-                            0,
-                            byteArray.size,
-                            options
-                        )
+                        BitmapFactory.decodeByteArray(byteArray, 0, byteArray.size, options)
                         cachedRawWidth = if (options.outWidth > 0) options.outWidth else 4000
                         cachedRawHeight = if (options.outHeight > 0) options.outHeight else 3000
                         cachedRawBytes = byteArray
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Failed to load external RAW", e)
                     }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to load external RAW", e)
                 }
             }
         }
@@ -220,7 +213,7 @@ fun ContentScreen(
                     byteBuffer.put(bytes)
 
                     val resultBytes = FilmicEngine
-                        .processExternalRawBytesNative(byteBuffer, cachedRawWidth, cachedRawHeight)
+                        .processExternalRawBytes(byteBuffer, cachedRawWidth, cachedRawHeight)
 
                     if (resultBytes != null && resultBytes.isNotEmpty()) {
                         val resultBitmap = BitmapFactory.decodeByteArray(
@@ -369,6 +362,13 @@ fun ContentScreen(
                                     )
                                 }
                                 Log.d(TAG, "Saved edited image to $uri")
+                                snackBarController?.addSnackBarData(
+                                    co.dmnk.filmic.ui.uistate.SnackbarData(
+                                        cookie = "SavedEdit",
+                                        stringResource = R.string.photo_saved,
+                                        withDismissAction = true
+                                    )
+                                )
                             }
                         }
                     },
@@ -572,6 +572,12 @@ fun ContentScreen(
             onTonemapModeChange = { filmRecipeController?.setTonemapMode(it) },
             smartAwb = recipeUiState.smartAwb,
             onSmartAwbChange = { filmRecipeController?.setSmartAwb(it) },
+            autoSmartMode = recipeUiState.autoSmartMode,
+            onAutoSmartModeChange = { filmRecipeController?.setAutoSmartMode(it) },
+            falseColorEnabled = recipeUiState.falseColorEnabled,
+            onFalseColorEnabledChange = { filmRecipeController?.setFalseColorEnabled(it) },
+            waveformEnabled = recipeUiState.waveformEnabled,
+            onWaveformEnabledChange = { filmRecipeController?.setWaveformEnabled(it) },
             filmStock = recipeUiState.filmStock,
             onFilmStockChange = { filmRecipeController?.setFilmStock(it) },
             onSavePreset = { name: String ->

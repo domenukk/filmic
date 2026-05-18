@@ -1,4 +1,3 @@
-#![cfg(any(target_os = "android", target_os = "macos"))]
 use filmic_engine::{FilmRecipe, pipeline::formats::OutputFormat, process_external_raw_bytes};
 
 const JPEG_SOI_0: u8 = 0xFF;
@@ -7,7 +6,6 @@ const TEST_E2E_WIDTH: u32 = 256;
 const TEST_E2E_HEIGHT: u32 = 256;
 
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_e2e_raw_to_jpeg_gradient() {
     let width = TEST_E2E_WIDTH as usize;
     let height = TEST_E2E_HEIGHT as usize;
@@ -65,7 +63,6 @@ fn test_e2e_raw_to_jpeg_gradient() {
 }
 
 #[test]
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn test_e2e_recipe_changes() {
     let width = TEST_E2E_WIDTH as usize;
     let height = TEST_E2E_HEIGHT as usize;

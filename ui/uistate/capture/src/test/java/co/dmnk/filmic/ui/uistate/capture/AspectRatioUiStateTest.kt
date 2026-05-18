@@ -15,12 +15,50 @@
  */
 package co.dmnk.filmic.ui.uistate.capture
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.ui.uistate.DisableRationale
+import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class AspectRatioUiStateTest {
+
+    private object DummyRationale : DisableRationale {
+        override val testTag: String = "dummy_tag"
+        override val reasonTextResId: Int = 0
+    }
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun unavailableState() {
+        val state: AspectRatioUiState = AspectRatioUiState.Unavailable
+        assertEquals(AspectRatioUiState.Unavailable, state)
+    }
+
+    @Test
+    fun validAvailableInitialization() {
+        val selectable34 = SingleSelectableUiState.SelectableUi(AspectRatio.THREE_FOUR)
+        val selectable916 = SingleSelectableUiState.SelectableUi(AspectRatio.NINE_SIXTEEN)
+
+        val state = AspectRatioUiState.Available(
+            selectedAspectRatio = AspectRatio.THREE_FOUR,
+            availableAspectRatios = listOf(selectable34, selectable916)
+        )
+
+        assertEquals(AspectRatio.THREE_FOUR, state.selectedAspectRatio)
+        assertEquals(2, state.availableAspectRatios.size)
+    }
+
+    @Test
+    fun invalidAvailableInitialization_throwsException() {
+        val selectable916 = SingleSelectableUiState.SelectableUi(AspectRatio.NINE_SIXTEEN)
+        val disabled34 = SingleSelectableUiState.Disabled(AspectRatio.THREE_FOUR, DummyRationale)
+
+        assertThrows(IllegalStateException::class.java) {
+            AspectRatioUiState.Available(
+                selectedAspectRatio = AspectRatio.THREE_FOUR,
+                availableAspectRatios = listOf(selectable916, disabled34)
+            )
+        }
     }
 }

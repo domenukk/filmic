@@ -15,12 +15,54 @@
  */
 package co.dmnk.filmic.core.camera
 
+import android.content.Context
+import android.os.Build
+import android.os.Environment
+import androidx.test.core.app.ApplicationProvider
+import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowEnvironment
 
+@RunWith(RobolectricTestRunner::class)
+@Config(minSdk = Build.VERSION_CODES.P)
 class CameraCoreUtilTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verifyGetAllCamerasPropertiesJSONArray_empty() {
+        val result = CameraCoreUtil.getAllCamerasPropertiesJSONArray(emptyList())
+        assertEquals(0, result.length())
+        assertEquals("[]", result.toString())
+    }
+
+    @Test
+    fun verifyWriteFileExternalStorage_mounted() {
+        ShadowEnvironment.setExternalStorageState(Environment.MEDIA_MOUNTED)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val testFile = File(context.cacheDir, "external_test.txt")
+        if (testFile.exists()) {
+            testFile.delete()
+        }
+
+        CameraCoreUtil.writeFileExternalStorage(testFile, "Hello World")
+        assertTrue(testFile.exists())
+        assertEquals("Hello World", testFile.readText())
+    }
+
+    @Test
+    fun verifyWriteFileExternalStorage_unmounted() {
+        ShadowEnvironment.setExternalStorageState(Environment.MEDIA_UNMOUNTED)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val testFile = File(context.cacheDir, "unmounted_test.txt")
+        if (testFile.exists()) {
+            testFile.delete()
+        }
+
+        CameraCoreUtil.writeFileExternalStorage(testFile, "Should Not Write")
+        assertTrue(!testFile.exists())
     }
 }

@@ -11,7 +11,6 @@ use jni::{
 use crate::{pipeline::formats::OutputFormat, recipe::get_active_recipe, vulkan};
 
 const MAX_ZSL_FRAMES: usize = 10;
-#[allow(dead_code)]
 static RAW_ZSL_ACTIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 const ILLEGAL_ARGUMENT_EXCEPTION: &str = "java/lang/IllegalArgumentException";
@@ -127,6 +126,12 @@ pub extern "system" fn java_bind_surface<'local>(
             return;
         }
 
+        let old_ctx = match get_vulkan_context().lock() {
+            Ok(mut guard) => guard.take(),
+            Err(_) => None,
+        };
+        std::mem::drop(old_ctx);
+
         match vulkan::VulkanContext::new(&mut env, win_ptr, matrix_floats) {
             Ok(context) => match get_vulkan_context().lock() {
                 Ok(mut guard) => {
@@ -152,6 +157,25 @@ pub extern "system" fn java_bind_surface<'local>(
         env.throw_new(RUNTIME_EXCEPTION, "Failed to get NativeWindow from Surface")
             .unwrap();
     }
+}
+
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_unbindSurfaceNative")]
+pub extern "system" fn java_unbind_surface<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+) {
+    let old_ctx = match get_vulkan_context().lock() {
+        Ok(mut guard) => guard.take(),
+        Err(e) => {
+            env.throw_new(
+                RUNTIME_EXCEPTION,
+                format!("Failed to lock Vulkan context: {:?}", e),
+            )
+            .unwrap();
+            None
+        }
+    };
+    std::mem::drop(old_ctx);
 }
 
 #[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_bindEncoderSurfaceNative")]
@@ -445,6 +469,9 @@ pub extern "system" fn java_update_recipe_native<'local>(
     peaking_sensitivity: f32,
     peaking_color: jni::sys::jint,
     zebra_stripes_enabled: jni::sys::jboolean,
+    false_color_enabled: jni::sys::jboolean,
+    waveform_enabled: jni::sys::jboolean,
+    auto_smart_mode: jni::sys::jboolean,
     log_mode: jni::sys::jint,
     tonemap_mode: jni::sys::jint,
     black_level: f32,
@@ -489,6 +516,9 @@ pub extern "system" fn java_update_recipe_native<'local>(
     recipe.peaking_sensitivity = peaking_sensitivity;
     recipe.peaking_color = peaking_color;
     recipe.zebra_stripes_enabled = zebra_stripes_enabled != 0;
+    recipe.false_color_enabled = false_color_enabled != 0;
+    recipe.waveform_enabled = waveform_enabled != 0;
+    recipe.auto_smart_mode = auto_smart_mode != 0;
     recipe.log_mode = log_mode;
     recipe.tonemap_mode = tonemap_mode;
     recipe.black_level = black_level;
@@ -533,6 +563,50 @@ pub extern "system" fn java_load_lut_native<'local>(
             .unwrap();
         }
     }
+}
+
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_loadLutDirectNative")]
+pub extern "system" fn java_load_lut_direct_native<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    j_buffer: JObject<'local>,
+) {
+    if j_buffer.is_null() {
+        env.throw_new(
+            ILLEGAL_ARGUMENT_EXCEPTION,
+            "Direct ByteBuffer cannot be null",
+        )
+        .unwrap();
+        return;
+    }
+
+    let direct_addr = match env.get_direct_buffer_address((&j_buffer).into()) {
+        Ok(addr) => addr,
+        Err(e) => {
+            env.throw_new(
+                RUNTIME_EXCEPTION,
+                format!("Failed to get direct buffer address: {}", e),
+            )
+            .unwrap();
+            return;
+        }
+    };
+
+    let capacity = match env.get_direct_buffer_capacity((&j_buffer).into()) {
+        Ok(cap) => cap,
+        Err(e) => {
+            env.throw_new(
+                RUNTIME_EXCEPTION,
+                format!("Failed to get direct buffer capacity: {}", e),
+            )
+            .unwrap();
+            return;
+        }
+    };
+
+    // Zero-copy virtual map slice over asset bytes
+    let slice = unsafe { std::slice::from_raw_parts(direct_addr, capacity) };
+    crate::load_lut(slice.to_vec());
 }
 
 #[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_processExternalRawBytesNative")]
@@ -721,37 +795,87 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
             let slice = unsafe { std::slice::from_raw_parts(virtual_address as *const u8, size) };
 
             let recipe = get_active_recipe();
-            let jpeg_data = match crate::pipeline::process_external_raw_bytes_slice(
-                slice,
-                &recipe,
-                description.width,
-                description.height,
-                95, // Default quality
-                crate::pipeline::formats::OutputFormat::Jpeg,
-            ) {
-                Ok(data) => data,
-                Err(e) => {
-                    // SAFETY: We must unlock and release the buffer even on failure.
+            let recipe_clone = recipe.clone();
+
+            // Try to reuse the active VulkanContext
+            let mut processed_bytes = None;
+            if let Ok(mut guard) = get_vulkan_context().lock() {
+                if let Some(ctx) = guard.as_mut() {
+                    match ctx.process_offline_capture(
+                        slice,
+                        description.width,
+                        description.height,
+                        &recipe_clone,
+                        95,
+                    ) {
+                        Ok(jpeg) => {
+                            processed_bytes = Some(jpeg);
+                        }
+                        Err(e) => {
+                            unsafe {
+                                ndk_sys::__android_log_print(
+                                    5, // WARN
+                                    std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                                    std::ffi::CString::new(format!(
+                                        "Active context capture failed: {}. Falling back.",
+                                        e
+                                    ))
+                                    .unwrap()
+                                    .as_ptr(),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+
+            let jpeg_bytes = match processed_bytes {
+                Some(bytes) => {
+                    // Unlock and release hardware buffer on successful shared processing
                     unsafe {
                         ndk_sys::AHardwareBuffer_unlock(zsl_frame.ptr, std::ptr::null_mut());
                         ndk_sys::AHardwareBuffer_release(zsl_frame.ptr);
                     }
-                    env.throw_new(
-                        RUNTIME_EXCEPTION,
-                        format!("Failed to process raw bytes: {}", e),
-                    )
-                    .unwrap();
-                    return std::ptr::null_mut();
+                    bytes
+                }
+                None => {
+                    // Fallback to standalone capture pipeline
+                    match crate::pipeline::process_external_raw_bytes_slice(
+                        slice,
+                        &recipe_clone,
+                        description.width,
+                        description.height,
+                        95,
+                        crate::pipeline::formats::OutputFormat::Jpeg,
+                    ) {
+                        Ok(data) => {
+                            unsafe {
+                                ndk_sys::AHardwareBuffer_unlock(
+                                    zsl_frame.ptr,
+                                    std::ptr::null_mut(),
+                                );
+                                ndk_sys::AHardwareBuffer_release(zsl_frame.ptr);
+                            }
+                            data.jpeg.expect("JPEG output missing")
+                        }
+                        Err(e) => {
+                            unsafe {
+                                ndk_sys::AHardwareBuffer_unlock(
+                                    zsl_frame.ptr,
+                                    std::ptr::null_mut(),
+                                );
+                                ndk_sys::AHardwareBuffer_release(zsl_frame.ptr);
+                            }
+                            env.throw_new(
+                                RUNTIME_EXCEPTION,
+                                format!("Failed to process raw bytes: {}", e),
+                            )
+                            .unwrap();
+                            return std::ptr::null_mut();
+                        }
+                    }
                 }
             };
-
-            // SAFETY: The buffer was successfully locked, so we unlock it. We then release our acquire reference.
-            unsafe {
-                ndk_sys::AHardwareBuffer_unlock(zsl_frame.ptr, std::ptr::null_mut());
-                ndk_sys::AHardwareBuffer_release(zsl_frame.ptr);
-            }
-
-            let jpeg_bytes = jpeg_data.jpeg.expect("JPEG output missing");
             match env.byte_array_from_slice(&jpeg_bytes) {
                 Ok(byte_array) => {
                     return byte_array.into_raw();
@@ -799,14 +923,16 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
     }
 
     let mut guards = Vec::with_capacity(frames.len());
-    let mut slices = Vec::with_capacity(frames.len());
+    for frame in frames {
+        // SAFETY: The burst frame pointers are valid, acquired AHardwareBuffers from the ZSL queue.
+        guards.push(unsafe { HardwareBufferGuard::new(frame.ptr) });
+    }
+
+    let mut slices = Vec::with_capacity(guards.len());
     let mut width = 0;
     let mut height = 0;
 
-    for frame in frames {
-        // SAFETY: The burst frame pointers are valid, acquired AHardwareBuffers from the ZSL queue.
-        let mut guard = unsafe { HardwareBufferGuard::new(frame.ptr) };
-
+    for guard in &mut guards {
         // SAFETY: We pass a null rect to map the entire buffer safely.
         match unsafe { guard.lock(AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, std::ptr::null()) } {
             Ok(virtual_address) => {
@@ -833,7 +959,6 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
                 let slice =
                     unsafe { std::slice::from_raw_parts(virtual_address as *const u8, size) };
                 slices.push(slice);
-                guards.push(guard);
             }
             Err(e) => {
                 env.throw_new(
@@ -850,17 +975,64 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
 
     if !slices.is_empty() {
         let recipe = get_active_recipe();
-        let jpeg_data = match crate::pipeline::process_burst_internal(slices, &recipe, width, height, 95, crate::pipeline::formats::OutputFormat::Jpeg) // Default quality
-            {
-                Ok(data) => data,
-                Err(e) => {
-                    env.throw_new(RUNTIME_EXCEPTION, format!("Failed to process burst: {}", e))
-                        .unwrap();
-                    return std::ptr::null_mut();
-                }
-            };
+        let recipe_clone = recipe.clone();
 
-        let jpeg_bytes = jpeg_data.jpeg.expect("JPEG output missing");
+        // Merge frames first
+        let merged_raw = crate::pipeline::raw::merge_burst_frames(slices, width, height);
+
+        // Try to reuse the active VulkanContext
+        let mut processed_bytes = None;
+        if let Ok(mut guard) = get_vulkan_context().lock() {
+            if let Some(ctx) = guard.as_mut() {
+                match ctx.process_offline_capture(
+                    merged_raw.as_ref(),
+                    width,
+                    height,
+                    &recipe_clone,
+                    95,
+                ) {
+                    Ok(jpeg) => {
+                        processed_bytes = Some(jpeg);
+                    }
+                    Err(e) => {
+                        unsafe {
+                            ndk_sys::__android_log_print(
+                                5, // WARN
+                                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                                std::ffi::CString::new(format!(
+                                    "Active context burst capture failed: {}. Falling back.",
+                                    e
+                                ))
+                                .unwrap()
+                                .as_ptr(),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+
+        let jpeg_bytes = match processed_bytes {
+            Some(bytes) => bytes,
+            None => {
+                // Fallback to standalone capture pipeline
+                match crate::pipeline::process_external_raw_bytes_slice(
+                    merged_raw.as_ref(),
+                    &recipe_clone,
+                    width,
+                    height,
+                    95,
+                    crate::pipeline::formats::OutputFormat::Jpeg,
+                ) {
+                    Ok(data) => data.jpeg.expect("JPEG output missing"),
+                    Err(e) => {
+                        env.throw_new(RUNTIME_EXCEPTION, format!("Failed to process burst: {}", e))
+                            .unwrap();
+                        return std::ptr::null_mut();
+                    }
+                }
+            }
+        };
         match env.byte_array_from_slice(&jpeg_bytes) {
             Ok(byte_array) => {
                 result_ptr = byte_array.into_raw();

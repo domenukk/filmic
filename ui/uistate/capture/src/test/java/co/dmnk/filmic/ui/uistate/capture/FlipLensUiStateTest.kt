@@ -15,12 +15,50 @@
  */
 package co.dmnk.filmic.ui.uistate.capture
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.ui.uistate.DisableRationale
+import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class FlipLensUiStateTest {
+
+    private object DummyRationale : DisableRationale {
+        override val testTag: String = "dummy_tag"
+        override val reasonTextResId: Int = 0
+    }
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun unavailableState() {
+        val state: FlipLensUiState = FlipLensUiState.Unavailable
+        assertEquals(FlipLensUiState.Unavailable, state)
+    }
+
+    @Test
+    fun validAvailableInitialization() {
+        val selectableBack = SingleSelectableUiState.SelectableUi(LensFacing.BACK)
+        val selectableFront = SingleSelectableUiState.SelectableUi(LensFacing.FRONT)
+
+        val state = FlipLensUiState.Available(
+            selectedLensFacing = LensFacing.BACK,
+            availableLensFacings = listOf(selectableBack, selectableFront)
+        )
+
+        assertEquals(LensFacing.BACK, state.selectedLensFacing)
+        assertEquals(2, state.availableLensFacings.size)
+    }
+
+    @Test
+    fun invalidAvailableInitialization_throwsException() {
+        val selectableFront = SingleSelectableUiState.SelectableUi(LensFacing.FRONT)
+        val disabledBack = SingleSelectableUiState.Disabled(LensFacing.BACK, DummyRationale)
+
+        assertThrows(IllegalStateException::class.java) {
+            FlipLensUiState.Available(
+                selectedLensFacing = LensFacing.BACK,
+                availableLensFacings = listOf(selectableFront, disabledBack)
+            )
+        }
     }
 }

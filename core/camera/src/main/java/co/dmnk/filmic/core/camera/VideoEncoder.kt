@@ -26,6 +26,11 @@ import android.util.Log
 import android.view.Surface
 import java.io.FileDescriptor
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 private const val TAG = "VideoEncoder"
 
@@ -46,6 +51,8 @@ class VideoEncoder(
     private val isRecording = AtomicBoolean(false)
     private val muxerLock = Object()
     private var tracksReady = 0
+    private val activeStreams = AtomicInteger(0)
+    private val encoderScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     companion object {
         private const val AUDIO_SAMPLE_RATE = 44100
@@ -92,14 +99,14 @@ class VideoEncoder(
         )
 
         isRecording.set(true)
+        val hasAudio = audioEnabled && audioRecord != null && audioCodec != null
+        activeStreams.set(if (hasAudio) 2 else 1)
 
-        // Start video drain thread
-        Thread({ drainVideoEncoder() }, "VideoEncoderDrain").start()
+        encoderScope.launch { drainVideoEncoder() }
 
-        // Start audio recording thread
-        if (audioEnabled && audioRecord != null && audioCodec != null) {
-            Thread({ recordAudio() }, "AudioRecorder").start()
-            Thread({ drainAudioEncoder() }, "AudioEncoderDrain").start()
+        if (hasAudio) {
+            encoderScope.launch { recordAudio() }
+            encoderScope.launch { drainAudioEncoder() }
         }
     }
 
@@ -292,6 +299,7 @@ class VideoEncoder(
                         audioCodec!!.outputFormat,
                         isVideo = false
                     )
+                    waitForMuxer()
                 }
                 outputIndex >= 0 -> {
                     val data = audioCodec!!.getOutputBuffer(
@@ -302,17 +310,18 @@ class VideoEncoder(
                     ) {
                         bufferInfo.size = 0
                     }
-                    if (bufferInfo.size != 0 && isMuxerStarted) {
-                        data.position(bufferInfo.offset)
-                        data.limit(
-                            bufferInfo.offset + bufferInfo.size
-                        )
+                    if (bufferInfo.size != 0) {
+                        waitForMuxer()
                         synchronized(muxerLock) {
-                            mediaMuxer!!.writeSampleData(
-                                audioTrackIndex,
-                                data,
-                                bufferInfo
-                            )
+                            if (isMuxerStarted && mediaMuxer != null && audioTrackIndex >= 0) {
+                                data.position(bufferInfo.offset)
+                                data.limit(bufferInfo.offset + bufferInfo.size)
+                                try {
+                                    mediaMuxer!!.writeSampleData(audioTrackIndex, data, bufferInfo)
+                                } catch (e: Exception) {
+                                    Log.w(TAG, "Error writing audio sample", e)
+                                }
+                            }
                         }
                     }
                     audioCodec!!.releaseOutputBuffer(
@@ -336,10 +345,15 @@ class VideoEncoder(
         }
 
         audioCodec?.let {
-            it.stop()
+            try {
+                it.stop()
+            } catch (e: Exception) {}
             it.release()
         }
         audioRecord?.release()
+        if (activeStreams.decrementAndGet() == 0) {
+            releaseMuxer()
+        }
     }
 
     private fun drainVideoEncoder() {
@@ -367,17 +381,18 @@ class VideoEncoder(
                     ) {
                         bufferInfo.size = 0
                     }
-                    if (bufferInfo.size != 0 && isMuxerStarted) {
-                        data.position(bufferInfo.offset)
-                        data.limit(
-                            bufferInfo.offset + bufferInfo.size
-                        )
+                    if (bufferInfo.size != 0) {
+                        waitForMuxer()
                         synchronized(muxerLock) {
-                            mediaMuxer!!.writeSampleData(
-                                videoTrackIndex,
-                                data,
-                                bufferInfo
-                            )
+                            if (isMuxerStarted && mediaMuxer != null && videoTrackIndex >= 0) {
+                                data.position(bufferInfo.offset)
+                                data.limit(bufferInfo.offset + bufferInfo.size)
+                                try {
+                                    mediaMuxer!!.writeSampleData(videoTrackIndex, data, bufferInfo)
+                                } catch (e: Exception) {
+                                    Log.w(TAG, "Error writing video sample", e)
+                                }
+                            }
                         }
                     }
                     videoCodec!!.releaseOutputBuffer(
@@ -400,11 +415,18 @@ class VideoEncoder(
             }
         }
 
-        // Cleanup
         videoCodec?.let {
-            it.stop()
+            try {
+                it.stop()
+            } catch (e: Exception) {}
             it.release()
         }
+        if (activeStreams.decrementAndGet() == 0) {
+            releaseMuxer()
+        }
+    }
+
+    private fun releaseMuxer() {
         synchronized(muxerLock) {
             mediaMuxer?.let {
                 if (isMuxerStarted) {
@@ -414,11 +436,16 @@ class VideoEncoder(
                         Log.w(TAG, "Error stopping muxer", e)
                     }
                 }
-                it.release()
+                try {
+                    it.release()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Error releasing muxer", e)
+                }
             }
+            mediaMuxer = null
+            isMuxerStarted = false
+            videoTrackIndex = -1
+            audioTrackIndex = -1
         }
-        isMuxerStarted = false
-        videoTrackIndex = -1
-        audioTrackIndex = -1
     }
 }

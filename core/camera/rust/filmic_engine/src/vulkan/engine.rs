@@ -26,36 +26,27 @@ impl VulkanEngine {
             // Request Vulkan 1.1 for standard Compute features
             .api_version(API_VERSION);
 
-        #[cfg(any(target_vendor = "apple", target_os = "android"))]
-        #[allow(unused_mut)]
-        let mut extension_names = vec![];
+        #[cfg(target_vendor = "apple")]
+        let extension_names = vec![
+            c"VK_KHR_portability_enumeration"
+                .as_ptr()
+                .cast::<std::ffi::c_char>(),
+            c"VK_KHR_get_physical_device_properties2"
+                .as_ptr()
+                .cast::<std::ffi::c_char>(),
+        ];
+        #[cfg(target_os = "android")]
+        let extension_names = vec![
+            ash::extensions::khr::Surface::name().as_ptr(),
+            ash::extensions::khr::AndroidSurface::name().as_ptr(),
+        ];
         #[cfg(not(any(target_vendor = "apple", target_os = "android")))]
         let extension_names = vec![];
+
         #[cfg(target_vendor = "apple")]
-        let mut flags = vk::InstanceCreateFlags::empty();
+        let flags = vk::InstanceCreateFlags::ENUMERATE_PORTABILITY_KHR;
         #[cfg(not(target_vendor = "apple"))]
         let flags = vk::InstanceCreateFlags::empty();
-
-        #[cfg(target_vendor = "apple")]
-        {
-            extension_names.push(
-                c"VK_KHR_portability_enumeration"
-                    .as_ptr()
-                    .cast::<std::ffi::c_char>(),
-            );
-            extension_names.push(
-                c"VK_KHR_get_physical_device_properties2"
-                    .as_ptr()
-                    .cast::<std::ffi::c_char>(),
-            );
-            flags |= vk::InstanceCreateFlags::ENUMERATE_PORTABILITY_KHR;
-        }
-
-        #[cfg(target_os = "android")]
-        {
-            extension_names.push(ash::extensions::khr::Surface::name().as_ptr());
-            extension_names.push(ash::extensions::khr::AndroidSurface::name().as_ptr());
-        }
 
         let create_info = vk::InstanceCreateInfo::builder()
             .application_info(&app_info)

@@ -15,12 +15,32 @@
  */
 package co.dmnk.filmic.core.camera.lowlight.playservices
 
-import org.junit.Assert.assertTrue
+import io.mockk.mockk
+import javax.inject.Provider
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PlayServicesLowLightBoostModuleTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verify_provideAvailabilityCheckerEntry() {
+        val mockChecker = mockk<PlayServicesLowLightBoostAvailabilityChecker>()
+        val provider = Provider { mockChecker }
+
+        val entry = PlayServicesLowLightBoostModule.provideAvailabilityCheckerEntry(provider)
+
+        assertEquals(PlayServicesLowLightBoostFeatureKey, entry.key)
+        assertEquals(mockChecker, entry.value.get())
+    }
+
+    @Test
+    fun verify_provideEffectProviderEntry() {
+        val mockEffectProvider = mockk<PlayServicesLowLightBoostEffectProvider>()
+        val provider = Provider { mockEffectProvider }
+
+        val entry = PlayServicesLowLightBoostModule.provideEffectProviderEntry(provider)
+
+        assertEquals(PlayServicesLowLightBoostFeatureKey, entry.key)
+        assertEquals(mockEffectProvider, entry.value.get())
     }
 }

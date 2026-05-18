@@ -15,12 +15,43 @@
  */
 package co.dmnk.filmic.ui.uistate.capture
 
-import org.junit.Assert.assertTrue
+import android.util.Range
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class ZoomUiStateTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun unavailableState() {
+        val state: ZoomUiState = ZoomUiState.Unavailable
+        assertEquals(ZoomUiState.Unavailable, state)
+    }
+
+    @Test
+    fun enabledState_defaultValues() {
+        val zoomRange = Range(1.0f, 10.0f)
+        val state = ZoomUiState.Enabled(primaryZoomRange = zoomRange)
+
+        assertEquals(zoomRange, state.primaryZoomRange)
+        assertNull(state.primaryZoomRatio)
+        assertNull(state.primaryLinearZoom)
+    }
+
+    @Test
+    fun enabledState_withValues() {
+        val zoomRange = Range(1.0f, 10.0f)
+        val state = ZoomUiState.Enabled(
+            primaryZoomRange = zoomRange,
+            primaryZoomRatio = 2.0f,
+            primaryLinearZoom = 0.5f
+        )
+
+        assertEquals(zoomRange, state.primaryZoomRange)
+        assertEquals(2.0f, state.primaryZoomRatio)
+        assertEquals(0.5f, state.primaryLinearZoom)
     }
 }

@@ -153,6 +153,16 @@ val CameraInfo.isOpticalStabilizationSupported: Boolean
             CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON
         ) ?: false
 
+/** Checks if physical depth stream configuration (DEPTH16) is supported. */
+val CameraInfo.isDepth16Supported: Boolean
+    @OptIn(ExperimentalCamera2Interop::class)
+    get() = false
+
+/** Checks if dual-camera disparity extraction is supported. */
+val CameraInfo.isConcurrentCameraDisparitySupported: Boolean
+    @OptIn(ExperimentalCamera2Interop::class)
+    get() = false
+
 @OptIn(ExperimentalCamera2Interop::class)
 suspend fun CameraInfo.getLowLightBoostAvailability(
     context: Context,

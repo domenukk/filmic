@@ -23,6 +23,7 @@ pub fn compile_wgsl_to_spirv(source: &str) -> Result<Vec<u32>, Box<dyn std::erro
 
 pub const DEMOSAIC_SHADER_WGSL: &str = include_str!("demosaic.wgsl");
 pub const BLUR_BUFFER_SHADER_WGSL: &str = include_str!("blur_buffer.wgsl");
+pub const FILM_GRADE_IMAGE_SHADER_WGSL: &str = include_str!("film_grade_image.wgsl");
 
 #[cfg(test)]
 mod isolated_tests;
@@ -50,7 +51,7 @@ mod tests {
                 std::path::Path::new("src/shaders"),
                 &mut global_bindings,
                 &mut counter,
-                &[],
+                &["STATIC"],
             );
             match compile_wgsl_to_spirv(&processed_source) {
                 Ok(_) => println!(

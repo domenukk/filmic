@@ -22,6 +22,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -99,7 +100,43 @@ class LocalMediaRepository
                 } else {
                     null
                 }
-                Media.Video(mediaDescriptor.uri, file)
+                var durationMillis = 0L
+                var width = 0
+                var height = 0
+                var codec: String? = null
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(context, mediaDescriptor.uri)
+                    val durationStr = retriever.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_DURATION
+                    )
+                    durationMillis = durationStr?.toLongOrNull() ?: 0L
+                    val widthStr = retriever.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
+                    )
+                    width = widthStr?.toIntOrNull() ?: 0
+                    val heightStr = retriever.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
+                    )
+                    height = heightStr?.toIntOrNull() ?: 0
+                    codec = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error extracting video metadata: ${e.message}", e)
+                } finally {
+                    try {
+                        retriever.release()
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error releasing retriever: ${e.message}", e)
+                    }
+                }
+                Media.Video(
+                    uri = mediaDescriptor.uri,
+                    file = file,
+                    durationMillis = durationMillis,
+                    width = width,
+                    height = height,
+                    codec = codec
+                )
             }
 
             MediaDescriptor.None -> Media.None

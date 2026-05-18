@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -429,7 +430,7 @@ class AnalogDialConfigurationBottomSheetTest {
         )
         composeTestRule.waitForIdle()
         assertEquals(1, selectedMode)
-        
+
         composeTestRule.onNodeWithText("Reinhard").performSemanticsAction(
             SemanticsActions.OnClick
         )
@@ -506,11 +507,80 @@ class AnalogDialConfigurationBottomSheetTest {
         )
         composeTestRule.waitForIdle()
         assertEquals(true, selectedAwb)
-        
+
         composeTestRule.onNodeWithText("Gray World").performSemanticsAction(
             SemanticsActions.OnClick
         )
         composeTestRule.waitForIdle()
         assertEquals(false, selectedAwb)
+    }
+
+    @Test
+    fun bottomSheet_carouselSelectionUpdatesFilmStock() {
+        var selectedFilmStock = "Standard"
+
+        composeTestRule.setContent {
+            AnalogDialConfigurationBottomSheet(
+                onDismiss = {},
+                temperature = 5500f,
+                onTemperatureChange = {},
+                tint = 0f,
+                onTintChange = {},
+                shadowLift = 0f,
+                onShadowLiftChange = {},
+                highlightRolloff = 0f,
+                onHighlightRolloffChange = {},
+                saturation = 1.0f,
+                onSaturationChange = {},
+                contrast = 1.0f,
+                onContrastChange = {},
+                clarity = 0f,
+                onClarityChange = {},
+                grain = 0f,
+                onGrainChange = {},
+                vignetteAmount = 0f,
+                onVignetteAmountChange = {},
+                hdrIntensity = 0f,
+                onHdrIntensityChange = {},
+                curvesMidpoint = 0.5f,
+                onCurvesMidpointChange = {},
+                lightLeakIntensity = 0f,
+                onLightLeakIntensityChange = {},
+                halationAmount = 0f,
+                onHalationAmountChange = {},
+                denoiseChroma = 1.0f,
+                onDenoiseChromaChange = {},
+                sharpening = 0.0f,
+                onSharpeningChange = {},
+                denoiseLuma = 1.0f,
+                onDenoiseLumaChange = {},
+                facePriorityWeight = 0.0f,
+                onFacePriorityWeightChange = {},
+                grainRoughness = 0.5f,
+                onGrainRoughnessChange = {},
+                grainColorCorrelation = 0.0f,
+                onGrainColorCorrelationChange = {},
+                chromaticAberrationAmount = 0.0f,
+                onChromaticAberrationAmountChange = {},
+                lensDistortionAmount = 0.0f,
+                onLensDistortionAmountChange = {},
+                logMode = false,
+                onLogModeChange = {},
+                tonemapMode = 0,
+                onTonemapModeChange = {},
+                smartAwb = false,
+                onSmartAwbChange = {},
+                filmStock = selectedFilmStock,
+                onFilmStockChange = { selectedFilmStock = it },
+                onSavePreset = {},
+                onLaunchRawPicker = {},
+                onExportRecipe = {},
+                onImportRecipe = {}
+            )
+        }
+
+        composeTestRule.onNodeWithTag("STOCK_BTN_Chrome 64").performClick()
+        composeTestRule.waitForIdle()
+        assertEquals("Chrome 64", selectedFilmStock)
     }
 }

@@ -58,7 +58,7 @@ fn generate_bindings() {
                 std::path::Path::new("src/shaders"),
                 &mut global_bindings,
                 &mut counter,
-                &["PREVIEW"],
+                &["PREVIEW", "STATIC"],
             );
             generate_module(
                 &mut generated_code,
@@ -73,7 +73,7 @@ fn generate_bindings() {
                 std::path::Path::new("src/shaders"),
                 &mut global_bindings,
                 &mut counter,
-                &["CAPTURE"],
+                &["CAPTURE", "STATIC"],
             );
             generate_module(
                 &mut generated_code,
@@ -81,6 +81,36 @@ fn generate_bindings() {
                 &processed_capture,
                 path,
             );
+
+            // Specialized Preview version for runtime compilation
+            let processed_preview_spec = shader_preprocessor::preprocess_shader(
+                &source,
+                std::path::Path::new("src/shaders"),
+                &mut global_bindings,
+                &mut counter,
+                &["PREVIEW", "SPECIALIZED"],
+            );
+            generated_code.push_str("    pub mod film_grade_image_preview_specialized {\n");
+            generated_code.push_str(&format!(
+                "        pub const SOURCE: &str = r##\"{}\"##;\n",
+                processed_preview_spec
+            ));
+            generated_code.push_str("    }\n");
+
+            // Specialized Capture version for runtime compilation
+            let processed_capture_spec = shader_preprocessor::preprocess_shader(
+                &source,
+                std::path::Path::new("src/shaders"),
+                &mut global_bindings,
+                &mut counter,
+                &["CAPTURE", "SPECIALIZED"],
+            );
+            generated_code.push_str("    pub mod film_grade_image_capture_specialized {\n");
+            generated_code.push_str(&format!(
+                "        pub const SOURCE: &str = r##\"{}\"##;\n",
+                processed_capture_spec
+            ));
+            generated_code.push_str("    }\n");
         } else {
             let processed_source = shader_preprocessor::preprocess_shader(
                 &source,

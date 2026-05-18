@@ -148,4 +148,5 @@
 
     <!-- ImageWell -->
     <string name="image_well_content_description">View recently saved media</string>
+    <string name="photo_saved">Photo saved</string>
 </resources>

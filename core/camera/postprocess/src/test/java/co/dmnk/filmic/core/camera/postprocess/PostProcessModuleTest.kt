@@ -15,12 +15,43 @@
  */
 package co.dmnk.filmic.core.camera.postprocess
 
-import org.junit.Assert.assertTrue
+import com.google.common.truth.Truth.assertThat
+import io.mockk.mockk
+import java.util.AbstractMap
+import javax.inject.Provider
 import org.junit.Test
 
 class PostProcessModuleTest {
+
+    private object FeatureKey1 : ImagePostProcessorFeatureKey
+    private object FeatureKey2 : ImagePostProcessorFeatureKey
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verifyProvideImagePostProcessorMapConversion() {
+        val mockProcessor1: ImagePostProcessor = mockk()
+        val mockProcessor2: ImagePostProcessor = mockk()
+        val provider1 = Provider { mockProcessor1 }
+        val provider2 = Provider { mockProcessor2 }
+
+        val entry1 =
+            AbstractMap.SimpleEntry<ImagePostProcessorFeatureKey, Provider<ImagePostProcessor>>(
+                FeatureKey1,
+                provider1
+            )
+        val entry2 =
+            AbstractMap.SimpleEntry<ImagePostProcessorFeatureKey, Provider<ImagePostProcessor>>(
+                FeatureKey2,
+                provider2
+            )
+
+        val entries = setOf(entry1, entry2)
+
+        val map = PostProcessModule.provideImagePostProcessorMap(entries)
+
+        assertThat(map).hasSize(2)
+        assertThat(map[FeatureKey1]).isSameInstanceAs(provider1)
+        assertThat(map[FeatureKey1]?.get()).isSameInstanceAs(mockProcessor1)
+        assertThat(map[FeatureKey2]).isSameInstanceAs(provider2)
+        assertThat(map[FeatureKey2]?.get()).isSameInstanceAs(mockProcessor2)
     }
 }

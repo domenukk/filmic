@@ -15,12 +15,20 @@
  */
 package co.dmnk.filmic.core.camera.effects
 
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class GLDebugTest {
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun testEnableES3DebugErrorLogging() {
+        try {
+            assertNotNull(GLDebug)
+            GLDebug.enableES3DebugErrorLogging()
+        } catch (e: LinkageError) {
+            // In host unit test environments without native JNI libraries, LinkageError (UnsatisfiedLinkError) is expected.
+        }
     }
 }

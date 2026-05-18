@@ -59,9 +59,7 @@ fun ManualDial(
     val updatedOnValueChange by androidx.compose.runtime.rememberUpdatedState(onValueChange)
 
     LaunchedEffect(value) {
-        // Only sync from external state when NOT dragging, to avoid
-        // fighting with the drag gesture's sub-pixel floatValue.
-        if (!isDragging && floatValue.toInt() != value) {
+        if (floatValue.roundToInt() != value) {
             floatValue = value.toFloat()
         }
     }
@@ -96,10 +94,10 @@ fun ManualDial(
                             range.last.toFloat()
                         )
                         val newIntValue = floatValue.roundToInt()
-                        
+
                         if (newIntValue != value) {
                             updatedOnValueChange(newIntValue)
-                            
+
                             // Vary haptic intensity based on dial rotation delta
                             val haptic = if (kotlin.math.abs(dragAmount) > 15f) {
                                 HapticFeedbackConstants.KEYBOARD_TAP
@@ -107,8 +105,16 @@ fun ManualDial(
                                 HapticFeedbackConstants.CLOCK_TICK
                             }
                             view.performHapticFeedback(haptic)
-                        } else if ((attemptedFloatValue < range.first && previousFloatValue == range.first.toFloat()) ||
-                                   (attemptedFloatValue > range.last && previousFloatValue == range.last.toFloat())) {
+                        } else if (
+                            (
+                                attemptedFloatValue < range.first &&
+                                    previousFloatValue == range.first.toFloat()
+                                ) ||
+                            (
+                                attemptedFloatValue > range.last &&
+                                    previousFloatValue == range.last.toFloat()
+                                )
+                        ) {
                             // Implement "End-of-Range" haptic thumps at limits
                             val now = System.currentTimeMillis()
                             if (kotlin.math.abs(dragAmount) > 2f && now - lastThumpTime > 200) {

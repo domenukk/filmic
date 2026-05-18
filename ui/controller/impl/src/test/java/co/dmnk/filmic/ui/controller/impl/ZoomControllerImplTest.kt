@@ -15,12 +15,34 @@
  */
 package co.dmnk.filmic.ui.controller.impl
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.core.camera.CameraSystem
+import co.dmnk.filmic.model.CameraZoomRatio
+import co.dmnk.filmic.model.ZoomStrategy
+import co.dmnk.filmic.ui.uistate.capture.TrackedCaptureUiState
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ZoomControllerImplTest {
+    private val cameraSystem: CameraSystem = mockk(relaxed = true)
+    private val trackedCaptureUiState = MutableStateFlow(TrackedCaptureUiState())
+    private val controller = ZoomControllerImpl(cameraSystem, trackedCaptureUiState)
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun setZoomRatio_callsCameraSystem() {
+        val ratio = CameraZoomRatio(ZoomStrategy.Absolute(2.0f))
+        controller.setZoomRatio(ratio)
+        verify(exactly = 1) { cameraSystem.changeZoomRatio(ratio) }
+    }
+
+    @Test
+    fun setZoomAnimationState_updatesState() {
+        controller.setZoomAnimationState(3.5f)
+        assertEquals(3.5f, trackedCaptureUiState.value.zoomAnimationTarget)
+
+        controller.setZoomAnimationState(null)
+        assertEquals(null, trackedCaptureUiState.value.zoomAnimationTarget)
     }
 }

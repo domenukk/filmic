@@ -15,12 +15,22 @@
  */
 package co.dmnk.filmic.ui.uistateadapter
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class UtilsTest {
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun getSelectableListFromValues_filtersAndWrapsCorrectly() {
+        val valueSet = setOf(2, 3)
+        val filteringList = listOf(1, 2, 3, 4)
+
+        val result = Utils.getSelectableListFromValues(valueSet, filteringList)
+
+        val expected = listOf(
+            SingleSelectableUiState.SelectableUi(2),
+            SingleSelectableUiState.SelectableUi(3)
+        )
+        assertEquals(expected, result)
     }
 }

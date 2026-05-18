@@ -230,8 +230,8 @@ impl VulkanCommon {
     ) -> Result<(vk::DescriptorSetLayout, vk::PipelineLayout, vk::Pipeline), String> {
         let device = &self.device;
         let blur_bindings = compute_bindings![
-            0 => vk::DescriptorType::STORAGE_BUFFER, // INPUT
-            1 => vk::DescriptorType::STORAGE_BUFFER, // OUTPUT
+            0 => vk::DescriptorType::SAMPLED_IMAGE, // INPUT
+            1 => vk::DescriptorType::STORAGE_IMAGE, // OUTPUT
         ];
         let blur_layout_info =
             vk::DescriptorSetLayoutCreateInfo::builder().bindings(&blur_bindings);
@@ -250,7 +250,7 @@ impl VulkanCommon {
                 .map_err(|e| format!("Failed to create blur pipeline layout: {:?}", e))?
         };
 
-        let shader_source = crate::vulkan::shader_bindings::blur_buffer::SOURCE;
+        let shader_source = crate::vulkan::shader_bindings::blur::SOURCE;
         let blur_shader = crate::vulkan::pipeline::create_compute_shader(device, shader_source)
             .map_err(|e| format!("Failed to create blur shader: {}", e))?;
 

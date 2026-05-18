@@ -20,10 +20,10 @@ import android.net.Uri
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.core.app.ApplicationProvider
-import com.google.common.truth.Truth.assertThat
 import co.dmnk.filmic.data.media.Media
 import co.dmnk.filmic.data.media.MediaDescriptor
 import co.dmnk.filmic.ui.uistate.postcapture.MediaViewerUiState
+import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -71,7 +71,7 @@ class MediaViewerUiStateAdapterTest {
     @Test
     fun mediaViewerUiState_fromVideoPlayerReady_returnsContentVideoReady() {
         val mediaDescriptor = MediaDescriptor.Content.Video(testUri, testBitmap)
-        val media = Media.Video(testUri)
+        val media = Media.Video(testUri, null, 1000L, 1920, 1080, "video/mp4")
         val player = testPlayer
         val playerState = true
         val expectedUiState = MediaViewerUiState.Content.Video.Ready(testPlayer, testBitmap)
@@ -82,7 +82,7 @@ class MediaViewerUiStateAdapterTest {
     @Test
     fun mediaViewerUiState_fromVideoPlayerNull_returnsContentVideoLoading() {
         val mediaDescriptor = MediaDescriptor.Content.Video(testUri, testBitmap)
-        val media = Media.Video(testUri)
+        val media = Media.Video(testUri, null, 1000L, 1920, 1080, "video/mp4")
         val expectedUiState = MediaViewerUiState.Content.Video.Loading(testBitmap)
         val actualUiState = MediaViewerUiState.from(mediaDescriptor, media, null, false)
         assertThat(actualUiState).isEqualTo(expectedUiState)
@@ -91,7 +91,7 @@ class MediaViewerUiStateAdapterTest {
     @Test
     fun mediaViewerUiState_fromVideoPlayerStateFalse_returnsContentVideoLoading() {
         val mediaDescriptor = MediaDescriptor.Content.Video(testUri, testBitmap)
-        val media = Media.Video(testUri)
+        val media = Media.Video(testUri, null, 1000L, 1920, 1080, "video/mp4")
         val player = testPlayer
         val playerState = false
         val expectedUiState = MediaViewerUiState.Content.Video.Loading(testBitmap)

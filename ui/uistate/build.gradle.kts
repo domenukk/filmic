@@ -61,6 +61,7 @@ android {
 }
 
 dependencies {
+    testImplementation("io.mockk:mockk:1.13.10")
     testImplementation(libs.junit)
     // Compose
     val composeBom = platform(libs.compose.bom)

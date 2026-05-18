@@ -15,12 +15,94 @@
  */
 package co.dmnk.filmic.core.camera
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.core.camera.CameraSystem.Companion.applyDiffs
+import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.LowLightBoostPriority
+import co.dmnk.filmic.model.StabilizationMode
+import co.dmnk.filmic.model.StreamConfig
+import co.dmnk.filmic.model.VideoQuality
+import co.dmnk.filmic.settings.model.CameraAppSettings
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class CameraSystemTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verify_applyDiffs_callsSettersForChangedProperties() = runBlocking {
+        val oldSettings = CameraAppSettings(
+            cameraLensFacing = LensFacing.BACK,
+            flashMode = FlashMode.OFF,
+            streamConfig = StreamConfig.MULTI_STREAM,
+            aspectRatio = AspectRatio.NINE_SIXTEEN,
+            stabilizationMode = StabilizationMode.AUTO,
+            targetFrameRate = 0,
+            maxVideoDurationMillis = 0L,
+            videoQuality = VideoQuality.UNSPECIFIED,
+            audioEnabled = true,
+            lowLightBoostPriority = LowLightBoostPriority.PRIORITIZE_AE_MODE,
+            showLevel = false,
+            showHistogram = false
+        )
+
+        val newSettings = CameraAppSettings(
+            cameraLensFacing = LensFacing.FRONT,
+            flashMode = FlashMode.ON,
+            streamConfig = StreamConfig.SINGLE_STREAM,
+            aspectRatio = AspectRatio.THREE_FOUR,
+            stabilizationMode = StabilizationMode.ON,
+            targetFrameRate = 60,
+            maxVideoDurationMillis = 10000L,
+            videoQuality = VideoQuality.FHD,
+            audioEnabled = false,
+            lowLightBoostPriority = LowLightBoostPriority.PRIORITIZE_GOOGLE_PLAY_SERVICES,
+            showLevel = true,
+            showHistogram = true
+        )
+
+        val cameraSystemMock = mockk<CameraSystem>(relaxed = true)
+
+        oldSettings.applyDiffs(newSettings, cameraSystemMock)
+
+        coVerify(exactly = 1) { cameraSystemMock.setLensFacing(LensFacing.FRONT) }
+        coVerify(exactly = 1) { cameraSystemMock.setFlashMode(FlashMode.ON) }
+        coVerify(exactly = 1) { cameraSystemMock.setStreamConfig(StreamConfig.SINGLE_STREAM) }
+        coVerify(exactly = 1) { cameraSystemMock.setAspectRatio(AspectRatio.THREE_FOUR) }
+        coVerify(exactly = 1) { cameraSystemMock.setStabilizationMode(StabilizationMode.ON) }
+        coVerify(exactly = 1) { cameraSystemMock.setTargetFrameRate(60) }
+        coVerify(exactly = 1) { cameraSystemMock.setMaxVideoDuration(10000L) }
+        coVerify(exactly = 1) { cameraSystemMock.setVideoQuality(VideoQuality.FHD) }
+        coVerify(exactly = 1) { cameraSystemMock.setAudioEnabled(false) }
+        coVerify(exactly = 1) {
+            cameraSystemMock.setLowLightBoostPriority(
+                LowLightBoostPriority.PRIORITIZE_GOOGLE_PLAY_SERVICES
+            )
+        }
+        coVerify(exactly = 1) { cameraSystemMock.setShowLevel(true) }
+        coVerify(exactly = 1) { cameraSystemMock.setShowHistogram(true) }
+    }
+
+    @Test
+    fun verify_applyDiffs_noCallsWhenSettingsIdentical() = runBlocking {
+        val settings = CameraAppSettings()
+        val cameraSystemMock = mockk<CameraSystem>(relaxed = true)
+
+        settings.applyDiffs(settings, cameraSystemMock)
+
+        coVerify(exactly = 0) { cameraSystemMock.setLensFacing(any()) }
+        coVerify(exactly = 0) { cameraSystemMock.setFlashMode(any()) }
+        coVerify(exactly = 0) { cameraSystemMock.setStreamConfig(any()) }
+        coVerify(exactly = 0) { cameraSystemMock.setAspectRatio(any()) }
+        coVerify(exactly = 0) { cameraSystemMock.setStabilizationMode(any()) }
+        coVerify(exactly = 0) { cameraSystemMock.setTargetFrameRate(any()) }
+        coVerify(exactly = 0) { cameraSystemMock.setMaxVideoDuration(any()) }
+        coVerify(exactly = 0) { cameraSystemMock.setVideoQuality(any()) }
+        coVerify(exactly = 0) { cameraSystemMock.setAudioEnabled(any()) }
+        coVerify(exactly = 0) { cameraSystemMock.setLowLightBoostPriority(any()) }
+        coVerify(exactly = 0) { cameraSystemMock.setShowLevel(any()) }
+        coVerify(exactly = 0) { cameraSystemMock.setShowHistogram(any()) }
     }
 }

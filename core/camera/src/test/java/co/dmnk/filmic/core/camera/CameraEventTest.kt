@@ -15,12 +15,26 @@
  */
 package co.dmnk.filmic.core.camera
 
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class CameraEventTest {
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verifyFocusMeteringEventProperties() {
+        val event = CameraEvent.FocusMeteringEvent(10.5f, 20.5f)
+        assertEquals(10.5f, event.x)
+        assertEquals(20.5f, event.y)
+    }
+
+    @Test
+    fun verifyFocusMeteringEventEquality() {
+        val event1 = CameraEvent.FocusMeteringEvent(10.5f, 20.5f)
+        val event2 = CameraEvent.FocusMeteringEvent(10.5f, 20.5f)
+        val event3 = CameraEvent.FocusMeteringEvent(0f, 0f)
+
+        assertEquals(event1, event2)
+        assertEquals(event1.hashCode(), event2.hashCode())
+        assertNotEquals(event1, event3)
     }
 }

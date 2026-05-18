@@ -15,12 +15,22 @@
  */
 package co.dmnk.filmic.ui.uistateadapter
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.ui.uistate.SnackBarUiState
+import co.dmnk.filmic.ui.uistate.SnackbarData
+import java.util.LinkedList
+import java.util.Queue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SnackBarUiStateAdapterTest {
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun from_returnsEnabledWithQueue() {
+        val queue: Queue<SnackbarData> = LinkedList()
+        val data = SnackbarData(cookie = "id1", stringResource = 123)
+        queue.add(data)
+
+        val result = SnackBarUiState.from(queue)
+
+        assertEquals(SnackBarUiState.Enabled(queue), result)
     }
 }

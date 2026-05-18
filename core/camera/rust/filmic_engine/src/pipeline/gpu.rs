@@ -118,12 +118,39 @@ pub fn gpu_processing(
         command_pool,
     };
 
-    let result = pipeline
-        .process(&ctx, file_bytes, width, height, recipe, None)
-        .map_err(|e| {
+    let result = if file_bytes.starts_with(&[0xFF, 0xD8]) {
+        // Decode JPEG on CPU
+        let img = image::load_from_memory(file_bytes)
+            .map_err(|e| format!("Failed to decode input JPEG: {}", e))?;
+        let rgb = img.to_rgb8();
+
+        pipeline
+            .process_rgb(&ctx, &rgb, rgb.width(), rgb.height(), recipe, None)
+            .map_err(|e| {
+                pipeline.destroy();
+                format!("GPU RGB processing failed: {:?}", e)
+            })?
+    } else {
+        // RAW Bayer input
+        let expected_8bit = (width * height) as usize;
+        let expected_16bit = expected_8bit * 2;
+        if file_bytes.len() != expected_8bit && file_bytes.len() != expected_16bit {
             pipeline.destroy();
-            format!("GPU processing failed: {:?}", e)
-        })?;
+            return Err(format!(
+                "Mismatched Bayer buffer size: {} bytes (expected {} or {})",
+                file_bytes.len(),
+                expected_8bit,
+                expected_16bit
+            ));
+        }
+
+        pipeline
+            .process(&ctx, file_bytes, width, height, recipe, None)
+            .map_err(|e| {
+                pipeline.destroy();
+                format!("GPU RAW processing failed: {:?}", e)
+            })?
+    };
 
     pipeline.destroy();
 

@@ -15,12 +15,33 @@
  */
 package co.dmnk.filmic.feature.postcapture.ui
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TestTagsTest {
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verifyTestTagsAreUniqueAndCorrect() {
+        val tags = listOf(
+            BUTTON_POST_CAPTURE_EXIT,
+            BUTTON_POST_CAPTURE_SAVE,
+            BUTTON_POST_CAPTURE_SHARE,
+            BUTTON_POST_CAPTURE_DELETE,
+            VIEWER_POST_CAPTURE_VIDEO,
+            VIEWER_POST_CAPTURE_IMAGE,
+            SNACKBAR_POST_CAPTURE_IMAGE_SAVE_SUCCESS,
+            SNACKBAR_POST_CAPTURE_VIDEO_SAVE_SUCCESS,
+            SNACKBAR_POST_CAPTURE_IMAGE_SAVE_FAILURE,
+            SNACKBAR_POST_CAPTURE_VIDEO_SAVE_FAILURE,
+            SNACKBAR_POST_CAPTURE_IMAGE_DELETE_FAILURE,
+            SNACKBAR_POST_CAPTURE_VIDEO_DELETE_FAILURE
+        )
+
+        val distinctTags = tags.distinct()
+        assertEquals("All test tags must be unique", tags.size, distinctTags.size)
+
+        tags.forEach { tag ->
+            assertTrue("Test tag must not be blank", tag.isNotBlank())
+        }
     }
 }

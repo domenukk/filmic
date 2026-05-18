@@ -15,12 +15,51 @@
  */
 package co.dmnk.filmic.feature.preview.navigation
 
-import org.junit.Assert.assertTrue
+import android.os.Bundle
+import co.dmnk.filmic.model.DebugSettings
+import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.TestPattern
+import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@Config(sdk = [34])
+@RunWith(RobolectricTestRunner::class)
 class DebugSettingsNavTypeTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun putAndGet_bundle_isCorrect() {
+        val bundle = Bundle()
+        val settings = DebugSettings(
+            isDebugModeEnabled = true,
+            singleLensMode = LensFacing.FRONT,
+            testPattern = TestPattern.SolidColor.RED
+        )
+
+        DebugSettingsNavType.put(bundle, "key", settings)
+        val retrieved = DebugSettingsNavType.get(bundle, "key")
+
+        assertEquals(settings, retrieved)
+    }
+
+    @Test
+    fun serializeAndParse_isCorrect() {
+        val settings = DebugSettings(
+            isDebugModeEnabled = false,
+            singleLensMode = LensFacing.BACK,
+            testPattern = TestPattern.Off
+        )
+
+        val serialized = DebugSettingsNavType.serializeAsValue(settings)
+        val parsed = DebugSettingsNavType.parseValue(serialized)
+
+        assertEquals(settings, parsed)
+    }
+
+    @Test
+    fun name_isCorrect() {
+        assertEquals("DebugSettingsNavType", DebugSettingsNavType.name)
     }
 }

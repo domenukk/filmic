@@ -15,12 +15,42 @@
  */
 package co.dmnk.filmic.core.camera.lowlight.playservices
 
+import android.os.Build
+import androidx.camera.core.CameraEffect
+import com.google.android.gms.cameralowlight.LowLightBoostClient
+import io.mockk.mockk
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Build.VERSION_CODES.R])
 class PlayServicesLowLightBoostEffectTest {
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun verify_effectConfiguration() {
+        val mockClient = mockk<LowLightBoostClient>(relaxed = true)
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        val captureResults = MutableStateFlow(null)
+
+        val effect = PlayServicesLowLightBoostEffect(
+            cameraId = "0",
+            lowLightBoostClient = mockClient,
+            captureResults = captureResults,
+            coroutineScope = scope
+        )
+
+        val expectedTargets = CameraEffect.PREVIEW or
+            CameraEffect.IMAGE_CAPTURE or
+            CameraEffect.VIDEO_CAPTURE
+
+        assertEquals(expectedTargets, effect.targets)
+        assertTrue(effect.surfaceProcessor is PlayServicesLowLightBoostSurfaceProcessor)
     }
 }

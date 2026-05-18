@@ -15,12 +15,83 @@
  */
 package co.dmnk.filmic.ui.controller.impl
 
+import co.dmnk.filmic.ui.uistate.DisableRationale
+import co.dmnk.filmic.ui.uistate.SnackBarUiState
+import co.dmnk.filmic.ui.uistate.SnackbarData
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SnackBarControllerImplTest {
+    private val testDispatcher = StandardTestDispatcher()
+    private val testScope = TestScope(testDispatcher)
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun enqueueDisabledHdrToggleSnackBar_addsToQueue() = testScope.runTest {
+        val state = MutableStateFlow(SnackBarUiState.Enabled())
+        val controller = SnackBarControllerImpl(state, testDispatcher)
+        val rationale: DisableRationale = mockk(relaxed = true)
+        every { rationale.reasonTextResId } returns 12345
+        every { rationale.testTag } returns "tag_hdr"
+
+        controller.enqueueDisabledHdrToggleSnackBar(rationale)
+        advanceUntilIdle()
+
+        val queue = state.value.snackBarQueue
+        assertEquals(1, queue.size)
+        val data = queue.peek()!!
+        assertTrue(data.cookie.startsWith("DisabledHdrToggle-"))
+        assertEquals(12345, data.stringResource)
+        assertEquals("tag_hdr", data.testTag)
+    }
+
+    @Test
+    fun addSnackBarData_addsToQueue() = testScope.runTest {
+        val state = MutableStateFlow(SnackBarUiState.Enabled())
+        val controller = SnackBarControllerImpl(state, testDispatcher)
+        val snackbarData = SnackbarData(cookie = "test-cookie", stringResource = 999)
+
+        controller.addSnackBarData(snackbarData)
+        advanceUntilIdle()
+
+        val queue = state.value.snackBarQueue
+        assertEquals(1, queue.size)
+        assertEquals(snackbarData, queue.peek())
+    }
+
+    @Test
+    fun onSnackBarResult_removesMatchingCookie() = testScope.runTest {
+        val state = MutableStateFlow(SnackBarUiState.Enabled())
+        val controller = SnackBarControllerImpl(state, testDispatcher)
+        val snackbarData = SnackbarData(cookie = "test-cookie", stringResource = 999)
+
+        controller.addSnackBarData(snackbarData)
+        advanceUntilIdle()
+        assertEquals(1, state.value.snackBarQueue.size)
+
+        controller.onSnackBarResult("test-cookie")
+        advanceUntilIdle()
+        assertTrue(state.value.snackBarQueue.isEmpty())
+    }
+
+    @Test
+    fun onSnackBarResult_nonMatchingCookie_noOp() = testScope.runTest {
+        val state = MutableStateFlow(SnackBarUiState.Enabled())
+        val controller = SnackBarControllerImpl(state, testDispatcher)
+        val snackbarData = SnackbarData(cookie = "test-cookie", stringResource = 999)
+
+        controller.addSnackBarData(snackbarData)
+        advanceUntilIdle()
+
+        controller.onSnackBarResult("wrong-cookie")
+        advanceUntilIdle()
+        assertEquals(1, state.value.snackBarQueue.size)
     }
 }

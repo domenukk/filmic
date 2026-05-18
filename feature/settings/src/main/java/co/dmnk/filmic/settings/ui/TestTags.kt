@@ -42,6 +42,9 @@ const val PERMISSION_RECORD_AUDIO_NOT_GRANTED_TAG = "PermissionRecordAudioNotGra
 const val BTN_SWITCH_SETTING_LENS_FACING_TAG = "btn_switch_setting_lens_facing_tag"
 const val BTN_SWITCH_SETTING_ENABLE_AUDIO_TAG = "btn_switch_setting_enable_audio_tag"
 const val BTN_SWITCH_SETTING_ZEBRA_STRIPES_TAG = "btn_switch_setting_zebra_stripes_tag"
+const val BTN_SWITCH_SETTING_GRID_LINES_TAG = "btn_switch_setting_grid_lines_tag"
+const val BTN_SWITCH_SETTING_ZSL_TAG = "btn_switch_setting_zsl_tag"
+const val BTN_SWITCH_SETTING_HI_RES_TAG = "btn_switch_setting_hi_res_tag"
 const val TEXT_SETTING_APP_VERSION_TAG = "text_setting_app_version_tag"
 
 // Flash Mode

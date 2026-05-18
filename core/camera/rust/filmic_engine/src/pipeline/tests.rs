@@ -1,14 +1,14 @@
 use super::*;
 use crate::recipe::FilmRecipe;
 
-#[allow(clippy::collapsible_if)]
 fn is_software_vulkan() -> bool {
     if let Ok(engine) = crate::vulkan::engine::VulkanEngine::new() {
-        if let Ok((_, name)) = engine.pick_physical_device() {
-            let lower_name = name.to_lowercase();
-            if lower_name.contains("llvmpipe") || lower_name.contains("lavapipe") {
-                return true;
-            }
+        let Ok((_, name)) = engine.pick_physical_device() else {
+            return false;
+        };
+        let lower_name = name.to_lowercase();
+        if lower_name.contains("llvmpipe") || lower_name.contains("lavapipe") {
+            return true;
         }
     }
     false

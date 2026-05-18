@@ -15,12 +15,29 @@
  */
 package co.dmnk.filmic.core.camera.lowlight
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LowLightBoostFeatureKeyTest {
+
+    private object TestFeatureKey1 : LowLightBoostFeatureKey
+    private object TestFeatureKey2 : LowLightBoostFeatureKey
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun featureKey_canBeImplementedAndUsedAsIdentifier() {
+        val key: LowLightBoostFeatureKey = TestFeatureKey1
+        assertTrue(key is LowLightBoostFeatureKey)
+    }
+
+    @Test
+    fun featureKeys_canBeStoredAndRetrievedInMap() {
+        val map = mapOf(
+            TestFeatureKey1 to "Implementation1",
+            TestFeatureKey2 to "Implementation2"
+        )
+
+        assertEquals("Implementation1", map[TestFeatureKey1])
+        assertEquals("Implementation2", map[TestFeatureKey2])
     }
 }

@@ -15,12 +15,52 @@
  */
 package co.dmnk.filmic
 
-import org.junit.Assert.assertTrue
+import co.dmnk.filmic.settings.testing.FakeSettingsRepository
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class MainActivityViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+    private lateinit var viewModel: MainActivityViewModel
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
+        viewModel = MainActivityViewModel(FakeSettingsRepository)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
     @Test
-    fun placeholderTest() {
-        assertTrue(true)
+    fun uiState_initiallyLoading_thenSuccess() = runTest(testDispatcher) {
+        assertThat(viewModel.uiState.value).isEqualTo(MainActivityUiState.Loading)
+
+        val collectJob = launch {
+            viewModel.uiState.collect {}
+        }
+
+        advanceUntilIdle()
+
+        val finalState = viewModel.uiState.value
+        assertThat(finalState).isInstanceOf(MainActivityUiState.Success::class.java)
+        val successState = finalState as MainActivityUiState.Success
+        assertThat(successState.cameraAppSettings).isNotNull()
+
+        collectJob.cancel()
     }
 }
