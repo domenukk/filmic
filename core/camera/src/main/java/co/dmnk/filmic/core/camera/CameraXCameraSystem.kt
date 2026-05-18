@@ -759,16 +759,7 @@ class CameraXCameraSystem(
             closeable?.close()
         }
 
-        val finalOutputFileResults =
-            if (
-                saveLocation is SaveLocation.Cache &&
-                cacheFile != null &&
-                outputFileResults.savedUri == null
-            ) {
-                ImageCapture.OutputFileResults(android.net.Uri.fromFile(cacheFile))
-            } else {
-                outputFileResults
-            }
+        val finalOutputFileResults = outputFileResults
 
         return finalOutputFileResults.also { results ->
             results.savedUri?.let { uri ->

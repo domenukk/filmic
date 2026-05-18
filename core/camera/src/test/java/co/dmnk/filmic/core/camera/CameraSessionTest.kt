@@ -48,7 +48,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -76,7 +75,7 @@ class CameraSessionTest {
     }
 
     @Test
-    fun verify_runSingleCameraSession_lifecycleAndExecution() = runBlocking {
+    fun verify_runSingleCameraSession_lifecycleAndExecution() = kotlinx.coroutines.test.runTest {
         val mockCameraInfo = mockk<CameraInfo>(relaxed = true)
         val mockCamera2Info = mockk<Camera2CameraInfo>(relaxed = true) {
             every { cameraId } returns "0"
@@ -160,11 +159,11 @@ class CameraSessionTest {
             supportedTestPatterns = setOf(TestPattern.Off)
         )
 
-        val job = launch {
+        val job = launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) {
             mockContext.runSingleCameraSession(singleCameraSettings, constraints)
         }
 
-        kotlinx.coroutines.delay(150)
+        testScheduler.advanceUntilIdle()
 
         verify { mockProvider.getCameraInfo(any()) }
         verify { mockProvider.unbindAll() }

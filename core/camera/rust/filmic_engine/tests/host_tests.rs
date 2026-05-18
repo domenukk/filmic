@@ -1,19 +1,12 @@
 #[cfg(test)]
 mod tests {
 
-    #[cfg(any(target_os = "android", target_os = "macos"))]
     const JPEG_SOI_0: u8 = 0xFF;
-    #[cfg(any(target_os = "android", target_os = "macos"))]
     const JPEG_SOI_1: u8 = 0xD8;
-    #[cfg(any(target_os = "android", target_os = "macos"))]
     const MIN_PHOTO_VARIANCE: f32 = 50.0;
-    #[cfg(any(target_os = "android", target_os = "macos"))]
     const MIN_PHOTO_MEAN: f32 = 20.0;
-    #[cfg(any(target_os = "android", target_os = "macos"))]
     const MAX_PHOTO_MEAN: f32 = 235.0;
-    #[cfg(any(target_os = "android", target_os = "macos"))]
     const FALLBACK_WIDTH: u32 = 1012;
-    #[cfg(any(target_os = "android", target_os = "macos"))]
     const FALLBACK_HEIGHT: u32 = 759;
 
     // Mock AHardwareBuffer boundary
@@ -112,7 +105,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(any(target_os = "android", target_os = "macos"))]
     fn test_receive_raws_from_other_apps() {
         // Test that we can process pure DNG bytes as if received via an Intent from a gallery
         use filmic_engine::{
@@ -122,21 +114,36 @@ mod tests {
 
         let file_bytes = std::fs::read("test_data/dngs/sample1.dng").expect("Failed to read dng");
 
-        // Emulate the JNI logic that extracts dimensions using rawloader
+        // Emulate the JNI logic that extracts dimensions and CFA data using rawloader
         let mut cursor = std::io::Cursor::new(&file_bytes);
-        let raw_opt = rawloader::decode(&mut cursor).ok();
+        let mut raw_opt = rawloader::decode(&mut cursor).ok();
 
         let mut width = FALLBACK_WIDTH;
         let mut height = FALLBACK_HEIGHT;
+        let mut raw_bytes = file_bytes.clone();
 
-        if let Some(raw) = &raw_opt {
+        if let Some(raw) = &mut raw_opt {
             width = raw.width as u32;
             height = raw.height as u32;
+            if let rawloader::RawImageData::Integer(data) = &mut raw.data {
+                filmic_engine::pipeline::raw::normalize_raw_image(
+                    raw.width,
+                    raw.height,
+                    &raw.cfa,
+                    &raw.blacklevels,
+                    &raw.whitelevels,
+                    data,
+                );
+                let byte_slice = unsafe {
+                    std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2)
+                };
+                raw_bytes = byte_slice.to_vec();
+            }
         }
 
         let recipe = FilmRecipe::default();
         let output = process_external_raw_bytes(
-            file_bytes.clone(),
+            raw_bytes,
             recipe,
             width,
             height,
@@ -238,7 +245,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(any(target_os = "android", target_os = "macos"))]
     fn test_reload_raws_we_wrote_earlier() {
         // Test that we can read back a DNG that we saved to MediaStore
         use filmic_engine::{

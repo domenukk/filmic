@@ -11,10 +11,18 @@ fn main() {
 
     let mut raw_bytes = file_bytes.clone();
     let mut cursor = std::io::Cursor::new(&file_bytes);
-    if let Ok(raw) = rawloader::decode(&mut cursor) {
+    if let Ok(mut raw) = rawloader::decode(&mut cursor) {
         width = raw.width as u32;
         height = raw.height as u32;
-        if let rawloader::RawImageData::Integer(data) = raw.data {
+        if let rawloader::RawImageData::Integer(data) = &mut raw.data {
+            filmic_engine::pipeline::raw::normalize_raw_image(
+                raw.width,
+                raw.height,
+                &raw.cfa,
+                &raw.blacklevels,
+                &raw.whitelevels,
+                data,
+            );
             let byte_slice =
                 unsafe { std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2) };
             raw_bytes = byte_slice.to_vec();

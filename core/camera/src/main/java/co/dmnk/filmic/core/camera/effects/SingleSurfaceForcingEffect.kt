@@ -32,6 +32,7 @@ private const val TARGETS =
  *
  * Used as a workaround to force the above 3 use cases to use a single camera stream.
  */
+@androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.Q)
 class SingleSurfaceForcingEffect(
     coroutineScope: CoroutineScope,
     targets: Int = TARGETS,

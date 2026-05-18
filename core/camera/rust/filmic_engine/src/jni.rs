@@ -666,7 +666,7 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
     let mut process_height = height as u32;
 
     let mut cursor = std::io::Cursor::new(slice);
-    let raw_opt = match rawloader::decode(&mut cursor) {
+    let mut raw_opt = match rawloader::decode(&mut cursor) {
         Ok(raw) => Some(raw),
         Err(e) => {
             unsafe {
@@ -682,13 +682,24 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
         }
     };
 
-    if let Some(raw) = &raw_opt {
+    if let Some(raw) = &mut raw_opt {
         process_width = raw.width as u32;
         process_height = raw.height as u32;
-        if let rawloader::RawImageData::Integer(data) = &raw.data {
-            extracted_cfa =
-                // SAFETY: The capacity is guaranteed by rawloader returning a valid Vec<u16>, and casting to u8 pointer is safe since we just read bytes.
-                unsafe { std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2) };
+        match &mut raw.data {
+            rawloader::RawImageData::Integer(data) => {
+                crate::pipeline::raw::normalize_raw_image(
+                    raw.width,
+                    raw.height,
+                    &raw.cfa,
+                    &raw.blacklevels,
+                    &raw.whitelevels,
+                    data,
+                );
+                extracted_cfa = unsafe {
+                    std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2)
+                };
+            }
+            _ => {}
         }
     }
 

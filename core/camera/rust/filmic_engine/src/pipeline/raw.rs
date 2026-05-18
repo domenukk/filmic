@@ -5,6 +5,33 @@ use rayon::prelude::*;
 
 use super::RgbBuffer;
 
+pub const CFA_CHANNELS: usize = 4;
+pub const RGB_CHANNELS: u32 = 3;
+pub const RGBA_CHANNELS: usize = 4;
+pub const SINGLE_FRAME: usize = 1;
+
+const JPEG_SOI_MARKER: &[u8] = &[0xFF, 0xD8];
+const CFA_NAME_RGGB_STR: &str = "RGGB";
+const CFA_NAME_BGGR_STR: &str = "BGGR";
+const CFA_NAME_GRBG_STR: &str = "GRBG";
+const CFA_NAME_GBRG_STR: &str = "GBRG";
+
+const BYTES_PER_U16_U32: u32 = 2;
+const BYTES_PER_U16_USIZE: usize = 2;
+const BITS_PER_BYTE: usize = 8;
+const FIRST_INDEX: usize = 0;
+const SECOND_INDEX: usize = 1;
+const THIRD_INDEX: usize = 2;
+const FOURTH_INDEX: usize = 3;
+
+const DEFAULT_U8: u8 = 0;
+const DEFAULT_U16: u16 = 0;
+const ZERO_U32: u32 = 0;
+
+const MIN_PIXEL_VALUE_F32: f32 = 0.0;
+const MAX_PIXEL_VALUE_F32: f32 = 255.0;
+const MIN_PIXEL_VALUE_U16: u16 = 0;
+
 /// Decodes RAW Bayer bytes into RGB pixels.
 pub fn demosaic_raw<'a>(
     file_bytes: &'a [u8],
@@ -12,7 +39,7 @@ pub fn demosaic_raw<'a>(
     height: u32,
     buffer: &'a mut RgbBuffer,
 ) -> Result<Cow<'a, [u8]>, Box<dyn std::error::Error>> {
-    if file_bytes.starts_with(&[0xFF, 0xD8]) {
+    if file_bytes.starts_with(JPEG_SOI_MARKER) {
         let img = image::load_from_memory(file_bytes).map_err(|e| e.to_string())?;
         let rgb = img.to_rgb8();
         let (w, h) = (rgb.width(), rgb.height());
@@ -23,44 +50,31 @@ pub fn demosaic_raw<'a>(
     }
 
     let mut cursor = std::io::Cursor::new(file_bytes);
-    if let Ok(image) = rawloader::decode(&mut cursor) {
+    if let Ok(mut image) = rawloader::decode(&mut cursor) {
         let w = image.width as u32;
         let h = image.height as u32;
 
         let bayer_cfa = match image.cfa.name.as_str() {
-            "RGGB" => bayer::CFA::RGGB,
-            "BGGR" => bayer::CFA::BGGR,
-            "GRBG" => bayer::CFA::GRBG,
-            "GBRG" => bayer::CFA::GBRG,
+            CFA_NAME_RGGB_STR => bayer::CFA::RGGB,
+            CFA_NAME_BGGR_STR => bayer::CFA::BGGR,
+            CFA_NAME_GRBG_STR => bayer::CFA::GRBG,
+            CFA_NAME_GBRG_STR => bayer::CFA::GBRG,
             _ => bayer::CFA::RGGB,
         };
 
         match image.data {
-            rawloader::RawImageData::Integer(data) => {
-                let mut data = data; // Make it mutable
+            rawloader::RawImageData::Integer(ref mut data) => {
+                normalize_raw_image(
+                    image.width,
+                    image.height,
+                    &image.cfa,
+                    &image.blacklevels,
+                    &image.whitelevels,
+                    data,
+                );
 
-                // Normalize raw data using black/white levels
-                for y in 0..h as usize {
-                    for x in 0..w as usize {
-                        let idx = y * w as usize + x;
-                        let val = data[idx];
-                        let color = image.cfa.color_at(y, x);
-                        let black = image.blacklevels[color];
-                        let white = image.whitelevels[color];
-
-                        let normalized = if val <= black {
-                            0
-                        } else if val >= white {
-                            u16::MAX
-                        } else {
-                            let range = white - black;
-                            ((val - black) as u32 * u16::MAX as u32 / range as u32) as u16
-                        };
-                        data[idx] = normalized;
-                    }
-                }
-
-                let mut u16_pixels = vec![0u8; (w * h * 3 * 2) as usize];
+                let mut u16_pixels =
+                    vec![DEFAULT_U8; (w * h * RGB_CHANNELS * BYTES_PER_U16_U32) as usize];
                 let mut raster = RasterMut::new(
                     w as usize,
                     h as usize,
@@ -69,7 +83,10 @@ pub fn demosaic_raw<'a>(
                 );
 
                 let bytes: &[u8] = unsafe {
-                    std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2)
+                    std::slice::from_raw_parts(
+                        data.as_ptr() as *const u8,
+                        data.len() * BYTES_PER_U16_USIZE,
+                    )
                 };
                 let mut input_cursor = std::io::Cursor::new(bytes);
 
@@ -82,9 +99,9 @@ pub fn demosaic_raw<'a>(
                 )?;
 
                 // Convert 16-bit to 8-bit by taking high byte
-                for (i, chunk) in u16_pixels.chunks_exact(2).enumerate() {
-                    let val = u16::from_ne_bytes([chunk[0], chunk[1]]);
-                    buffer.pixels[i] = (val >> 8) as u8;
+                for (i, chunk) in u16_pixels.chunks_exact(BYTES_PER_U16_USIZE).enumerate() {
+                    let val = u16::from_ne_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]);
+                    buffer.pixels[i] = (val >> BITS_PER_BYTE) as u8;
                 }
 
                 return Ok(Cow::Owned(buffer.pixels.clone()));
@@ -97,11 +114,12 @@ pub fn demosaic_raw<'a>(
 
     // Direct Bayer CFA data: exactly width*height bytes (8-bit) or width*height*2 (16-bit)
     let expected_8bit = (width * height) as usize;
-    let expected_16bit = expected_8bit * 2;
+    let expected_16bit = expected_8bit * BYTES_PER_U16_USIZE;
 
     if file_bytes.len() == expected_16bit {
         // 16-bit Bayer: demosaic via the bayer crate
-        let mut u16_pixels = vec![0u8; (width * height * 3 * 2) as usize];
+        let mut u16_pixels =
+            vec![DEFAULT_U8; (width * height * RGB_CHANNELS * BYTES_PER_U16_U32) as usize];
         let mut raster = RasterMut::new(
             width as usize,
             height as usize,
@@ -116,17 +134,25 @@ pub fn demosaic_raw<'a>(
             Demosaic::Cubic,
             &mut raster,
         )?;
-        for (i, chunk) in u16_pixels.chunks_exact(2).enumerate() {
-            let val = u16::from_ne_bytes([chunk[0], chunk[1]]);
-            buffer.pixels[i] = (val >> 8) as u8;
+        for (i, chunk) in u16_pixels.chunks_exact(BYTES_PER_U16_USIZE).enumerate() {
+            let val = u16::from_ne_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]);
+            buffer.pixels[i] = (val >> BITS_PER_BYTE) as u8;
         }
         return Ok(Cow::Owned(buffer.pixels.clone()));
     } else if file_bytes.len() == expected_8bit {
         // 8-bit Bayer: upscale to 16-bit and demosaic
-        let data_16: Vec<u16> = file_bytes.iter().map(|&b| (b as u16) << 8).collect();
-        let bytes_16: &[u8] =
-            unsafe { std::slice::from_raw_parts(data_16.as_ptr() as *const u8, data_16.len() * 2) };
-        let mut u16_pixels = vec![0u8; (width * height * 3 * 2) as usize];
+        let data_16: Vec<u16> = file_bytes
+            .iter()
+            .map(|&b| (b as u16) << BITS_PER_BYTE)
+            .collect();
+        let bytes_16: &[u8] = unsafe {
+            std::slice::from_raw_parts(
+                data_16.as_ptr() as *const u8,
+                data_16.len() * BYTES_PER_U16_USIZE,
+            )
+        };
+        let mut u16_pixels =
+            vec![DEFAULT_U8; (width * height * RGB_CHANNELS * BYTES_PER_U16_U32) as usize];
         let mut raster = RasterMut::new(
             width as usize,
             height as usize,
@@ -141,9 +167,9 @@ pub fn demosaic_raw<'a>(
             Demosaic::Cubic,
             &mut raster,
         )?;
-        for (i, chunk) in u16_pixels.chunks_exact(2).enumerate() {
-            let val = u16::from_ne_bytes([chunk[0], chunk[1]]);
-            buffer.pixels[i] = (val >> 8) as u8;
+        for (i, chunk) in u16_pixels.chunks_exact(BYTES_PER_U16_USIZE).enumerate() {
+            let val = u16::from_ne_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]);
+            buffer.pixels[i] = (val >> BITS_PER_BYTE) as u8;
         }
         return Ok(Cow::Owned(buffer.pixels.clone()));
     }
@@ -161,12 +187,12 @@ pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Cow<'_,
     if burst.is_empty() {
         return Cow::Owned(Vec::new());
     }
-    if burst.len() == 1 {
-        return Cow::Borrowed(burst[0]);
+    if burst.len() == SINGLE_FRAME {
+        return Cow::Borrowed(burst[FIRST_INDEX]);
     }
 
-    let base_frame = &burst[0];
-    let mut accumulator = vec![0u16; base_frame.len()];
+    let base_frame = &burst[FIRST_INDEX];
+    let mut accumulator = vec![DEFAULT_U16; base_frame.len()];
 
     // Initialize accumulator with the base frame
     for (i, &val) in base_frame.iter().enumerate() {
@@ -174,12 +200,12 @@ pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Cow<'_,
     }
 
     // Align and accumulate subsequent frames
-    for target_frame in burst.iter().skip(1) {
+    for target_frame in burst.iter().skip(SINGLE_FRAME) {
         let offset = crate::alignment::calculate_alignment(base_frame, target_frame, width, height);
 
         // Multi-threaded accumulation
         accumulator
-            .par_chunks_exact_mut(width as usize * 4)
+            .par_chunks_exact_mut(width as usize * RGBA_CHANNELS)
             .enumerate()
             .for_each(|(y, row)| {
                 let ty = (y as i32 + offset.dy) as usize;
@@ -187,13 +213,16 @@ pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Cow<'_,
                     for x in 0..width as usize {
                         let tx = (x as i32 + offset.dx) as usize;
                         if tx < width as usize {
-                            let idx = x * 4;
-                            let target_idx = (ty * width as usize + tx) * 4;
+                            let idx = x * RGBA_CHANNELS;
+                            let target_idx = (ty * width as usize + tx) * RGBA_CHANNELS;
 
                             row[idx] += u16::from(target_frame[target_idx]);
-                            row[idx + 1] += u16::from(target_frame[target_idx + 1]);
-                            row[idx + 2] += u16::from(target_frame[target_idx + 2]);
-                            row[idx + 3] += u16::from(target_frame[target_idx + 3]);
+                            row[idx + SECOND_INDEX] +=
+                                u16::from(target_frame[target_idx + SECOND_INDEX]);
+                            row[idx + THIRD_INDEX] +=
+                                u16::from(target_frame[target_idx + THIRD_INDEX]);
+                            row[idx + FOURTH_INDEX] +=
+                                u16::from(target_frame[target_idx + FOURTH_INDEX]);
                         }
                     }
                 }
@@ -204,7 +233,7 @@ pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Cow<'_,
     let count = burst.len() as f32;
     let merged: Vec<u8> = accumulator
         .into_par_iter()
-        .map(|sum| (f32::from(sum) / count).clamp(0.0, 255.0) as u8)
+        .map(|sum| (f32::from(sum) / count).clamp(MIN_PIXEL_VALUE_F32, MAX_PIXEL_VALUE_F32) as u8)
         .collect();
     Cow::Owned(merged)
 }
@@ -227,7 +256,7 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
 ) -> Result<(), Box<dyn std::error::Error>> {
     use tiff::encoder::{TiffEncoder, colortype};
 
-    let is_16bit = raw_data.len() == (width * height * 2) as usize;
+    let is_16bit = raw_data.len() == (width * height * BYTES_PER_U16_U32) as usize;
     let mut encoder = TiffEncoder::new(writer)?;
 
     if is_16bit {
@@ -246,7 +275,10 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
         )?;
 
         let u16_data: &[u16] = unsafe {
-            std::slice::from_raw_parts(raw_data.as_ptr() as *const u16, raw_data.len() / 2)
+            std::slice::from_raw_parts(
+                raw_data.as_ptr() as *const u16,
+                raw_data.len() / BYTES_PER_U16_USIZE,
+            )
         };
         image.write_data(u16_data)?;
     } else {
@@ -268,4 +300,40 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
     }
 
     Ok(())
+}
+
+/// Normalizes raw uncompressed integer Bayer data from sensor black/white levels to full 16-bit range [0, 65535].
+pub fn normalize_raw_image(
+    width: usize,
+    height: usize,
+    cfa: &rawloader::CFA,
+    blacklevels: &[u16; CFA_CHANNELS],
+    whitelevels: &[u16; CFA_CHANNELS],
+    data: &mut [u16],
+) {
+    for y in 0..height {
+        for x in 0..width {
+            let idx = y * width + x;
+            if idx < data.len() {
+                let val = u32::from(data[idx]);
+                let color = cfa.color_at(y, x);
+                let black = u32::from(blacklevels[color]);
+                let white = u32::from(whitelevels[color]);
+
+                let normalized = if val <= black {
+                    MIN_PIXEL_VALUE_U16
+                } else if val >= white {
+                    u16::MAX
+                } else {
+                    let range = white - black;
+                    if range > ZERO_U32 {
+                        ((val - black) * u32::from(u16::MAX) / range) as u16
+                    } else {
+                        MIN_PIXEL_VALUE_U16
+                    }
+                };
+                data[idx] = normalized;
+            }
+        }
+    }
 }

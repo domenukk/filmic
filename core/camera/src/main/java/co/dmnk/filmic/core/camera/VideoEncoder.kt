@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "VideoEncoder"
 
+@androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.O)
 class VideoEncoder(
     private val fileDescriptor: FileDescriptor,
     private val width: Int,

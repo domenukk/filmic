@@ -32,6 +32,8 @@ import kotlinx.coroutines.CoroutineScope
 
 private const val TAG = "VulkanSurfaceProcessor"
 
+@androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.Q)
+@androidx.annotation.OptIn(androidx.camera.camera2.interop.ExperimentalCamera2Interop::class)
 class VulkanSurfaceProcessor(
     coroutineScope: CoroutineScope,
     private val cameraInfo: CameraInfo? = null

@@ -242,7 +242,8 @@ kapt {
 }
 
 tasks.withType<Test> {
-    forkEvery = 1
+    setForkEvery(15)
+    maxHeapSize = "2g"
     testLogging {
         showStandardStreams = false
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

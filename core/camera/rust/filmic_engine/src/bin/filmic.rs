@@ -15,9 +15,10 @@
 use std::{fs, path::PathBuf, process};
 
 use clap::Parser;
-#[cfg(any(target_os = "android", target_os = "macos"))]
-use filmic_engine::pipeline::{self, RgbBuffer};
-use filmic_engine::recipe::FilmRecipe;
+use filmic_engine::{
+    pipeline::{self, RgbBuffer},
+    recipe::FilmRecipe,
+};
 
 /// Apply Filmic film simulations to DNG or JPEG images via the Vulkan GPU pipeline.
 #[derive(Parser, Debug)]
@@ -260,20 +261,14 @@ fn resolve_recipe(cli: &Cli) -> FilmRecipe {
 enum InputImage {
     /// Raw DNG/Bayer data: we pass the raw file bytes and decoded dimensions
     Dng {
-        #[cfg_attr(not(any(target_os = "android", target_os = "macos")), allow(dead_code))]
         file_bytes: Vec<u8>,
-        #[cfg_attr(not(any(target_os = "android", target_os = "macos")), allow(dead_code))]
         width: u32,
-        #[cfg_attr(not(any(target_os = "android", target_os = "macos")), allow(dead_code))]
         height: u32,
     },
     /// Already-decoded RGB pixels from a JPEG
     Jpeg {
-        #[cfg_attr(not(any(target_os = "android", target_os = "macos")), allow(dead_code))]
         rgb_pixels: Vec<u8>,
-        #[cfg_attr(not(any(target_os = "android", target_os = "macos")), allow(dead_code))]
         width: u32,
-        #[cfg_attr(not(any(target_os = "android", target_os = "macos")), allow(dead_code))]
         height: u32,
     },
 }
@@ -302,18 +297,30 @@ fn load_input(path: &std::path::Path) -> InputImage {
 
     // Try rawloader for DNG/TIFF
     let mut cursor = std::io::Cursor::new(&file_bytes);
-    if let Ok(raw) = rawloader::decode(&mut cursor) {
+    if let Ok(mut raw) = rawloader::decode(&mut cursor) {
         let width = raw.width as u32;
         let height = raw.height as u32;
         eprintln!(
             "Detected DNG/RAW input: {}×{}, CFA: {}",
             width, height, raw.cfa.name
         );
-        return InputImage::Dng {
-            file_bytes,
-            width,
-            height,
-        };
+        if let rawloader::RawImageData::Integer(data) = &mut raw.data {
+            filmic_engine::pipeline::raw::normalize_raw_image(
+                raw.width,
+                raw.height,
+                &raw.cfa,
+                &raw.blacklevels,
+                &raw.whitelevels,
+                data,
+            );
+            let byte_slice =
+                unsafe { std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2) };
+            return InputImage::Dng {
+                file_bytes: byte_slice.to_vec(),
+                width,
+                height,
+            };
+        }
     }
 
     eprintln!(
@@ -325,7 +332,6 @@ fn load_input(path: &std::path::Path) -> InputImage {
 
 // ── GPU Processing ─────────────────────────────────────────────────────────
 
-#[cfg(any(target_os = "android", target_os = "macos"))]
 fn process_gpu(input: InputImage, recipe: &FilmRecipe, quality: u8) -> Vec<u8> {
     match input {
         InputImage::Dng {
@@ -442,12 +448,6 @@ fn process_gpu(input: InputImage, recipe: &FilmRecipe, quality: u8) -> Vec<u8> {
             jpeg
         }
     }
-}
-
-#[cfg(not(any(target_os = "android", target_os = "macos")))]
-fn process_gpu(_input: InputImage, _recipe: &FilmRecipe, _quality: u8) -> Vec<u8> {
-    eprintln!("GPU processing is not supported on this platform.");
-    process::exit(1);
 }
 
 // ── Main ───────────────────────────────────────────────────────────────────

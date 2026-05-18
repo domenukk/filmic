@@ -90,6 +90,7 @@ internal fun applyDeviceRotation(deviceRotation: DeviceRotation, useCaseGroup: U
     }
 }
 
+@androidx.annotation.OptIn(androidx.camera.camera2.interop.ExperimentalCamera2Interop::class)
 internal fun createUseCaseGroup(
     ctx: CameraSessionContext,
     cameraInfo: CameraInfo,
@@ -236,11 +237,15 @@ internal fun createUseCaseGroup(
             val rawPreview = Preview.Builder()
                 .setTargetName("RawPreview")
                 .apply {
-                    androidx.camera.camera2.interop.Camera2Interop.Extender(
-                        this
-                    ).setPhysicalCameraId(
-                        androidx.camera.camera2.interop.Camera2CameraInfo.from(cameraInfo).cameraId
-                    )
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        androidx.camera.camera2.interop.Camera2Interop.Extender(
+                            this
+                        ).setPhysicalCameraId(
+                            androidx.camera.camera2.interop.Camera2CameraInfo.from(
+                                cameraInfo
+                            ).cameraId
+                        )
+                    }
                 }
                 .build()
             rawPreview.setSurfaceProvider { request ->
@@ -385,7 +390,7 @@ private fun createPreviewUseCase(
         }
     }
 
-@OptIn(ExperimentalCamera2Interop::class)
+@androidx.annotation.OptIn(androidx.camera.camera2.interop.ExperimentalCamera2Interop::class)
 private fun Preview.Builder.setOpticalStabilizationModeEnabled(enabled: Boolean): Preview.Builder {
     Camera2Interop.Extender(this)
         .setCaptureRequestOption(
@@ -469,7 +474,7 @@ internal fun setFlashModeInternal(
     Log.d(TAG, "Set flash mode to: ${imageCapture.flashMode}")
 }
 
-@OptIn(ExperimentalCamera2Interop::class)
+@androidx.annotation.OptIn(androidx.camera.camera2.interop.ExperimentalCamera2Interop::class)
 private fun Preview.Builder.updateCameraStateWithCaptureResults(
     ctx: CameraSessionContext,
     targetCameraInfo: CameraInfo,

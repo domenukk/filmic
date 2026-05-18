@@ -59,29 +59,27 @@ object CameraCoreUtil {
     @OptIn(ExperimentalCamera2Interop::class)
     private fun getCameraPropertiesJSONObject(cameraInfo: Camera2CameraInfo): JSONObject {
         val jsonObject = JSONObject()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            cameraInfo.getCameraCharacteristic(CameraCharacteristics.LENS_POSE_ROTATION)
-                ?.let {
-                    jsonObject.put(
-                        CameraCharacteristics.LENS_POSE_ROTATION.name,
-                        it.contentToString()
-                    )
-                }
-            cameraInfo.getCameraCharacteristic(CameraCharacteristics.LENS_POSE_TRANSLATION)
-                ?.let {
-                    jsonObject.put(
-                        CameraCharacteristics.LENS_POSE_TRANSLATION.name,
-                        it.contentToString()
-                    )
-                }
-            cameraInfo.getCameraCharacteristic(CameraCharacteristics.LENS_INTRINSIC_CALIBRATION)
-                ?.let {
-                    jsonObject.put(
-                        CameraCharacteristics.LENS_INTRINSIC_CALIBRATION.name,
-                        it.contentToString()
-                    )
-                }
-        }
+        cameraInfo.getCameraCharacteristic(CameraCharacteristics.LENS_POSE_ROTATION)
+            ?.let {
+                jsonObject.put(
+                    CameraCharacteristics.LENS_POSE_ROTATION.name,
+                    it.contentToString()
+                )
+            }
+        cameraInfo.getCameraCharacteristic(CameraCharacteristics.LENS_POSE_TRANSLATION)
+            ?.let {
+                jsonObject.put(
+                    CameraCharacteristics.LENS_POSE_TRANSLATION.name,
+                    it.contentToString()
+                )
+            }
+        cameraInfo.getCameraCharacteristic(CameraCharacteristics.LENS_INTRINSIC_CALIBRATION)
+            ?.let {
+                jsonObject.put(
+                    CameraCharacteristics.LENS_INTRINSIC_CALIBRATION.name,
+                    it.contentToString()
+                )
+            }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             cameraInfo.getCameraCharacteristic(CameraCharacteristics.LENS_DISTORTION)
                 ?.let {

@@ -1,4 +1,3 @@
-#![allow(clippy::field_reassign_with_default)]
 #[cfg(test)]
 mod tests {
     use ash::vk;

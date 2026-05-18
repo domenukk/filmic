@@ -814,7 +814,15 @@ impl GpuPipeline {
         recipe: &FilmRecipe,
         lut: Option<&GpuImage3D>,
     ) -> Result<Vec<u8>, String> {
-        let raw_floats: Vec<f32> = raw_bytes.iter().map(|&x| f32::from(x) / 255.0).collect();
+        let is_16bit = raw_bytes.len() == (width * height * 2) as usize;
+        let raw_floats: Vec<f32> = if is_16bit {
+            raw_bytes
+                .chunks_exact(2)
+                .map(|chunk| f32::from(u16::from_le_bytes([chunk[0], chunk[1]])) / 65535.0)
+                .collect()
+        } else {
+            raw_bytes.iter().map(|&x| f32::from(x) / 255.0).collect()
+        };
 
         let resources = ProcessResources::new(
             ctx.instance,

@@ -210,12 +210,12 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
                 Log.d(TAG, "Image format in session: ${sessionSettings.imageFormat}")
                 var cameraEffect: CameraEffect? =
                     if (sessionSettings.imageFormat == ImageOutputFormat.JPEG_ULTRA_HDR ||
-                        "robolectric" == Build.FINGERPRINT
+                        "robolectric" == Build.FINGERPRINT ||
+                        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
                     ) {
                         Log.d(
                             TAG,
-                            "Disabling CameraEffect for Ultra HDR or " +
-                                "Robolectric to prevent crash/hang"
+                            "Disabling CameraEffect for Ultra HDR, Robolectric, or API < 29 to prevent crash/hang"
                         )
                         null
                     } else {
@@ -995,7 +995,7 @@ private fun CameraSessionContext.setupLowLightBoostEffect(
 /**
  * Applies a CaptureCallback to the provided image capture builder
  */
-@OptIn(ExperimentalCamera2Interop::class)
+@androidx.annotation.OptIn(androidx.camera.camera2.interop.ExperimentalCamera2Interop::class)
 private fun Preview.Builder._unused_updateCameraStateWithCaptureResults(
     ctx: CameraSessionContext,
     targetCameraInfo: CameraInfo,
@@ -1192,6 +1192,7 @@ private fun handleZoomRatio(
     }
 }
 
+@androidx.annotation.OptIn(androidx.camera.camera2.interop.ExperimentalCamera2Interop::class)
 private suspend fun CameraSessionContext.handleCamera2Options(
     camera: Camera,
     cameraConstraints: CameraConstraints?,
