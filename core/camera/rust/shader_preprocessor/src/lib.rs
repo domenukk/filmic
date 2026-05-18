@@ -27,9 +27,16 @@ pub fn preprocess_shader(
             if line.trim().starts_with("// #include") {
                 let file_to_include = line.trim()[11..].trim().trim_matches('"');
                 let include_path = base_path.join(file_to_include);
-                let included_source = std::fs::read_to_string(&include_path)
-                    .unwrap_or_else(|_| panic!("Failed to read include file {}", include_path.display()));
-                let preprocessed_include = preprocess_shader(&included_source, base_path, global_bindings, counter, active_flags);
+                let included_source = std::fs::read_to_string(&include_path).unwrap_or_else(|_| {
+                    panic!("Failed to read include file {}", include_path.display())
+                });
+                let preprocessed_include = preprocess_shader(
+                    &included_source,
+                    base_path,
+                    global_bindings,
+                    counter,
+                    active_flags,
+                );
                 processed_source.push_str(&preprocessed_include);
                 continue;
             }
@@ -83,9 +90,9 @@ mod tests {
         let source = "// #include \"common.wgsl\"\nvoid main() {}";
         let mut global_bindings = HashMap::new();
         let mut counter = 0;
-        
+
         let result = preprocess_shader(source, dir.path(), &mut global_bindings, &mut counter, &[]);
-        
+
         assert!(result.contains("const PI = 3.14;"));
         assert!(result.contains("void main() {}"));
     }
@@ -95,11 +102,23 @@ mod tests {
         let source = "// #if FLAG\nvoid main() {}\n// #endif";
         let mut global_bindings = HashMap::new();
         let mut counter = 0;
-        
-        let result = preprocess_shader(source, Path::new("."), &mut global_bindings, &mut counter, &["FLAG"]);
+
+        let result = preprocess_shader(
+            source,
+            Path::new("."),
+            &mut global_bindings,
+            &mut counter,
+            &["FLAG"],
+        );
         assert!(result.contains("void main() {}"));
 
-        let result = preprocess_shader(source, Path::new("."), &mut global_bindings, &mut counter, &[]);
+        let result = preprocess_shader(
+            source,
+            Path::new("."),
+            &mut global_bindings,
+            &mut counter,
+            &[],
+        );
         assert!(!result.contains("void main() {}"));
     }
 
@@ -108,10 +127,15 @@ mod tests {
         let source = "@binding(__BINDING_INPUT__) var in;";
         let mut global_bindings = HashMap::new();
         let mut counter = 0;
-        
-        let result = preprocess_shader(source, Path::new("."), &mut global_bindings, &mut counter, &[]);
+
+        let result = preprocess_shader(
+            source,
+            Path::new("."),
+            &mut global_bindings,
+            &mut counter,
+            &[],
+        );
         assert!(result.contains("@binding(0) var in;"));
         assert_eq!(global_bindings.get("__BINDING_INPUT__"), Some(&0));
     }
 }
-

@@ -116,28 +116,42 @@ mod tests {
 
         // Emulate the JNI logic that extracts dimensions and CFA data using rawloader
         let mut cursor = std::io::Cursor::new(&file_bytes);
-        let mut raw_opt = rawloader::decode(&mut cursor).ok();
-
         let mut width = FALLBACK_WIDTH;
         let mut height = FALLBACK_HEIGHT;
         let mut raw_bytes = file_bytes.clone();
 
-        if let Some(raw) = &mut raw_opt {
-            width = raw.width as u32;
-            height = raw.height as u32;
-            if let rawloader::RawImageData::Integer(data) = &mut raw.data {
-                filmic_engine::pipeline::raw::normalize_raw_image(
-                    raw.width,
-                    raw.height,
-                    &raw.cfa,
-                    &raw.blacklevels,
-                    &raw.whitelevels,
-                    data,
+        match rawloader::decode(&mut cursor) {
+            Ok(mut raw) => {
+                width = raw.width as u32;
+                height = raw.height as u32;
+                match &mut raw.data {
+                    rawloader::RawImageData::Integer(data) => {
+                        filmic_engine::pipeline::raw::normalize_raw_image(
+                            raw.width,
+                            raw.height,
+                            &raw.cfa,
+                            &raw.blacklevels,
+                            &raw.whitelevels,
+                            data,
+                        );
+                        let byte_slice = unsafe {
+                            std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2)
+                        };
+                        raw_bytes = byte_slice.to_vec();
+                    }
+                    other => {
+                        eprintln!(
+                            "Warning: Expected Integer raw image data in sample1.dng, got {:?}",
+                            other
+                        );
+                    }
+                }
+            }
+            Err(e) => {
+                eprintln!(
+                    "Warning: Failed to decode sample1.dng with rawloader: {:?}",
+                    e
                 );
-                let byte_slice = unsafe {
-                    std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2)
-                };
-                raw_bytes = byte_slice.to_vec();
             }
         }
 
