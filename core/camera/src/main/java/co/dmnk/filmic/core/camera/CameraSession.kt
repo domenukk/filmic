@@ -439,9 +439,11 @@ internal suspend fun CameraSessionContext.processTransientSettingEvents(
         )
 
         if (prevTransientSettings.filmRecipe != newTransientSettings.filmRecipe) {
-            (cameraEffect as? SingleSurfaceForcingEffect)?.setFilmRecipe(
-                newTransientSettings.filmRecipe
-            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                (cameraEffect as? SingleSurfaceForcingEffect)?.setFilmRecipe(
+                    newTransientSettings.filmRecipe
+                )
+            }
             kotlinx.coroutines.withContext(backgroundDispatcher) {
                 FilmicEngine.updateRecipe(
                     newTransientSettings.filmRecipe,
@@ -766,6 +768,7 @@ private suspend fun CameraSessionContext.startVideoRecordingInternal(
     }
 }
 
+@androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.O)
 private suspend fun CameraSessionContext.runVideoRecording(
     videoCapture: VideoCapture<Recorder>,
     captureTypeSuffix: String,
@@ -878,26 +881,36 @@ internal suspend fun CameraSessionContext.processVideoControlEvents(
                         "Attempted video recording with null videoCapture"
                     )
                 }
-                try {
-                    runVideoRecording(
-                        videoCapture,
-                        captureTypeSuffix,
-                        context,
-                        event.maxVideoDuration,
-                        transientSettings,
-                        event.saveLocation,
-                        videoCaptureControlEvents,
-                        event.onVideoRecord,
-                        filePathGenerator
-                    )
-                } catch (e: Exception) {
-                    android.util.Log.e("CameraSession", "Error in runVideoRecording", e)
-                    // Must consume events to prevent deadlock without indefinitely suspending
-                    var next = videoCaptureControlEvents.tryReceive().getOrNull()
-                    while (next != null) {
-                        if (next is VideoCaptureControlEvent.StopRecordingEvent) break
-                        next = videoCaptureControlEvents.tryReceive().getOrNull()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    try {
+                        runVideoRecording(
+                            videoCapture,
+                            captureTypeSuffix,
+                            context,
+                            event.maxVideoDuration,
+                            transientSettings,
+                            event.saveLocation,
+                            videoCaptureControlEvents,
+                            event.onVideoRecord,
+                            filePathGenerator
+                        )
+                    } catch (e: Exception) {
+                        android.util.Log.e("CameraSession", "Error in runVideoRecording", e)
+                        // Must consume events to prevent deadlock without indefinitely suspending
+                        var next = videoCaptureControlEvents.tryReceive().getOrNull()
+                        while (next != null) {
+                            if (next is VideoCaptureControlEvent.StopRecordingEvent) break
+                            next = videoCaptureControlEvents.tryReceive().getOrNull()
+                        }
                     }
+                } else {
+                    event.onVideoRecord(
+                        OnVideoRecordEvent.OnVideoRecordError(
+                            UnsupportedOperationException(
+                                "Custom video recording requires Android O (API 26) or higher"
+                            )
+                        )
+                    )
                 }
             }
 

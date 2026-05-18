@@ -110,22 +110,16 @@ class VulkanSurfaceProcessor(
         Log.e(TAG, "onInputSurface resolution: ${width}x$height")
 
         // Use PRIVATE or YUV_420_888 format
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-            try {
-                imageReader = ImageReader.newInstance(
-                    width,
-                    height,
-                    android.graphics.ImageFormat.YUV_420_888,
-                    4,
-                    android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
-                )
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to create ImageReader", e)
-                surfaceRequest.willNotProvideSurface()
-                return
-            }
-        } else {
-            Log.e(TAG, "VulkanSurfaceProcessor requires API level 29+")
+        try {
+            imageReader = ImageReader.newInstance(
+                width,
+                height,
+                android.graphics.ImageFormat.YUV_420_888,
+                4,
+                android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to create ImageReader", e)
             surfaceRequest.willNotProvideSurface()
             return
         }

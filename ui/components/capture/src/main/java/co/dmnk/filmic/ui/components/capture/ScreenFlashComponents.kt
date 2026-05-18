@@ -30,7 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
 
@@ -103,7 +102,7 @@ private fun ScreenFlashOverlay(
 private fun BrightnessMaximization(onInitialBrightnessCalculated: (Float) -> Unit) {
     // This Composable is attached to Activity in current code, so will have Activity context.
     // If the Composable is attached to somewhere else in future, this needs to be updated too.
-    val activity = LocalContext.current as? Activity ?: run {
+    val activity = androidx.activity.compose.LocalActivity.current ?: run {
         Log.e(TAG, "ScreenBrightness: could not find Activity context")
         return
     }
@@ -124,7 +123,7 @@ private fun BrightnessMaximization(onInitialBrightnessCalculated: (Float) -> Uni
 private fun BrightnessRestoration(brightness: Float) {
     // This Composable is attached to Activity right now, so will have Activity context.
     // If the Composable is attached to somewhere else in future, this needs to be updated too.
-    val activity = LocalContext.current as? Activity ?: run {
+    val activity = androidx.activity.compose.LocalActivity.current ?: run {
         Log.e(TAG, "ScreenBrightness: could not find Activity context")
         return
     }

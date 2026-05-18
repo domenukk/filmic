@@ -142,15 +142,9 @@ mod tests {
         }
 
         let recipe = FilmRecipe::default();
-        let output = process_external_raw_bytes(
-            raw_bytes,
-            recipe,
-            width,
-            height,
-            95,
-            OutputFormat::Jpeg,
-        )
-        .unwrap();
+        let output =
+            process_external_raw_bytes(raw_bytes, recipe, width, height, 95, OutputFormat::Jpeg)
+                .unwrap();
         let jpeg_bytes = output.jpeg.unwrap();
 
         assert!(!jpeg_bytes.is_empty());

@@ -231,7 +231,11 @@ internal fun createUseCaseGroup(
             addUseCase(imageAnalysisUseCase)
         }
 
-        val rawSurface = (effect as? SingleSurfaceForcingEffect)?.processor?.rawSurface
+        val rawSurface = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            (effect as? SingleSurfaceForcingEffect)?.processor?.rawSurface
+        } else {
+            null
+        }
         if (rawSurface != null) {
             Log.d(TAG, "Adding RAW Preview use case")
             val rawPreview = Preview.Builder()
@@ -254,6 +258,8 @@ internal fun createUseCaseGroup(
                 }
             }
             addUseCase(rawPreview)
+        } else {
+            Log.d(TAG, "Skipping RAW Preview use case (rawSurface is null)")
         }
 
         effect?.let { addEffect(it) }
