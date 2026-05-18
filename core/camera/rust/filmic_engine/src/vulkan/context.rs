@@ -327,7 +327,7 @@ impl EncoderSurface {
         unsafe {
             if let Err(e) = device.device_wait_idle() {
                 ndk_sys::__android_log_print(
-                    5, // WARN
+                    ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
                     std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                     std::ffi::CString::new(format!("device_wait_idle failed in destroy: {:?}", e))
                         .unwrap()
@@ -377,7 +377,7 @@ impl VulkanContext {
         let engine = VulkanEngine::new()?;
         unsafe {
             ndk_sys::__android_log_print(
-                6,
+                ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
                 std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                 std::ffi::CString::new("VulkanEngine created")
                     .unwrap()
@@ -395,7 +395,7 @@ impl VulkanContext {
         };
         unsafe {
             ndk_sys::__android_log_print(
-                6,
+                ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
                 std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                 std::ffi::CString::new("Surface created").unwrap().as_ptr(),
             );
@@ -504,7 +504,7 @@ impl VulkanContext {
 
         unsafe {
             ndk_sys::__android_log_print(
-                6,
+                ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
                 std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                 std::ffi::CString::new(format!(
                     "Encoder surface bound ({}x{})",
@@ -528,7 +528,7 @@ impl VulkanContext {
             }
             unsafe {
                 ndk_sys::__android_log_print(
-                    6,
+                    ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
                     std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                     std::ffi::CString::new("Encoder surface unbound")
                         .unwrap()
@@ -575,7 +575,7 @@ impl VulkanContext {
                         // Log but don't fail the preview render for encoder errors
                         unsafe {
                             ndk_sys::__android_log_print(
-                                5, // WARN
+                                ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
                                 std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                                 std::ffi::CString::new(format!("Encoder blit failed: {}", e))
                                     .unwrap()

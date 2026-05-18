@@ -399,7 +399,7 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
             }
             Err(e) => unsafe {
                 ndk_sys::__android_log_print(
-                    6,
+                    ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
                     std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                     std::ffi::CString::new(format!(
                         "Failed to lock ZSL buffer in preview dispatch: {:?}",
@@ -671,7 +671,7 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
         Err(e) => {
             unsafe {
                 ndk_sys::__android_log_print(
-                    4,
+                    ndk_sys::android_LogPriority::ANDROID_LOG_INFO.0 as _,
                     std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                     std::ffi::CString::new(format!("rawloader failed to decode: {:?}", e))
                         .unwrap()
@@ -699,7 +699,16 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
                     std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2)
                 };
             }
-            _ => {}
+            rawloader::RawImageData::Float(data) => {
+                unsafe {
+                    let msg = format!("rawloader returned Float data (len: {})", data.len());
+                    ndk_sys::__android_log_print(
+                        ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
+                        std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                        std::ffi::CString::new(msg).unwrap().as_ptr(),
+                    );
+                }
+            }
         }
     }
 
@@ -825,7 +834,7 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
                         Err(e) => {
                             unsafe {
                                 ndk_sys::__android_log_print(
-                                    5, // WARN
+                                    ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
                                     std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                                     std::ffi::CString::new(format!(
                                         "Active context capture failed: {}. Falling back.",
@@ -1008,7 +1017,7 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
                     Err(e) => {
                         unsafe {
                             ndk_sys::__android_log_print(
-                                5, // WARN
+                                ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
                                 std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                                 std::ffi::CString::new(format!(
                                     "Active context burst capture failed: {}. Falling back.",

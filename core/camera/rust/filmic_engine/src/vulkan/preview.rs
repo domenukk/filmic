@@ -95,7 +95,7 @@ impl<'a> Drop for DescriptorSetGuard<'a> {
                         );
                         if let Ok(c_msg) = std::ffi::CString::new(msg) {
                             ndk_sys::__android_log_print(
-                                6, // ERROR
+                                ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _, // ERROR
                                 std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                                 c_msg.as_ptr(),
                             );
@@ -554,7 +554,7 @@ impl PreviewPipeline {
                 );
                 let c_msg = std::ffi::CString::new(log_msg).unwrap();
                 ndk_sys::__android_log_print(
-                    6,
+                    ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
                     std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                     c_msg.as_ptr(),
                 );
@@ -812,7 +812,7 @@ impl PreviewPipeline {
     ) -> Result<(), String> {
         unsafe {
             ndk_sys::__android_log_print(
-                6,
+                ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
                 std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                 std::ffi::CString::new("Entering render").unwrap().as_ptr(),
             );
@@ -863,7 +863,7 @@ impl PreviewPipeline {
                 .wait_for_fences(&[self.in_flight_fences[self.current_frame]], true, u64::MAX)
                 .map_err(|e| format!("Failed to wait for fences: {:?}", e))?;
             ndk_sys::__android_log_print(
-                6,
+                ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
                 std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                 std::ffi::CString::new("Fences waited successfully")
                     .unwrap()
@@ -901,7 +901,7 @@ impl PreviewPipeline {
                     let msg = format!("Vulkan: acquire_next_image returned {:?}", e);
                     let c_msg = std::ffi::CString::new(msg).unwrap();
                     ndk_sys::__android_log_print(
-                        4, // WARNING
+                        ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARNING
                         std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                         c_msg.as_ptr(),
                     );
@@ -920,7 +920,7 @@ impl PreviewPipeline {
                     std::ffi::CString::new("Vulkan: acquire_next_image returned suboptimal")
                         .unwrap();
                 ndk_sys::__android_log_print(
-                    4, // WARNING
+                    ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARNING
                     std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                     c_msg.as_ptr(),
                 );
@@ -1531,7 +1531,7 @@ impl PreviewPipeline {
                     let msg = format!("Vulkan: queue_present returned {:?}", e);
                     let c_msg = std::ffi::CString::new(msg).unwrap();
                     ndk_sys::__android_log_print(
-                        4, // WARNING
+                        ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARNING
                         std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                         c_msg.as_ptr(),
                     );
@@ -1551,7 +1551,7 @@ impl PreviewPipeline {
 
             self.current_frame = (self.current_frame + 1) % MAX_FRAMES_IN_FLIGHT;
             ndk_sys::__android_log_print(
-                6,
+                ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
                 std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                 std::ffi::CString::new("Frame rendered and presented")
                     .unwrap()
@@ -1623,7 +1623,7 @@ impl Drop for PreviewPipeline {
                 let msg = format!("Vulkan: device_wait_idle failed in drop: {:?}", e);
                 let c_msg = std::ffi::CString::new(msg).unwrap();
                 ndk_sys::__android_log_print(
-                    6, // ERROR
+                    ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _, // ERROR
                     std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                     c_msg.as_ptr(),
                 );
@@ -1642,7 +1642,7 @@ impl Drop for PreviewPipeline {
                     let msg = format!("Vulkan: free_descriptor_sets failed in drop: {:?}", e);
                     let c_msg = std::ffi::CString::new(msg).unwrap();
                     ndk_sys::__android_log_print(
-                        6, // ERROR
+                        ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _, // ERROR
                         std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
                         c_msg.as_ptr(),
                     );
