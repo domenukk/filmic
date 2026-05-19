@@ -88,8 +88,7 @@ dependencies {
     // Compose - Testing
     androidTestImplementation(libs.compose.junit)
     debugImplementation(libs.compose.test.manifest)
-    debugImplementation(libs.androidx.activity.compose)
-    testImplementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.activity.compose)
     // noinspection TestManifestGradleConfiguration: required for release build unit tests
     testImplementation(libs.compose.test.manifest)
     testImplementation(libs.compose.junit)

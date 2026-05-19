@@ -26,6 +26,19 @@ class FilmicEngineUniFFILoadTest {
     @Test
     fun `filmic engine uniffi layer loads without UnsatisfiedLinkError`() {
         try {
+            io.mockk.mockkStatic(android.util.Log::class)
+            io.mockk.every { android.util.Log.e(any(), any()) } returns 0
+            io.mockk.every { android.util.Log.e(any(), any(), any()) } returns 0
+            io.mockk.every { android.util.Log.w(any(), any<String>()) } returns 0
+            io.mockk.every { android.util.Log.w(any(), any<Throwable>()) } returns 0
+            io.mockk.every { android.util.Log.w(any(), any(), any()) } returns 0
+            io.mockk.every { android.util.Log.d(any(), any()) } returns 0
+            io.mockk.every { android.util.Log.d(any(), any(), any()) } returns 0
+            io.mockk.every { android.util.Log.i(any(), any()) } returns 0
+            io.mockk.every { android.util.Log.i(any(), any(), any()) } returns 0
+            io.mockk.every { android.util.Log.v(any(), any()) } returns 0
+            io.mockk.every { android.util.Log.v(any(), any(), any()) } returns 0
+
             val libPath = System.getProperty("java.library.path")
             println("java.library.path = $libPath")
 

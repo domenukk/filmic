@@ -7,7 +7,7 @@ This list contains **every** next step required to ship. Nothing is deferred. No
 ## ✅ Completed
 
 - [x] **Phase 40**: Remove Low Light Boost Beta Workarounds (validated)
-- [x] **Phase 50b**: Native/JNI Test Harness (validated via SingleSurfaceForcingEffectDeviceTest)
+- [x] **Phase 50b**: Native/JNI Test Harness (validated)
 - [x] **Phase 53**: Depth Map & Dual Camera (validated)
 - [x] **Phase 54**: Advanced Monitors (Waveform & False Color) (validated)
 - [x] **Phase 59**: Face-Priority AWB via MLKit (validated)
