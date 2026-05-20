@@ -108,7 +108,7 @@ internal suspend fun runConcurrentCameraSession(
         @SuppressLint("RestrictedApi")
         ctx.cameraProvider.runWithConcurrent(cameraConfigs, useCaseGroup) { concurrentCamera ->
             Log.d(TAG, "Concurrent camera session started")
-            // todo: concurrent camera only ever lists one camera
+            // Select the primary camera from the concurrent camera list by lens facing.
             val primaryCamera = concurrentCamera.cameras.first {
                 it.cameraInfo.appLensFacing == sessionSettings.primaryCameraInfo.appLensFacing
             }

@@ -144,7 +144,6 @@ fun ContentScreen(
     filmRecipeController: FilmRecipeController? = null,
     externalUris: List<android.net.Uri> = emptyList()
 ) {
-    var focus by remember { mutableStateOf(0) }
     // Include Auto for Smart Exposure
     val isoValues = listOf("Auto", "100", "200", "400", "800", "1600", "3200")
 
@@ -447,17 +446,19 @@ fun ContentScreen(
                     onExposureCompensationChange = { filmRecipeController?.setExposureBias(it) },
                     whiteBalance = captureUiState.filmRecipeUiState.temperature.toInt(),
                     onWhiteBalanceChange = { filmRecipeController?.setTemperature(it.toFloat()) },
-                    focus = focus,
+                    focus = captureUiState.filmRecipeUiState.manualFocusDistance,
                     onFocusChange = {
-                        focus = it
-                        cameraController?.setManualFocus(focus.toFloat())
+                        filmRecipeController?.setManualFocusDistance(it)
+                        cameraController?.setManualFocus(it.toFloat())
                     },
                     onMfToggled = { isMf ->
                         if (isMf) {
-                            captureUiState.currentFocusDistance?.let { diopters ->
-                                focus = (100f - (diopters * 10f)).toInt().coerceIn(0, 100)
-                            }
-                            cameraController?.setManualFocus(focus.toFloat())
+                            val currentFocus = captureUiState.currentFocusDistance
+                            val defaultFocus = currentFocus?.let { diopters ->
+                                (100f - (diopters * 10f)).toInt().coerceIn(0, 100)
+                            } ?: captureUiState.filmRecipeUiState.manualFocusDistance
+                            filmRecipeController?.setManualFocusDistance(defaultFocus)
+                            cameraController?.setManualFocus(defaultFocus.toFloat())
                         } else {
                             cameraController?.setManualFocus(null)
                         }

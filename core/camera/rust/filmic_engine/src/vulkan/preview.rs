@@ -809,6 +809,7 @@ impl PreviewPipeline {
         lut: Option<&crate::vulkan::memory::GpuImage3D>,
         _width: u32,
         _height: u32,
+        thermal_throttled: bool,
     ) -> Result<(), String> {
         unsafe {
             ndk_sys::__android_log_print(
@@ -1359,6 +1360,16 @@ impl PreviewPipeline {
                 lut.is_some(),
             );
             pc.is_raw = 0; // Preview frames from ISP are non-RAW
+
+            if thermal_throttled {
+                // Override expensive shader features to bypass loops / heavy ops
+                pc.denoise_chroma = 0.0;
+                pc.denoise_luma = 0.0;
+                pc.chromatic_aberration_amount = 0.0;
+                pc.clarity = 0.0;
+                pc.sharpening = 0.0;
+                pc.grain_amount = 0.0;
+            }
 
             let pc_slice = std::slice::from_raw_parts(
                 std::ptr::from_ref(&pc).cast::<u8>(),

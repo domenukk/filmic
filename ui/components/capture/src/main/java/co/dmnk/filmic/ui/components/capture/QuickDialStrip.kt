@@ -15,6 +15,7 @@
  */
 package co.dmnk.filmic.ui.components.capture
 
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -46,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -78,6 +80,7 @@ fun QuickDialStrip(
     onMfToggled: (Boolean) -> Unit = {},
     onDialDrag: (String?, String?) -> Unit
 ) {
+    val view = LocalView.current
     var persistentDial by remember { mutableStateOf(DialMode.NONE) }
     var dragDial by remember { mutableStateOf(DialMode.NONE) }
 
@@ -214,6 +217,7 @@ fun QuickDialStrip(
                     val newFocus = dragFloatValue.roundToInt()
                     if (newFocus != focus) {
                         onFocusChange(newFocus)
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     }
                 },
                 onDragStart = {
@@ -240,6 +244,7 @@ fun QuickDialStrip(
                     val newWb = (dragFloatValue / 100f).roundToInt() * 100
                     if (newWb != whiteBalance) {
                         onWhiteBalanceChange(newWb)
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     }
                 },
                 onDragStart = {
@@ -278,6 +283,7 @@ fun QuickDialStrip(
                     val newIso = dragFloatValue.roundToInt()
                     if (newIso != iso) {
                         onIsoChange(newIso)
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     }
                 },
                 onDragStart = {
@@ -319,6 +325,7 @@ fun QuickDialStrip(
                     val newEv = dragFloatValue.roundToInt()
                     if (newEv != exposureCompensation) {
                         onExposureCompensationChange(newEv)
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     }
                 },
                 onDragStart = {
@@ -357,6 +364,7 @@ private fun DialButton(
 
     var showAutoIndicator by remember { mutableStateOf(false) }
 
+    val view = LocalView.current
     Box(
         modifier = Modifier
             .dialGestures(
@@ -366,7 +374,8 @@ private fun DialButton(
                 onHorizontalDrag = currentOnHorizontalDrag,
                 onDragStart = currentOnDragStart,
                 onDragEnd = currentOnDragEnd,
-                onShowAutoIndicatorChange = { showAutoIndicator = it }
+                onShowAutoIndicatorChange = { showAutoIndicator = it },
+                view = view
             )
             .padding(horizontal = 8.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
@@ -405,7 +414,8 @@ internal fun Modifier.dialGestures(
     onHorizontalDrag: ((Float) -> Unit)?,
     onDragStart: (() -> Unit)?,
     onDragEnd: (() -> Unit)?,
-    onShowAutoIndicatorChange: (Boolean) -> Unit
+    onShowAutoIndicatorChange: (Boolean) -> Unit,
+    view: android.view.View? = null
 ): Modifier = this.pointerInput(Unit) {
     awaitEachGesture {
         this.detectDialGestures(
@@ -415,7 +425,8 @@ internal fun Modifier.dialGestures(
             onHorizontalDrag,
             onDragStart,
             onDragEnd,
-            onShowAutoIndicatorChange
+            onShowAutoIndicatorChange,
+            view
         )
     }
 }
@@ -427,7 +438,8 @@ private suspend fun AwaitPointerEventScope.detectDialGestures(
     onHorizontalDrag: ((Float) -> Unit)?,
     onDragStart: (() -> Unit)?,
     onDragEnd: (() -> Unit)?,
-    onShowAutoIndicatorChange: (Boolean) -> Unit
+    onShowAutoIndicatorChange: (Boolean) -> Unit,
+    view: android.view.View?
 ) {
     val down = awaitFirstDown()
     var totalOffset = androidx.compose.ui.geometry.Offset.Zero
@@ -475,12 +487,19 @@ private suspend fun AwaitPointerEventScope.detectDialGestures(
 
     if (!isDrag) {
         onClick()
+        view?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
     } else if (!isHorizontalDrag) {
         // Determine direction and trigger action for vertical swipe
         if (totalOffset.y < -50f) { // Swipe up
-            onSwipeUp?.invoke()
+            if (onSwipeUp != null) {
+                onSwipeUp.invoke()
+                view?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            }
         } else if (totalOffset.y > 50f) { // Swipe down
-            onSwipeDown?.invoke()
+            if (onSwipeDown != null) {
+                onSwipeDown.invoke()
+                view?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            }
         }
     }
 }

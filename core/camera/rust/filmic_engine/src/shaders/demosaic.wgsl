@@ -129,7 +129,7 @@ fn mhc_rb_at_opposite(n: array<f32, 25>) -> f32 {
     ) / 8.0;
 }
 
-@compute @workgroup_size(16, 16)
+@compute @workgroup_size(16, 8)
 fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     let dims = vec2<i32>(i32(pc.width), i32(pc.height));
     let coords = vec2<i32>(global_id.xy);

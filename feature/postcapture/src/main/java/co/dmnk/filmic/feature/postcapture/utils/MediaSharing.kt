@@ -99,7 +99,7 @@ object MediaSharing {
                 .map { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
                 .toTypedArray()
 
-            if (editComponents.isNotEmpty()) {
+            if (android.os.Build.VERSION.SDK_INT >= 24 && editComponents.isNotEmpty()) {
                 chooserIntent.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, editComponents)
             }
         }

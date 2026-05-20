@@ -177,7 +177,7 @@ fn apply_chromatic_aberration_correction(coords: vec2<i32>, color: vec3<f32>, ce
         return color;
     }
     // Detect high-contrast edges using local luma gradient
-    let local_coords = vec2<i32>(coords.x % 8, coords.y % 8) + 3;
+    let local_coords = vec2<i32>(coords.x % 16, coords.y % 8) + 3;
     let l_left = get_luma(shared_pixels[local_coords.y][local_coords.x - 1].rgb);
     let l_right = get_luma(shared_pixels[local_coords.y][local_coords.x + 1].rgb);
     let l_up = get_luma(shared_pixels[local_coords.y - 1][local_coords.x].rgb);
@@ -318,7 +318,7 @@ fn invert_log_curve(c: vec3<f32>) -> vec3<f32> {
 // Compares 3×3 patches in a 5×5 search window for superior texture retention.
 // Luma-adaptive sigma provides stronger smoothing in dark areas.
 
-var<workgroup> shared_pixels: array<array<vec4<f32>, 14>, 14>;
+var<workgroup> shared_pixels: array<array<vec4<f32>, 22>, 14>;
 
 fn compute_patch_distance(local_coords: vec2<i32>, offset: vec2<i32>, use_color: bool) -> f32 {
     // Fast 5-tap cross patch comparison (center + 4 cardinal neighbors).
@@ -377,7 +377,7 @@ fn apply_nlm_denoise(coords: vec2<i32>, center_color: vec3<f32>, center_luma: f3
     var sum_luma = 0.0;
     var weight_luma = 0.0;
 
-    let local_coords = vec2<i32>(coords.x % 8, coords.y % 8) + 3;
+    let local_coords = vec2<i32>(coords.x % 16, coords.y % 8) + 3;
     let search_r = 2; // 5×5 search window
 
     for (var dy: i32 = -search_r; dy <= search_r; dy++) {
@@ -497,7 +497,7 @@ fn apply_local_tonemapping(coords: vec2<i32>, color: vec3<f32>, center_luma: f32
     // Fast bilateral filter for local base layer
     var sum_luma = 0.0;
     var sum_w = 0.0;
-    let local_coords = vec2<i32>(coords.x % 8, coords.y % 8) + 3;
+    let local_coords = vec2<i32>(coords.x % 16, coords.y % 8) + 3;
     let sigma_s2 = 4.0;
     let sigma_r2 = 0.1;
     
@@ -682,7 +682,7 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     return vec4<f32>(color, 1.0);
 }
 
-@compute @workgroup_size(8, 8, 1)
+@compute @workgroup_size(16, 8, 1)
 fn main(
     @builtin(global_invocation_id) global_id: vec3<u32>,
     @builtin(local_invocation_id) local_id: vec3<u32>,
@@ -692,12 +692,12 @@ fn main(
     let size = vec2<i32>(i32(pc.width), i32(pc.height));
     let max_c = size - vec2<i32>(1);
     
-    let group_origin = vec2<i32>(workgroup_id.xy) * 8;
-    let local_idx = local_id.y * 8u + local_id.x;
+    let group_origin = vec2<i32>(i32(workgroup_id.x) * 16, i32(workgroup_id.y) * 8);
+    let local_idx = local_id.y * 16u + local_id.x;
     
-    for (var i: u32 = local_idx; i < 196u; i += 64u) {
-        let y = i / 14u;
-        let x = i % 14u;
+    for (var i: u32 = local_idx; i < 308u; i += 128u) {
+        let y = i / 22u;
+        let x = i % 22u;
         let load_coords = group_origin + vec2<i32>(i32(x) - 3, i32(y) - 3);
         shared_pixels[y][x] = textureLoad(input_tex, clamp(load_coords, vec2<i32>(0), max_c), 0);
     }

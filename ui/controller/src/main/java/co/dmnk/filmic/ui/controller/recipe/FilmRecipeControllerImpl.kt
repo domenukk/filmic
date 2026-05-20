@@ -85,6 +85,8 @@ class FilmRecipeControllerImpl(
     override fun setIso(iso: Int) = updateRecipe { it.copy(iso = iso) }
     override fun setExposureBias(exposureBias: Int) =
         updateRecipe { it.copy(exposureBias = exposureBias) }
+    override fun setManualFocusDistance(distance: Int) =
+        updateRecipe { it.copy(manualFocusDistance = distance) }
     override fun setShowAnalogConfig(show: Boolean) =
         updateRecipe { it.copy(showAnalogConfig = show) }
     override fun setProcessedBitmap(bitmap: android.graphics.Bitmap?) =

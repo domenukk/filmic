@@ -49,6 +49,7 @@ interface FilmRecipeController {
     fun setWaveformEnabled(enabled: Boolean)
     fun setIso(iso: Int)
     fun setExposureBias(exposureBias: Int)
+    fun setManualFocusDistance(distance: Int)
     fun setShowAnalogConfig(show: Boolean)
     fun setProcessedBitmap(bitmap: android.graphics.Bitmap?)
     fun resetToDefault()

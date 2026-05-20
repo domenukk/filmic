@@ -125,7 +125,7 @@ internal fun CaptureKeyHandler(
     }
 
     DisposableEffect(view) {
-        // todo call once per keydown
+        // Only fire onPress once per keydown via keyActionDown guard.
         var keyActionDown: Int? = null
         val keyEventDispatcher = ViewCompat.OnUnhandledKeyEventListenerCompat { _, event ->
             when (event.keyCode) {
@@ -205,6 +205,7 @@ internal fun CaptureButton(
     captureButtonUiState: CaptureButtonUiState,
     captureButtonSize: Float = DEFAULT_CAPTURE_BUTTON_SIZE
 ) {
+    val view = LocalView.current
     val currentUiState = rememberUpdatedState(captureButtonUiState)
     val firstKeyPressed = remember { mutableStateOf<CaptureSource?>(null) }
     val downTimestampNs = remember { androidx.compose.runtime.mutableStateOf(0L) }
@@ -232,6 +233,7 @@ internal fun CaptureButton(
                     CaptureMode.VIDEO_ONLY -> {
                         isLongPressing.value = true
                         Log.d(TAG, "Starting recording")
+                        view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
                         onStartRecording()
                     }
 
@@ -411,6 +413,7 @@ private fun CaptureButton(
                 LOCK_SWITCH_POSITION_ON
         }
     }
+    val view = LocalView.current
     val gestureModifier = if (captureButtonUiState.isEnabled) {
         Modifier.captureButtonGestures(
             captureButtonUiState = captureButtonUiState,
@@ -424,7 +427,8 @@ private fun CaptureButton(
             onRelease = onRelease,
             setLockSwitchPosition = { x, offset -> setLockSwitchPosition(x, offset) },
             onDragZoom = onDragZoom,
-            setSwitchPosition = { switchPosition = it }
+            setSwitchPosition = { switchPosition = it },
+            view = view
         )
     } else {
         Modifier
@@ -936,7 +940,8 @@ private fun Modifier.captureButtonGestures(
     onRelease: (Boolean) -> Unit,
     setLockSwitchPosition: (Float, Float) -> Unit,
     onDragZoom: (Float) -> Unit,
-    setSwitchPosition: (Float) -> Unit
+    setSwitchPosition: (Float) -> Unit,
+    view: android.view.View
 ): Modifier = this
     .pointerInput(Unit) {
         detectTapGestures(
@@ -944,6 +949,7 @@ private fun Modifier.captureButtonGestures(
             // touch is dragged off the component
             onLongPress = {},
             onPress = {
+                view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                 setCaptureButtonPressed(true)
                 onPress()
                 awaitRelease()
@@ -960,7 +966,9 @@ private fun Modifier.captureButtonGestures(
     }
     .pointerInput(Unit) {
         detectDragGesturesAfterLongPress(
-            onDragStart = {},
+            onDragStart = {
+                view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            },
             onDragEnd = {},
             onDragCancel = {},
             onDrag = { change, deltaOffset ->
@@ -969,8 +977,14 @@ private fun Modifier.captureButtonGestures(
                 ) {
                     val newPoint = change.position
 
+                    val wasLocked = shouldBeLocked()
                     // update position of lock switch
                     setLockSwitchPosition(newPoint.x, deltaOffset.x)
+                    val isLockedNow = shouldBeLocked()
+
+                    if (isLockedNow && !wasLocked) {
+                        view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
+                    }
 
                     // update zoom
                     val previousPoint = change.position - deltaOffset

@@ -353,6 +353,8 @@ pub struct VulkanContext {
     command_pool: vk::CommandPool,
     queue: vk::Queue,
     encoder_surface: Option<EncoderSurface>,
+    thermal_throttled: bool,
+    render_count: u64,
 }
 
 impl std::fmt::Debug for VulkanContext {
@@ -363,6 +365,8 @@ impl std::fmt::Debug for VulkanContext {
             .field("command_pool", &self.command_pool)
             .field("queue", &self.queue)
             .field("has_encoder", &self.encoder_surface.is_some())
+            .field("thermal_throttled", &self.thermal_throttled)
+            .field("render_count", &self.render_count)
             .finish()
     }
 }
@@ -464,6 +468,8 @@ impl VulkanContext {
             command_pool,
             queue,
             encoder_surface: None,
+            thermal_throttled: false,
+            render_count: 0,
         })
     }
 
@@ -548,10 +554,34 @@ impl VulkanContext {
         width: u32,
         height: u32,
     ) -> Result<(), String> {
+        self.render_count += 1;
+
+        if self.thermal_throttled && self.render_count % 2 == 0 {
+            // Skip frame blitting completely under thermal severe to save 50% GPU load
+            unsafe {
+                ndk_sys::__android_log_print(
+                    ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
+                    std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                    std::ffi::CString::new(
+                        "Thermal throttled: dropping viewfinder frame to reduce heat",
+                    )
+                    .unwrap()
+                    .as_ptr(),
+                );
+            }
+            return Ok(());
+        }
+
         if let Some(pipeline) = &mut self.preview_pipeline {
             // SAFETY: The caller guarantees that `ahb_ptr` is valid.
             unsafe {
-                pipeline.render(ahb_ptr, self.lut_image.as_ref(), width, height)?;
+                pipeline.render(
+                    ahb_ptr,
+                    self.lut_image.as_ref(),
+                    width,
+                    height,
+                    self.thermal_throttled,
+                )?;
             }
 
             // If an encoder surface is bound, also blit the intermediate image to it.
@@ -640,7 +670,18 @@ impl VulkanContext {
         }
     }
 
-    pub fn set_thermal_throttling(&mut self, _throttled: bool) {}
+    pub fn set_thermal_throttling(&mut self, throttled: bool) {
+        self.thermal_throttled = throttled;
+        unsafe {
+            ndk_sys::__android_log_print(
+                ndk_sys::android_LogPriority::ANDROID_LOG_INFO.0 as _, // INFO
+                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                std::ffi::CString::new(format!("Thermal throttling set to: {}", throttled))
+                    .unwrap()
+                    .as_ptr(),
+            );
+        }
+    }
 
     pub fn load_lut(&mut self, data: Vec<u8>) {
         if let Ok(content) = std::str::from_utf8(&data)

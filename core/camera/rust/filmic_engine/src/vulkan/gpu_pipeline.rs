@@ -9,8 +9,10 @@ use crate::{
     },
 };
 
-const WORKGROUP_SIZE_DEMOSAIC: u32 = 16;
-const WORKGROUP_SIZE_MAIN: u32 = 8;
+const WORKGROUP_SIZE_DEMOSAIC_X: u32 = 16;
+const WORKGROUP_SIZE_DEMOSAIC_Y: u32 = 8;
+const WORKGROUP_SIZE_MAIN_X: u32 = 16;
+const WORKGROUP_SIZE_MAIN_Y: u32 = 8;
 
 pub const BINDING_INPUT: u32 = 0;
 pub const BINDING_OUTPUT: u32 = 1;
@@ -291,6 +293,14 @@ pub struct BlurPushConstants {
     pub direction_y: i32,
 }
 
+#[derive(Hash, Eq, PartialEq, Clone, Copy, Debug)]
+pub struct PipelineKey {
+    pub log_mode: i32,
+    pub lut_enabled: bool,
+    pub tonemap_mode: i32,
+    pub is_raw: i32,
+}
+
 pub struct GpuPipeline {
     pub common: crate::vulkan::common::VulkanCommon,
 
@@ -309,8 +319,7 @@ pub struct GpuPipeline {
     passthrough_layout: vk::DescriptorSetLayout,
     passthrough_pipeline_layout: vk::PipelineLayout,
     passthrough_pipeline: vk::Pipeline,
-    main_pipeline_cache:
-        std::sync::Mutex<std::collections::HashMap<(i32, bool, i32, i32), vk::Pipeline>>,
+    main_pipeline_cache: std::sync::Mutex<std::collections::HashMap<PipelineKey, vk::Pipeline>>,
 }
 
 impl std::fmt::Debug for GpuPipeline {
@@ -494,8 +503,8 @@ impl GpuPipeline {
             );
             self.common.device.cmd_dispatch(
                 command_buffer,
-                width.div_ceil(WORKGROUP_SIZE_DEMOSAIC),
-                height.div_ceil(WORKGROUP_SIZE_DEMOSAIC),
+                width.div_ceil(WORKGROUP_SIZE_DEMOSAIC_X),
+                height.div_ceil(WORKGROUP_SIZE_DEMOSAIC_Y),
                 1,
             );
 
@@ -796,8 +805,8 @@ impl GpuPipeline {
             );
             self.common.device.cmd_dispatch(
                 command_buffer,
-                dimensions[0].div_ceil(WORKGROUP_SIZE_MAIN),
-                dimensions[1].div_ceil(WORKGROUP_SIZE_MAIN),
+                dimensions[0].div_ceil(WORKGROUP_SIZE_MAIN_X),
+                dimensions[1].div_ceil(WORKGROUP_SIZE_MAIN_Y),
                 1,
             );
 
@@ -1549,7 +1558,12 @@ impl GpuPipeline {
         tonemap_mode: i32,
         is_raw: i32,
     ) -> Result<vk::Pipeline, String> {
-        let key = (log_mode, lut_enabled, tonemap_mode, is_raw);
+        let key = PipelineKey {
+            log_mode,
+            lut_enabled,
+            tonemap_mode,
+            is_raw,
+        };
         {
             let cache = self.main_pipeline_cache.lock().unwrap();
             if let Some(&pipeline) = cache.get(&key) {
@@ -1651,5 +1665,94 @@ mod tests {
         assert_eq!(pc.curves_midpoint, 0.5);
         assert_eq!(pc.vignette_amount, 0.2);
         assert_eq!(pc.grain_amount, 0.1);
+    }
+
+    #[test]
+    fn test_pipeline_key_equality_and_hashing() {
+        use std::{
+            collections::hash_map::DefaultHasher,
+            hash::{Hash, Hasher},
+        };
+
+        let key1 = PipelineKey {
+            log_mode: 1,
+            lut_enabled: true,
+            tonemap_mode: 2,
+            is_raw: 1,
+        };
+        let key2 = PipelineKey {
+            log_mode: 1,
+            lut_enabled: true,
+            tonemap_mode: 2,
+            is_raw: 1,
+        };
+        let key3 = PipelineKey {
+            log_mode: 1,
+            lut_enabled: false,
+            tonemap_mode: 2,
+            is_raw: 1,
+        };
+
+        assert_eq!(key1, key2);
+        assert_ne!(key1, key3);
+
+        let mut s1 = DefaultHasher::new();
+        key1.hash(&mut s1);
+        let h1 = s1.finish();
+
+        let mut s2 = DefaultHasher::new();
+        key2.hash(&mut s2);
+        let h2 = s2.finish();
+
+        let mut s3 = DefaultHasher::new();
+        key3.hash(&mut s3);
+        let h3 = s3.finish();
+
+        assert_eq!(h1, h2);
+        assert_ne!(h1, h3);
+    }
+
+    #[test]
+    fn test_pipeline_cache_operations() {
+        use std::collections::HashMap;
+
+        use ash::vk;
+
+        let mut cache: HashMap<PipelineKey, vk::Pipeline> = HashMap::new();
+
+        let key1 = PipelineKey {
+            log_mode: 0,
+            lut_enabled: false,
+            tonemap_mode: 0,
+            is_raw: 0,
+        };
+
+        // Use vk::Pipeline::null() for testing
+        let dummy_pipeline = vk::Pipeline::null();
+
+        // Test insertion
+        cache.insert(key1, dummy_pipeline);
+        assert_eq!(cache.len(), 1);
+
+        // Test lookup
+        let retrieved = cache.get(&key1);
+        assert!(retrieved.is_some());
+        assert_eq!(*retrieved.unwrap(), dummy_pipeline);
+
+        // Test missing lookup
+        let key2 = PipelineKey {
+            log_mode: 1,
+            lut_enabled: true,
+            tonemap_mode: 1,
+            is_raw: 1,
+        };
+        assert!(cache.get(&key2).is_none());
+
+        // Test destruction (drain)
+        let drained: Vec<_> = cache.drain().collect();
+        assert_eq!(drained.len(), 1);
+        assert_eq!(drained[0].0, key1);
+        assert_eq!(drained[0].1, dummy_pipeline);
+        assert!(cache.is_empty());
     }
 }

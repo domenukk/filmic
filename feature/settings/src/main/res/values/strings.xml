@@ -136,7 +136,10 @@
     <!-- video limit strings -->
     <string name="duration_title">Set Maximum Video Duration</string>
     <string name="duration_description_none">Unlimited duration</string>
-    <string name="duration_description_seconds">%d seconds</string>
+    <plurals name="duration_description_seconds">
+        <item quantity="one">1 second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
 
     <!-- video quality strings -->
     <string name="video_quality_title">Set Video Quality</string>

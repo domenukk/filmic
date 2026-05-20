@@ -1145,16 +1145,16 @@ private fun handleTorchState(
     isFrontFacing: Boolean,
     setTorch: (Boolean) -> Unit
 ) {
-    // todo(): handle torch on Auto FlashMode
-    // enable torch only while recording is in progress
-    if ((videoRecordingState !is VideoRecordingState.Inactive) &&
-        newTransientSettings.flashMode == FlashMode.ON &&
+    // During video recording, AUTO flash behaves identically to ON since CameraX's
+    // auto-flash only triggers for still captures. The torch must be explicitly enabled.
+    val isRecording = videoRecordingState !is VideoRecordingState.Inactive
+    val shouldEnableTorch = isRecording &&
+        (
+            newTransientSettings.flashMode == FlashMode.ON ||
+                newTransientSettings.flashMode == FlashMode.AUTO
+            ) &&
         !isFrontFacing
-    ) {
-        setTorch(true)
-    } else {
-        setTorch(false)
-    }
+    setTorch(shouldEnableTorch)
 }
 
 private fun CameraSessionContext.handleFlashMode(

@@ -47,6 +47,7 @@ data class FilmRecipeUiState(
     val autoSmartMode: Boolean = false,
     val falseColorEnabled: Boolean = false,
     val waveformEnabled: Boolean = false,
+    val manualFocusDistance: Int = 50,
     val iso: Int = 0,
     val exposureBias: Int = 0,
     val showAnalogConfig: Boolean = false,

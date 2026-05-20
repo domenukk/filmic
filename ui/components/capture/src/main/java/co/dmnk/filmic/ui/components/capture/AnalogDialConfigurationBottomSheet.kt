@@ -15,6 +15,7 @@
  */
 package co.dmnk.filmic.ui.components.capture
 
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -172,6 +174,7 @@ fun AnalogDialConfigurationBottomSheet(
     onExportRecipe: () -> Unit,
     onImportRecipe: () -> Unit
 ) {
+    val view = LocalView.current
     var presetName by remember { mutableStateOf("Custom Preset") }
     var draggedSliderLabel by remember { mutableStateOf<String?>(null) }
 
@@ -257,6 +260,7 @@ fun AnalogDialConfigurationBottomSheet(
                     isInitialLaunch = false
                     return@LaunchedEffect
                 }
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 val recipe = RecipeLibrary.ALL_RECIPES[activePage]
                 if (recipe.filmStock != filmStock) {
                     onTemperatureChange(recipe.temperature)

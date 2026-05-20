@@ -18,7 +18,7 @@
     <string name="post_capture_image_description">An image captured by the camera</string>
     <string name="no_media_available">No Media Available</string>
     <string name="player_unavailable">Video Playback failed</string>
-    <string name="loading_video_text">Loading video...</string>
+    <string name="loading_video_text">Loading video&#8230;</string>
 
 
     <string name="error_loading_media">Error loading media</string>
