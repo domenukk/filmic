@@ -98,6 +98,35 @@ class FilmRecipeControllerImpl(
         }
     }
 
+    override fun applyPreset(preset: co.dmnk.filmic.settings.model.FilmPreset) {
+        updateRecipe {
+            it.copy(
+                temperature = preset.temperature,
+                tint = preset.tint,
+                shadowLift = preset.shadowLift,
+                highlightRolloff = preset.highlightRolloff,
+                clarity = preset.clarity,
+                grain = preset.grain,
+                vignetteAmount = preset.vignetteAmount,
+                saturation = preset.saturation,
+                contrast = preset.contrast,
+                filmStock = preset.filmStock,
+                hdrIntensity = preset.hdrIntensity,
+                curvesMidpoint = preset.curvesMidpoint,
+                lightLeakIntensity = preset.lightLeakIntensity,
+                halationAmount = preset.halationAmount,
+                denoiseChroma = preset.denoiseChroma,
+                sharpening = preset.sharpening,
+                denoiseLuma = preset.denoiseLuma,
+                facePriorityWeight = preset.facePriorityWeight,
+                grainRoughness = preset.grainRoughness,
+                grainColorCorrelation = preset.grainColorCorrelation,
+                chromaticAberrationAmount = preset.chromaticAberrationAmount,
+                lensDistortionAmount = preset.lensDistortionAmount
+            )
+        }
+    }
+
     override fun getRecipeState(): FilmRecipeUiState = trackedCaptureUiState.value.filmRecipeUiState
     override fun getTemperature(): Float = trackedCaptureUiState.value.filmRecipeUiState.temperature
     override fun getTint(): Float = trackedCaptureUiState.value.filmRecipeUiState.tint

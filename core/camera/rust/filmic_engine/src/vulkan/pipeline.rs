@@ -82,7 +82,7 @@ pub fn get_specialized_shader_source(
 }
 
 #[repr(C)]
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct PushConstants {
     pub curves_midpoint: f32,
     pub vignette_amount: f32,
@@ -121,7 +121,7 @@ pub struct PushConstants {
     pub auto_smart_mode: i32,
 }
 
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
 #[repr(C)]
 pub struct FilmSimUniforms {
     pub matrix: [f32; 16], // 4x4 matrix for film simulation
@@ -354,11 +354,7 @@ impl ComputeDispatcher {
         let begin_info = vk::CommandBufferBeginInfo::builder()
             .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
 
-        let push_constants_ptr = std::ptr::from_ref::<PushConstants>(push_constants).cast::<u8>();
-        // SAFETY: push_constants_ptr is a valid pointer to a PushConstants instance, and size is correct.
-        let push_constants_slice = unsafe {
-            std::slice::from_raw_parts(push_constants_ptr, std::mem::size_of::<PushConstants>())
-        };
+        let push_constants_slice = bytemuck::bytes_of(push_constants);
 
         // SAFETY: All Vulkan command buffer operations are provided valid handles and parameters.
         unsafe {

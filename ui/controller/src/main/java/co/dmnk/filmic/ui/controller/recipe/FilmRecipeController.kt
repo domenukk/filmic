@@ -59,4 +59,5 @@ interface FilmRecipeController {
     fun getTonemapMode(): Int
     fun getSmartAwb(): Boolean
     fun getGrain(): Float
+    fun applyPreset(preset: co.dmnk.filmic.settings.model.FilmPreset)
 }

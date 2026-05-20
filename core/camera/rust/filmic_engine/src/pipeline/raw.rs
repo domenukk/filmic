@@ -82,12 +82,7 @@ pub fn demosaic_raw<'a>(
                     &mut u16_pixels,
                 );
 
-                let bytes: &[u8] = unsafe {
-                    std::slice::from_raw_parts(
-                        data.as_ptr() as *const u8,
-                        data.len() * BYTES_PER_U16_USIZE,
-                    )
-                };
+                let bytes: &[u8] = bytemuck::cast_slice(data);
                 let mut input_cursor = std::io::Cursor::new(bytes);
 
                 bayer::run_demosaic(
@@ -145,12 +140,7 @@ pub fn demosaic_raw<'a>(
             .iter()
             .map(|&b| (b as u16) << BITS_PER_BYTE)
             .collect();
-        let bytes_16: &[u8] = unsafe {
-            std::slice::from_raw_parts(
-                data_16.as_ptr() as *const u8,
-                data_16.len() * BYTES_PER_U16_USIZE,
-            )
-        };
+        let bytes_16: &[u8] = bytemuck::cast_slice(&data_16);
         let mut u16_pixels =
             vec![DEFAULT_U8; (width * height * RGB_CHANNELS * BYTES_PER_U16_U32) as usize];
         let mut raster = RasterMut::new(
@@ -274,13 +264,11 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
             CFA_PHOTOMETRIC_INTERPRETATION,
         )?;
 
-        let u16_data: &[u16] = unsafe {
-            std::slice::from_raw_parts(
-                raw_data.as_ptr() as *const u16,
-                raw_data.len() / BYTES_PER_U16_USIZE,
-            )
-        };
-        image.write_data(u16_data)?;
+        let u16_data: Vec<u16> = raw_data
+            .chunks_exact(BYTES_PER_U16_USIZE)
+            .map(|chunk| u16::from_ne_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]))
+            .collect();
+        image.write_data(&u16_data)?;
     } else {
         let mut image = encoder.new_image::<colortype::Gray8>(width, height)?;
         let dir = image.encoder();

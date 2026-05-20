@@ -17,7 +17,6 @@ mod tests {
         ash::Device,
         vk::Queue,
         vk::CommandPool,
-        UploadContext<'static>,
     ) {
         let engine = VulkanEngine::new().expect("No vulkan instance");
         let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -38,23 +37,19 @@ mod tests {
             .flags(vk::CommandPoolCreateFlags::TRANSIENT);
         let command_pool = unsafe { device.create_command_pool(&pool_info, None) }.unwrap();
 
-        let instance_ref = Box::leak(Box::new(engine.instance.clone()));
-        let device_ref = Box::leak(Box::new(device.clone()));
-
-        let ctx = UploadContext {
-            instance: instance_ref,
-            p_device,
-            device: device_ref,
-            queue,
-            command_pool,
-        };
-
-        (engine, p_device, device, queue, command_pool, ctx)
+        (engine, p_device, device, queue, command_pool)
     }
 
     #[test]
     fn test_vignette_falloff_curve() {
-        let (engine, p_device, device, _queue, command_pool, ctx) = setup_vulkan();
+        let (engine, p_device, device, queue, command_pool) = setup_vulkan();
+        let ctx = UploadContext {
+            instance: &engine.instance,
+            p_device,
+            device: &device,
+            queue,
+            command_pool,
+        };
         let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
         let recipe = FilmRecipe {
@@ -118,7 +113,14 @@ mod tests {
 
     #[test]
     fn test_light_leak_falloff_curve() {
-        let (engine, p_device, device, _queue, command_pool, ctx) = setup_vulkan();
+        let (engine, p_device, device, queue, command_pool) = setup_vulkan();
+        let ctx = UploadContext {
+            instance: &engine.instance,
+            p_device,
+            device: &device,
+            queue,
+            command_pool,
+        };
         let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
         let recipe = FilmRecipe {
@@ -174,7 +176,14 @@ mod tests {
 
     #[test]
     fn test_chromatic_aberration_separation() {
-        let (engine, p_device, device, _queue, command_pool, ctx) = setup_vulkan();
+        let (engine, p_device, device, queue, command_pool) = setup_vulkan();
+        let ctx = UploadContext {
+            instance: &engine.instance,
+            p_device,
+            device: &device,
+            queue,
+            command_pool,
+        };
         let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
         let recipe = FilmRecipe {
@@ -228,7 +237,14 @@ mod tests {
 
     #[test]
     fn test_lens_distortion_movement() {
-        let (engine, p_device, device, _queue, command_pool, ctx) = setup_vulkan();
+        let (engine, p_device, device, queue, command_pool) = setup_vulkan();
+        let ctx = UploadContext {
+            instance: &engine.instance,
+            p_device,
+            device: &device,
+            queue,
+            command_pool,
+        };
         let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
         let recipe = FilmRecipe {
@@ -294,7 +310,14 @@ mod tests {
 
     #[test]
     fn test_nlm_denoise_luma_spatial() {
-        let (engine, p_device, device, _queue, command_pool, ctx) = setup_vulkan();
+        let (engine, p_device, device, queue, command_pool) = setup_vulkan();
+        let ctx = UploadContext {
+            instance: &engine.instance,
+            p_device,
+            device: &device,
+            queue,
+            command_pool,
+        };
         let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
         let recipe = FilmRecipe {
@@ -331,7 +354,14 @@ mod tests {
 
     #[test]
     fn test_local_tonemapping_spatial() {
-        let (engine, p_device, device, _queue, command_pool, ctx) = setup_vulkan();
+        let (engine, p_device, device, queue, command_pool) = setup_vulkan();
+        let ctx = UploadContext {
+            instance: &engine.instance,
+            p_device,
+            device: &device,
+            queue,
+            command_pool,
+        };
         let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
         let recipe = FilmRecipe {

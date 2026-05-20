@@ -57,6 +57,7 @@ fun JcaApp(
     onFirstFrameCaptureCompleted: () -> Unit,
     openAppSettings: () -> Unit,
     onCaptureEvent: (CaptureEvent) -> Unit,
+    recipePresetJson: String = "",
     modifier: Modifier = Modifier
 ) {
     JetpackCameraNavHost(
@@ -68,7 +69,8 @@ fun JcaApp(
         onOpenAppSettings = openAppSettings,
         onRequestWindowColorMode = onRequestWindowColorMode,
         onFirstFrameCaptureCompleted = onFirstFrameCaptureCompleted,
-        onCaptureEvent = onCaptureEvent
+        onCaptureEvent = onCaptureEvent,
+        recipePresetJson = recipePresetJson
     )
 }
 
@@ -84,6 +86,7 @@ private fun JetpackCameraNavHost(
     onRequestWindowColorMode: (Int) -> Unit,
     onFirstFrameCaptureCompleted: () -> Unit,
     onCaptureEvent: (CaptureEvent) -> Unit,
+    recipePresetJson: String,
     navController: NavHostController = rememberNavController()
 ) {
     NavHost(
@@ -115,6 +118,7 @@ private fun JetpackCameraNavHost(
             shouldCacheReview = shouldReviewAfterCapture,
             captureUris = captureUris,
             debugSettings = debugSettings,
+            recipePresetJson = recipePresetJson,
             onRequestWindowColorMode = onRequestWindowColorMode,
             onFirstFrameCaptureCompleted = onFirstFrameCaptureCompleted,
             onNavigateToSettings = { navController.navigate(SETTINGS_ROUTE) },

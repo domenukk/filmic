@@ -178,7 +178,6 @@ fun PreviewScreen(
                         ?: Range(1f, 1f)
                 )
             }
-            // todo(kc) handle reset certain values after video recording is complete
             LaunchedEffect(currentUiState.videoRecordingState) {
                 with(currentUiState.videoRecordingState) {
                     when (this) {

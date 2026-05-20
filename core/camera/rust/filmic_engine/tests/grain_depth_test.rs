@@ -50,7 +50,6 @@ mod tests {
         ash::Device,
         vk::Queue,
         vk::CommandPool,
-        UploadContext<'static>,
     ) {
         let engine = VulkanEngine::new().expect("No vulkan instance");
         let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -71,24 +70,19 @@ mod tests {
             .flags(vk::CommandPoolCreateFlags::TRANSIENT);
         let command_pool = unsafe { device.create_command_pool(&pool_info, None) }.unwrap();
 
-        // Leaking references to make them 'static for UploadContext. This is a test, so it's fine.
-        let instance_ref = Box::leak(Box::new(engine.instance.clone()));
-        let device_ref = Box::leak(Box::new(device.clone()));
-
-        let ctx = UploadContext {
-            instance: instance_ref,
-            p_device,
-            device: device_ref,
-            queue,
-            command_pool,
-        };
-
-        (engine, p_device, device, queue, command_pool, ctx)
+        (engine, p_device, device, queue, command_pool)
     }
 
     #[test]
     fn test_grain_amount_scale() {
-        let (engine, p_device, device, _queue, command_pool, ctx) = setup_vulkan();
+        let (engine, p_device, device, queue, command_pool) = setup_vulkan();
+        let ctx = UploadContext {
+            instance: &engine.instance,
+            p_device,
+            device: &device,
+            queue,
+            command_pool,
+        };
         let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
         let recipe_1 = FilmRecipe {
@@ -144,7 +138,14 @@ mod tests {
 
     #[test]
     fn test_grain_color_correlation() {
-        let (engine, p_device, device, _queue, command_pool, ctx) = setup_vulkan();
+        let (engine, p_device, device, queue, command_pool) = setup_vulkan();
+        let ctx = UploadContext {
+            instance: &engine.instance,
+            p_device,
+            device: &device,
+            queue,
+            command_pool,
+        };
         let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
         let recipe_uncorrelated = FilmRecipe {
@@ -232,7 +233,14 @@ mod tests {
 
     #[test]
     fn test_grain_luminance_curve() {
-        let (engine, p_device, device, _queue, command_pool, ctx) = setup_vulkan();
+        let (engine, p_device, device, queue, command_pool) = setup_vulkan();
+        let ctx = UploadContext {
+            instance: &engine.instance,
+            p_device,
+            device: &device,
+            queue,
+            command_pool,
+        };
         let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
         let recipe = FilmRecipe {
@@ -301,7 +309,14 @@ mod tests {
 
     #[test]
     fn test_grain_performance() {
-        let (engine, p_device, device, _queue, command_pool, ctx) = setup_vulkan();
+        let (engine, p_device, device, queue, command_pool) = setup_vulkan();
+        let ctx = UploadContext {
+            instance: &engine.instance,
+            p_device,
+            device: &device,
+            queue,
+            command_pool,
+        };
         let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
         let recipe = FilmRecipe {

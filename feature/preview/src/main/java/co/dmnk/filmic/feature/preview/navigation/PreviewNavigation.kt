@@ -47,6 +47,7 @@ object PreviewRoute {
     internal const val ARG_REVIEW_AFTER_CAPTURE: String = "reviewAfterCapture"
     internal const val ARG_CAPTURE_URIS: String = "captureUris"
     internal const val ARG_DEBUG_SETTINGS: String = "debugSettings"
+    internal const val ARG_RECIPE_PRESET_JSON: String = "recipePresetJson"
 }
 
 private const val BASE_ROUTE_DEF: String = "preview"
@@ -55,17 +56,19 @@ private const val FULL_ROUTE_DEF: String =
         "?${ARG_EXTERNAL_CAPTURE_MODE}={$ARG_EXTERNAL_CAPTURE_MODE}" +
         "&${ARG_REVIEW_AFTER_CAPTURE}={$ARG_REVIEW_AFTER_CAPTURE}" +
         "&${ARG_CAPTURE_URIS}={$ARG_CAPTURE_URIS}" +
-        "&${ARG_DEBUG_SETTINGS}={$ARG_DEBUG_SETTINGS}"
+        "&${ARG_DEBUG_SETTINGS}={$ARG_DEBUG_SETTINGS}" +
+        "&${PreviewRoute.ARG_RECIPE_PRESET_JSON}={${PreviewRoute.ARG_RECIPE_PRESET_JSON}}"
 
 fun NavController.navigateToPreview(
     externalCaptureMode: ExternalCaptureMode? = null,
     captureUris: List<Uri>? = null,
     debugSettings: DebugSettings? = null,
     saveMode: Boolean? = null,
+    recipePresetJson: String? = null,
     builder: (NavOptionsBuilder.() -> Unit) = {}
 ) {
     var route = BASE_ROUTE_DEF // Start with the base route
-
+ 
     // Conditionally append query parameters based on whether the arguments are provided
     val queryParams = mutableListOf<String>()
 
@@ -94,6 +97,11 @@ fun NavController.navigateToPreview(
                 Uri.encode(DebugSettingsNavType.serializeAsValue(it))}"
         )
     }
+    recipePresetJson?.let {
+        queryParams.add(
+            "${PreviewRoute.ARG_RECIPE_PRESET_JSON}=${Uri.encode(it)}"
+        )
+    }
 
     if (queryParams.isNotEmpty()) {
         route += "?" + queryParams.joinToString("&")
@@ -108,6 +116,7 @@ fun NavGraphBuilder.previewScreen(
     shouldCacheReview: Boolean,
     captureUris: List<Uri>,
     debugSettings: DebugSettings,
+    recipePresetJson: String,
     onRequestWindowColorMode: (Int) -> Unit,
     onFirstFrameCaptureCompleted: () -> Unit,
     onNavigateToSettings: () -> Unit,
@@ -133,6 +142,10 @@ fun NavGraphBuilder.previewScreen(
             navArgument(name = ARG_DEBUG_SETTINGS) {
                 type = DebugSettingsNavType
                 defaultValue = debugSettings
+            },
+            navArgument(name = PreviewRoute.ARG_RECIPE_PRESET_JSON) {
+                type = NavType.StringType
+                defaultValue = recipePresetJson
             }
         ),
         enterTransition = { fadeIn() }

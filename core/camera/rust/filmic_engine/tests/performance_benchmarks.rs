@@ -15,7 +15,6 @@ mod tests {
         ash::Device,
         vk::Queue,
         vk::CommandPool,
-        UploadContext<'static>,
     ) {
         let engine = VulkanEngine::new().expect("No Vulkan instance");
         let (p_device, _) = engine.pick_physical_device().unwrap();
@@ -36,23 +35,19 @@ mod tests {
             .flags(vk::CommandPoolCreateFlags::TRANSIENT);
         let command_pool = unsafe { device.create_command_pool(&pool_info, None) }.unwrap();
 
-        let instance_ref = Box::leak(Box::new(engine.instance.clone()));
-        let device_ref = Box::leak(Box::new(device.clone()));
-
-        let ctx = UploadContext {
-            instance: instance_ref,
-            p_device,
-            device: device_ref,
-            queue,
-            command_pool,
-        };
-
-        (engine, p_device, device, queue, command_pool, ctx)
+        (engine, p_device, device, queue, command_pool)
     }
 
     #[test]
     fn benchmark_full_pipeline_processing() {
-        let (engine, p_device, device, _queue, command_pool, ctx) = setup_vulkan();
+        let (engine, p_device, device, queue, command_pool) = setup_vulkan();
+        let ctx = UploadContext {
+            instance: &engine.instance,
+            p_device,
+            device: &device,
+            queue,
+            command_pool,
+        };
         let pipeline = GpuPipeline::new(&engine.instance, p_device, &device).unwrap();
 
         let recipe = FilmRecipe {

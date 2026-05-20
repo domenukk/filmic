@@ -55,6 +55,39 @@ This list contains **every** next step required to ship. Nothing is deferred. No
 
 ---
 
+## ⚠️ Android Ecosystem Integration Gaps
+
+### 1. [ ] Deep Link Preset Importing (`filmic://recipe?json=...`)
+
+When users share photos from the app, a custom deep link `filmic://recipe?json=...` containing EXIF recipe parameters is appended to the text block so others can copy/import the exact preset. However, the incoming intent is not yet intercepted or parsed.
+
+- **Tasks**:
+  - [ ] Add an `<intent-filter>` for `filmic://recipe` in `AndroidManifest.xml` to launch `MainActivity`.
+  - [ ] In `MainActivity.kt`, implement custom intent parsing under `onCreate` (and `onNewIntent`) to extract the `json` parameter and apply it via `FilmRecipeController`.
+  - [ ] Add Robolectric unit tests in `MainActivityIntentTest.kt` verifying successful parsing of recipe query parameters.
+
+### 2. [ ] Dynamic & Static Launcher App Shortcuts
+
+To match default system camera experiences, users should be able to long-press the launcher icon and immediately trigger specific entry points.
+
+- **Tasks**:
+  - [ ] Create `app/src/main/res/xml/shortcuts.xml` defining shortcuts:
+    - `shortcut_take_photo`: Target action `android.media.action.IMAGE_CAPTURE`
+    - `shortcut_take_video`: Target action `android.media.action.VIDEO_CAPTURE`
+    - `shortcut_edit_raw`: Opens a file picker transitioning directly to `ExternalCaptureMode.EditMedia`
+  - [ ] Register `shortcuts.xml` metadata on the primary activity in `AndroidManifest.xml`.
+
+### 3. [ ] Android Quick Settings Dropdown Tile
+
+Add a quick setting tile allowing users to swipe down their system notification shade and instantly jump into the Filmic viewfinder.
+
+- **Tasks**:
+  - [ ] Create `CameraQuickTileService.kt` extending `TileService` in the `:app` or `:feature:preview` module.
+  - [ ] In `onClick()`, start `MainActivity` with `Intent.FLAG_ACTIVITY_NEW_TASK`.
+  - [ ] Register `CameraQuickTileService` as a service in `AndroidManifest.xml`.
+
+---
+
 ## ⚠️ Outstanding Gaps & Recommendations (From Technical Audit)
 
 ### 1. [x] Implement Vulkan Thermal Throttling (RESOLVED)
@@ -112,7 +145,3 @@ A thread-safe, strongly-typed specialized pipeline cache has been introduced to 
   - needs proper tests added (missing tests for HashMap lookup, insertion, and destruction) (validated)
   - **File**: [gpu_pipeline.rs](file:///usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/rust/filmic_engine/src/vulkan/gpu_pipeline.rs)
   - Replaced raw tuple maps with a dedicated thread-safe `HashMap<PipelineKey, vk::Pipeline>`. Tested and validated lookup, insertion, and destruction.
-    read-safe `HashMap<PipelineKey, vk::Pipeline>`. Tested and validated lookup, insertion, and destruction.
-    tion.
-    afe `HashMap<PipelineKey, vk::Pipeline>`. Tested and validated lookup, insertion, and destruction.
-    tion.

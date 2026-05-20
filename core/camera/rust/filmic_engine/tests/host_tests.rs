@@ -134,9 +134,7 @@ mod tests {
                             &raw.whitelevels,
                             data,
                         );
-                        let byte_slice = unsafe {
-                            std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2)
-                        };
+                        let byte_slice: &[u8] = bytemuck::cast_slice(data);
                         raw_bytes = byte_slice.to_vec();
                     }
                     other => {
@@ -271,9 +269,7 @@ mod tests {
         assert!(raw.height > 0);
 
         let extracted_cfa = match &raw.data {
-            rawloader::RawImageData::Integer(data) => unsafe {
-                std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2)
-            },
+            rawloader::RawImageData::Integer(data) => bytemuck::cast_slice(data),
             _ => panic!("Expected integer data for raw image"),
         };
 

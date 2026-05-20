@@ -285,7 +285,7 @@ impl Drop for ProcessResources {
 }
 
 #[repr(C)]
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct BlurPushConstants {
     pub width: f32,
     pub height: f32,
@@ -654,10 +654,7 @@ impl GpuPipeline {
                 direction_x: direction[0],
                 direction_y: direction[1],
             };
-            let pc_slice = std::slice::from_raw_parts(
-                std::ptr::from_ref(&pc).cast::<u8>(),
-                std::mem::size_of::<BlurPushConstants>(),
-            );
+            let pc_slice = bytemuck::bytes_of(&pc);
 
             self.common.device.cmd_push_constants(
                 command_buffer,
@@ -911,10 +908,7 @@ impl GpuPipeline {
             };
             let pc =
                 Self::create_push_constants(width, height, recipe, time % 1000.0, lut.is_some());
-            let pc_slice = std::slice::from_raw_parts(
-                std::ptr::from_ref(&pc).cast::<u8>(),
-                std::mem::size_of::<PushConstants>(),
-            );
+            let pc_slice = bytemuck::bytes_of(&pc);
 
             // Transition intermediate_rgb_image to GENERAL layout before Demosaic
             let in_image_barrier = vk::ImageMemoryBarrier::builder()
@@ -1286,10 +1280,7 @@ impl GpuPipeline {
             };
 
             let pc = GpuPipeline::create_push_constants(width, height, recipe, time, lut.is_some());
-            let pc_slice = std::slice::from_raw_parts(
-                std::ptr::from_ref(&pc).cast::<u8>(),
-                std::mem::size_of::<PushConstants>(),
-            );
+            let pc_slice = bytemuck::bytes_of(&pc);
 
             // --- PASS 1: Passthrough ---
             let passthrough_set = self.record_passthrough_pass(
@@ -1746,7 +1737,7 @@ mod tests {
             tonemap_mode: 1,
             is_raw: 1,
         };
-        assert!(cache.get(&key2).is_none());
+        assert!(!cache.contains_key(&key2));
 
         // Test destruction (drain)
         let drained: Vec<_> = cache.drain().collect();

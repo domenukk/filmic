@@ -16,6 +16,9 @@ pub struct ZslFrame {
     pub timestamp_ns: u64,
 }
 
+// SAFETY: ZslFrame's raw pointer is only accessed behind the ZSL_BUFFER Mutex,
+// ensuring exclusive access. The AHardwareBuffer pointer remains valid for the
+// lifetime of the frame (acquired via AHardwareBuffer_acquire, released on drop).
 unsafe impl Send for ZslFrame {}
 unsafe impl Sync for ZslFrame {}
 

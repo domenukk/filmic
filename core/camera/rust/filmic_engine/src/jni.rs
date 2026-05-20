@@ -695,9 +695,7 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
                     &raw.whitelevels,
                     data,
                 );
-                extracted_cfa = unsafe {
-                    std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2)
-                };
+                extracted_cfa = bytemuck::cast_slice(data);
             }
             rawloader::RawImageData::Float(data) => {
                 unsafe {

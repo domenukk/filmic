@@ -176,7 +176,8 @@ class MainActivity : ComponentActivity() {
                                 onFirstFrameCaptureCompleted = {
                                     firstFrameComplete?.complete(Unit)
                                 },
-                                onCaptureEvent = captureEventCallback
+                                onCaptureEvent = captureEventCallback,
+                                recipePresetJson = recipePresetJson ?: ""
                             )
                         }
                     }
@@ -227,6 +228,9 @@ class MainActivity : ComponentActivity() {
 
     private val externalCaptureMode: ExternalCaptureMode
         get() = intent?.action?.let { action ->
+            if (intent?.data?.scheme == "filmic") {
+                return@let ExternalCaptureMode.Standard
+            }
             when (action) {
                 MediaStore.ACTION_IMAGE_CAPTURE,
                 MediaStore.ACTION_IMAGE_CAPTURE_SECURE -> ExternalCaptureMode.ImageCapture
@@ -242,6 +246,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
         } ?: ExternalCaptureMode.Standard
+
+    private val recipePresetJson: String?
+        get() = if (intent?.data?.scheme == "filmic" && intent?.data?.host == "recipe") {
+            intent?.data?.getQueryParameter("json")
+        } else {
+            null
+        }
 
     private val Intent.shouldReviewAfterCapture: Boolean
         get() = this.getBooleanExtra(KEY_REVIEW_AFTER_CAPTURE, false)

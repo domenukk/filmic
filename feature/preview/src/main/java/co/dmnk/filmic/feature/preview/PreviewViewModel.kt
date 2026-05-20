@@ -253,6 +253,17 @@ class PreviewViewModel @Inject constructor(
     }
 
     init {
+        val deepLinkRecipeJson = savedStateHandle.get<String>(co.dmnk.filmic.feature.preview.navigation.PreviewRoute.ARG_RECIPE_PRESET_JSON)
+        if (!deepLinkRecipeJson.isNullOrEmpty()) {
+            try {
+                val preset = co.dmnk.filmic.core.camera.RecipeJsonSerializer.fromJson(deepLinkRecipeJson)
+                filmRecipeController.applyPreset(preset)
+                Log.d(TAG, "Successfully applied deep-linked film recipe: ${preset.name}")
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to parse deep-linked recipe JSON", e)
+            }
+        }
+
         viewModelScope.launch {
             launch {
                 cameraSystemRepository.cameraSystem.getSystemConstraints()
