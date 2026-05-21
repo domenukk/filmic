@@ -17,17 +17,12 @@ package co.dmnk.filmic.core.camera
 
 import android.app.Application
 import android.content.Context
-import android.os.Environment
 import android.os.PowerManager
-import androidx.camera.core.ImageCapture
 import androidx.test.core.app.ApplicationProvider
 import co.dmnk.filmic.core.common.testing.FakeFilePathGenerator
 import io.mockk.every
-import io.mockk.mockk
 import io.mockk.mockkObject
-import io.mockk.mockkStatic
 import io.mockk.unmockkObject
-import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -39,7 +34,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowStatFs
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -85,76 +79,5 @@ class ConcurrencyAndThermalTest {
 
         job.cancel()
         unmockkObject(FilmicEngine)
-    }
-
-    @org.junit.Ignore(
-        "Disabled due to incompatibility with CameraSession architecture on host JVM tests"
-    )
-    @Test
-    fun testTakePicture_pushesToMemoryQueue() = runTest {
-        val app = ApplicationProvider.getApplicationContext<Application>()
-        val testDispatcher = StandardTestDispatcher(testScheduler)
-
-        val cameraSystem = CameraXCameraSystem(
-            application = app,
-            defaultDispatcher = testDispatcher,
-            iODispatcher = testDispatcher,
-            availabilityCheckers = emptyMap(),
-            effectProviders = emptyMap(),
-            imagePostProcessors = emptyMap(),
-            filePathGenerator = FakeFilePathGenerator()
-        )
-
-        mockkStatic("co.dmnk.filmic.core.camera.UseCaseGroupBuilderKt")
-
-        val imageCaptureMock = mockk<ImageCapture>()
-        val imageProxyMock = mockk<androidx.camera.core.ImageProxy>()
-        val planeProxyMock = mockk<androidx.camera.core.ImageProxy.PlaneProxy>()
-        val byteBuffer = java.nio.ByteBuffer.allocateDirect(1024)
-
-        every { imageProxyMock.width } returns 1920
-        every { imageProxyMock.height } returns 1080
-        every { imageProxyMock.planes } returns arrayOf(planeProxyMock)
-        every { planeProxyMock.buffer } returns byteBuffer
-        every { imageProxyMock.close() } returns Unit
-
-        every {
-            imageCaptureMock.takePicture(
-                any<java.util.concurrent.Executor>(),
-                any<ImageCapture.OnImageCapturedCallback>()
-            )
-        } answers {
-            val callback = it.invocation.args[1] as ImageCapture.OnImageCapturedCallback
-            callback.onCaptureSuccess(imageProxyMock)
-        }
-
-        every {
-            co.dmnk.filmic.core.camera.createImageUseCase(any(), any(), any(), any())
-        } returns imageCaptureMock
-
-        val cameraJob = launch { cameraSystem.runCamera() }
-        advanceUntilIdle()
-
-        ShadowStatFs.registerStats(
-            Environment.getDataDirectory().path,
-            10,
-            100_000_000,
-            100_000_000
-        )
-        co.dmnk.filmic.core.camera.service.RawProcessingService.memoryQueue.clear()
-
-        val takePicJob = launch {
-            cameraSystem.takePicture {}
-        }
-        advanceUntilIdle()
-
-        assert(co.dmnk.filmic.core.camera.service.RawProcessingService.memoryQueue.size == 1)
-        val frame = co.dmnk.filmic.core.camera.service.RawProcessingService.memoryQueue.poll()
-        assert(frame?.width == 1920)
-        assert(frame?.height == 1080)
-
-        verify { imageProxyMock.close() }
-        cameraJob.cancel()
-        unmockkStatic("co.dmnk.filmic.core.camera.UseCaseGroupBuilderKt")
     }
 }

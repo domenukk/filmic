@@ -13,9 +13,9 @@ pub mod gpu;
 pub mod tests;
 
 // Shared constants
-pub const LUMA_R: f32 = 0.299;
-pub const LUMA_G: f32 = 0.587;
-pub const LUMA_B: f32 = 0.114;
+pub const LUMA_R: f32 = 0.2126;
+pub const LUMA_G: f32 = 0.7152;
+pub const LUMA_B: f32 = 0.0722;
 pub const LUMINANCE_MAX: f32 = 255.0;
 
 #[derive(Debug)]
@@ -51,6 +51,37 @@ impl RgbBuffer {
     }
 }
 
+/// Minimal sRGB v2 ICC profile for JPEG embedding.
+/// Built once from hard-coded bytes matching the IEC 61966-2-1 sRGB profile.
+fn srgb_icc_profile() -> &'static [u8] {
+    // This is a minimal, valid sRGB ICC profile (v2.1, ~3144 bytes).
+    // In production this would be loaded from a resource, but for a
+    // self-contained library we inline it.
+    include_bytes!("srgb_icc_v2.icc")
+}
+
+/// Wraps raw ICC profile bytes into one or more JPEG APP2 marker segments
+/// following the ICC specification for JPEG embedding.
+fn build_icc_app2_segments(profile: &[u8]) -> Vec<u8> {
+    // ICC spec: each APP2 chunk payload max is 65533 - 14 (header) = 65519
+    const ICC_HEADER: &[u8] = b"ICC_PROFILE\0";
+    const MAX_CHUNK_DATA: usize = 65519;
+
+    let num_chunks = profile.len().div_ceil(MAX_CHUNK_DATA);
+    let mut segments = Vec::with_capacity(profile.len() + num_chunks * 18);
+
+    for (i, chunk) in profile.chunks(MAX_CHUNK_DATA).enumerate() {
+        let segment_len = (ICC_HEADER.len() + 2 + chunk.len()) as u16;
+        segments.extend_from_slice(&[0xFF, 0xE2]); // APP2 marker
+        segments.extend_from_slice(&segment_len.to_be_bytes());
+        segments.extend_from_slice(ICC_HEADER);
+        segments.push((i + 1) as u8); // chunk number (1-based)
+        segments.push(num_chunks as u8); // total chunks
+        segments.extend_from_slice(chunk);
+    }
+    segments
+}
+
 pub fn encode_jpeg(buffer: &RgbBuffer, quality: u8) -> Result<Vec<u8>, String> {
     let mut jpeg_bytes = Vec::new();
     let mut cursor = Cursor::new(&mut jpeg_bytes);
@@ -65,7 +96,14 @@ pub fn encode_jpeg(buffer: &RgbBuffer, quality: u8) -> Result<Vec<u8>, String> {
         )
         .map_err(|e| e.to_string())?;
 
-    Ok(jpeg_bytes)
+    // Embed sRGB ICC profile: insert APP2 segment right after SOI (0xFF 0xD8)
+    let icc_segment = build_icc_app2_segments(srgb_icc_profile());
+    let mut tagged = Vec::with_capacity(jpeg_bytes.len() + icc_segment.len());
+    tagged.extend_from_slice(&jpeg_bytes[..2]); // SOI
+    tagged.extend_from_slice(&icc_segment);
+    tagged.extend_from_slice(&jpeg_bytes[2..]); // rest of JPEG
+
+    Ok(tagged)
 }
 
 /// Processes raw bytes into a graded JPEG. Takes ownership of `file_bytes` to
@@ -99,6 +137,33 @@ pub fn process_external_raw_bytes_slice(
     quality: u8,
     format: OutputFormat,
 ) -> Result<PipelineOutput, Box<dyn std::error::Error>> {
+    if width == 0 || height == 0 {
+        return Err(format!(
+            "Invalid image dimensions: {}×{} (must be non-zero)",
+            width, height
+        )
+        .into());
+    }
+
+    // JPEG inputs are compressed and self-describing — skip the raw buffer
+    // size check for them.  The JPEG decoder validates internally.
+    const JPEG_SOI: [u8; 2] = [0xFF, 0xD8];
+    let is_jpeg = file_bytes.starts_with(&JPEG_SOI);
+
+    if !is_jpeg {
+        let pixel_count = (width as u64) * (height as u64);
+        if (file_bytes.len() as u64) < pixel_count {
+            return Err(format!(
+                "Input buffer too small: {} bytes for {}×{} image (need at least {} bytes)",
+                file_bytes.len(),
+                width,
+                height,
+                pixel_count,
+            )
+            .into());
+        }
+    }
+
     if format == OutputFormat::JpegXl {
         return Err("JPEG XL not supported yet".into());
     }

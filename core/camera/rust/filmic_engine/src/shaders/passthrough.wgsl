@@ -36,7 +36,6 @@ struct PushConstants {
     black_level: f32,
     false_color_enabled: i32,
     waveform_enabled: i32,
-    auto_smart_mode: i32,
 };
 var<push_constant> pc: PushConstants;
 

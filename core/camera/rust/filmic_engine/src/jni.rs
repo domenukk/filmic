@@ -57,6 +57,11 @@ impl HardwareBufferGuard {
         Self { ptr, locked: false }
     }
 
+    pub unsafe fn acquire(ptr: *mut ndk_sys::AHardwareBuffer) -> Self {
+        unsafe { ndk_sys::AHardwareBuffer_acquire(ptr) };
+        Self { ptr, locked: false }
+    }
+
     /// Locks the hardware buffer, returning a pointer to the mapped memory.
     ///
     /// # Safety
@@ -108,6 +113,13 @@ pub extern "system" fn java_bind_surface<'local>(
         env.throw_new(ILLEGAL_ARGUMENT_EXCEPTION, "Surface cannot be null")
             .unwrap();
         return;
+    }
+    match env.is_instance_of(&surface, "android/view/Surface") {
+        Ok(true) => {}
+        _ => {
+            env.throw_new(ILLEGAL_ARGUMENT_EXCEPTION, "Object is not an android/view/Surface").unwrap();
+            return;
+        }
     }
 
     // SAFETY: `surface` is checked for null, and JNI guarantees valid references.
@@ -189,6 +201,13 @@ pub extern "system" fn java_bind_encoder_surface<'local>(
             .unwrap();
         return;
     }
+    match env.is_instance_of(&surface, "android/view/Surface") {
+        Ok(true) => {}
+        _ => {
+            env.throw_new(ILLEGAL_ARGUMENT_EXCEPTION, "Object is not an android/view/Surface").unwrap();
+            return;
+        }
+    }
 
     // SAFETY: `surface` is checked for null, and JNI guarantees valid references.
     let win_ptr =
@@ -264,6 +283,13 @@ pub extern "system" fn java_dispatch_raw_frame<'local>(
             .unwrap();
         return;
     }
+    match env.is_instance_of(&buffer, "android/hardware/HardwareBuffer") {
+        Ok(true) => {}
+        _ => {
+            env.throw_new(ILLEGAL_ARGUMENT_EXCEPTION, "Object is not an android/hardware/HardwareBuffer").unwrap();
+            return;
+        }
+    }
 
     // SAFETY: `buffer` is a valid HardwareBuffer object from Java.
     let ahb_ptr = unsafe {
@@ -276,9 +302,7 @@ pub extern "system" fn java_dispatch_raw_frame<'local>(
     }
 
     // SAFETY: We verified `ahb_ptr` is not null and comes from a valid JNI object.
-    unsafe {
-        ndk_sys::AHardwareBuffer_acquire(ahb_ptr);
-    }
+    let guard = unsafe { HardwareBufferGuard::acquire(ahb_ptr) };
 
     let timestamp = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
         Ok(d) => d.as_nanos() as u64,
@@ -295,24 +319,15 @@ pub extern "system" fn java_dispatch_raw_frame<'local>(
     match crate::get_zsl_buffer().lock() {
         Ok(mut buffer) => {
             buffer.push_back(crate::ZslFrame {
-                ptr: ahb_ptr,
+                guard,
                 timestamp_ns: timestamp,
             });
 
-            if buffer.len() > MAX_ZSL_FRAMES
-                && let Some(old_frame) = buffer.pop_front()
-            {
-                // SAFETY: `old_frame.ptr` is a valid acquired AHardwareBuffer.
-                unsafe {
-                    ndk_sys::AHardwareBuffer_release(old_frame.ptr);
-                }
+            if buffer.len() > MAX_ZSL_FRAMES {
+                buffer.pop_front();
             }
         }
         Err(e) => {
-            // SAFETY: Release the acquired reference on failure.
-            unsafe {
-                ndk_sys::AHardwareBuffer_release(ahb_ptr);
-            }
             env.throw_new(
                 RUNTIME_EXCEPTION,
                 format!("Failed to lock ZSL buffer: {:?}", e),
@@ -335,6 +350,13 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
             .unwrap();
         return;
     }
+    match env.is_instance_of(&buffer, "android/hardware/HardwareBuffer") {
+        Ok(true) => {}
+        _ => {
+            env.throw_new(ILLEGAL_ARGUMENT_EXCEPTION, "Object is not an android/hardware/HardwareBuffer").unwrap();
+            return;
+        }
+    }
 
     // SAFETY: `buffer` is a valid HardwareBuffer object from Java.
     let ahb_ptr = unsafe {
@@ -347,16 +369,14 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
     }
 
     // SAFETY: We verified `ahb_ptr` is not null and comes from a valid JNI object.
-    unsafe {
-        ndk_sys::AHardwareBuffer_acquire(ahb_ptr);
-    }
+    let preview_guard = unsafe { HardwareBufferGuard::acquire(ahb_ptr) };
 
     match get_vulkan_context().lock() {
-        Ok(mut guard) => {
-            if let Some(ctx) = guard.as_mut()
+        Ok(mut ctx_guard) => {
+            if let Some(ctx) = ctx_guard.as_mut()
                 && let Err(e) = {
                     // SAFETY: The caller guarantees that `ahb_ptr` is valid.
-                    unsafe { ctx.render_preview_frame(ahb_ptr, width as u32, height as u32) }
+                    unsafe { ctx.render_preview_frame(preview_guard.ptr, width as u32, height as u32) }
                 }
             {
                 env.throw_new(
@@ -383,18 +403,13 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
     if !RAW_ZSL_ACTIVE.load(std::sync::atomic::Ordering::Relaxed) {
         match crate::get_zsl_buffer().lock() {
             Ok(mut buffer) => {
-                unsafe { ndk_sys::AHardwareBuffer_acquire(ahb_ptr) };
                 buffer.push_back(crate::ZslFrame {
-                    ptr: ahb_ptr,
+                    guard: unsafe { HardwareBufferGuard::acquire(ahb_ptr) },
                     timestamp_ns: timestamp,
                 });
 
-                if buffer.len() > MAX_ZSL_FRAMES
-                    && let Some(old_frame) = buffer.pop_front()
-                {
-                    unsafe {
-                        ndk_sys::AHardwareBuffer_release(old_frame.ptr);
-                    }
+                if buffer.len() > MAX_ZSL_FRAMES {
+                    buffer.pop_front();
                 }
             }
             Err(e) => unsafe {
@@ -410,11 +425,6 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
                 );
             },
         }
-    }
-
-    // SAFETY: We are releasing the acquire reference we just created above.
-    unsafe {
-        ndk_sys::AHardwareBuffer_release(ahb_ptr);
     }
 }
 
@@ -471,10 +481,40 @@ pub extern "system" fn java_update_recipe_native<'local>(
     zebra_stripes_enabled: jni::sys::jboolean,
     false_color_enabled: jni::sys::jboolean,
     waveform_enabled: jni::sys::jboolean,
-    auto_smart_mode: jni::sys::jboolean,
     log_mode: jni::sys::jint,
     tonemap_mode: jni::sys::jint,
     black_level: f32,
+    // Per-channel tone curves
+    curves_toe_r: f32,
+    curves_toe_g: f32,
+    curves_toe_b: f32,
+    curves_shoulder_r: f32,
+    curves_shoulder_g: f32,
+    curves_shoulder_b: f32,
+    // HSL selective color — saturation
+    hsl_sat_reds: f32,
+    hsl_sat_oranges: f32,
+    hsl_sat_yellows: f32,
+    hsl_sat_greens: f32,
+    hsl_sat_cyans: f32,
+    hsl_sat_blues: f32,
+    hsl_sat_purples: f32,
+    hsl_sat_magentas: f32,
+    // HSL selective color — luminance
+    hsl_lum_reds: f32,
+    hsl_lum_oranges: f32,
+    hsl_lum_yellows: f32,
+    hsl_lum_greens: f32,
+    hsl_lum_cyans: f32,
+    hsl_lum_blues: f32,
+    hsl_lum_purples: f32,
+    hsl_lum_magentas: f32,
+    // Split toning
+    split_shadow_hue: f32,
+    split_shadow_saturation: f32,
+    split_highlight_hue: f32,
+    split_highlight_saturation: f32,
+    split_balance: f32,
     color_matrix: JObject<'local>,
 ) {
     if temperature <= 0.0 {
@@ -518,10 +558,40 @@ pub extern "system" fn java_update_recipe_native<'local>(
     recipe.zebra_stripes_enabled = zebra_stripes_enabled != 0;
     recipe.false_color_enabled = false_color_enabled != 0;
     recipe.waveform_enabled = waveform_enabled != 0;
-    recipe.auto_smart_mode = auto_smart_mode != 0;
     recipe.log_mode = log_mode;
     recipe.tonemap_mode = tonemap_mode;
     recipe.black_level = black_level;
+
+    recipe.curves_toe_r = curves_toe_r;
+    recipe.curves_toe_g = curves_toe_g;
+    recipe.curves_toe_b = curves_toe_b;
+    recipe.curves_shoulder_r = curves_shoulder_r;
+    recipe.curves_shoulder_g = curves_shoulder_g;
+    recipe.curves_shoulder_b = curves_shoulder_b;
+
+    recipe.hsl_sat_reds = hsl_sat_reds;
+    recipe.hsl_sat_oranges = hsl_sat_oranges;
+    recipe.hsl_sat_yellows = hsl_sat_yellows;
+    recipe.hsl_sat_greens = hsl_sat_greens;
+    recipe.hsl_sat_cyans = hsl_sat_cyans;
+    recipe.hsl_sat_blues = hsl_sat_blues;
+    recipe.hsl_sat_purples = hsl_sat_purples;
+    recipe.hsl_sat_magentas = hsl_sat_magentas;
+
+    recipe.hsl_lum_reds = hsl_lum_reds;
+    recipe.hsl_lum_oranges = hsl_lum_oranges;
+    recipe.hsl_lum_yellows = hsl_lum_yellows;
+    recipe.hsl_lum_greens = hsl_lum_greens;
+    recipe.hsl_lum_cyans = hsl_lum_cyans;
+    recipe.hsl_lum_blues = hsl_lum_blues;
+    recipe.hsl_lum_purples = hsl_lum_purples;
+    recipe.hsl_lum_magentas = hsl_lum_magentas;
+
+    recipe.split_shadow_hue = split_shadow_hue;
+    recipe.split_shadow_saturation = split_shadow_saturation;
+    recipe.split_highlight_hue = split_highlight_hue;
+    recipe.split_highlight_saturation = split_highlight_saturation;
+    recipe.split_balance = split_balance;
 
     // Parse color matrix from FloatArray
     if !color_matrix.is_null() {
@@ -604,7 +674,10 @@ pub extern "system" fn java_load_lut_direct_native<'local>(
         }
     };
 
-    // Zero-copy virtual map slice over asset bytes
+    // SAFETY: We get the direct buffer address and capacity from JNI.
+    // The caller strictly guarantees there is no concurrent mutation of this Java ByteBuffer
+    // while we process it. Rust's `from_raw_parts` requires exclusive memory access semantics
+    // to avoid UB.
     let slice = unsafe { std::slice::from_raw_parts(direct_addr, capacity) };
     crate::load_lut(slice.to_vec());
 }
@@ -655,7 +728,10 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
         }
     };
 
-    // SAFETY: We get the direct buffer address and capacity from JNI, which guarantees they are valid for the slice.
+    // SAFETY: We get the direct buffer address and capacity from JNI.
+    // The caller strictly guarantees there is no concurrent mutation of this Java ByteBuffer
+    // while we process it. Rust's `from_raw_parts` requires exclusive memory access semantics
+    // to avoid UB.
     let slice = unsafe { std::slice::from_raw_parts(direct_addr, capacity) };
     let recipe = get_active_recipe();
     // Because we bypass Android's ImageDecoder, we receive pure .dng bytes from the filesystem!
@@ -777,143 +853,112 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
         }
     };
 
-    if let Some(zsl_frame) = frame {
-        let mut virtual_address: *mut std::ffi::c_void = std::ptr::null_mut();
-
-        // SAFETY: `zsl_frame.ptr` is a valid, acquired AHardwareBuffer. `virtual_address` is correctly passed.
-        let lock_result = unsafe {
-            ndk_sys::AHardwareBuffer_lock(
-                zsl_frame.ptr,
+    if let Some(mut zsl_frame) = frame {
+        match unsafe {
+            zsl_frame.guard.lock(
                 AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN,
                 -1,
                 std::ptr::null(),
-                &mut virtual_address,
             )
-        };
+        } {
+            Ok(virtual_address) => {
+                let mut description = ndk_sys::AHardwareBuffer_Desc {
+                    width: 0,
+                    height: 0,
+                    layers: 0,
+                    format: 0,
+                    usage: 0,
+                    stride: 0,
+                    rfu0: 0,
+                    rfu1: 0,
+                };
+                // SAFETY: `zsl_frame.guard.ptr` is a valid AHardwareBuffer.
+                unsafe {
+                    ndk_sys::AHardwareBuffer_describe(zsl_frame.guard.ptr, &mut description);
+                }
 
-        if lock_result == 0 && !virtual_address.is_null() {
-            let mut description = ndk_sys::AHardwareBuffer_Desc {
-                width: 0,
-                height: 0,
-                layers: 0,
-                format: 0,
-                usage: 0,
-                stride: 0,
-                rfu0: 0,
-                rfu1: 0,
-            };
-            // SAFETY: `zsl_frame.ptr` is a valid AHardwareBuffer.
-            unsafe {
-                ndk_sys::AHardwareBuffer_describe(zsl_frame.ptr, &mut description);
-            }
+                let bpp = bytes_per_pixel(description.format);
+                let size = (description.stride * description.height * bpp as u32) as usize;
+                // SAFETY: We locked the buffer successfully and got its size from the description.
+                let slice = unsafe { std::slice::from_raw_parts(virtual_address as *const u8, size) };
 
-            let bpp = bytes_per_pixel(description.format);
-            let size = (description.stride * description.height * bpp as u32) as usize;
-            // SAFETY: We locked the buffer successfully and got its size from the description.
-            let slice = unsafe { std::slice::from_raw_parts(virtual_address as *const u8, size) };
+                let recipe = get_active_recipe();
+                let recipe_clone = recipe.clone();
 
-            let recipe = get_active_recipe();
-            let recipe_clone = recipe.clone();
-
-            // Try to reuse the active VulkanContext
-            let mut processed_bytes = None;
-            if let Ok(mut guard) = get_vulkan_context().lock() {
-                if let Some(ctx) = guard.as_mut() {
-                    match ctx.process_offline_capture(
-                        slice,
-                        description.width,
-                        description.height,
-                        &recipe_clone,
-                        95,
-                    ) {
-                        Ok(jpeg) => {
-                            processed_bytes = Some(jpeg);
-                        }
-                        Err(e) => {
-                            unsafe {
-                                ndk_sys::__android_log_print(
-                                    ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
-                                    std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
-                                    std::ffi::CString::new(format!(
-                                        "Active context capture failed: {}. Falling back.",
-                                        e
-                                    ))
-                                    .unwrap()
-                                    .as_ptr(),
-                                );
+                // Try to reuse the active VulkanContext
+                let mut processed_bytes = None;
+                if let Ok(mut guard) = get_vulkan_context().lock() {
+                    if let Some(ctx) = guard.as_mut() {
+                        match ctx.process_offline_capture(
+                            slice,
+                            description.width,
+                            description.height,
+                            &recipe_clone,
+                            95,
+                        ) {
+                            Ok(jpeg) => {
+                                processed_bytes = Some(jpeg);
+                            }
+                            Err(e) => {
+                                unsafe {
+                                    ndk_sys::__android_log_print(
+                                        ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
+                                        std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                                        std::ffi::CString::new(format!(
+                                            "Active context capture failed: {}. Falling back.",
+                                            e
+                                        ))
+                                        .unwrap()
+                                        .as_ptr(),
+                                    );
+                                }
                             }
                         }
+                    }
+                }
+
+                let jpeg_bytes = match processed_bytes {
+                    Some(bytes) => bytes,
+                    None => {
+                        // Fallback to standalone capture pipeline
+                        match crate::pipeline::process_external_raw_bytes_slice(
+                            slice,
+                            &recipe_clone,
+                            description.width,
+                            description.height,
+                            95,
+                            crate::pipeline::formats::OutputFormat::Jpeg,
+                        ) {
+                            Ok(data) => data.jpeg.expect("JPEG output missing"),
+                            Err(e) => {
+                                env.throw_new(
+                                    RUNTIME_EXCEPTION,
+                                    format!("Failed to process raw bytes: {}", e),
+                                )
+                                .unwrap();
+                                return std::ptr::null_mut();
+                            }
+                        }
+                    }
+                };
+                match env.byte_array_from_slice(&jpeg_bytes) {
+                    Ok(byte_array) => {
+                        return byte_array.into_raw();
+                    }
+                    Err(e) => {
+                        env.throw_new(
+                            RUNTIME_EXCEPTION,
+                            format!("Failed to create byte array: {}", e),
+                        )
+                        .unwrap();
+                        return std::ptr::null_mut();
                     }
                 }
             }
-
-            let jpeg_bytes = match processed_bytes {
-                Some(bytes) => {
-                    // Unlock and release hardware buffer on successful shared processing
-                    unsafe {
-                        ndk_sys::AHardwareBuffer_unlock(zsl_frame.ptr, std::ptr::null_mut());
-                        ndk_sys::AHardwareBuffer_release(zsl_frame.ptr);
-                    }
-                    bytes
-                }
-                None => {
-                    // Fallback to standalone capture pipeline
-                    match crate::pipeline::process_external_raw_bytes_slice(
-                        slice,
-                        &recipe_clone,
-                        description.width,
-                        description.height,
-                        95,
-                        crate::pipeline::formats::OutputFormat::Jpeg,
-                    ) {
-                        Ok(data) => {
-                            unsafe {
-                                ndk_sys::AHardwareBuffer_unlock(
-                                    zsl_frame.ptr,
-                                    std::ptr::null_mut(),
-                                );
-                                ndk_sys::AHardwareBuffer_release(zsl_frame.ptr);
-                            }
-                            data.jpeg.expect("JPEG output missing")
-                        }
-                        Err(e) => {
-                            unsafe {
-                                ndk_sys::AHardwareBuffer_unlock(
-                                    zsl_frame.ptr,
-                                    std::ptr::null_mut(),
-                                );
-                                ndk_sys::AHardwareBuffer_release(zsl_frame.ptr);
-                            }
-                            env.throw_new(
-                                RUNTIME_EXCEPTION,
-                                format!("Failed to process raw bytes: {}", e),
-                            )
-                            .unwrap();
-                            return std::ptr::null_mut();
-                        }
-                    }
-                }
-            };
-            match env.byte_array_from_slice(&jpeg_bytes) {
-                Ok(byte_array) => {
-                    return byte_array.into_raw();
-                }
-                Err(e) => {
-                    env.throw_new(
-                        RUNTIME_EXCEPTION,
-                        format!("Failed to create byte array: {}", e),
-                    )
+            Err(_) => {
+                env.throw_new(RUNTIME_EXCEPTION, "Failed to lock HardwareBuffer")
                     .unwrap();
-                    return std::ptr::null_mut();
-                }
             }
-        } else {
-            // SAFETY: We release our acquire reference since the lock failed.
-            unsafe {
-                ndk_sys::AHardwareBuffer_release(zsl_frame.ptr);
-            }
-            env.throw_new(RUNTIME_EXCEPTION, "Failed to lock HardwareBuffer")
-                .unwrap();
         }
     }
 
@@ -935,24 +980,18 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
         return std::ptr::null_mut();
     }
 
-    let frames = crate::pop_burst_frames(count as usize);
+    let mut frames = crate::pop_burst_frames(count as usize);
     if frames.is_empty() {
         return std::ptr::null_mut();
     }
 
-    let mut guards = Vec::with_capacity(frames.len());
-    for frame in frames {
-        // SAFETY: The burst frame pointers are valid, acquired AHardwareBuffers from the ZSL queue.
-        guards.push(unsafe { HardwareBufferGuard::new(frame.ptr) });
-    }
-
-    let mut slices = Vec::with_capacity(guards.len());
+    let mut slices = Vec::with_capacity(frames.len());
     let mut width = 0;
     let mut height = 0;
 
-    for guard in &mut guards {
+    for frame in &mut frames {
         // SAFETY: We pass a null rect to map the entire buffer safely.
-        match unsafe { guard.lock(AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, std::ptr::null()) } {
+        match unsafe { frame.guard.lock(AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, std::ptr::null()) } {
             Ok(virtual_address) => {
                 let mut description = ndk_sys::AHardwareBuffer_Desc {
                     width: 0,
@@ -964,9 +1003,9 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
                     rfu0: 0,
                     rfu1: 0,
                 };
-                // SAFETY: `guard.ptr` is a valid AHardwareBuffer.
+                // SAFETY: `frame.guard.ptr` is a valid AHardwareBuffer.
                 unsafe {
-                    ndk_sys::AHardwareBuffer_describe(guard.ptr, &mut description);
+                    ndk_sys::AHardwareBuffer_describe(frame.guard.ptr, &mut description);
                 }
                 width = description.width;
                 height = description.height;
@@ -974,6 +1013,8 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
                 let bpp = bytes_per_pixel(description.format);
                 let size = (description.stride * description.height * bpp as u32) as usize;
                 // SAFETY: We locked the buffer successfully and got its size from the description.
+                // The returned slice is only used within the lifetime of the `frames` vector which owns
+                // the HardwareBufferGuard. It will not outlive the lock, preventing Use-After-Free.
                 let slice =
                     unsafe { std::slice::from_raw_parts(virtual_address as *const u8, size) };
                 slices.push(slice);

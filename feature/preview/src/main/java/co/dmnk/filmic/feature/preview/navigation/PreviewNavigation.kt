@@ -68,7 +68,7 @@ fun NavController.navigateToPreview(
     builder: (NavOptionsBuilder.() -> Unit) = {}
 ) {
     var route = BASE_ROUTE_DEF // Start with the base route
- 
+
     // Conditionally append query parameters based on whether the arguments are provided
     val queryParams = mutableListOf<String>()
 

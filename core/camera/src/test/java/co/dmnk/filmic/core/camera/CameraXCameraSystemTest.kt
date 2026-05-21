@@ -74,7 +74,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -215,7 +215,7 @@ class CameraXCameraSystemTest {
 
     @After
     fun tearDown() {
-        runBlocking {
+        runTest {
             cameraJob?.cancel()
             cameraSystemScope.cancel()
         }
@@ -230,7 +230,7 @@ class CameraXCameraSystemTest {
     }
 
     @Test
-    fun canCaptureImage(): Unit = runBlocking {
+    fun canCaptureImage(): Unit = runTest {
         // Arrange.
         val cameraSystem =
             createAndInitCameraXCameraSystem()
@@ -248,7 +248,7 @@ class CameraXCameraSystemTest {
     }
 
     @Test
-    fun captureImage_withPostProcessor_postProcessIsCalled(): Unit = runBlocking {
+    fun captureImage_withPostProcessor_postProcessIsCalled(): Unit = runTest {
         // Arrange.
         val imagePostProcessor = FakeImagePostProcessor()
         val cameraSystem =
@@ -262,7 +262,7 @@ class CameraXCameraSystemTest {
     }
 
     @Test
-    fun captureImage_withInvalidUri_postProcessNotCalled(): Unit = runBlocking {
+    fun captureImage_withInvalidUri_postProcessNotCalled(): Unit = runTest {
         // Arrange.
         val imagePostProcessor = FakeImagePostProcessor()
         val cameraSystem =
@@ -280,7 +280,7 @@ class CameraXCameraSystemTest {
     }
 
     @Test
-    fun captureImage_withFailingPostProcessor_imageStillSaved(): Unit = runBlocking {
+    fun captureImage_withFailingPostProcessor_imageStillSaved(): Unit = runTest {
         // Arrange.
         val imagePostProcessor = FakeImagePostProcessor(shouldError = true)
         val cameraSystem =
@@ -303,7 +303,7 @@ class CameraXCameraSystemTest {
     }
 
     @Test
-    fun captureImage_noPostProcessor(): Unit = runBlocking {
+    fun captureImage_noPostProcessor(): Unit = runTest {
         // Arrange.
         val imagePostProcessor = FakeImagePostProcessor()
         val cameraSystem =
@@ -317,7 +317,7 @@ class CameraXCameraSystemTest {
     }
 
     @Test
-    fun canRecordVideo(): Unit = runBlocking {
+    fun canRecordVideo(): Unit = runTest {
         // Arrange.
         val cameraSystem = createAndInitCameraXCameraSystem()
         cameraSystem.startCameraAndWaitUntilRunning()
@@ -351,27 +351,27 @@ class CameraXCameraSystemTest {
     }
 
     @Test
-    fun setStabilizationMode_on_updatesCameraState(): Unit = runBlocking {
+    fun setStabilizationMode_on_updatesCameraState(): Unit = runTest {
         runSetStabilizationModeTest(StabilizationMode.ON)
     }
 
     @Test
-    fun setStabilizationMode_optical_updatesCameraState(): Unit = runBlocking {
+    fun setStabilizationMode_optical_updatesCameraState(): Unit = runTest {
         runSetStabilizationModeTest(StabilizationMode.OPTICAL)
     }
 
     @Test
-    fun setStabilizationMode_highQuality_updatesCameraState(): Unit = runBlocking {
+    fun setStabilizationMode_highQuality_updatesCameraState(): Unit = runTest {
         runSetStabilizationModeTest(StabilizationMode.HIGH_QUALITY)
     }
 
     @Test
-    fun setStabilizationMode_off_imageOnly_updatesCameraState(): Unit = runBlocking {
+    fun setStabilizationMode_off_imageOnly_updatesCameraState(): Unit = runTest {
         runSetStabilizationModeTest(StabilizationMode.OFF, CaptureMode.IMAGE_ONLY)
     }
 
     @Test
-    fun verifySurfaceProcessorActivation_providesSurfaceToCameraSession(): Unit = runBlocking {
+    fun verifySurfaceProcessorActivation_providesSurfaceToCameraSession(): Unit = runTest {
         // Arrange
         val cameraSystem = createAndInitCameraXCameraSystem()
 
@@ -445,7 +445,7 @@ class CameraXCameraSystemTest {
     }
 
     @Test
-    fun recordVideoWithFlashModeOn_shouldEnableTorch(): Unit = runBlocking {
+    fun recordVideoWithFlashModeOn_shouldEnableTorch(): Unit = runTest {
         // Arrange.
         val lensFacing = LensFacing.BACK
         val cameraSystem = createAndInitCameraXCameraSystem()
@@ -754,7 +754,7 @@ class CameraXCameraSystemTest {
 
     @org.junit.Ignore("Refactored to getImageCapture inside CameraSessionContext")
     @Test
-    fun createImageUseCase_configuresRawAndDisablesIsp(): Unit = runBlocking {
+    fun createImageUseCase_configuresRawAndDisablesIsp(): Unit = runTest {
         val cameraInfo = io.mockk.mockk<androidx.camera.core.CameraInfo>()
         io.mockk.mockkStatic("co.dmnk.filmic.core.camera.CameraExtKt")
         io.mockk.every { cameraInfo.sensorLandscapeRatio } returns 1.333f
@@ -791,7 +791,7 @@ class CameraXCameraSystemTest {
     }
 
     @Test
-    fun runCamera_loadsDefaultLut(): Unit = runBlocking {
+    fun runCamera_loadsDefaultLut(): Unit = runTest {
         val cameraSystem = createAndInitCameraXCameraSystem()
 
         cameraSystem.setFilmRecipe(RecipeLibrary.CHROME_64)
@@ -818,7 +818,7 @@ class CameraXCameraSystemTest {
 
     @Test
     fun takePicture_extractsHardwareBufferAndDispatchesToRawProcessingService(): Unit =
-        runBlocking {
+        runTest {
             val cameraSystem = createAndInitCameraXCameraSystem()
 
             val imageCaptureMock = io.mockk.mockk<ImageCapture>()
@@ -863,7 +863,7 @@ class CameraXCameraSystemTest {
             }
 
             // Clear queue before test
-            co.dmnk.filmic.core.camera.service.RawProcessingService.memoryQueue.clear()
+            while (co.dmnk.filmic.core.camera.service.RawProcessingService.memoryQueue.tryReceive().isSuccess) {}
 
             println(">>> Test: About to async takePicture")
             println("JETSKI: before async")
@@ -886,7 +886,7 @@ class CameraXCameraSystemTest {
             println(">>> Test: takePicture returned")
 
             val frame = RawProcessingService
-                .memoryQueue.poll()
+                .memoryQueue.tryReceive().getOrNull()
             assertThat(frame).isNotNull()
             frame?.let {
                 assertThat(it.width).isEqualTo(640)

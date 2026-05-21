@@ -164,11 +164,16 @@ impl ProcessResources {
         )
         .map_err(|e| e.to_string())?;
 
+        let intermediate_size = (width as u64)
+            .checked_mul(height as u64)
+            .and_then(|n| n.checked_mul(16))
+            .ok_or_else(|| "Buffer size overflow".to_string())?;
+
         let intermediate_rgb_buffer = GpuBuffer::new(
             instance,
             p_device,
             device,
-            (width * height * 4 * 4) as u64,
+            intermediate_size,
             vk::BufferUsageFlags::STORAGE_BUFFER | vk::BufferUsageFlags::TRANSFER_SRC,
         )
         .map_err(|e| e.to_string())?;
@@ -228,11 +233,16 @@ impl ProcessResources {
         )
         .map_err(|e| e.to_string())?;
 
+        let output_size = (width as u64)
+            .checked_mul(height as u64)
+            .and_then(|n| n.checked_mul(16))
+            .ok_or_else(|| "Buffer size overflow".to_string())?;
+
         let output_rgb_buffer = GpuBuffer::new(
             instance,
             p_device,
             device,
-            (width * height * 4 * 4) as u64,
+            output_size,
             vk::BufferUsageFlags::STORAGE_BUFFER | vk::BufferUsageFlags::TRANSFER_SRC,
         )
         .map_err(|e| e.to_string())?;
@@ -430,7 +440,44 @@ impl GpuPipeline {
             black_level: recipe.black_level,
             false_color_enabled: if recipe.false_color_enabled { 1 } else { 0 },
             waveform_enabled: if recipe.waveform_enabled { 1 } else { 0 },
-            auto_smart_mode: if recipe.auto_smart_mode { 1 } else { 0 },
+
+            curves_toe_r: recipe.curves_toe_r,
+            curves_toe_g: recipe.curves_toe_g,
+            curves_toe_b: recipe.curves_toe_b,
+            curves_shoulder_r: recipe.curves_shoulder_r,
+            curves_shoulder_g: recipe.curves_shoulder_g,
+            curves_shoulder_b: recipe.curves_shoulder_b,
+
+            hsl_sat_reds: recipe.hsl_sat_reds,
+            hsl_sat_oranges: recipe.hsl_sat_oranges,
+            hsl_sat_yellows: recipe.hsl_sat_yellows,
+            hsl_sat_greens: recipe.hsl_sat_greens,
+            hsl_sat_cyans: recipe.hsl_sat_cyans,
+            hsl_sat_blues: recipe.hsl_sat_blues,
+            hsl_sat_purples: recipe.hsl_sat_purples,
+            hsl_sat_magentas: recipe.hsl_sat_magentas,
+
+            hsl_lum_reds: recipe.hsl_lum_reds,
+            hsl_lum_oranges: recipe.hsl_lum_oranges,
+            hsl_lum_yellows: recipe.hsl_lum_yellows,
+            hsl_lum_greens: recipe.hsl_lum_greens,
+            hsl_lum_cyans: recipe.hsl_lum_cyans,
+            hsl_lum_blues: recipe.hsl_lum_blues,
+            hsl_lum_purples: recipe.hsl_lum_purples,
+            hsl_lum_magentas: recipe.hsl_lum_magentas,
+
+            split_shadow_hue: recipe.split_shadow_hue,
+            split_shadow_saturation: recipe.split_shadow_saturation,
+            split_highlight_hue: recipe.split_highlight_hue,
+            split_highlight_saturation: recipe.split_highlight_saturation,
+            split_balance: recipe.split_balance,
+
+            dpc_threshold: recipe.dpc_threshold,
+            gic_threshold: recipe.gic_threshold,
+            lens_shading_r: recipe.lens_shading_r,
+            lens_shading_g: recipe.lens_shading_g,
+            lens_shading_b: recipe.lens_shading_b,
+            local_tonemap_strength: recipe.local_tonemap_strength,
         }
     }
 
@@ -820,7 +867,11 @@ impl GpuPipeline {
         recipe: &FilmRecipe,
         lut: Option<&GpuImage3D>,
     ) -> Result<Vec<u8>, String> {
-        let is_16bit = raw_bytes.len() == (width * height * 2) as usize;
+        let expected_size = (width as usize)
+            .checked_mul(height as usize)
+            .and_then(|n| n.checked_mul(2))
+            .ok_or_else(|| "Buffer size overflow".to_string())?;
+        let is_16bit = raw_bytes.len() == expected_size;
         let raw_floats: Vec<f32> = if is_16bit {
             raw_bytes
                 .chunks_exact(2)
@@ -1169,7 +1220,22 @@ impl GpuPipeline {
                 .free_command_buffers(ctx.command_pool, std::slice::from_ref(&command_buffer));
         }
 
-        let mut out_data = vec![0u8; (width * height * 4) as usize];
+        let out_data_len = (width as usize)
+            .checked_mul(height as usize)
+            .and_then(|n| n.checked_mul(4))
+            .ok_or_else(|| "Buffer size overflow".to_string())?;
+        let mut out_data = vec![0u8; out_data_len];
+
+        let map_size = (width as u64)
+            .checked_mul(height as u64)
+            .and_then(|n| n.checked_mul(16))
+            .ok_or_else(|| "Buffer size overflow".to_string())?;
+
+        let slice_len = (width as usize)
+            .checked_mul(height as usize)
+            .and_then(|n| n.checked_mul(4))
+            .ok_or_else(|| "Buffer size overflow".to_string())?;
+
         unsafe {
             let data_ptr = self
                 .common
@@ -1177,13 +1243,13 @@ impl GpuPipeline {
                 .map_memory(
                     resources.output_rgb_buffer.memory,
                     0,
-                    (width * height * 16) as u64,
+                    map_size,
                     vk::MemoryMapFlags::empty(),
                 )
                 .map_err(|e| format!("Failed to map memory: {:?}", e))?
                 as *const f32;
 
-            let slice = std::slice::from_raw_parts(data_ptr, (width * height * 4) as usize);
+            let slice = std::slice::from_raw_parts(data_ptr, slice_len);
             for (i, &f) in slice.iter().enumerate() {
                 out_data[i] = (f.clamp(0.0, 1.0) * 255.0) as u8;
             }
@@ -1204,7 +1270,11 @@ impl GpuPipeline {
         recipe: &crate::recipe::FilmRecipe,
         lut: Option<&crate::vulkan::memory::GpuImage3D>,
     ) -> Result<Vec<u8>, String> {
-        let mut rgb_floats = Vec::with_capacity((width * height * 4) as usize);
+        let capacity = (width as usize)
+            .checked_mul(height as usize)
+            .and_then(|n| n.checked_mul(4))
+            .ok_or_else(|| "Buffer size overflow".to_string())?;
+        let mut rgb_floats = Vec::with_capacity(capacity);
         for chunk in rgb_bytes.chunks_exact(3) {
             rgb_floats.push(f32::from(chunk[0]) / 255.0);
             rgb_floats.push(f32::from(chunk[1]) / 255.0);
@@ -1516,7 +1586,22 @@ impl GpuPipeline {
                 .free_command_buffers(ctx.command_pool, std::slice::from_ref(&command_buffer));
         }
 
-        let mut out_data = vec![0u8; (width * height * 4) as usize];
+        let out_data_len = (width as usize)
+            .checked_mul(height as usize)
+            .and_then(|n| n.checked_mul(4))
+            .ok_or_else(|| "Buffer size overflow".to_string())?;
+        let mut out_data = vec![0u8; out_data_len];
+
+        let map_size = (width as u64)
+            .checked_mul(height as u64)
+            .and_then(|n| n.checked_mul(16))
+            .ok_or_else(|| "Buffer size overflow".to_string())?;
+
+        let slice_len = (width as usize)
+            .checked_mul(height as usize)
+            .and_then(|n| n.checked_mul(4))
+            .ok_or_else(|| "Buffer size overflow".to_string())?;
+
         unsafe {
             let data_ptr = self
                 .common
@@ -1524,13 +1609,13 @@ impl GpuPipeline {
                 .map_memory(
                     resources.output_rgb_buffer.memory,
                     0,
-                    (width * height * 16) as u64,
+                    map_size,
                     vk::MemoryMapFlags::empty(),
                 )
                 .map_err(|e| format!("Failed to map memory: {:?}", e))?
                 as *const f32;
 
-            let slice = std::slice::from_raw_parts(data_ptr, (width * height * 4) as usize);
+            let slice = std::slice::from_raw_parts(data_ptr, slice_len);
             for (i, &f) in slice.iter().enumerate() {
                 out_data[i] = (f.clamp(0.0, 1.0) * 255.0) as u8;
             }

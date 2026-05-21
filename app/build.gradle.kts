@@ -128,6 +128,7 @@ dependencies {
 
     // Compose - Testing
     androidTestImplementation(libs.compose.junit)
+    testImplementation(libs.compose.junit)
 
     // Testing
     testImplementation(libs.junit)

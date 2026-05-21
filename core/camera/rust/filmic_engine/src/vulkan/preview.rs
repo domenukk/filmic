@@ -1331,7 +1331,7 @@ impl PreviewPipeline {
                 recipe.log_mode,
                 lut.is_some(),
                 recipe.tonemap_mode,
-                0,
+                recipe.is_raw,
             )?;
             self.common.device.cmd_bind_pipeline(
                 cmdbuf,
@@ -1359,7 +1359,8 @@ impl PreviewPipeline {
                 time,
                 lut.is_some(),
             );
-            pc.is_raw = 0; // Preview frames from ISP are non-RAW
+            // Pass through the recipe's is_raw so the shader applies the
+            // full grading chain when processing RAW data (capture parity).
 
             if thermal_throttled {
                 // Override expensive shader features to bypass loops / heavy ops

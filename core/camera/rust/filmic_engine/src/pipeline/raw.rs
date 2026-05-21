@@ -73,8 +73,13 @@ pub fn demosaic_raw<'a>(
                     data,
                 );
 
+                let u16_pixels_size = (w as usize)
+                    .checked_mul(h as usize)
+                    .and_then(|n| n.checked_mul(RGB_CHANNELS as usize))
+                    .and_then(|n| n.checked_mul(BYTES_PER_U16_U32 as usize))
+                    .ok_or("Buffer size overflow")?;
                 let mut u16_pixels =
-                    vec![DEFAULT_U8; (w * h * RGB_CHANNELS * BYTES_PER_U16_U32) as usize];
+                    vec![DEFAULT_U8; u16_pixels_size];
                 let mut raster = RasterMut::new(
                     w as usize,
                     h as usize,
@@ -108,13 +113,18 @@ pub fn demosaic_raw<'a>(
     }
 
     // Direct Bayer CFA data: exactly width*height bytes (8-bit) or width*height*2 (16-bit)
-    let expected_8bit = (width * height) as usize;
+    let expected_8bit = (width as usize).checked_mul(height as usize).ok_or("Buffer size overflow")?;
     let expected_16bit = expected_8bit * BYTES_PER_U16_USIZE;
 
     if file_bytes.len() == expected_16bit {
         // 16-bit Bayer: demosaic via the bayer crate
+        let u16_pixels_size = (width as usize)
+            .checked_mul(height as usize)
+            .and_then(|n| n.checked_mul(RGB_CHANNELS as usize))
+            .and_then(|n| n.checked_mul(BYTES_PER_U16_U32 as usize))
+            .ok_or("Buffer size overflow")?;
         let mut u16_pixels =
-            vec![DEFAULT_U8; (width * height * RGB_CHANNELS * BYTES_PER_U16_U32) as usize];
+            vec![DEFAULT_U8; u16_pixels_size];
         let mut raster = RasterMut::new(
             width as usize,
             height as usize,
@@ -141,8 +151,13 @@ pub fn demosaic_raw<'a>(
             .map(|&b| (b as u16) << BITS_PER_BYTE)
             .collect();
         let bytes_16: &[u8] = bytemuck::cast_slice(&data_16);
+        let u16_pixels_size = (width as usize)
+            .checked_mul(height as usize)
+            .and_then(|n| n.checked_mul(RGB_CHANNELS as usize))
+            .and_then(|n| n.checked_mul(BYTES_PER_U16_U32 as usize))
+            .ok_or("Buffer size overflow")?;
         let mut u16_pixels =
-            vec![DEFAULT_U8; (width * height * RGB_CHANNELS * BYTES_PER_U16_U32) as usize];
+            vec![DEFAULT_U8; u16_pixels_size];
         let mut raster = RasterMut::new(
             width as usize,
             height as usize,
@@ -246,7 +261,11 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
 ) -> Result<(), Box<dyn std::error::Error>> {
     use tiff::encoder::{TiffEncoder, colortype};
 
-    let is_16bit = raw_data.len() == (width * height * BYTES_PER_U16_U32) as usize;
+    let length = (width as usize).checked_mul(height as usize).and_then(|n| n.checked_mul(BYTES_PER_U16_U32 as usize));
+    let is_16bit = match length {
+        Some(len) => raw_data.len() == len,
+        None => return Err("Buffer size overflow".into()),
+    };
     let mut encoder = TiffEncoder::new(writer)?;
 
     if is_16bit {

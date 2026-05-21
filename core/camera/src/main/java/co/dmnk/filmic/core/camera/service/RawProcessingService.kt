@@ -57,7 +57,7 @@ class RawProcessingService : Service() {
         serviceScope.launch {
             while (true) {
                 // block until a photo enters the RAM queue
-                val frame = memoryQueue.take()
+                val frame = memoryQueue.receive()
                 launch(Dispatchers.Default) {
                     processRawMemoryBuffer(frame)
                 }
@@ -177,9 +177,10 @@ class RawProcessingService : Service() {
                 Log.e(TAG, "Failed to create MediaStore entry for DNG")
             }
 
-            ByteBufferPool.release(frame.data)
         } catch (e: Exception) {
             Log.e(TAG, "Crash during background Raw Processing", e)
+        } finally {
+            ByteBufferPool.release(frame.data)
         }
     }
 
@@ -204,7 +205,7 @@ class RawProcessingService : Service() {
 
         // Pure RAM high-throughput processing pipeline queue.
         // Eliminates eMMC / UFS hardware IO storage bottlenecks.
-        val memoryQueue = java.util.concurrent.LinkedBlockingQueue<RawFrame>()
+        val memoryQueue = kotlinx.coroutines.channels.Channel<RawFrame>(kotlinx.coroutines.channels.Channel.UNLIMITED)
     }
 }
 

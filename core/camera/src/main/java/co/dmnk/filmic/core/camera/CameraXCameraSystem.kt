@@ -478,24 +478,20 @@ class CameraXCameraSystem(
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            launch {
-                val powerManager = application.getSystemService(
-                    Context.POWER_SERVICE
-                ) as PowerManager
-                val scope = this
-                val listener = PowerManager.OnThermalStatusChangedListener { status ->
-                    val throttled = status >= PowerManager.THERMAL_STATUS_SEVERE
-                    Log.d(TAG, "Thermal status changed: $status, throttled=$throttled")
-                    scope.launch(defaultDispatcher) {
-                        FilmicEngine.setThermalThrottling(throttled)
-                    }
+            val powerManager = application.getSystemService(
+                Context.POWER_SERVICE
+            ) as PowerManager
+            val scope = this
+            val listener = PowerManager.OnThermalStatusChangedListener { status ->
+                val throttled = status >= PowerManager.THERMAL_STATUS_SEVERE
+                Log.d(TAG, "Thermal status changed: $status, throttled=$throttled")
+                scope.launch(defaultDispatcher) {
+                    FilmicEngine.setThermalThrottling(throttled)
                 }
-                powerManager.addThermalStatusListener(listener)
-                try {
-                    kotlinx.coroutines.awaitCancellation()
-                } finally {
-                    powerManager.removeThermalStatusListener(listener)
-                }
+            }
+            powerManager.addThermalStatusListener(listener)
+            coroutineContext[kotlinx.coroutines.Job]?.invokeOnCompletion {
+                powerManager.removeThermalStatusListener(listener)
             }
         }
 
@@ -630,7 +626,10 @@ class CameraXCameraSystem(
                 height,
                 rotationDegrees = imageProxy.imageInfo.rotationDegrees
             )
-            RawProcessingService.memoryQueue.offer(frame)
+            val result = RawProcessingService.memoryQueue.trySend(frame)
+            if (result.isFailure) {
+                android.util.Log.e(TAG, "Failed to send raw frame to processing pipeline")
+            }
 
             val intent = android.content.Intent(application, RawProcessingService::class.java)
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {

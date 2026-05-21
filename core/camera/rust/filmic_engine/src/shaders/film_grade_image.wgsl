@@ -54,16 +54,53 @@ struct PushConstants {
     black_level: f32,
     false_color_enabled: i32,
     waveform_enabled: i32,
-    auto_smart_mode: i32,
+
+    // Per-channel tone curves
+    curves_toe_r: f32,
+    curves_toe_g: f32,
+    curves_toe_b: f32,
+    curves_shoulder_r: f32,
+    curves_shoulder_g: f32,
+    curves_shoulder_b: f32,
+
+    // HSL selective color — saturation adjustments
+    hsl_sat_reds: f32,
+    hsl_sat_oranges: f32,
+    hsl_sat_yellows: f32,
+    hsl_sat_greens: f32,
+    hsl_sat_cyans: f32,
+    hsl_sat_blues: f32,
+    hsl_sat_purples: f32,
+    hsl_sat_magentas: f32,
+
+    // HSL selective color — luminance adjustments
+    hsl_lum_reds: f32,
+    hsl_lum_oranges: f32,
+    hsl_lum_yellows: f32,
+    hsl_lum_greens: f32,
+    hsl_lum_cyans: f32,
+    hsl_lum_blues: f32,
+    hsl_lum_purples: f32,
+    hsl_lum_magentas: f32,
+
+    // Split toning
+    split_shadow_hue: f32,
+    split_shadow_saturation: f32,
+    split_highlight_hue: f32,
+    split_highlight_saturation: f32,
+    split_balance: f32,
+
+    dpc_threshold: f32,
+    gic_threshold: f32,
+    lens_shading_r: f32,
+    lens_shading_g: f32,
+    lens_shading_b: f32,
+    local_tonemap_strength: f32,
 };
 var<push_constant> pc: PushConstants;
 
 const LIGHT_LEAK_RED: f32 = 0.98;
 const LIGHT_LEAK_GREEN: f32 = 0.31;
-const GRAIN_SCALE: f32 = 0.156;
-const NOISE_PRIME_1: u32 = 137u;
-const NOISE_PRIME_2: u32 = 149u;
-const NOISE_DIVISOR: f32 = 127.5;
 
 // === AgX Tone Mapping ===
 fn agx_default_contrast_approx(x: vec3<f32>) -> vec3<f32> {
@@ -102,7 +139,7 @@ fn aces_tonemap(x: vec3<f32>) -> vec3<f32> {
     return clamp((x * (a * x + b)) / (x * (c * x + d) + e), vec3<f32>(0.0), vec3<f32>(1.0));
 }
 
-const LUMINANCE_COEFF: vec3<f32> = vec3<f32>(0.299, 0.587, 0.114);
+const LUMINANCE_COEFF: vec3<f32> = vec3<f32>(0.2126, 0.7152, 0.0722);
 
 fn get_luma(c: vec3<f32>) -> f32 {
     return dot(c, LUMINANCE_COEFF);
@@ -166,32 +203,33 @@ fn apply_lens_shading_correction(uv: vec2<f32>, color: vec3<f32>) -> vec3<f32> {
     // Procedural Per-channel gain map to correct vignetting and color shading
     let dist = distance(uv, vec2<f32>(0.5));
     let r2 = dist * dist;
-    let gain_r = 1.0 + 0.5 * r2;
-    let gain_g = 1.0 + 0.3 * r2;
-    let gain_b = 1.0 + 0.6 * r2;
+    let gain_r = 1.0 + pc.lens_shading_r * r2;
+    let gain_g = 1.0 + pc.lens_shading_g * r2;
+    let gain_b = 1.0 + pc.lens_shading_b * r2;
     return color * vec3<f32>(gain_r, gain_g, gain_b);
 }
+
+// Radial per-channel UV offset for proper chromatic aberration correction.
+// R shifts outward and B shifts inward relative to G, simulating lateral CA.
+const CA_SHIFT_SCALE: f32 = 0.01;
 
 fn apply_chromatic_aberration_correction(coords: vec2<i32>, color: vec3<f32>, center_luma: f32) -> vec3<f32> {
     if (pc.chromatic_aberration_amount <= 0.0) {
         return color;
     }
-    // Detect high-contrast edges using local luma gradient
-    let local_coords = vec2<i32>(coords.x % 16, coords.y % 8) + 3;
-    let l_left = get_luma(shared_pixels[local_coords.y][local_coords.x - 1].rgb);
-    let l_right = get_luma(shared_pixels[local_coords.y][local_coords.x + 1].rgb);
-    let l_up = get_luma(shared_pixels[local_coords.y - 1][local_coords.x].rgb);
-    let l_down = get_luma(shared_pixels[local_coords.y + 1][local_coords.x].rgb);
-    let grad_x = l_right - l_left;
-    let grad_y = l_down - l_up;
-    let edge = sqrt(grad_x * grad_x + grad_y * grad_y);
-    
-    // Suppress purple/green fringes on high-contrast edges by desaturating
-    if (edge > 0.1) {
-        let blend = clamp(edge * pc.chromatic_aberration_amount * 5.0, 0.0, 1.0);
-        return mix(color, vec3<f32>(center_luma), blend);
-    }
-    return color;
+    let uv = (vec2<f32>(coords) + 0.5) / vec2<f32>(pc.width, pc.height);
+    let center = vec2<f32>(0.5, 0.5);
+    let offset = uv - center;
+    let dist = length(offset);
+
+    let shift = pc.chromatic_aberration_amount * dist * CA_SHIFT_SCALE;
+    let uv_r = uv + offset * shift;
+    let uv_b = uv - offset * shift;
+
+    let r = get_pixel_color_bilinear(uv_r).r;
+    let b = get_pixel_color_bilinear(uv_b).b;
+
+    return vec3<f32>(r, color.g, b);
 }
 
 fn apply_light_leak(color: vec3<f32>, uv: vec2<f32>, intensity: f32) -> vec3<f32> {
@@ -206,6 +244,185 @@ fn apply_light_leak(color: vec3<f32>, uv: vec2<f32>, intensity: f32) -> vec3<f32
 }
 
 // #include "grain_common.wgsl"
+
+// === Per-Channel Tone Curves ===
+// Applies independent toe (shadow compression) and shoulder (highlight rolloff)
+// per R/G/B channel. When both toe and shoulder are 0 for a channel, it is a no-op.
+fn apply_channel_curve(value: f32, toe: f32, shoulder: f32) -> f32 {
+    if (toe == 0.0 && shoulder == 0.0) {
+        return value;
+    }
+    var v = clamp(value, 0.0, 1.0);
+    // Toe: compress shadows (value < 0.5) — higher toe = darker shadows
+    if (toe > 0.0 && v < 0.5) {
+        let t = v / 0.5;
+        v = 0.5 * pow(t, 1.0 + toe * 2.0);
+    }
+    // Shoulder: compress highlights (value >= 0.5) — higher shoulder = softer highlights
+    if (shoulder > 0.0 && v >= 0.5) {
+        let t = (v - 0.5) / 0.5;
+        v = 0.5 + 0.5 * (1.0 - pow(1.0 - t, 1.0 + shoulder * 2.0));
+    }
+    return v;
+}
+
+fn apply_per_channel_curves(color: vec3<f32>) -> vec3<f32> {
+    return vec3<f32>(
+        apply_channel_curve(color.r, pc.curves_toe_r, pc.curves_shoulder_r),
+        apply_channel_curve(color.g, pc.curves_toe_g, pc.curves_shoulder_g),
+        apply_channel_curve(color.b, pc.curves_toe_b, pc.curves_shoulder_b)
+    );
+}
+
+// === HSL Selective Color ===
+const PI: f32 = 3.14159265359;
+const DEG_TO_RAD: f32 = 0.01745329252;
+const HSL_TRANSITION_WIDTH: f32 = 30.0;
+
+// Hue centers in degrees for the 8 ranges
+const HUE_REDS: f32 = 0.0;
+const HUE_ORANGES: f32 = 30.0;
+const HUE_YELLOWS: f32 = 60.0;
+const HUE_GREENS: f32 = 120.0;
+const HUE_CYANS: f32 = 180.0;
+const HUE_BLUES: f32 = 240.0;
+const HUE_PURPLES: f32 = 270.0;
+const HUE_MAGENTAS: f32 = 300.0;
+
+fn hue_distance(a: f32, b: f32) -> f32 {
+    let d = abs(a - b);
+    return min(d, 360.0 - d);
+}
+
+fn rgb_to_hsl(c: vec3<f32>) -> vec3<f32> {
+    let mx = max(max(c.r, c.g), c.b);
+    let mn = min(min(c.r, c.g), c.b);
+    let l = (mx + mn) * 0.5;
+    if (mx == mn) {
+        return vec3<f32>(0.0, 0.0, l);
+    }
+    let d = mx - mn;
+    let s = select(d / (2.0 - mx - mn), d / (mx + mn), l < 0.5);
+    var h = 0.0;
+    if (mx == c.r) {
+        h = (c.g - c.b) / d + select(0.0, 6.0, c.g < c.b);
+    } else if (mx == c.g) {
+        h = (c.b - c.r) / d + 2.0;
+    } else {
+        h = (c.r - c.g) / d + 4.0;
+    }
+    h *= 60.0;
+    return vec3<f32>(h, s, l);
+}
+
+fn hsl_to_rgb(hsl: vec3<f32>) -> vec3<f32> {
+    let h = hsl.x;
+    let s = hsl.y;
+    let l = hsl.z;
+    if (s <= 0.0) {
+        return vec3<f32>(l, l, l);
+    }
+    let q = select(l * (1.0 + s), l + s - l * s, l < 0.5);
+    let p = 2.0 * l - q;
+    let h_norm = h / 360.0;
+
+    let tr = fract(h_norm + 1.0 / 3.0);
+    let tg = fract(h_norm);
+    let tb = fract(h_norm - 1.0 / 3.0);
+
+    let r = select(select(p, q - (q - p) * (2.0 / 3.0 - tr) * 6.0, tr < 2.0 / 3.0), select(q, p + (q - p) * 6.0 * tr, tr < 1.0 / 6.0), tr < 0.5);
+    let g = select(select(p, q - (q - p) * (2.0 / 3.0 - tg) * 6.0, tg < 2.0 / 3.0), select(q, p + (q - p) * 6.0 * tg, tg < 1.0 / 6.0), tg < 0.5);
+    let b = select(select(p, q - (q - p) * (2.0 / 3.0 - tb) * 6.0, tb < 2.0 / 3.0), select(q, p + (q - p) * 6.0 * tb, tb < 1.0 / 6.0), tb < 0.5);
+    return vec3<f32>(r, g, b);
+}
+
+fn get_hue_weight(hue: f32, center: f32) -> f32 {
+    let d = hue_distance(hue, center);
+    return clamp(1.0 - d / HSL_TRANSITION_WIDTH, 0.0, 1.0);
+}
+
+fn apply_hsl_selective_color(color: vec3<f32>) -> vec3<f32> {
+    var hsl = rgb_to_hsl(clamp(color, vec3<f32>(0.0), vec3<f32>(1.0)));
+    let h = hsl.x;
+
+    // Accumulate weighted saturation and luminance adjustments
+    var sat_adj = 0.0;
+    var lum_adj = 0.0;
+    var total_w = 0.0;
+
+    let w0 = get_hue_weight(h, HUE_REDS);      sat_adj += w0 * pc.hsl_sat_reds;      lum_adj += w0 * pc.hsl_lum_reds;      total_w += w0;
+    let w1 = get_hue_weight(h, HUE_ORANGES);   sat_adj += w1 * pc.hsl_sat_oranges;   lum_adj += w1 * pc.hsl_lum_oranges;   total_w += w1;
+    let w2 = get_hue_weight(h, HUE_YELLOWS);   sat_adj += w2 * pc.hsl_sat_yellows;   lum_adj += w2 * pc.hsl_lum_yellows;   total_w += w2;
+    let w3 = get_hue_weight(h, HUE_GREENS);    sat_adj += w3 * pc.hsl_sat_greens;    lum_adj += w3 * pc.hsl_lum_greens;    total_w += w3;
+    let w4 = get_hue_weight(h, HUE_CYANS);     sat_adj += w4 * pc.hsl_sat_cyans;     lum_adj += w4 * pc.hsl_lum_cyans;     total_w += w4;
+    let w5 = get_hue_weight(h, HUE_BLUES);     sat_adj += w5 * pc.hsl_sat_blues;     lum_adj += w5 * pc.hsl_lum_blues;     total_w += w5;
+    let w6 = get_hue_weight(h, HUE_PURPLES);   sat_adj += w6 * pc.hsl_sat_purples;   lum_adj += w6 * pc.hsl_lum_purples;   total_w += w6;
+    let w7 = get_hue_weight(h, HUE_MAGENTAS);  sat_adj += w7 * pc.hsl_sat_magentas;  lum_adj += w7 * pc.hsl_lum_magentas;  total_w += w7;
+
+    if (total_w <= 0.0) {
+        return color;
+    }
+    sat_adj /= total_w;
+    lum_adj /= total_w;
+
+    if (abs(sat_adj) < 0.001 && abs(lum_adj) < 0.001) {
+        return color;
+    }
+
+    hsl.y = clamp(hsl.y + sat_adj, 0.0, 1.0);
+    hsl.z = clamp(hsl.z + lum_adj, 0.0, 1.0);
+    return hsl_to_rgb(hsl);
+}
+
+// === Split Toning ===
+fn apply_split_toning(color: vec3<f32>) -> vec3<f32> {
+    if (pc.split_shadow_saturation <= 0.0 && pc.split_highlight_saturation <= 0.0) {
+        return color;
+    }
+    let luma = get_luma(color);
+
+    // Balance shifts the midpoint: negative = more shadow toning, positive = more highlight toning
+    let midpoint = 0.5 + pc.split_balance * 0.5;
+    let shadow_blend = smoothstep(midpoint, midpoint - 0.3, luma);
+    let highlight_blend = smoothstep(midpoint, midpoint + 0.3, luma);
+
+    var result = color;
+    // Shadow tint
+    if (pc.split_shadow_saturation > 0.0 && shadow_blend > 0.0) {
+        let hue_rad = pc.split_shadow_hue * DEG_TO_RAD;
+        let tint = vec3<f32>(
+            0.5 + 0.5 * cos(hue_rad),
+            0.5 + 0.5 * cos(hue_rad - 2.094),
+            0.5 + 0.5 * cos(hue_rad + 2.094)
+        );
+        let strength = shadow_blend * pc.split_shadow_saturation;
+        result = mix(result, tint * luma * 2.0, strength);
+    }
+    // Highlight tint
+    if (pc.split_highlight_saturation > 0.0 && highlight_blend > 0.0) {
+        let hue_rad = pc.split_highlight_hue * DEG_TO_RAD;
+        let tint = vec3<f32>(
+            0.5 + 0.5 * cos(hue_rad),
+            0.5 + 0.5 * cos(hue_rad - 2.094),
+            0.5 + 0.5 * cos(hue_rad + 2.094)
+        );
+        let strength = highlight_blend * pc.split_highlight_saturation;
+        result = mix(result, tint * luma * 2.0, strength);
+    }
+    return result;
+}
+
+// === Dithering ===
+// Triangular-PDF dither to eliminate 8-bit banding in smooth gradients.
+const DITHER_SCALE: f32 = 0.00196078431; // 0.5 / 255.0
+
+fn apply_dither(color: vec3<f32>, coords: vec2<i32>) -> vec3<f32> {
+    // Two uniform random values -> triangular distribution via subtraction
+    let r1 = random(coords, pc.time);
+    let r2 = random(coords + vec2<i32>(7, 13), pc.time);
+    let tri_noise = (r1 - r2) * DITHER_SCALE;
+    return color + vec3<f32>(tri_noise);
+}
 
 fn apply_saturation(color: vec3<f32>, saturation: f32) -> vec3<f32> {
     if (abs(saturation - 1.0) <= 0.01) {
@@ -519,7 +736,8 @@ fn apply_local_tonemapping(coords: vec2<i32>, color: vec3<f32>, center_luma: f32
     let detail = center_luma / max(base_luma, 1e-5);
     let local_mapped_luma = compressed_base * detail;
     
-    return color * (local_mapped_luma / max(center_luma, 1e-5));
+    let tonemapped_color = color * (local_mapped_luma / max(center_luma, 1e-5));
+    return mix(color, tonemapped_color, pc.local_tonemap_strength);
 }
 
 fn apply_capture_effects(color_in: vec3<f32>, coords: vec2<i32>, center_luma: f32) -> vec3<f32> {
@@ -620,7 +838,8 @@ fn apply_preview_overlays(color_in: vec3<f32>, coords: vec2<i32>, size: vec2<i32
 // #endif
 
 fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
-    let size = vec2<i32>(i32(pc.width), i32(pc.height));
+    let tex_dims = textureDimensions(input_tex);
+    let size = vec2<i32>(min(i32(pc.width), i32(tex_dims.x)), min(i32(pc.height), i32(tex_dims.y)));
     let uv = (vec2<f32>(coords) + 0.5) / vec2<f32>(pc.width, pc.height);
     var center_color = vec3<f32>(0.0);
     var center_luma = 0.0;
@@ -665,9 +884,12 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
         let current_luma = get_luma(color);
         color = apply_capture_effects(color, coords, current_luma);
     }
-    
+
+    color = apply_per_channel_curves(color);
+    color = apply_hsl_selective_color(color);
     color = apply_saturation(color, pc.saturation);
     color = apply_vignette(color, uv, pc.vignette_amount);
+    color = apply_split_toning(color);
     color = apply_light_leak(color, uv, pc.light_leak_intensity);
     color = apply_film_grain(color, coords, pc.grain_amount, pc.grain_roughness, pc.grain_color_correlation, pc.time);
     
@@ -689,7 +911,8 @@ fn main(
     @builtin(workgroup_id) workgroup_id: vec3<u32>
 ) {
     let coords = vec2<i32>(global_id.xy);
-    let size = vec2<i32>(i32(pc.width), i32(pc.height));
+    let tex_dims = textureDimensions(input_tex);
+    let size = vec2<i32>(min(i32(pc.width), i32(tex_dims.x)), min(i32(pc.height), i32(tex_dims.y)));
     let max_c = size - vec2<i32>(1);
     
     let group_origin = vec2<i32>(i32(workgroup_id.x) * 16, i32(workgroup_id.y) * 8);
@@ -707,6 +930,7 @@ fn main(
         return;
     }
     
-    let color = process_pixel(coords);
+    var color = process_pixel(coords);
+    color = vec4<f32>(apply_dither(color.rgb, coords), color.a);
     textureStore(output_tex, coords, color);
 }

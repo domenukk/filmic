@@ -36,14 +36,52 @@ struct PushConstants {
     black_level: f32,
     false_color_enabled: i32,
     waveform_enabled: i32,
-    auto_smart_mode: i32,
+
+    curves_toe_r: f32,
+    curves_toe_g: f32,
+    curves_toe_b: f32,
+    curves_shoulder_r: f32,
+    curves_shoulder_g: f32,
+    curves_shoulder_b: f32,
+
+    hsl_sat_reds: f32,
+    hsl_sat_oranges: f32,
+    hsl_sat_yellows: f32,
+    hsl_sat_greens: f32,
+    hsl_sat_cyans: f32,
+    hsl_sat_blues: f32,
+    hsl_sat_purples: f32,
+    hsl_sat_magentas: f32,
+
+    hsl_lum_reds: f32,
+    hsl_lum_oranges: f32,
+    hsl_lum_yellows: f32,
+    hsl_lum_greens: f32,
+    hsl_lum_cyans: f32,
+    hsl_lum_blues: f32,
+    hsl_lum_purples: f32,
+    hsl_lum_magentas: f32,
+
+    split_shadow_hue: f32,
+    split_shadow_saturation: f32,
+    split_highlight_hue: f32,
+    split_highlight_saturation: f32,
+    split_balance: f32,
+
+    dpc_threshold: f32,
+    gic_threshold: f32,
+    lens_shading_r: f32,
+    lens_shading_g: f32,
+    lens_shading_b: f32,
+    local_tonemap_strength: f32,
 };
 var<push_constant> pc: PushConstants;
 
 fn clamped_load(c: vec2<i32>, dims: vec2<i32>) -> f32 {
     let clamped_c = clamp(c, vec2<i32>(0), dims - vec2<i32>(1));
     let index = u32(clamped_c.y) * u32(dims.x) + u32(clamped_c.x);
-    let val = input_pixels[index];
+    let safe_index = min(index, arrayLength(&input_pixels) - 1u);
+    let val = input_pixels[safe_index];
     let divisor = select(1.0 - pc.black_level, 1.0, pc.black_level >= 1.0);
     return clamp((val - pc.black_level) / divisor, 0.0, 1.0);
 }
@@ -150,12 +188,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     // Load the 5×5 neighborhood for MHC kernels
     var n = load_neighborhood(coords, dims);
     
-    // 1. Black Level Subtraction
-    let bl = pc.black_level;
-    let scale = 1.0 / max(0.0001, 1.0 - bl);
-    for (var i = 0u; i < 25u; i++) {
-        n[i] = max(0.0, (n[i] - bl) * scale);
-    }
+    // 1. Black Level Subtraction is already handled in clamped_load
     
     // 2. Defective Pixel Correction (DPC) on center pixel
     let center = n[12];
@@ -167,8 +200,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         max_n = max(max_n, v);
         min_n = min(min_n, v);
     }
-    let threshold = 0.1;
-    if (center > max_n + threshold || center < min_n - threshold) {
+    if (center > max_n + pc.dpc_threshold || center < min_n - pc.dpc_threshold) {
         n[12] = clamp(center, min_n, max_n);
     }
     
@@ -176,7 +208,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     if (is_even_y != is_even_x) { // Center is Green
         let other_g_avg = (n[6] + n[8] + n[16] + n[18]) * 0.25;
         let same_g_avg = (n[2] + n[10] + n[14] + n[22]) * 0.25;
-        if (abs(same_g_avg - other_g_avg) < 0.1) {
+        if (abs(same_g_avg - other_g_avg) < pc.gic_threshold) {
             n[12] = mix(n[12], other_g_avg, 0.25);
         }
     }

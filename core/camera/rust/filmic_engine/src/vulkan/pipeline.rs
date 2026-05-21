@@ -118,7 +118,48 @@ pub struct PushConstants {
     pub black_level: f32,
     pub false_color_enabled: i32,
     pub waveform_enabled: i32,
-    pub auto_smart_mode: i32,
+
+    // Per-channel tone curves
+    pub curves_toe_r: f32,
+    pub curves_toe_g: f32,
+    pub curves_toe_b: f32,
+    pub curves_shoulder_r: f32,
+    pub curves_shoulder_g: f32,
+    pub curves_shoulder_b: f32,
+
+    // HSL selective color — saturation adjustments
+    pub hsl_sat_reds: f32,
+    pub hsl_sat_oranges: f32,
+    pub hsl_sat_yellows: f32,
+    pub hsl_sat_greens: f32,
+    pub hsl_sat_cyans: f32,
+    pub hsl_sat_blues: f32,
+    pub hsl_sat_purples: f32,
+    pub hsl_sat_magentas: f32,
+
+    // HSL selective color — luminance adjustments
+    pub hsl_lum_reds: f32,
+    pub hsl_lum_oranges: f32,
+    pub hsl_lum_yellows: f32,
+    pub hsl_lum_greens: f32,
+    pub hsl_lum_cyans: f32,
+    pub hsl_lum_blues: f32,
+    pub hsl_lum_purples: f32,
+    pub hsl_lum_magentas: f32,
+
+    // Split toning
+    pub split_shadow_hue: f32,
+    pub split_shadow_saturation: f32,
+    pub split_highlight_hue: f32,
+    pub split_highlight_saturation: f32,
+    pub split_balance: f32,
+
+    pub dpc_threshold: f32,
+    pub gic_threshold: f32,
+    pub lens_shading_r: f32,
+    pub lens_shading_g: f32,
+    pub lens_shading_b: f32,
+    pub local_tonemap_strength: f32,
 }
 
 #[derive(Debug, Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
@@ -178,7 +219,44 @@ impl Default for PushConstants {
             black_level: 0.0,
             false_color_enabled: 0,
             waveform_enabled: 0,
-            auto_smart_mode: 0,
+
+            curves_toe_r: 0.0,
+            curves_toe_g: 0.0,
+            curves_toe_b: 0.0,
+            curves_shoulder_r: 0.0,
+            curves_shoulder_g: 0.0,
+            curves_shoulder_b: 0.0,
+
+            hsl_sat_reds: 0.0,
+            hsl_sat_oranges: 0.0,
+            hsl_sat_yellows: 0.0,
+            hsl_sat_greens: 0.0,
+            hsl_sat_cyans: 0.0,
+            hsl_sat_blues: 0.0,
+            hsl_sat_purples: 0.0,
+            hsl_sat_magentas: 0.0,
+
+            hsl_lum_reds: 0.0,
+            hsl_lum_oranges: 0.0,
+            hsl_lum_yellows: 0.0,
+            hsl_lum_greens: 0.0,
+            hsl_lum_cyans: 0.0,
+            hsl_lum_blues: 0.0,
+            hsl_lum_purples: 0.0,
+            hsl_lum_magentas: 0.0,
+
+            split_shadow_hue: 0.0,
+            split_shadow_saturation: 0.0,
+            split_highlight_hue: 0.0,
+            split_highlight_saturation: 0.0,
+            split_balance: 0.0,
+
+            dpc_threshold: 0.1,
+            gic_threshold: 0.1,
+            lens_shading_r: 0.0,
+            lens_shading_g: 0.0,
+            lens_shading_b: 0.0,
+            local_tonemap_strength: 0.0,
         }
     }
 }

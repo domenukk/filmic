@@ -10,7 +10,7 @@ pub static FRAME_COUNTER: AtomicUsize = AtomicUsize::new(0);
 #[derive(Debug)]
 pub struct ZslFrame {
     #[cfg(target_os = "android")]
-    pub ptr: *mut ndk_sys::AHardwareBuffer,
+    pub guard: crate::jni::HardwareBufferGuard,
     #[cfg(not(target_os = "android"))]
     pub ptr: *mut std::ffi::c_void,
     pub timestamp_ns: u64,
@@ -71,7 +71,6 @@ pub fn load_lut(data: Vec<u8>) {
 }
 
 pub mod alignment;
-pub mod filters;
 pub mod jni;
 pub mod pipeline;
 pub mod recipe;

@@ -15,13 +15,16 @@
  */
 package co.dmnk.filmic
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.TileService
+import androidx.annotation.RequiresApi
 
 /**
  * Quick Settings Tile Service to launch the Filmic camera app directly from the status bar dropdown.
  */
+@RequiresApi(Build.VERSION_CODES.N)
 class CameraQuickTileService : TileService() {
 
     override fun onClick() {
@@ -31,7 +34,7 @@ class CameraQuickTileService : TileService() {
             addCategory(Intent.CATEGORY_LAUNCHER)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // On Android 14+, use the secure/pending intent activity launch APIs if locked
             val pendingIntent = android.app.PendingIntent.getActivity(
@@ -43,6 +46,7 @@ class CameraQuickTileService : TileService() {
             startActivityAndCollapse(pendingIntent)
         } else {
             @Suppress("DEPRECATION")
+            @SuppressLint("StartActivityAndCollapseDeprecated")
             startActivityAndCollapse(intent)
         }
     }

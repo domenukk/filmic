@@ -57,40 +57,40 @@ This list contains **every** next step required to ship. Nothing is deferred. No
 
 ## ⚠️ Android Ecosystem Integration Gaps
 
-### 1. [ ] Deep Link Preset Importing (`filmic://recipe?json=...`)
+### 1. [x] Deep Link Preset Importing (`filmic://recipe?json=...`) (validated)
 
-When users share photos from the app, a custom deep link `filmic://recipe?json=...` containing EXIF recipe parameters is appended to the text block so others can copy/import the exact preset. However, the incoming intent is not yet intercepted or parsed.
-
-- **Tasks**:
-  - [ ] Add an `<intent-filter>` for `filmic://recipe` in `AndroidManifest.xml` to launch `MainActivity`.
-  - [ ] In `MainActivity.kt`, implement custom intent parsing under `onCreate` (and `onNewIntent`) to extract the `json` parameter and apply it via `FilmRecipeController`.
-  - [ ] Add Robolectric unit tests in `MainActivityIntentTest.kt` verifying successful parsing of recipe query parameters.
-
-### 2. [ ] Dynamic & Static Launcher App Shortcuts
-
-To match default system camera experiences, users should be able to long-press the launcher icon and immediately trigger specific entry points.
+When users share photos from the app, a custom deep link `filmic://recipe?json=...` containing EXIF recipe parameters is appended to the text block so others can copy/import the exact preset. Interception, parsing, and state restoration are fully supported.
 
 - **Tasks**:
-  - [ ] Create `app/src/main/res/xml/shortcuts.xml` defining shortcuts:
+  - [x] Add an `<intent-filter>` for `filmic://recipe` in `AndroidManifest.xml` to launch `MainActivity`. (validated)
+  - [x] In `MainActivity.kt`, implement custom intent parsing under `onCreate` (and `onNewIntent`) to extract the `json` parameter and apply it via `FilmRecipeController`. (validated)
+  - [x] Add Robolectric unit tests in `MainActivityTest.kt` verifying successful parsing of recipe query parameters. (validated)
+
+### 2. [x] Dynamic & Static Launcher App Shortcuts (validated)
+
+To match default system camera experiences, users can long-press the launcher icon and immediately trigger specific entry points.
+
+- **Tasks**:
+  - [x] Create `app/src/main/res/xml/shortcuts.xml` defining shortcuts: (validated)
     - `shortcut_take_photo`: Target action `android.media.action.IMAGE_CAPTURE`
-    - `shortcut_take_video`: Target action `android.media.action.VIDEO_CAPTURE`
+    - `shortcut_take_video`: Target action `android.media.action.VIDEO_CAMERA`
     - `shortcut_edit_raw`: Opens a file picker transitioning directly to `ExternalCaptureMode.EditMedia`
-  - [ ] Register `shortcuts.xml` metadata on the primary activity in `AndroidManifest.xml`.
+  - [x] Register `shortcuts.xml` metadata on the primary activity in `AndroidManifest.xml`. (validated)
 
-### 3. [ ] Android Quick Settings Dropdown Tile
+### 3. [x] Android Quick Settings Dropdown Tile (validated)
 
 Add a quick setting tile allowing users to swipe down their system notification shade and instantly jump into the Filmic viewfinder.
 
 - **Tasks**:
-  - [ ] Create `CameraQuickTileService.kt` extending `TileService` in the `:app` or `:feature:preview` module.
-  - [ ] In `onClick()`, start `MainActivity` with `Intent.FLAG_ACTIVITY_NEW_TASK`.
-  - [ ] Register `CameraQuickTileService` as a service in `AndroidManifest.xml`.
+  - [x] Create `CameraQuickTileService.kt` extending `TileService` in the `:app` or `:feature:preview` module. (validated)
+  - [x] In `onClick()`, start `MainActivity` with `Intent.FLAG_ACTIVITY_NEW_TASK`. (validated)
+  - [x] Register `CameraQuickTileService` as a service in `AndroidManifest.xml`. (validated)
 
 ---
 
 ## ⚠️ Outstanding Gaps & Recommendations (From Technical Audit)
 
-### 1. [x] Implement Vulkan Thermal Throttling (RESOLVED)
+### 1. [x] Implement Vulkan Thermal Throttling (RESOLVED) (validated)
 
 The thermal throttling pipeline has been fully implemented during the optimization sweep. Viewfinder rate throttling drops 50% of frames under severe thermals, and expensive compute shader passes are bypassed using push constant overrides.
 

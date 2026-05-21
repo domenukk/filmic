@@ -113,7 +113,9 @@ pub fn calculate_awb_gains(
                     let b = f64::from(pixel[2]);
 
                     // Exclude near-black and near-white (likely clipped or noisy)
-                    let luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+                    let luminance = f64::from(crate::pipeline::LUMA_R) * r
+                        + f64::from(crate::pipeline::LUMA_G) * g
+                        + f64::from(crate::pipeline::LUMA_B) * b;
                     if !(10.0..=245.0).contains(&luminance) {
                         return (0.0, 0.0, 0.0, 0.0);
                     }

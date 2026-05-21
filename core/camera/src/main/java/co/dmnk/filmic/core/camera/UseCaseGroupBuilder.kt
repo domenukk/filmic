@@ -236,7 +236,15 @@ internal fun createUseCaseGroup(
         } else {
             null
         }
-        if (rawSurface != null) {
+        val hasRawCapability = try {
+            val camera2Info = androidx.camera.camera2.interop.Camera2CameraInfo.from(cameraInfo)
+            val caps = camera2Info.getCameraCharacteristic(android.hardware.camera2.CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
+            caps?.contains(android.hardware.camera2.CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_RAW) == true
+        } catch (e: Exception) {
+            false
+        }
+
+        if (rawSurface != null && hasRawCapability) {
             Log.d(TAG, "Adding RAW Preview use case")
             val rawPreview = Preview.Builder()
                 .setTargetName("RawPreview")

@@ -44,10 +44,47 @@ dictionary FilmRecipe {
     boolean false_color_enabled = false;
     boolean waveform_enabled = false;
     boolean auto_smart_mode = false;
+
+    // Per-channel tone curves
+    f32 curves_toe_r = 0.0;
+    f32 curves_toe_g = 0.0;
+    f32 curves_toe_b = 0.0;
+    f32 curves_shoulder_r = 0.0;
+    f32 curves_shoulder_g = 0.0;
+    f32 curves_shoulder_b = 0.0;
+
+    // HSL selective color - saturation
+    f32 hsl_sat_reds = 0.0;
+    f32 hsl_sat_oranges = 0.0;
+    f32 hsl_sat_yellows = 0.0;
+    f32 hsl_sat_greens = 0.0;
+    f32 hsl_sat_cyans = 0.0;
+    f32 hsl_sat_blues = 0.0;
+    f32 hsl_sat_purples = 0.0;
+    f32 hsl_sat_magentas = 0.0;
+
+    // HSL selective color - luminance
+    f32 hsl_lum_reds = 0.0;
+    f32 hsl_lum_oranges = 0.0;
+    f32 hsl_lum_yellows = 0.0;
+    f32 hsl_lum_greens = 0.0;
+    f32 hsl_lum_cyans = 0.0;
+    f32 hsl_lum_blues = 0.0;
+    f32 hsl_lum_purples = 0.0;
+    f32 hsl_lum_magentas = 0.0;
+
+    // Split toning
+    f32 split_shadow_hue = 0.0;
+    f32 split_shadow_saturation = 0.0;
+    f32 split_highlight_hue = 0.0;
+    f32 split_highlight_saturation = 0.0;
+    f32 split_balance = 0.0;
+
     i32 log_mode = 0;
     i32 tonemap_mode = 0;
     f32 black_level = 0.0;
     i32 is_raw = 1;
+    string color_space = "sRGB";
     sequence<f32> color_matrix;
 };
 

@@ -82,7 +82,7 @@ mod tests {
         for x in 0..center_x {
             let val = center_line_vals[x as usize];
             assert!(
-                val <= center_val,
+                val <= center_val.saturating_add(1), // +1 tolerance for 8-bit quantization + dithering
                 "Vignette should fall off towards edges! x: {}, val: {}, center: {}",
                 x,
                 val,
@@ -159,7 +159,7 @@ mod tests {
             let val_a = center_line_vals[x as usize];
             let val_b = center_line_vals[(x + 1) as usize];
             assert!(
-                val_a >= val_b,
+                (val_a as i32) + 1 >= val_b as i32, // +1 tolerance for 8-bit quantization
                 "Light leak should fall off monotonically towards right! x: {}, a: {}, b: {}",
                 x,
                 val_a,

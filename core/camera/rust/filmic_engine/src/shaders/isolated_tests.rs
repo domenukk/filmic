@@ -281,7 +281,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
 @group(0) @binding(0) var<storage, read_write> data: array<f32>;
 
 fn apply_saturation(color: vec3<f32>, saturation: f32) -> vec3<f32> {
-    let luma = dot(color, vec3<f32>(0.299, 0.587, 0.114));
+    let luma = dot(color, vec3<f32>(0.2126, 0.7152, 0.0722));
     return vec3<f32>(luma) + (color - vec3<f32>(luma)) * saturation;
 }
 
@@ -322,10 +322,10 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
             .read_data(&device, original_pixels.len())
             .unwrap();
 
-        // luma = 0.2*0.299 + 0.4*0.587 + 0.6*0.114 = 0.0598 + 0.2348 + 0.0684 = 0.363
-        // R = 0.363 + (0.2 - 0.363)*2.0 = 0.363 - 0.326 = 0.037
+        // luma = 0.2*0.2126 + 0.4*0.7152 + 0.6*0.0722 = 0.0425 + 0.2861 + 0.0433 = 0.3719
+        // R = 0.3719 + (0.2 - 0.3719)*2.0 = 0.3719 - 0.3438 = 0.028
         let tolerance = 0.005;
-        assert!((output_pixels[0] - 0.037).abs() < tolerance);
+        assert!((output_pixels[0] - 0.028).abs() < tolerance);
 
         println!("SUCCESS! HSL/Saturation shift verified on GPU!");
 

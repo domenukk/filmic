@@ -48,6 +48,7 @@ import co.dmnk.filmic.utils.ensureTagNotAppears
 import co.dmnk.filmic.utils.expectedNumFiles
 import co.dmnk.filmic.utils.getMultipleImageCaptureIntent
 import co.dmnk.filmic.utils.getSingleImageCaptureIntent
+import co.dmnk.filmic.utils.getSingleImageCaptureIntentWithoutUri
 import co.dmnk.filmic.utils.getTestUri
 import co.dmnk.filmic.utils.longClickForVideoRecording
 import co.dmnk.filmic.utils.runMainActivityMediaStoreAutoDeleteScenarioTest
