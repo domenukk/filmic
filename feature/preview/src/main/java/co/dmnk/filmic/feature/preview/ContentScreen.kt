@@ -110,7 +110,6 @@ import co.dmnk.filmic.ui.uistate.capture.ImageWellUiState
 import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
 import co.dmnk.filmic.ui.uistate.capture.compound.CaptureUiState
 import co.dmnk.filmic.ui.uistate.capture.compound.QuickSettingsUiState
-import java.nio.ByteBuffer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -208,11 +207,8 @@ fun ContentScreen(
             kotlinx.coroutines.delay(100) // debounce
             kotlinx.coroutines.withContext(Dispatchers.IO) {
                 try {
-                    val byteBuffer = ByteBuffer.allocateDirect(bytes.size)
-                    byteBuffer.put(bytes)
-
                     val resultBytes = FilmicEngine
-                        .processExternalRawBytes(byteBuffer, cachedRawWidth, cachedRawHeight)
+                        .processExternalRawBytes(bytes, cachedRawWidth, cachedRawHeight)
 
                     if (resultBytes != null && resultBytes.isNotEmpty()) {
                         val resultBitmap = BitmapFactory.decodeByteArray(

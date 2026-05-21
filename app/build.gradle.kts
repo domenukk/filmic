@@ -85,6 +85,7 @@ android {
             it.systemProperty("jna.library.path", file("../core/camera/rust/filmic_engine/target/debug/deps").absolutePath)
             it.systemProperty("java.library.path", file("../core/camera/rust/filmic_engine/target/debug/deps").absolutePath)
         }
+        unitTests.isIncludeAndroidResources = true
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
 
         managedDevices {
@@ -137,6 +138,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(project(":data:settings:testing"))
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.rules)
     testImplementation("net.java.dev.jna:jna:5.13.0")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

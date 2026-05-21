@@ -78,8 +78,7 @@ pub fn demosaic_raw<'a>(
                     .and_then(|n| n.checked_mul(RGB_CHANNELS as usize))
                     .and_then(|n| n.checked_mul(BYTES_PER_U16_U32 as usize))
                     .ok_or("Buffer size overflow")?;
-                let mut u16_pixels =
-                    vec![DEFAULT_U8; u16_pixels_size];
+                let mut u16_pixels = vec![DEFAULT_U8; u16_pixels_size];
                 let mut raster = RasterMut::new(
                     w as usize,
                     h as usize,
@@ -113,8 +112,12 @@ pub fn demosaic_raw<'a>(
     }
 
     // Direct Bayer CFA data: exactly width*height bytes (8-bit) or width*height*2 (16-bit)
-    let expected_8bit = (width as usize).checked_mul(height as usize).ok_or("Buffer size overflow")?;
-    let expected_16bit = expected_8bit * BYTES_PER_U16_USIZE;
+    let expected_8bit = (width as usize)
+        .checked_mul(height as usize)
+        .ok_or("Buffer size overflow")?;
+    let expected_16bit = expected_8bit
+        .checked_mul(BYTES_PER_U16_USIZE)
+        .ok_or("Buffer size overflow")?;
 
     if file_bytes.len() == expected_16bit {
         // 16-bit Bayer: demosaic via the bayer crate
@@ -123,8 +126,7 @@ pub fn demosaic_raw<'a>(
             .and_then(|n| n.checked_mul(RGB_CHANNELS as usize))
             .and_then(|n| n.checked_mul(BYTES_PER_U16_U32 as usize))
             .ok_or("Buffer size overflow")?;
-        let mut u16_pixels =
-            vec![DEFAULT_U8; u16_pixels_size];
+        let mut u16_pixels = vec![DEFAULT_U8; u16_pixels_size];
         let mut raster = RasterMut::new(
             width as usize,
             height as usize,
@@ -156,8 +158,7 @@ pub fn demosaic_raw<'a>(
             .and_then(|n| n.checked_mul(RGB_CHANNELS as usize))
             .and_then(|n| n.checked_mul(BYTES_PER_U16_U32 as usize))
             .ok_or("Buffer size overflow")?;
-        let mut u16_pixels =
-            vec![DEFAULT_U8; u16_pixels_size];
+        let mut u16_pixels = vec![DEFAULT_U8; u16_pixels_size];
         let mut raster = RasterMut::new(
             width as usize,
             height as usize,
@@ -187,20 +188,43 @@ pub fn demosaic_raw<'a>(
 }
 
 /// Merges multiple Bayer RAW frames into a single high-SNR frame.
-#[must_use]
-pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Cow<'_, [u8]> {
+pub fn merge_burst_frames(
+    burst: Vec<&[u8]>,
+    width: u32,
+    height: u32,
+) -> Result<Cow<'_, [u8]>, Box<dyn std::error::Error>> {
     if burst.is_empty() {
-        return Cow::Owned(Vec::new());
+        return Ok(Cow::Owned(Vec::new()));
     }
     if burst.len() == SINGLE_FRAME {
-        return Cow::Borrowed(burst[FIRST_INDEX]);
+        return Ok(Cow::Borrowed(burst[FIRST_INDEX]));
+    }
+
+    let chunk_size = (width as usize)
+        .checked_mul(RGBA_CHANNELS)
+        .ok_or("Buffer size overflow")?;
+    let expected_len = chunk_size
+        .checked_mul(height as usize)
+        .ok_or("Buffer size overflow")?;
+
+    for (idx, frame) in burst.iter().enumerate() {
+        if frame.len() < expected_len {
+            return Err(format!(
+                "Burst frame at index {} length {} is shorter than expected bounds {}",
+                idx,
+                frame.len(),
+                expected_len
+            )
+            .into());
+        }
     }
 
     let base_frame = &burst[FIRST_INDEX];
-    let mut accumulator = vec![DEFAULT_U16; base_frame.len()];
+
+    let mut accumulator = vec![DEFAULT_U16; expected_len];
 
     // Initialize accumulator with the base frame
-    for (i, &val) in base_frame.iter().enumerate() {
+    for (i, &val) in base_frame.iter().take(expected_len).enumerate() {
         accumulator[i] = u16::from(val);
     }
 
@@ -210,7 +234,7 @@ pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Cow<'_,
 
         // Multi-threaded accumulation
         accumulator
-            .par_chunks_exact_mut(width as usize * RGBA_CHANNELS)
+            .par_chunks_exact_mut(chunk_size)
             .enumerate()
             .for_each(|(y, row)| {
                 let ty = (y as i32 + offset.dy) as usize;
@@ -240,7 +264,7 @@ pub fn merge_burst_frames(burst: Vec<&[u8]>, width: u32, height: u32) -> Cow<'_,
         .into_par_iter()
         .map(|sum| (f32::from(sum) / count).clamp(MIN_PIXEL_VALUE_F32, MAX_PIXEL_VALUE_F32) as u8)
         .collect();
-    Cow::Owned(merged)
+    Ok(Cow::Owned(merged))
 }
 
 const DNG_VERSION_TAG: u16 = 0xC612;
@@ -261,7 +285,9 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
 ) -> Result<(), Box<dyn std::error::Error>> {
     use tiff::encoder::{TiffEncoder, colortype};
 
-    let length = (width as usize).checked_mul(height as usize).and_then(|n| n.checked_mul(BYTES_PER_U16_U32 as usize));
+    let length = (width as usize)
+        .checked_mul(height as usize)
+        .and_then(|n| n.checked_mul(BYTES_PER_U16_U32 as usize));
     let is_16bit = match length {
         Some(len) => raw_data.len() == len,
         None => return Err("Buffer size overflow".into()),

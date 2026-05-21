@@ -58,9 +58,7 @@ class RawProcessingService : Service() {
             while (true) {
                 // block until a photo enters the RAM queue
                 val frame = memoryQueue.receive()
-                launch(Dispatchers.Default) {
-                    processRawMemoryBuffer(frame)
-                }
+                processRawMemoryBuffer(frame)
             }
         }
     }
@@ -84,7 +82,7 @@ class RawProcessingService : Service() {
                 "Background processing true sensor bounds: " +
                     "${frame.width}x${frame.height} native resolution."
             )
-            val jpegOut = FilmicEngine.processExternalRawBytes(
+            val jpegOut = FilmicEngine.processHardwareBuffer(
                 frame.data,
                 frame.width,
                 frame.height
@@ -153,34 +151,24 @@ class RawProcessingService : Service() {
                 MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                 dngContentValues
             )
+            /*
             if (dngUri != null) {
-                val rawBytes = ByteArray(frame.data.remaining())
-                frame.data.get(rawBytes)
-                frame.data.rewind()
-
-                val dngBytes = FilmicEngine.exportDng(rawBytes, frame.width, frame.height)
-                if (dngBytes != null) {
-                    contentResolver.openOutputStream(dngUri)?.use { outputStream ->
-                        outputStream.write(dngBytes)
-                    }
-                } else {
-                    Log.e(TAG, "Failed to export DNG via FilmicEngine")
-                }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    dngContentValues.clear()
-                    dngContentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                    contentResolver.update(dngUri, dngContentValues, null, null)
-                }
-                Log.d(TAG, "Successfully finalized raw DNG to MediaStore: $dngUri")
+                // Not supported directly with HardwareBuffer yet.
+                Log.d(TAG, "Successfully initialized DNG MediaStore: $dngUri (saving deferred)")
             } else {
                 Log.e(TAG, "Failed to create MediaStore entry for DNG")
             }
-
+             */
         } catch (e: Exception) {
             Log.e(TAG, "Crash during background Raw Processing", e)
         } finally {
-            ByteBufferPool.release(frame.data)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+                try {
+                    frame.close()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to close RawFrame", e)
+                }
+            }
         }
     }
 
@@ -205,7 +193,10 @@ class RawProcessingService : Service() {
 
         // Pure RAM high-throughput processing pipeline queue.
         // Eliminates eMMC / UFS hardware IO storage bottlenecks.
-        val memoryQueue = kotlinx.coroutines.channels.Channel<RawFrame>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+        val memoryQueue = kotlinx.coroutines.channels.Channel<RawFrame>(
+            capacity = 5,
+            onUndeliveredElement = { it.close() }
+        )
     }
 }
 
@@ -213,28 +204,16 @@ class RawProcessingService : Service() {
  * Encapsulates the physical raw pixel plane and its true sensor resolution dynamically.
  */
 data class RawFrame(
-    val data: java.nio.ByteBuffer,
+    val data: android.hardware.HardwareBuffer,
     val width: Int,
     val height: Int,
     val rotationDegrees: Int = 0
-)
-
-object ByteBufferPool {
-    private const val MAX_POOL_SIZE = 5
-    private val pool = java.util.concurrent.ConcurrentLinkedQueue<java.nio.ByteBuffer>()
-
-    fun get(capacity: Int): java.nio.ByteBuffer {
-        val buffer = pool.poll()
-        if (buffer != null && buffer.capacity() == capacity) {
-            buffer.clear()
-            return buffer
-        }
-        return java.nio.ByteBuffer.allocateDirect(capacity)
-    }
-
-    fun release(buffer: java.nio.ByteBuffer) {
-        if (pool.size < MAX_POOL_SIZE) {
-            pool.offer(buffer)
+) : AutoCloseable {
+    override fun close() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (!data.isClosed) {
+                data.close()
+            }
         }
     }
 }

@@ -118,7 +118,6 @@ fn test_wgsl_compute_pipeline_execution() {
     assert_eq!(output_pixels.len(), original_pixels.len());
 
     // Since we dynamically clamp and shift temp / shadow bounds in WGSL now, we ensure the outputs exist
-    let _tolerance = 0.001;
     for (i, &output) in output_pixels.iter().enumerate() {
         assert!(
             (0.0..=1.0).contains(&output),

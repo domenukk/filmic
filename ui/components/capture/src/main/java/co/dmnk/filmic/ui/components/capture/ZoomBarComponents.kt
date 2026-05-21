@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -158,14 +159,16 @@ private fun ZoomButton(
             }
         }
     }
+    val contentDesc = stringResource(
+        if (isSelected) R.string.zoom_button_selected else R.string.zoom_button_not_selected
+    )
     ToggleButton(
         checked = isSelected,
         onCheckedChange = { onChangeZoom(targetZoom) },
         modifier = modifier.heightIn(buttonSize)
             .semantics {
                 testTag = getZoomButtonTestTag(targetZoom)
-                // todo(kc): move to text resource
-                contentDescription = if (isSelected) "selected" else "not selected"
+                contentDescription = contentDesc
             },
         shapes = ToggleButtonDefaults.shapesFor(buttonSize),
         contentPadding = ButtonDefaults.contentPaddingFor(buttonSize),

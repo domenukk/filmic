@@ -242,7 +242,7 @@ kapt {
 }
 
 tasks.withType<Test> {
-    setForkEvery(15)
+    setForkEvery(1)
     maxHeapSize = "2g"
     testLogging {
         showStandardStreams = false

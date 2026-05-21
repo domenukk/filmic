@@ -21,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+@org.robolectric.annotation.Config(packageName = "co.dmnk.filmic")
 @RunWith(RobolectricTestRunner::class)
 class JcaFilePathGeneratorTest {
     private lateinit var generator: JcaFilePathGenerator

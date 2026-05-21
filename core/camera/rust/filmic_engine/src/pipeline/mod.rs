@@ -18,6 +18,10 @@ pub const LUMA_G: f32 = 0.7152;
 pub const LUMA_B: f32 = 0.0722;
 pub const LUMINANCE_MAX: f32 = 255.0;
 
+/// Maximum buffer allocation in bytes (1 GiB). Prevents OOM-induced SIGABRT
+/// for dimensions that pass arithmetic checks but request impractical memory.
+const MAX_BUFFER_BYTES: usize = 1_073_741_824;
+
 #[derive(Debug)]
 pub enum EngineError {
     ProcessingError(String),
@@ -41,13 +45,21 @@ pub struct RgbBuffer {
 }
 
 impl RgbBuffer {
-    #[must_use]
-    pub fn new(width: u32, height: u32) -> Self {
-        Self {
+    pub fn try_new_rgb(width: u32, height: u32) -> Result<Self, EngineError> {
+        let size = (width as usize)
+            .checked_mul(height as usize)
+            .and_then(|px| px.checked_mul(3))
+            .ok_or_else(|| EngineError::ProcessingError("Buffer size overflow".into()))?;
+        if size > MAX_BUFFER_BYTES {
+            return Err(EngineError::ProcessingError(format!(
+                "Buffer too large: {size} bytes exceeds {MAX_BUFFER_BYTES} byte limit"
+            )));
+        }
+        Ok(Self {
             width,
             height,
-            pixels: vec![0u8; (width * height * 3) as usize],
-        }
+            pixels: vec![0u8; size],
+        })
     }
 }
 
@@ -186,7 +198,7 @@ pub fn process_burst_internal(
     quality: u8,
     format: OutputFormat,
 ) -> Result<PipelineOutput, Box<dyn std::error::Error>> {
-    let merged_raw = raw::merge_burst_frames(slices, width, height);
+    let merged_raw = raw::merge_burst_frames(slices, width, height)?;
     let mut output = process_external_raw_bytes_slice(
         merged_raw.as_ref(),
         recipe,

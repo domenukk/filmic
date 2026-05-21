@@ -69,17 +69,21 @@ mod tests {
         let raw_data = vec![128u8; (BENCH_WIDTH * BENCH_HEIGHT * 2) as usize];
 
         // Warm-up to compile shader pipelines and cache them
-        let _ = pipeline
-            .process(&ctx, &raw_data, BENCH_WIDTH, BENCH_HEIGHT, &recipe, None)
-            .unwrap();
+        drop(
+            pipeline
+                .process(&ctx, &raw_data, BENCH_WIDTH, BENCH_HEIGHT, &recipe, None)
+                .unwrap(),
+        );
 
         println!("--- Starting Performance Benchmarks ---");
         let start = std::time::Instant::now();
         let iterations = 15;
         for _ in 0..iterations {
-            let _ = pipeline
-                .process(&ctx, &raw_data, BENCH_WIDTH, BENCH_HEIGHT, &recipe, None)
-                .unwrap();
+            drop(
+                pipeline
+                    .process(&ctx, &raw_data, BENCH_WIDTH, BENCH_HEIGHT, &recipe, None)
+                    .unwrap(),
+            );
         }
         let duration = start.elapsed();
         let avg_duration = duration / iterations;

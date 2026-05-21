@@ -24,7 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(application = JetpackCameraApplication::class)
+@Config(application = JetpackCameraApplication::class, packageName = "co.dmnk.filmic")
 class JetpackCameraApplicationTest {
 
     @Test

@@ -255,11 +255,44 @@ object FilmicEngine {
     private external fun captureRetroactiveFrameNative(timestampNs: Long): ByteArray?
     private external fun captureHiResBurstNative(count: Int): ByteArray?
 
-    fun processExternalRawBytes(bytes: java.nio.ByteBuffer, width: Int, height: Int): ByteArray? {
+    fun processHardwareBuffer(
+        buffer: android.hardware.HardwareBuffer,
+        width: Int,
+        height: Int
+    ): ByteArray? {
         try {
-            return processExternalRawBytesNative(bytes, width, height)
+            return processHardwareBufferNative(buffer, width, height)
+        } catch (e: UnsatisfiedLinkError) {
+            Log.w("FilmicEngine", "processHardwareBufferNative not linked")
+            return null
+        }
+    }
+
+    fun processExternalRawBytes(buffer: java.nio.ByteBuffer, width: Int, height: Int): ByteArray? {
+        try {
+            return processExternalRawBytesNative(buffer, width, height)
         } catch (e: UnsatisfiedLinkError) {
             Log.w("FilmicEngine", "processExternalRawBytesNative not linked")
+            return null
+        }
+    }
+
+    fun processExternalRawBytes(rawBytes: ByteArray, width: Int, height: Int): ByteArray? {
+        try {
+            val identityMatrix = listOf(
+                1f, 0f, 0f, 0f,
+                0f, 1f, 0f, 0f,
+                0f, 0f, 1f, 0f,
+                0f, 0f, 0f, 1f
+            )
+            return uniffi.filmic_engine.processExternalRawBytes(
+                rawBytes,
+                uniffi.filmic_engine.FilmRecipe(colorMatrix = identityMatrix),
+                width.toUInt(),
+                height.toUInt()
+            )
+        } catch (e: Throwable) {
+            Log.w("FilmicEngine", "processExternalRawBytes (byte array) failed: ${e.message}")
             return null
         }
     }
@@ -273,8 +306,14 @@ object FilmicEngine {
         }
     }
 
+    external fun processHardwareBufferNative(
+        buffer: android.hardware.HardwareBuffer,
+        width: Int,
+        height: Int
+    ): ByteArray?
+
     external fun processExternalRawBytesNative(
-        bytes: java.nio.ByteBuffer,
+        buffer: java.nio.ByteBuffer,
         width: Int,
         height: Int
     ): ByteArray?

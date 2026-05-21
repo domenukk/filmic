@@ -159,7 +159,9 @@ impl ProcessResources {
             instance,
             p_device,
             device,
-            raw_floats_len * 4,
+            raw_floats_len
+                .checked_mul(4)
+                .ok_or_else(|| "Buffer size overflow".to_string())?,
             vk::BufferUsageFlags::STORAGE_BUFFER | vk::BufferUsageFlags::TRANSFER_DST,
         )
         .map_err(|e| e.to_string())?;
@@ -251,7 +253,9 @@ impl ProcessResources {
             instance,
             p_device,
             device,
-            raw_floats_len * 4,
+            raw_floats_len
+                .checked_mul(4)
+                .ok_or_else(|| "Buffer size overflow".to_string())?,
             vk::BufferUsageFlags::TRANSFER_SRC,
         )
         .map_err(|e| e.to_string())?;
@@ -923,10 +927,11 @@ impl GpuPipeline {
                 .map_err(|e| format!("Failed to begin command buffer: {:?}", e))?;
 
             // Copy Staging to Input Bayer Buffer
-            let copy_region = vk::BufferCopy::builder()
-                .src_offset(0)
-                .dst_offset(0)
-                .size((raw_floats.len() * 4) as u64);
+            let copy_region = vk::BufferCopy::builder().src_offset(0).dst_offset(0).size(
+                (raw_floats.len() as u64)
+                    .checked_mul(4)
+                    .ok_or_else(|| "Buffer size overflow".to_string())?,
+            );
             self.common.device.cmd_copy_buffer(
                 command_buffer,
                 resources.staging_buffer.buffer,
@@ -1314,10 +1319,11 @@ impl GpuPipeline {
                 .map_err(|e| format!("Failed to begin command buffer: {:?}", e))?;
 
             // Copy Staging to Input Buffer
-            let copy_region = vk::BufferCopy::builder()
-                .src_offset(0)
-                .dst_offset(0)
-                .size((rgb_floats.len() * 4) as u64);
+            let copy_region = vk::BufferCopy::builder().src_offset(0).dst_offset(0).size(
+                (rgb_floats.len() as u64)
+                    .checked_mul(4)
+                    .ok_or_else(|| "Buffer size overflow".to_string())?,
+            );
             self.common.device.cmd_copy_buffer(
                 command_buffer,
                 resources.staging_buffer.buffer,

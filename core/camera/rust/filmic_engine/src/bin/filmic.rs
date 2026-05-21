@@ -372,6 +372,8 @@ fn process_gpu(input: InputImage, recipe: &FilmRecipe, quality: u8) -> Vec<u8> {
             let device_create_info = ash::vk::DeviceCreateInfo::builder()
                 .queue_create_infos(std::slice::from_ref(&queue_create_info));
 
+            // SAFETY: `pdevice` is a valid physical device obtained from `pick_physical_device`,
+            // and `device_create_info` is a properly initialized DeviceCreateInfo struct.
             let device = unsafe {
                 engine
                     .instance
@@ -382,11 +384,14 @@ fn process_gpu(input: InputImage, recipe: &FilmRecipe, quality: u8) -> Vec<u8> {
                 process::exit(1);
             });
 
+            // SAFETY: `device` is a valid logical device and queue family index 0 was requested
+            // during device creation with at least one queue.
             let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
 
             let pool_info = ash::vk::CommandPoolCreateInfo::builder()
                 .queue_family_index(queue_family_index)
                 .flags(ash::vk::CommandPoolCreateFlags::TRANSIENT);
+            // SAFETY: `device` is a valid logical device and `pool_info` references a valid queue family.
             let command_pool = unsafe { device.create_command_pool(&pool_info, None) }
                 .unwrap_or_else(|e| {
                     eprintln!("Command pool creation failed: {:?}", e);
@@ -422,8 +427,17 @@ fn process_gpu(input: InputImage, recipe: &FilmRecipe, quality: u8) -> Vec<u8> {
             gpu_pipeline.destroy();
 
             // RGBA → RGB, then JPEG encode
-            let pixel_count = (width * height) as usize;
-            let mut rgb_out = Vec::with_capacity(pixel_count * 3);
+            let pixel_count = (width as usize)
+                .checked_mul(height as usize)
+                .unwrap_or_else(|| {
+                    eprintln!("Buffer size overflow");
+                    process::exit(1);
+                });
+            let cap = pixel_count.checked_mul(3).unwrap_or_else(|| {
+                eprintln!("Buffer size overflow");
+                process::exit(1);
+            });
+            let mut rgb_out = Vec::with_capacity(cap);
             for rgba in rgba_result.chunks_exact(4) {
                 rgb_out.extend_from_slice(&rgba[..3]);
             }
@@ -439,6 +453,8 @@ fn process_gpu(input: InputImage, recipe: &FilmRecipe, quality: u8) -> Vec<u8> {
                 process::exit(1);
             });
 
+            // SAFETY: `command_pool` and `device` are valid handles created earlier in this function.
+            // All GPU work using them has completed before reaching this point.
             unsafe {
                 device.destroy_command_pool(command_pool, None);
                 device.destroy_device(None);

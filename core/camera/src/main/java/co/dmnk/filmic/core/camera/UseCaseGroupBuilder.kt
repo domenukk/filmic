@@ -42,7 +42,6 @@ import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.QualitySelector
 import androidx.camera.video.Recorder
 import androidx.camera.video.VideoCapture
-import co.dmnk.filmic.core.camera.effects.SingleSurfaceForcingEffect
 import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.DeviceRotation
@@ -231,21 +230,56 @@ internal fun createUseCaseGroup(
             addUseCase(imageAnalysisUseCase)
         }
 
-        val rawSurface = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            (effect as? SingleSurfaceForcingEffect)?.processor?.rawSurface
-        } else {
-            null
-        }
         val hasRawCapability = try {
             val camera2Info = androidx.camera.camera2.interop.Camera2CameraInfo.from(cameraInfo)
-            val caps = camera2Info.getCameraCharacteristic(android.hardware.camera2.CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
-            caps?.contains(android.hardware.camera2.CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_RAW) == true
+            val caps = camera2Info.getCameraCharacteristic(
+                android.hardware.camera2.CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES
+            )
+            caps?.contains(
+                android.hardware.camera2.CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_RAW
+            ) == true
         } catch (e: Exception) {
             false
         }
 
-        if (rawSurface != null && hasRawCapability) {
-            Log.d(TAG, "Adding RAW Preview use case")
+        if (hasRawCapability) {
+            Log.d(TAG, "Adding bespoke RAW Preview UseCase")
+            val camera2Info = androidx.camera.camera2.interop.Camera2CameraInfo.from(cameraInfo)
+            val rawSize = try {
+                val map = camera2Info.getCameraCharacteristic(
+                    android.hardware.camera2.CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP
+                )
+                map?.getOutputSizes(
+                    android.graphics.ImageFormat.RAW_SENSOR
+                )?.maxByOrNull { it.width * it.height }
+            } catch (e: Exception) {
+                null
+            } ?: android.util.Size(4000, 3000)
+
+            val rawImageReader = android.media.ImageReader.newInstance(
+                rawSize.width,
+                rawSize.height,
+                android.graphics.ImageFormat.RAW_SENSOR,
+                10
+            )
+            rawImageReader.setOnImageAvailableListener({ reader ->
+                try {
+                    val image = reader.acquireLatestImage()
+                    if (image != null) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            val hwBuffer = image.hardwareBuffer
+                            if (hwBuffer != null) {
+                                co.dmnk.filmic.core.camera.FilmicEngine.dispatchRawFrame(hwBuffer)
+                                hwBuffer.close()
+                            }
+                        }
+                        image.close()
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed reading raw frame", e)
+                }
+            }, null)
+
             val rawPreview = Preview.Builder()
                 .setTargetName("RawPreview")
                 .apply {
@@ -253,21 +287,20 @@ internal fun createUseCaseGroup(
                         androidx.camera.camera2.interop.Camera2Interop.Extender(
                             this
                         ).setPhysicalCameraId(
-                            androidx.camera.camera2.interop.Camera2CameraInfo.from(
-                                cameraInfo
-                            ).cameraId
+                            camera2Info.cameraId
                         )
                     }
                 }
                 .build()
             rawPreview.setSurfaceProvider { request ->
-                request.provideSurface(rawSurface, ctx.backgroundDispatcher.asExecutor()) {
-                    Log.d(TAG, "RAW Surface provided result: $it")
+                request.provideSurface(
+                    rawImageReader.surface,
+                    ctx.backgroundDispatcher.asExecutor()
+                ) {
+                    rawImageReader.close()
                 }
             }
             addUseCase(rawPreview)
-        } else {
-            Log.d(TAG, "Skipping RAW Preview use case (rawSurface is null)")
         }
 
         effect?.let { addEffect(it) }
@@ -305,10 +338,7 @@ internal fun createImageUseCase(
     builder.setResolutionSelector(
         getResolutionSelector(cameraInfo.sensorLandscapeRatio, aspectRatio)
     )
-    // CameraX does not allow OUTPUT_FORMAT_RAW when CameraEffect
-    // (VulkanSurfaceProcessor) is bound. Use JPEG for now; the Rust
-    // pipeline applies film grade to the decoded RGB data.
-    builder.setOutputFormat(ImageCapture.OUTPUT_FORMAT_JPEG)
+    // Removed JPEG hack: let the framework use whatever configuration is provided via builder bounds
     return builder.build()
 }
 

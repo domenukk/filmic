@@ -83,8 +83,17 @@ class VulkanSurfaceProcessor(
                                 if (image != null) {
                                     val hardwareBuffer = image.hardwareBuffer
                                     if (hardwareBuffer != null) {
-                                        FilmicEngine.dispatchRawFrame(hardwareBuffer)
-                                        hardwareBuffer.close()
+                                        try {
+                                            FilmicEngine.dispatchRawFrame(hardwareBuffer)
+                                        } catch (e: Exception) {
+                                            Log.e(
+                                                TAG,
+                                                "Failed to dispatch RAW frame to FilmicEngine",
+                                                e
+                                            )
+                                        } finally {
+                                            hardwareBuffer.close()
+                                        }
                                     }
                                     image.close()
                                 }
@@ -128,12 +137,17 @@ class VulkanSurfaceProcessor(
             if (image != null) {
                 val hardwareBuffer = image.hardwareBuffer
                 if (hardwareBuffer != null) {
-                    FilmicEngine.dispatchPreviewFrame(
-                        hardwareBuffer,
-                        image.width,
-                        image.height
-                    )
-                    hardwareBuffer.close()
+                    try {
+                        FilmicEngine.dispatchPreviewFrame(
+                            hardwareBuffer,
+                            image.width,
+                            image.height
+                        )
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to dispatch preview frame to FilmicEngine", e)
+                    } finally {
+                        hardwareBuffer.close()
+                    }
                 }
                 image.close()
             }

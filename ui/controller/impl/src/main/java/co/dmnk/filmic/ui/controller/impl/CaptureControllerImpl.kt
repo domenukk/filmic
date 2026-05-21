@@ -232,8 +232,7 @@ class CaptureControllerImpl(
                     val jpegData = co.dmnk.filmic.core.camera.FilmicEngine
                         .captureHiResBurst(count)
                     if (jpegData != null && jpegData.isNotEmpty()) {
-                        // Normally we'd save this properly, but for the burst stub:
-                        android.net.Uri.EMPTY
+                        saveJpegBytes(jpegData, saveLocation, contentResolver)
                     } else {
                         throw Exception("Hi-Res Burst failed: no frames")
                     }
@@ -428,6 +427,86 @@ class CaptureControllerImpl(
      * Initiates the cancellation of this controller's scope and returns its Job.
      * To wait for cancellation to complete, call .join() on the returned Job.
      */
+    private fun saveJpegBytes(
+        jpegData: ByteArray,
+        saveLocation: SaveLocation,
+        contentResolver: ContentResolver
+    ): android.net.Uri {
+        return try {
+            when (saveLocation) {
+                is SaveLocation.Explicit -> {
+                    contentResolver.openOutputStream(
+                        saveLocation.locationUri
+                    )?.use { outputStream ->
+                        outputStream.write(jpegData)
+                    }
+                    saveLocation.locationUri
+                }
+                is SaveLocation.Cache -> {
+                    val cacheDirUri = saveLocation.cacheDir
+                    val uri = if (cacheDirUri != null) {
+                        if (cacheDirUri.scheme == "file") {
+                            val file = java.io.File(
+                                cacheDirUri.path,
+                                "JCA-burst-${System.currentTimeMillis()}.jpg"
+                            )
+                            android.net.Uri.fromFile(file)
+                        } else {
+                            cacheDirUri.buildUpon().appendPath(
+                                "JCA-burst-${System.currentTimeMillis()}.jpg"
+                            ).build()
+                        }
+                    } else {
+                        val file = java.io.File.createTempFile(
+                            "JCA-burst-${System.currentTimeMillis()}",
+                            ".jpg"
+                        )
+                        android.net.Uri.fromFile(file)
+                    }
+                    contentResolver.openOutputStream(uri)?.use { outputStream ->
+                        outputStream.write(jpegData)
+                    }
+                    uri
+                }
+                is SaveLocation.Default -> {
+                    val filename = "JCA-burst-${System.currentTimeMillis()}.jpg"
+                    val contentValues = android.content.ContentValues().apply {
+                        put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, filename)
+                        put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                            put(
+                                android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                                "DCIM/Camera"
+                            )
+                            put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
+                        }
+                    }
+                    val collection = android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                    val uri = contentResolver.insert(collection, contentValues)
+                    if (uri != null) {
+                        contentResolver.openOutputStream(uri)?.use { outputStream ->
+                            outputStream.write(jpegData)
+                        }
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                            contentValues.clear()
+                            contentValues.put(
+                                android.provider.MediaStore.MediaColumns.IS_PENDING,
+                                0
+                            )
+                            contentResolver.update(uri, contentValues, null, null)
+                        }
+                        uri
+                    } else {
+                        android.net.Uri.EMPTY
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to save burst JPEG bytes", e)
+            android.net.Uri.EMPTY
+        }
+    }
+
     fun cancelScope(): Job {
         scope.cancel()
         return scope.coroutineContext.job

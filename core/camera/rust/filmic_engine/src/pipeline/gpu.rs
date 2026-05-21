@@ -32,6 +32,7 @@ struct StandaloneGpuGuard {
 
 impl Drop for StandaloneGpuGuard {
     fn drop(&mut self) {
+        // SAFETY: The command pool and device are exclusively owned by this guard and are no longer in use.
         unsafe {
             self.device.destroy_command_pool(self.command_pool, None);
             self.device.destroy_device(None);
@@ -60,6 +61,7 @@ pub fn gpu_processing(
         .queue_priorities(&queue_priorities);
 
     // Request only the extensions the device actually supports.
+    // SAFETY: The instance and physical device handles are valid; the call is idempotent.
     let available_extensions: Vec<vk::ExtensionProperties> = unsafe {
         engine
             .instance
@@ -90,10 +92,11 @@ pub fn gpu_processing(
     let device = create_vulkan_device(&engine.instance, pdevice, &device_create_info)
         .map_err(|e| format!("Vulkan device creation failed: {:?}", e))?;
 
+    // SAFETY: Queue family index 0 was requested during device creation and is valid.
     let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
 
     let command_pool = create_vulkan_command_pool(&device, queue_family_index).map_err(|e| {
-        // Device must be destroyed on this early-return path
+        // SAFETY: Device is valid and was just created; no resources depend on it yet.
         unsafe {
             device.destroy_device(None);
         }
@@ -132,8 +135,10 @@ pub fn gpu_processing(
             })?
     } else {
         // RAW Bayer input
-        let expected_8bit = (width * height) as usize;
-        let expected_16bit = expected_8bit * 2;
+        let w_usize = width as usize;
+        let h_usize = height as usize;
+        let expected_8bit = w_usize.checked_mul(h_usize).ok_or("Buffer size overflow")?;
+        let expected_16bit = expected_8bit.checked_mul(2).ok_or("Buffer size overflow")?;
         if file_bytes.len() != expected_8bit && file_bytes.len() != expected_16bit {
             pipeline.destroy();
             return Err(format!(
@@ -155,8 +160,11 @@ pub fn gpu_processing(
     pipeline.destroy();
 
     // GPU pipeline outputs RGBA (4 bytes/pixel) — strip alpha for RGB JPEG encoding
-    let pixel_count = (width * height) as usize;
-    let mut rgb_pixels = Vec::with_capacity(pixel_count * 3);
+    let pixel_count = (width as usize)
+        .checked_mul(height as usize)
+        .ok_or("Buffer size overflow")?;
+    let capacity = pixel_count.checked_mul(3).ok_or("Buffer size overflow")?;
+    let mut rgb_pixels = Vec::with_capacity(capacity);
     for rgba in result.chunks_exact(4) {
         rgb_pixels.extend_from_slice(&rgba[..3]);
     }

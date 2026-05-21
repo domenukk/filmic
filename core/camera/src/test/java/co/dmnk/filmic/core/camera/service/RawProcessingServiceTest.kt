@@ -15,13 +15,13 @@
  */
 package co.dmnk.filmic.core.camera.service
 
+import android.hardware.HardwareBuffer
 import android.provider.MediaStore
 import co.dmnk.filmic.core.camera.FilmicEngine
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
-import java.nio.ByteBuffer
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -55,11 +55,17 @@ class RawProcessingServiceTest {
         // Arrange
         val width = 100
         val height = 100
-        val buffer = ByteBuffer.allocateDirect(width * height * 4) // RGBA
+        val buffer = HardwareBuffer.create(
+            width,
+            height,
+            HardwareBuffer.RGBA_8888,
+            1,
+            HardwareBuffer.USAGE_CPU_WRITE_OFTEN
+        )
         val frame = RawFrame(buffer, width, height)
 
         val expectedJpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0x00.toByte()) // Mock JPEG
-        every { FilmicEngine.processExternalRawBytes(any(), any(), any()) } returns expectedJpeg
+        every { FilmicEngine.processHardwareBuffer(any(), any(), any()) } returns expectedJpeg
         every { FilmicEngine.exportDng(any(), any(), any()) } returns byteArrayOf(1, 2, 3)
 
         val controller = Robolectric.buildService(RawProcessingService::class.java).create()
@@ -69,7 +75,6 @@ class RawProcessingServiceTest {
         service.processRawMemoryBuffer(frame)
 
         // Assert
-        // Verify that a file was written to MediaStore
         val resolver = service.contentResolver
         val cursor = resolver.query(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
@@ -79,7 +84,8 @@ class RawProcessingServiceTest {
             null
         )
         assertThat(cursor).isNotNull()
-        assertThat(cursor!!.count).isGreaterThan(0)
-        cursor.close()
+        assertThat(cursor?.count).isGreaterThan(0)
+        cursor?.close()
+        controller.destroy()
     }
 }

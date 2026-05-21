@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
 
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
-@Config(application = HiltTestApplication::class)
+@Config(application = HiltTestApplication::class, packageName = "co.dmnk.filmic")
 class MainActivityTest {
 
     @get:Rule

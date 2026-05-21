@@ -46,6 +46,7 @@ import co.dmnk.filmic.core.camera.lowlight.LowLightBoostEffectProvider
 import co.dmnk.filmic.core.camera.lowlight.LowLightBoostFeatureKey
 import co.dmnk.filmic.core.camera.postprocess.ImagePostProcessor
 import co.dmnk.filmic.core.camera.postprocess.ImagePostProcessorFeatureKey
+import co.dmnk.filmic.core.camera.service.RawFrame
 import co.dmnk.filmic.core.camera.service.RawProcessingService
 import co.dmnk.filmic.core.common.DefaultDispatcher
 import co.dmnk.filmic.core.common.DefaultFilePathGenerator
@@ -613,15 +614,19 @@ class CameraXCameraSystem(
 
             val width = imageProxy.width
             val height = imageProxy.height
-            val byteBuffer = imageProxy.planes[0].buffer
-            val directBuffer = co.dmnk.filmic.core.camera.service.ByteBufferPool.get(
-                byteBuffer.capacity()
-            )
-            directBuffer.put(byteBuffer)
-            directBuffer.rewind()
 
-            val frame = co.dmnk.filmic.core.camera.service.RawFrame(
-                directBuffer,
+            // Extract HardwareBuffer for the pure RAM pipeline
+            @androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
+            val hwBuffer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                // Must ensure image is not null
+                imageProxy.image?.hardwareBuffer
+                    ?: throw IllegalStateException("Image proxy missing hardware buffer")
+            } else {
+                throw IllegalStateException("Requires API 28+ for HardwareBuffer")
+            }
+
+            val frame = RawFrame(
+                hwBuffer,
                 width,
                 height,
                 rotationDegrees = imageProxy.imageInfo.rotationDegrees
@@ -629,6 +634,11 @@ class CameraXCameraSystem(
             val result = RawProcessingService.memoryQueue.trySend(frame)
             if (result.isFailure) {
                 android.util.Log.e(TAG, "Failed to send raw frame to processing pipeline")
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.KITKAT) {
+                    try {
+                        frame.close()
+                    } catch (e: Exception) {}
+                }
             }
 
             val intent = android.content.Intent(application, RawProcessingService::class.java)

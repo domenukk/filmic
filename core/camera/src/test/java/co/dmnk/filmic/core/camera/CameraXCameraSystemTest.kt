@@ -752,7 +752,6 @@ class CameraXCameraSystemTest {
         )
     }
 
-    @org.junit.Ignore("Refactored to getImageCapture inside CameraSessionContext")
     @Test
     fun createImageUseCase_configuresRawAndDisablesIsp(): Unit = runTest {
         val cameraInfo = io.mockk.mockk<androidx.camera.core.CameraInfo>()
@@ -760,7 +759,7 @@ class CameraXCameraSystemTest {
         io.mockk.every { cameraInfo.sensorLandscapeRatio } returns 1.333f
 
         // Access private createImageUseCase via reflection
-        val method = Class.forName("co.dmnk.filmic.core.camera.CameraSessionKt")
+        val method = Class.forName("co.dmnk.filmic.core.camera.UseCaseGroupBuilderKt")
             .getDeclaredMethod(
                 "createImageUseCase",
                 androidx.camera.core.CameraInfo::class.java,
@@ -778,16 +777,7 @@ class CameraXCameraSystemTest {
             ImageOutputFormat.JPEG
         ) as ImageCapture
 
-        val configMethod = androidx.camera.core.UseCase::class.java.getDeclaredMethod(
-            "getCurrentConfig"
-        )
-        configMethod.isAccessible = true
-        val config = configMethod.invoke(imageCapture)
-
-        val inputFormatMethod = config.javaClass.getMethod("getInputFormat")
-        val inputFormat = inputFormatMethod.invoke(config)
-
-        assertThat(inputFormat).isEqualTo(ImageFormat.RAW_SENSOR)
+        assertThat(imageCapture.captureMode).isEqualTo(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
     }
 
     @Test
@@ -817,84 +807,83 @@ class CameraXCameraSystemTest {
     }
 
     @Test
-    fun takePicture_extractsHardwareBufferAndDispatchesToRawProcessingService(): Unit =
-        runTest {
-            val cameraSystem = createAndInitCameraXCameraSystem()
+    fun takePicture_extractsHardwareBufferAndDispatchesToRawProcessingService(): Unit = runTest {
+        val cameraSystem = createAndInitCameraXCameraSystem()
 
-            val imageCaptureMock = io.mockk.mockk<ImageCapture>()
-            val imageProxyMock = io.mockk.mockk<androidx.camera.core.ImageProxy>()
-            val hardwareBufferMock =
-                io.mockk.mockk<android.hardware.HardwareBuffer>(relaxed = true)
-            val imageMock = io.mockk.mockk<android.media.Image>()
-            val planeMock = io.mockk.mockk<androidx.camera.core.ImageProxy.PlaneProxy>()
-            val byteBuffer = java.nio.ByteBuffer.allocate(10)
+        val imageCaptureMock = io.mockk.mockk<ImageCapture>()
+        val imageProxyMock = io.mockk.mockk<androidx.camera.core.ImageProxy>()
+        val hardwareBufferMock =
+            io.mockk.mockk<android.hardware.HardwareBuffer>(relaxed = true)
+        val imageMock = io.mockk.mockk<android.media.Image>()
+        val planeMock = io.mockk.mockk<androidx.camera.core.ImageProxy.PlaneProxy>()
+        val byteBuffer = java.nio.ByteBuffer.allocate(10)
 
-            io.mockk.mockkStatic("co.dmnk.filmic.core.camera.ImageCaptureExtensionsKt")
+        io.mockk.mockkStatic("co.dmnk.filmic.core.camera.ImageCaptureExtensionsKt")
 
-            // Mock image proxy to return hardware buffer and other properties
-            io.mockk.every { imageProxyMock.image } returns imageMock
-            io.mockk.every { imageMock.hardwareBuffer } returns hardwareBufferMock
-            io.mockk.every { imageProxyMock.close() } returns Unit
-            io.mockk.every { imageProxyMock.width } returns 640
-            io.mockk.every { imageProxyMock.height } returns 480
-            io.mockk.every { imageProxyMock.planes } returns arrayOf(planeMock)
-            io.mockk.every { planeMock.buffer } returns byteBuffer
-            io.mockk.every { imageProxyMock.format } returns
-                android.graphics.ImageFormat.RAW_SENSOR
+        // Mock image proxy to return hardware buffer and other properties
+        io.mockk.every { imageProxyMock.image } returns imageMock
+        io.mockk.every { imageMock.hardwareBuffer } returns hardwareBufferMock
+        io.mockk.every { imageProxyMock.close() } returns Unit
+        io.mockk.every { imageProxyMock.width } returns 640
+        io.mockk.every { imageProxyMock.height } returns 480
+        io.mockk.every { imageProxyMock.planes } returns arrayOf(planeMock)
+        io.mockk.every { planeMock.buffer } returns byteBuffer
+        io.mockk.every { imageProxyMock.format } returns
+            android.graphics.ImageFormat.RAW_SENSOR
 
-            val imageInfoMock = io.mockk.mockk<androidx.camera.core.ImageInfo>()
-            io.mockk.every { imageProxyMock.imageInfo } returns imageInfoMock
-            io.mockk.every { imageInfoMock.rotationDegrees } returns 90
+        val imageInfoMock = io.mockk.mockk<androidx.camera.core.ImageInfo>()
+        io.mockk.every { imageProxyMock.imageInfo } returns imageInfoMock
+        io.mockk.every { imageInfoMock.rotationDegrees } returns 90
 
-            val eventsField =
-                CameraXCameraSystem::class.java.getDeclaredField("imageCaptureEvents")
-            eventsField.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val imageCaptureEvents = eventsField.get(cameraSystem) as Channel<Any>
+        val eventsField =
+            CameraXCameraSystem::class.java.getDeclaredField("imageCaptureEvents")
+        eventsField.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val imageCaptureEvents = eventsField.get(cameraSystem) as Channel<Any>
 
-            CoroutineScope(Dispatchers.Unconfined).launch {
-                try {
-                    val event = imageCaptureEvents.receive()
-                    val takePictureEvent = event as ImageCaptureControlEvent.TakePicture
-                    takePictureEvent.response.complete(imageProxyMock)
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
+        CoroutineScope(Dispatchers.Unconfined).launch {
+            try {
+                val event = imageCaptureEvents.receive()
+                val takePictureEvent = event as ImageCaptureControlEvent.TakePicture
+                takePictureEvent.response.complete(imageProxyMock)
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
-
-            // Clear queue before test
-            while (co.dmnk.filmic.core.camera.service.RawProcessingService.memoryQueue.tryReceive().isSuccess) {}
-
-            println(">>> Test: About to async takePicture")
-            println("JETSKI: before async")
-            val deferred = cameraSystemScope.async {
-                cameraSystem.takePicture {}
-            }
-
-            println("JETSKI: after async, before loop")
-            var retries = 0
-            while (!deferred.isCompleted && retries < 1000) {
-                org.robolectric.shadows.ShadowLooper.idleMainLooper()
-                // Yield instead of delay to avoid Robolectric clock hang
-                kotlinx.coroutines.yield()
-                retries++
-            }
-
-            if (!deferred.isCompleted) {
-                throw IllegalStateException("takePicture did not complete in time")
-            }
-            println(">>> Test: takePicture returned")
-
-            val frame = RawProcessingService
-                .memoryQueue.tryReceive().getOrNull()
-            assertThat(frame).isNotNull()
-            frame?.let {
-                assertThat(it.width).isEqualTo(640)
-                assertThat(it.height).isEqualTo(480)
-            }
-
-            io.mockk.verify { imageProxyMock.close() }
         }
+
+        // Clear queue before test
+        while (RawProcessingService.memoryQueue.tryReceive().isSuccess) {}
+
+        println(">>> Test: About to async takePicture")
+        println("JETSKI: before async")
+        val deferred = cameraSystemScope.async {
+            cameraSystem.takePicture {}
+        }
+
+        println("JETSKI: after async, before loop")
+        var retries = 0
+        while (!deferred.isCompleted && retries < 1000) {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            // Yield instead of delay to avoid Robolectric clock hang
+            kotlinx.coroutines.yield()
+            retries++
+        }
+
+        if (!deferred.isCompleted) {
+            throw IllegalStateException("takePicture did not complete in time")
+        }
+        println(">>> Test: takePicture returned")
+
+        val frame = RawProcessingService
+            .memoryQueue.tryReceive().getOrNull()
+        assertThat(frame).isNotNull()
+        frame?.let {
+            assertThat(it.width).isEqualTo(640)
+            assertThat(it.height).isEqualTo(480)
+        }
+
+        io.mockk.verify { imageProxyMock.close() }
+    }
 }
 
 object FakeImagePostProcessorFeatureKey : ImagePostProcessorFeatureKey

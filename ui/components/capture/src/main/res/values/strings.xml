@@ -149,4 +149,6 @@
     <!-- ImageWell -->
     <string name="image_well_content_description">View recently saved media</string>
     <string name="photo_saved">Photo saved</string>
+    <string name="zoom_button_selected">selected</string>
+    <string name="zoom_button_not_selected">not selected</string>
 </resources>

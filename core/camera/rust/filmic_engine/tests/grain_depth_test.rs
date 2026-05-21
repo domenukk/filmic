@@ -329,9 +329,11 @@ mod tests {
         let start = std::time::Instant::now();
         let iterations = 10;
         for _ in 0..iterations {
-            let _ = pipeline
-                .process(&ctx, &raw_data, TEST_WIDTH, TEST_HEIGHT, &recipe, None)
-                .unwrap();
+            drop(
+                pipeline
+                    .process(&ctx, &raw_data, TEST_WIDTH, TEST_HEIGHT, &recipe, None)
+                    .unwrap(),
+            );
         }
         let duration = start.elapsed();
         println!(

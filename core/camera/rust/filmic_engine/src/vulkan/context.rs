@@ -8,19 +8,68 @@ use crate::vulkan::preview::PreviewPipeline;
 /// Manages a secondary Vulkan swapchain for writing frames to a video encoder surface.
 /// This allows the GPU to blit the film-graded output to the encoder without any CPU involvement.
 #[cfg(target_os = "android")]
+struct CommandBufferGuard<'a> {
+    device: &'a ash::Device,
+    pool: vk::CommandPool,
+    cmd: vk::CommandBuffer,
+}
+
+impl<'a> Drop for CommandBufferGuard<'a> {
+    fn drop(&mut self) {
+        // SAFETY: The command buffer was allocated from this pool by the owning
+        // EncoderSurface and is no longer in use (the queue has been flushed).
+        unsafe {
+            self.device.free_command_buffers(self.pool, &[self.cmd]);
+        }
+    }
+}
+
+#[cfg(target_os = "android")]
+pub struct NativeWindowGuard(pub *mut ndk_sys::ANativeWindow);
+
+#[cfg(target_os = "android")]
+unsafe impl Send for NativeWindowGuard {}
+
+#[cfg(target_os = "android")]
+unsafe impl Sync for NativeWindowGuard {}
+
+#[cfg(target_os = "android")]
+impl Drop for NativeWindowGuard {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            unsafe {
+                ndk_sys::ANativeWindow_release(self.0);
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "android")]
+impl std::fmt::Debug for NativeWindowGuard {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("NativeWindowGuard")
+            .field(&format_args!("{:p}", self.0))
+            .finish()
+    }
+}
+
+#[cfg(target_os = "android")]
 pub struct EncoderSurface {
     surface: vk::SurfaceKHR,
+    window_guard: NativeWindowGuard,
     swapchain: vk::SwapchainKHR,
     swapchain_loader: ash::extensions::khr::Swapchain,
     swapchain_images: Vec<vk::Image>,
     extent: vk::Extent2D,
     fence: vk::Fence,
+    acquire_semaphore: vk::Semaphore,
 }
 
 #[cfg(target_os = "android")]
 impl std::fmt::Debug for EncoderSurface {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("EncoderSurface")
+            .field("window_guard", &self.window_guard)
             .field("extent", &self.extent)
             .finish()
     }
@@ -34,6 +83,7 @@ impl EncoderSurface {
         device: &ash::Device,
         pdevice: vk::PhysicalDevice,
         surface: vk::SurfaceKHR,
+        window_guard: NativeWindowGuard,
     ) -> Result<Self, String> {
         let surface_loader = ash::extensions::khr::Surface::new(entry, instance);
         let swapchain_support =
@@ -72,23 +122,42 @@ impl EncoderSurface {
         let swapchain_images = unsafe {
             swapchain_loader
                 .get_swapchain_images(swapchain)
-                .map_err(|e| format!("Failed to get encoder swapchain images: {:?}", e))?
+                .map_err(|e| {
+                    swapchain_loader.destroy_swapchain(swapchain, None);
+                    format!("Failed to get encoder swapchain images: {:?}", e)
+                })?
         };
 
         let fence_info = vk::FenceCreateInfo::builder().flags(vk::FenceCreateFlags::SIGNALED);
-        let fence = unsafe {
-            device
-                .create_fence(&fence_info, None)
-                .map_err(|e| format!("Failed to create encoder fence: {:?}", e))?
+        let fence = match unsafe { device.create_fence(&fence_info, None) } {
+            Ok(f) => f,
+            Err(e) => {
+                unsafe { swapchain_loader.destroy_swapchain(swapchain, None) };
+                return Err(format!("Failed to create encoder fence: {:?}", e));
+            }
+        };
+
+        let semaphore_info = vk::SemaphoreCreateInfo::builder();
+        let acquire_semaphore = match unsafe { device.create_semaphore(&semaphore_info, None) } {
+            Ok(s) => s,
+            Err(e) => {
+                unsafe {
+                    device.destroy_fence(fence, None);
+                    swapchain_loader.destroy_swapchain(swapchain, None);
+                }
+                return Err(format!("Failed to create encoder semaphore: {:?}", e));
+            }
         };
 
         Ok(Self {
             surface,
+            window_guard,
             swapchain,
             swapchain_loader,
             swapchain_images,
             extent,
             fence,
+            acquire_semaphore,
         })
     }
 
@@ -97,6 +166,7 @@ impl EncoderSurface {
     /// # Safety
     /// Must be called within a valid Vulkan command recording context.
     /// `source_image` must be in TRANSFER_SRC_OPTIMAL layout.
+
     pub unsafe fn blit_frame(
         &mut self,
         device: &ash::Device,
@@ -119,7 +189,7 @@ impl EncoderSurface {
             self.swapchain_loader.acquire_next_image(
                 self.swapchain,
                 u64::MAX,
-                vk::Semaphore::null(),
+                self.acquire_semaphore,
                 vk::Fence::null(),
             )
         } {
@@ -143,6 +213,11 @@ impl EncoderSurface {
             device
                 .allocate_command_buffers(&alloc_info)
                 .map_err(|e| format!("Failed to allocate encoder cmd buffer: {:?}", e))?[0]
+        };
+        let _cmd_guard = CommandBufferGuard {
+            device,
+            pool: command_pool,
+            cmd,
         };
 
         let begin_info = vk::CommandBufferBeginInfo::builder()
@@ -282,7 +357,12 @@ impl EncoderSurface {
                 .map_err(|e| format!("Failed to end encoder cmd buffer: {:?}", e))?;
 
             let cmdbufs = [cmd];
-            let submit_info = vk::SubmitInfo::builder().command_buffers(&cmdbufs);
+            let wait_semaphores = [self.acquire_semaphore];
+            let wait_stages = [vk::PipelineStageFlags::TRANSFER];
+            let submit_info = vk::SubmitInfo::builder()
+                .wait_semaphores(&wait_semaphores)
+                .wait_dst_stage_mask(&wait_stages)
+                .command_buffers(&cmdbufs);
 
             device
                 .queue_submit(queue, &[submit_info.build()], self.fence)
@@ -294,7 +374,14 @@ impl EncoderSurface {
                 .swapchains(&swapchains)
                 .image_indices(&image_indices);
 
-            if let Err(e) = self.swapchain_loader.queue_present(queue, &present_info)
+            let present_res = self.swapchain_loader.queue_present(queue, &present_info);
+
+            // Wait for completion so we can free the command buffer safely
+            device
+                .wait_for_fences(&[self.fence], true, u64::MAX)
+                .map_err(|e| format!("Failed to wait for encoder submit: {:?}", e))?;
+
+            if let Err(e) = present_res
                 && e != vk::Result::ERROR_OUT_OF_DATE_KHR
                 && e != vk::Result::SUBOPTIMAL_KHR
                 && e != vk::Result::ERROR_SURFACE_LOST_KHR
@@ -304,13 +391,6 @@ impl EncoderSurface {
                     e
                 ));
             }
-
-            // Wait for completion so we can free the command buffer
-            device
-                .wait_for_fences(&[self.fence], true, u64::MAX)
-                .map_err(|e| format!("Failed to wait for encoder submit: {:?}", e))?;
-
-            device.free_command_buffers(command_pool, &cmdbufs);
         }
 
         Ok(())
@@ -334,6 +414,7 @@ impl EncoderSurface {
                         .as_ptr(),
                 );
             }
+            device.destroy_semaphore(self.acquire_semaphore, None);
             device.destroy_fence(self.fence, None);
             self.swapchain_loader
                 .destroy_swapchain(self.swapchain, None);
@@ -346,6 +427,7 @@ impl EncoderSurface {
 pub struct VulkanContext {
     engine: VulkanEngine,
     surface: vk::SurfaceKHR,
+    window_guard: NativeWindowGuard,
     device: ash::Device,
     lut_image: Option<crate::vulkan::memory::GpuImage3D>,
     preview_pipeline: Option<PreviewPipeline>,
@@ -362,6 +444,7 @@ impl std::fmt::Debug for VulkanContext {
         f.debug_struct("VulkanContext")
             .field("engine", &self.engine)
             .field("surface", &self.surface)
+            .field("window_guard", &self.window_guard)
             .field("command_pool", &self.command_pool)
             .field("queue", &self.queue)
             .field("has_encoder", &self.encoder_surface.is_some())
@@ -375,9 +458,10 @@ impl std::fmt::Debug for VulkanContext {
 impl VulkanContext {
     pub fn new<'local>(
         _env: &mut jni::JNIEnv<'local>,
-        window_ptr: *mut ndk_sys::ANativeWindow,
+        window_guard: NativeWindowGuard,
         matrix: Vec<f32>,
     ) -> Result<Self, Box<dyn std::error::Error>> {
+        let window_ptr = window_guard.0;
         let engine = VulkanEngine::new()?;
         unsafe {
             ndk_sys::__android_log_print(
@@ -461,6 +545,7 @@ impl VulkanContext {
         Ok(Self {
             engine,
             surface,
+            window_guard,
             device,
             lut_image: None,
             preview_pipeline,
@@ -479,13 +564,13 @@ impl VulkanContext {
     /// `window_ptr` must be a valid ANativeWindow pointer from the encoder's input surface.
     pub unsafe fn bind_encoder_surface(
         &mut self,
-        window_ptr: *mut ndk_sys::ANativeWindow,
+        window_guard: NativeWindowGuard,
     ) -> Result<(), String> {
         // Remove any existing encoder surface first
         self.unbind_encoder_surface();
 
         let android_surface_create_info =
-            vk::AndroidSurfaceCreateInfoKHR::builder().window(window_ptr as *mut _);
+            vk::AndroidSurfaceCreateInfoKHR::builder().window(window_guard.0 as *mut _);
 
         let android_surface_loader =
             ash::extensions::khr::AndroidSurface::new(&self.engine.entry, &self.engine.instance);
@@ -495,18 +580,29 @@ impl VulkanContext {
                 .map_err(|e| format!("Failed to create encoder VkSurface: {:?}", e))?
         };
 
-        let (pdevice, _) = self
-            .engine
-            .pick_physical_device()
-            .map_err(|e| format!("Failed to pick physical device: {:?}", e))?;
+        let (pdevice, _) = self.engine.pick_physical_device().map_err(|e| {
+            let surface_loader =
+                ash::extensions::khr::Surface::new(&self.engine.entry, &self.engine.instance);
+            unsafe { surface_loader.destroy_surface(enc_surface, None) };
+            format!("Failed to pick physical device: {:?}", e)
+        })?;
 
-        let encoder = EncoderSurface::new(
+        let encoder = match EncoderSurface::new(
             &self.engine.entry,
             &self.engine.instance,
             &self.device,
             pdevice,
             enc_surface,
-        )?;
+            window_guard,
+        ) {
+            Ok(e) => e,
+            Err(err) => {
+                let surface_loader =
+                    ash::extensions::khr::Surface::new(&self.engine.entry, &self.engine.instance);
+                unsafe { surface_loader.destroy_surface(enc_surface, None) };
+                return Err(err);
+            }
+        };
 
         unsafe {
             ndk_sys::__android_log_print(
@@ -651,8 +747,13 @@ impl VulkanContext {
             )?;
 
             // GPU pipeline outputs RGBA (4 bytes/pixel) — strip alpha for RGB JPEG encoding
-            let pixel_count = (width * height) as usize;
-            let mut rgb_pixels = Vec::with_capacity(pixel_count * 3);
+            let pixel_count = (width as usize)
+                .checked_mul(height as usize)
+                .ok_or_else(|| "Buffer size overflow".to_string())?;
+            let capacity = pixel_count
+                .checked_mul(3)
+                .ok_or_else(|| "Buffer size overflow".to_string())?;
+            let mut rgb_pixels = Vec::with_capacity(capacity);
             for rgba in rgba_bytes.chunks_exact(4) {
                 rgb_pixels.extend_from_slice(&rgba[..3]);
             }
@@ -689,7 +790,11 @@ impl VulkanContext {
             && let Ok((p_device, _)) = self.engine.pick_physical_device()
         {
             let image_size = preset.size as u32;
-            let num_elements = (image_size * image_size * image_size * 4) as usize;
+            let num_elements = (image_size as usize)
+                .checked_mul(image_size as usize)
+                .and_then(|n| n.checked_mul(image_size as usize))
+                .and_then(|n| n.checked_mul(4))
+                .unwrap_or(0);
             if preset.raw_floats.len() == num_elements
                 && let Ok(gpu_image) = crate::vulkan::memory::GpuImage3D::new(
                     &self.engine.instance,
@@ -698,7 +803,10 @@ impl VulkanContext {
                     image_size,
                 )
             {
-                let data_bytes = num_elements as u64 * 4; // 4 bytes per f32
+                let data_bytes = (num_elements as u64).checked_mul(4).unwrap_or(0); // 4 bytes per f32
+                if data_bytes == 0 {
+                    return;
+                }
                 if let Err(e) = gpu_image.write_data(&self.device, &preset.raw_floats, data_bytes) {
                     println!("Failed to write lut data to GPU: {:?}", e);
                 }

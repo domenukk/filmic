@@ -94,7 +94,9 @@ impl GpuBuffer {
         device: &Device,
         count: usize,
     ) -> Result<Vec<T>, Box<dyn std::error::Error>> {
-        let data_size = (count * std::mem::size_of::<T>()) as u64;
+        let data_size = count
+            .checked_mul(std::mem::size_of::<T>())
+            .ok_or("Integer overflow calculating read data size")? as u64;
         if data_size > self.size {
             return Err("Read request exceeds GPU buffer capacity.".into());
         }

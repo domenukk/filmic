@@ -46,4 +46,9 @@ shader_preprocessor = { path = "../shader_preprocessor" }
 
 
 [dev-dependencies]
+rand = "0.10.1"
 shader_preprocessor = { path = "../shader_preprocessor" }
+
+[[test]]
+name = "overflow_stress_test"
+path = "tests/overflow_stress_test.rs"

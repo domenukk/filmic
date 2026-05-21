@@ -25,6 +25,7 @@ mod tests {
         let device_create_info = vk::DeviceCreateInfo::builder()
             .queue_create_infos(std::slice::from_ref(&queue_create_info));
 
+        // SAFETY: `pdevice` is a valid physical device and `device_create_info` is properly initialized.
         let device = unsafe {
             engine
                 .instance
@@ -38,6 +39,7 @@ mod tests {
         );
         let device = device.unwrap();
 
+        // SAFETY: `device` is a valid logical device and all GPU work has completed.
         unsafe {
             device.destroy_device(None);
         }
@@ -57,12 +59,14 @@ mod tests {
         let device_create_info = vk::DeviceCreateInfo::builder()
             .queue_create_infos(std::slice::from_ref(&queue_create_info));
 
+        // SAFETY: `p_device` is a valid physical device and `device_create_info` is properly initialized.
         let device = unsafe {
             engine
                 .instance
                 .create_device(p_device, &device_create_info, None)
         }
         .unwrap();
+        // SAFETY: `device` is valid and queue family 0 with index 0 was requested at creation.
         let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
 
         let original_pixels: Vec<f32> = vec![0.2, 0.5, 0.8, 1.0];
@@ -132,6 +136,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
 
         compute_dispatcher.destroy(&device);
         gpu_buffer.destroy(&device);
+        // SAFETY: `device` is a valid logical device and all GPU work has completed.
         unsafe {
             device.destroy_device(None);
         }
@@ -151,12 +156,14 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         let device_create_info = vk::DeviceCreateInfo::builder()
             .queue_create_infos(std::slice::from_ref(&queue_create_info));
 
+        // SAFETY: `p_device` is a valid physical device and `device_create_info` is properly initialized.
         let device = unsafe {
             engine
                 .instance
                 .create_device(p_device, &device_create_info, None)
         }
         .unwrap();
+        // SAFETY: `device` is valid and queue family 0 with index 0 was requested at creation.
         let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
 
         // Test a highlight pixel (0.9, 0.9, 0.9) where luma > 0.6
@@ -237,6 +244,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
 
         compute_dispatcher.destroy(&device);
         gpu_buffer.destroy(&device);
+        // SAFETY: `device` is a valid logical device and all GPU work has completed.
         unsafe {
             device.destroy_device(None);
         }
@@ -256,12 +264,14 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         let device_create_info = vk::DeviceCreateInfo::builder()
             .queue_create_infos(std::slice::from_ref(&queue_create_info));
 
+        // SAFETY: `p_device` is a valid physical device and `device_create_info` is properly initialized.
         let device = unsafe {
             engine
                 .instance
                 .create_device(p_device, &device_create_info, None)
         }
         .unwrap();
+        // SAFETY: `device` is valid and queue family 0 with index 0 was requested at creation.
         let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
 
         let original_pixels: Vec<f32> = vec![0.2, 0.4, 0.6, 1.0];
@@ -331,6 +341,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
 
         compute_dispatcher.destroy(&device);
         gpu_buffer.destroy(&device);
+        // SAFETY: `device` is a valid logical device and all GPU work has completed.
         unsafe {
             device.destroy_device(None);
         }
