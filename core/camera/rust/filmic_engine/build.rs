@@ -46,8 +46,8 @@ fn generate_bindings() {
         let p = Path::new(path);
         let name = p.file_stem().unwrap().to_str().unwrap();
         println!("cargo:rerun-if-changed={}", path);
-        let source =
-            std::fs::read_to_string(path).unwrap_or_else(|_| panic!("Failed to read {}", path));
+        let source = std::fs::read_to_string(path)
+            .unwrap_or_else(|e| panic!("Failed to read {}: {:?}", path, e));
 
         check_for_numeric_bindings(&source, path);
 
@@ -135,17 +135,29 @@ fn generate_bindings() {
 
         // Try to find glslc in common NDK locations
         let mut ndk_home = std::env::var("ANDROID_NDK_HOME")
-            .or_else(|_| std::env::var("NDK_HOME"))
-            .unwrap_or_default();
+            .or_else(|e| {
+                println!("cargo:warning=Env NDK error: {:?}", e);
+                std::env::var("NDK_HOME")
+            })
+            .unwrap_or_else(|e| {
+                println!("cargo:warning=Error: {:?}", e);
+                Default::default()
+            });
 
         if ndk_home.is_empty() {
             // Try to read local.properties from project root (4 levels up from manifest dir)
-            let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
+            let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_else(|e| {
+                println!("cargo:warning=Error: {:?}", e);
+                Default::default()
+            });
             let local_properties_path =
                 Path::new(&manifest_dir).join("../../../../local.properties");
 
             if local_properties_path.exists() {
-                let content = std::fs::read_to_string(local_properties_path).unwrap_or_default();
+                let content = std::fs::read_to_string(local_properties_path).unwrap_or_else(|e| {
+                    println!("cargo:warning=Error: {:?}", e);
+                    Default::default()
+                });
                 for line in content.lines() {
                     if let Some(sdk_dir) = line.strip_prefix("sdk.dir=") {
                         ndk_home = format!("{}/ndk/27.0.12077973", sdk_dir);
@@ -156,7 +168,10 @@ fn generate_bindings() {
         }
 
         if ndk_home.is_empty() {
-            let home = std::env::var("HOME").unwrap_or_default();
+            let home = std::env::var("HOME").unwrap_or_else(|e| {
+                println!("cargo:warning=Error: {:?}", e);
+                Default::default()
+            });
             ndk_home = format!("{}/Library/Android/sdk/ndk/27.0.12077973", home);
         }
         let glslc_candidates = [
@@ -198,7 +213,10 @@ fn generate_bindings() {
         }
 
         if !compiled {
-            let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
+            let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_else(|e| {
+                println!("cargo:warning=Error: {:?}", e);
+                Default::default()
+            });
             let fallback_spv = format!("{}/src/shaders/{}.spv", manifest_dir, shader_name);
             if std::path::Path::new(&fallback_spv).exists() {
                 println!(
@@ -234,7 +252,10 @@ fn generate_bindings() {
     let out_path = std::path::Path::new(&out_dir).join("shader_bindings.rs");
 
     // Only write if content changed to avoid build loops
-    let current_content = std::fs::read_to_string(&out_path).unwrap_or_default();
+    let current_content = std::fs::read_to_string(&out_path).unwrap_or_else(|e| {
+        println!("cargo:warning=Error: {:?}", e);
+        Default::default()
+    });
     if current_content != generated_code {
         let mut file = File::create(&out_path).expect("Failed to create file");
         file.write_all(generated_code.as_bytes())

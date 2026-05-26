@@ -11,7 +11,7 @@ fn stress_test_rgb_buffer_overflow() {
 
     // 1. RgbBuffer
     let result = RgbBuffer::try_new_rgb(width, height);
-    assert!(result.is_err());
+    { let err = result.as_ref().unwrap_err(); log::debug!("Expected error: {:?}", err); }
     assert_eq!(
         result.unwrap_err().to_string(),
         "Processing error: Buffer size overflow" // mapped to EngineError::ProcessingError internally
@@ -27,7 +27,7 @@ fn stress_test_merge_burst_frames_overflow() {
 
     // 2. raw::merge_burst_frames
     let result = raw::merge_burst_frames(vec![frame1, frame2], width, height);
-    assert!(result.is_err());
+    { let err = result.as_ref().unwrap_err(); log::debug!("Expected error: {:?}", err); }
     assert_eq!(result.unwrap_err().to_string(), "Buffer size overflow");
 }
 
@@ -39,7 +39,7 @@ fn stress_test_jpeg_encode_overflow() {
 
     // 3. jpeg::encode_to_jpeg
     let result = jpeg::encode_to_jpeg(width, height, dummy_rgba);
-    assert!(result.is_err());
+    { let err = result.as_ref().unwrap_err(); log::debug!("Expected error: {:?}", err); }
     assert_eq!(result.unwrap_err(), "Buffer size overflow");
 }
 
@@ -55,7 +55,7 @@ fn stress_test_valid_minimal_bounds() {
 
     // RgbBuffer
     let result = RgbBuffer::try_new_rgb(width, height);
-    assert!(result.is_ok());
+    result.as_ref().unwrap();
     let buffer = result.unwrap();
     assert_eq!(buffer.pixels.len(), 0);
 }
@@ -67,7 +67,7 @@ fn stress_test_valid_medium_bounds() {
 
     // RgbBuffer
     let result = RgbBuffer::try_new_rgb(width, height);
-    assert!(result.is_ok());
+    result.as_ref().unwrap();
     let buffer = result.unwrap();
     assert_eq!(buffer.pixels.len(), 1920 * 1080 * 3);
 }

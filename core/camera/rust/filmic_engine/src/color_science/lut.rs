@@ -79,6 +79,6 @@ mod tests {
     fn test_from_cube_invalid() {
         let invalid_cube = "INVALID CUBE FILE";
         let result = FilmPreset::from_cube(invalid_cube);
-        assert!(result.is_err());
+        { let err = result.as_ref().unwrap_err(); log::debug!("Expected error: {:?}", err); }
     }
 }

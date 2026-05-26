@@ -126,7 +126,7 @@ fn test_export_dng_produces_valid_file() {
     let mut output = std::io::Cursor::new(Vec::new());
 
     let result = super::raw::export_dng(&mut output, &raw_data, width, height);
-    assert!(result.is_ok());
+    result.as_ref().unwrap();
 
     let written_bytes = output.into_inner();
     assert!(!written_bytes.is_empty());
@@ -142,7 +142,7 @@ fn test_export_dng_16bit() {
     let mut output = std::io::Cursor::new(Vec::new());
 
     let result = super::raw::export_dng(&mut output, &raw_data, width, height);
-    assert!(result.is_ok());
+    result.as_ref().unwrap();
 
     let written_bytes = output.into_inner();
     assert!(!written_bytes.is_empty());

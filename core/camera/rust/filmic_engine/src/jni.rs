@@ -18,7 +18,7 @@ const RUNTIME_EXCEPTION: &str = "java/lang/RuntimeException";
 
 macro_rules! throw_jni_exception {
     ($env:expr, $class:expr, $msg:expr) => {
-        if let Err(_) = $env.throw_new($class, $msg) {
+        if let Err(_e) = $env.throw_new($class, $msg) {
             unsafe {
                 ndk_sys::__android_log_print(
                     ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
@@ -32,7 +32,7 @@ macro_rules! throw_jni_exception {
 
 macro_rules! jni_boundary {
     ($env:expr, $default:expr, $block:block) => {
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $block)).unwrap_or_else(|_| {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $block)).unwrap_or_else(|e| { log::error!("Fallback used due to: {:?}", e);
             throw_jni_exception!(
                 $env,
                 "java/lang/RuntimeException",
@@ -152,7 +152,7 @@ pub extern "system" fn java_bind_surface<'local>(
         match env.is_instance_of(&surface, "android/view/Surface") {
             Ok(true) => {}
             _ => {
-                let _ = env.exception_clear();
+                if let Err(e) = env.exception_clear() { log::warn!("Failed to clear exception: {:?}", e); }
                 throw_jni_exception!(
                     env,
                     ILLEGAL_ARGUMENT_EXCEPTION,
@@ -168,7 +168,7 @@ pub extern "system" fn java_bind_surface<'local>(
         match env.is_instance_of(&matrix, "[F") {
             Ok(true) => {}
             _ => {
-                let _ = env.exception_clear();
+                if let Err(e) = env.exception_clear() { log::warn!("Failed to clear exception: {:?}", e); }
                 throw_jni_exception!(
                     env,
                     ILLEGAL_ARGUMENT_EXCEPTION,
@@ -198,7 +198,7 @@ pub extern "system" fn java_bind_surface<'local>(
 
             let old_ctx = match get_vulkan_context().lock() {
                 Ok(mut guard) => guard.take(),
-                Err(_) => None,
+                Err(e) => { log::error!("Mutex poisoned: {:?}", e); None },
             };
             std::mem::drop(old_ctx);
 
@@ -272,7 +272,7 @@ pub extern "system" fn java_bind_encoder_surface<'local>(
         match env.is_instance_of(&surface, "android/view/Surface") {
             Ok(true) => {}
             _ => {
-                let _ = env.exception_clear();
+                if let Err(e) = env.exception_clear() { log::warn!("Failed to clear exception: {:?}", e); }
                 throw_jni_exception!(
                     env,
                     ILLEGAL_ARGUMENT_EXCEPTION,
@@ -364,7 +364,7 @@ pub extern "system" fn java_dispatch_raw_frame<'local>(
         match env.is_instance_of(&buffer, "android/hardware/HardwareBuffer") {
             Ok(true) => {}
             _ => {
-                let _ = env.exception_clear();
+                if let Err(e) = env.exception_clear() { log::warn!("Failed to clear exception: {:?}", e); }
                 throw_jni_exception!(
                     env,
                     ILLEGAL_ARGUMENT_EXCEPTION,
@@ -436,7 +436,7 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
         match env.is_instance_of(&buffer, "android/hardware/HardwareBuffer") {
             Ok(true) => {}
             _ => {
-                let _ = env.exception_clear();
+                if let Err(e) = env.exception_clear() { log::warn!("Failed to clear exception: {:?}", e); }
                 throw_jni_exception!(
                     env,
                     ILLEGAL_ARGUMENT_EXCEPTION,
@@ -486,7 +486,7 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
 
         let timestamp = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
             Ok(d) => d.as_nanos() as u64,
-            Err(_) => 0,
+            Err(e) => { log::error!("Timestamp error: {:?}", e); 0 },
         };
 
         if !RAW_ZSL_ACTIVE.load(std::sync::atomic::Ordering::Relaxed) {
@@ -504,7 +504,7 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
                 }
                 Err(e) => {
                     let msg = format!("Failed to lock ZSL buffer in preview dispatch: {:?}", e);
-                    let msg_c = std::ffi::CString::new(msg).unwrap_or_else(|_| {
+                    let msg_c = std::ffi::CString::new(msg).unwrap_or_else(|e| { log::error!("Fallback used due to: {:?}", e);
                         std::ffi::CString::new("Failed to lock ZSL buffer").unwrap()
                     });
                     unsafe {
@@ -696,7 +696,7 @@ pub extern "system" fn java_update_recipe_native<'local>(
             match env.is_instance_of(&color_matrix, "[F") {
                 Ok(true) => {}
                 _ => {
-                    let _ = env.exception_clear();
+                    if let Err(e) = env.exception_clear() { log::warn!("Failed to clear exception: {:?}", e); }
                     throw_jni_exception!(
                         env,
                         ILLEGAL_ARGUMENT_EXCEPTION,
@@ -861,7 +861,7 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
             Err(e) => {
                 let msg = format!("rawloader failed to decode: {:?}", e);
                 let msg_c = std::ffi::CString::new(msg)
-                    .unwrap_or_else(|_| std::ffi::CString::new("rawloader failed").unwrap());
+                    .unwrap_or_else(|e| { log::error!("Fallback: {:?}", e); std::ffi::CString::new("rawloader failed").unwrap() });
                 unsafe {
                     ndk_sys::__android_log_print(
                         ndk_sys::android_LogPriority::ANDROID_LOG_INFO.0 as _,
@@ -891,7 +891,7 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
                 rawloader::RawImageData::Float(data) => {
                     let msg = format!("rawloader returned Float data (len: {})", data.len());
                     let msg_c = std::ffi::CString::new(msg)
-                        .unwrap_or_else(|_| std::ffi::CString::new("Float raw data").unwrap());
+                        .unwrap_or_else(|e| { log::error!("Fallback: {:?}", e); std::ffi::CString::new("Float raw data").unwrap() });
                     unsafe {
                         ndk_sys::__android_log_print(
                             ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _,
@@ -1038,7 +1038,7 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
                                         "Active context capture failed: {}. Falling back.",
                                         e
                                     );
-                                    let msg_c = std::ffi::CString::new(msg).unwrap_or_else(|_| {
+                                    let msg_c = std::ffi::CString::new(msg).unwrap_or_else(|e| { log::error!("Fallback used due to: {:?}", e);
                                         std::ffi::CString::new("Fallback capture").unwrap()
                                     });
                                     unsafe {
@@ -1091,7 +1091,8 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
                         }
                     }
                 }
-                Err(_) => {
+                Err(e) => {
+                    log::error!("Failed to lock HardwareBuffer: {:?}", e);
                     throw_jni_exception!(env, RUNTIME_EXCEPTION, "Failed to lock HardwareBuffer");
                 }
             }
@@ -1224,7 +1225,7 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
                                 "Active context burst capture failed: {}. Falling back.",
                                 e
                             );
-                            let msg_c = std::ffi::CString::new(msg).unwrap_or_else(|_| {
+                            let msg_c = std::ffi::CString::new(msg).unwrap_or_else(|e| { log::error!("Fallback used due to: {:?}", e);
                                 std::ffi::CString::new("Fallback burst capture").unwrap()
                             });
                             unsafe {

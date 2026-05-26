@@ -27,8 +27,8 @@ pub fn preprocess_shader(
             if line.trim().starts_with("// #include") {
                 let file_to_include = line.trim()[11..].trim().trim_matches('"');
                 let include_path = base_path.join(file_to_include);
-                let included_source = std::fs::read_to_string(&include_path).unwrap_or_else(|_| {
-                    panic!("Failed to read include file {}", include_path.display())
+                let included_source = std::fs::read_to_string(&include_path).unwrap_or_else(|e| {
+                    panic!("Failed to read include file {}: {:?}", include_path.display(), e)
                 });
                 let preprocessed_include = preprocess_shader(
                     &included_source,

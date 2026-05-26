@@ -90,7 +90,7 @@ fn test_gpu_image_3d_allocation() {
         &device,
         size,
     );
-    assert!(result.is_ok(), "Failed to allocate 3D Image");
+    result.as_ref().expect("Failed to allocate 3D Image");
     let gpu_image = result.unwrap();
 
     let dummy_floats = vec![1.0; (size * size * size * 4) as usize];
@@ -124,7 +124,7 @@ fn test_gpu_image_3d_allocation() {
         gpu_image.write_data(&device, &dummy_floats, data_bytes)
     };
 
-    assert!(write_result.is_ok(), "Failed to write data to 3D Image");
+    write_result.as_ref().expect("Failed to write data to 3D Image");
 
     gpu_image.destroy(&device);
 

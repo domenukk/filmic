@@ -66,7 +66,7 @@ pub fn gpu_processing(
         engine
             .instance
             .enumerate_device_extension_properties(pdevice)
-            .unwrap_or_default()
+            .unwrap_or_else(|e| { log::error!("Failed: {:?}", e); Default::default() })
     };
     let has_ext = |name: &std::ffi::CStr| -> bool {
         available_extensions.iter().any(|e| {

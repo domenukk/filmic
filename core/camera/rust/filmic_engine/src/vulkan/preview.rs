@@ -468,7 +468,7 @@ impl PreviewPipeline {
             ycbcr_conversion: vk::SamplerYcbcrConversion::null(),
             ycbcr_sampler: vk::Sampler::null(),
             pipeline_cache: std::sync::Mutex::new(std::collections::HashMap::new()),
-            frame_data: std::array::from_fn(|_| None),
+            frame_data: std::array::from_fn(|_i| None),
         })
     }
 

@@ -20,7 +20,7 @@ fn test_zero_size_image_does_not_panic() {
         DEFAULT_QUALITY,
         OutputFormat::Jpeg,
     );
-    assert!(result.is_err(), "Zero-size image must return an error");
+    { let err = result.as_ref().expect_err("Zero-size image must return an error"); log::debug!("Expected error {}: {:?}", "Zero-size image must return an error", err); }
 }
 
 #[test]
@@ -34,7 +34,7 @@ fn test_zero_width_returns_error() {
         DEFAULT_QUALITY,
         OutputFormat::Jpeg,
     );
-    assert!(result.is_err(), "Zero width must return an error");
+    { let err = result.as_ref().expect_err("Zero width must return an error"); log::debug!("Expected error {}: {:?}", "Zero width must return an error", err); }
 }
 
 #[test]
@@ -48,7 +48,7 @@ fn test_zero_height_returns_error() {
         DEFAULT_QUALITY,
         OutputFormat::Jpeg,
     );
-    assert!(result.is_err(), "Zero height must return an error");
+    { let err = result.as_ref().expect_err("Zero height must return an error"); log::debug!("Expected error {}: {:?}", "Zero height must return an error", err); }
 }
 
 #[test]
@@ -63,10 +63,7 @@ fn test_corrupt_raw_input_returns_error() {
         DEFAULT_QUALITY,
         OutputFormat::Jpeg,
     );
-    assert!(
-        result.is_err(),
-        "Corrupt/truncated RAW input must return an error, not panic"
-    );
+    { let err = result.as_ref().expect_err("Corrupt/truncated RAW input must return an error, not panic"); log::debug!("Expected error {}: {:?}", "Corrupt/truncated RAW input must return an error, not panic", err); }
 }
 
 #[test]
@@ -82,5 +79,5 @@ fn test_truncated_raw_input_returns_error() {
         DEFAULT_QUALITY,
         OutputFormat::Jpeg,
     );
-    assert!(result.is_err(), "Truncated RAW input must return an error");
+    { let err = result.as_ref().expect_err("Truncated RAW input must return an error"); log::debug!("Expected error {}: {:?}", "Truncated RAW input must return an error", err); }
 }
