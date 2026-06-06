@@ -20,10 +20,8 @@ impl FilmPreset {
             .comments()
             .lines()
             .next()
-            .ok_or("LUT file has no title in comments")?
-            .trim_start_matches('#')
-            .trim()
-            .to_string();
+            .map(|l| l.trim_start_matches('#').trim().to_string())
+            .unwrap_or_else(|| "Untitled".to_string());
 
         // Vulkan Images strictly prefer RGBA32 format (4-channels) instead of RGB32 for alignment!
         // We unpack the flat RGB f32 array and interpolate Alpha chunks mapping to 1.0.
@@ -79,6 +77,9 @@ mod tests {
     fn test_from_cube_invalid() {
         let invalid_cube = "INVALID CUBE FILE";
         let result = FilmPreset::from_cube(invalid_cube);
-        { let err = result.as_ref().unwrap_err(); log::debug!("Expected error: {:?}", err); }
+        {
+            let err = result.as_ref().unwrap_err();
+            log::debug!("Expected error: {:?}", err);
+        }
     }
 }

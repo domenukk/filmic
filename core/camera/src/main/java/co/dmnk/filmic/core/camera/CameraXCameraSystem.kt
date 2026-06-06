@@ -637,7 +637,9 @@ class CameraXCameraSystem(
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.KITKAT) {
                     try {
                         frame.close()
-                    } catch (e: Exception) {}
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Failed to close RawFrame after pipeline send failure", e)
+                    }
                 }
             }
 

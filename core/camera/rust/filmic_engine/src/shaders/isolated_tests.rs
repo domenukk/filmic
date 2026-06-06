@@ -9,7 +9,7 @@ mod tests {
         let engine = VulkanEngine::new().expect("Vulkan should be available on this host");
 
         let pdevice = engine.pick_physical_device();
-        
+
         let (pdevice, name) = pdevice.expect("Failed to pick physical device");
         println!("Picked physical device: {}", name);
 
@@ -28,7 +28,6 @@ mod tests {
                 .create_device(pdevice, &device_create_info, None)
         };
 
-        
         let device = device.expect("Failed to create logical device");
 
         // SAFETY: `device` is a valid logical device and all GPU work has completed.

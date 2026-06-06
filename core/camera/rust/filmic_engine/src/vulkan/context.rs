@@ -808,7 +808,18 @@ impl VulkanContext {
                     return;
                 }
                 if let Err(e) = gpu_image.write_data(&self.device, &preset.raw_floats, data_bytes) {
-                    println!("Failed to write lut data to GPU: {:?}", e);
+                    unsafe {
+                        ndk_sys::__android_log_print(
+                            ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
+                            std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                            std::ffi::CString::new(format!(
+                                "Failed to write lut data to GPU: {:?}",
+                                e
+                            ))
+                            .unwrap()
+                            .as_ptr(),
+                        );
+                    }
                 }
 
                 if let Some(old) = self.lut_image.take() {
@@ -830,6 +841,11 @@ impl Drop for VulkanContext {
             pipeline.destroy();
         }
         self.preview_pipeline.take();
+
+        // Destroy the LUT image before the device
+        if let Some(lut) = self.lut_image.take() {
+            lut.destroy(&self.device);
+        }
 
         // SAFETY: The handles are valid and owned by this context.
         unsafe {

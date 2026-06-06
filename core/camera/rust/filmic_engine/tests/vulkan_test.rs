@@ -124,7 +124,9 @@ fn test_gpu_image_3d_allocation() {
         gpu_image.write_data(&device, &dummy_floats, data_bytes)
     };
 
-    write_result.as_ref().expect("Failed to write data to 3D Image");
+    write_result
+        .as_ref()
+        .expect("Failed to write data to 3D Image");
 
     gpu_image.destroy(&device);
 

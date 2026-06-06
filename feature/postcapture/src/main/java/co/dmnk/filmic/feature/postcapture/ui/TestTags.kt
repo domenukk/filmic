@@ -30,3 +30,8 @@ const val SNACKBAR_POST_CAPTURE_IMAGE_SAVE_FAILURE = "snackbar_post_capture_imag
 const val SNACKBAR_POST_CAPTURE_VIDEO_SAVE_FAILURE = "snackbar_post_capture_video_save_failure"
 const val SNACKBAR_POST_CAPTURE_IMAGE_DELETE_FAILURE = "snackbar_post_capture_image_delete_failure"
 const val SNACKBAR_POST_CAPTURE_VIDEO_DELETE_FAILURE = "snackbar_post_capture_video_delete_failure"
+
+const val SNACKBAR_POST_CAPTURE_IMAGE_EDIT_SUCCESS = "snackbar_post_capture_image_edit_success"
+const val SNACKBAR_POST_CAPTURE_VIDEO_EDIT_SUCCESS = "snackbar_post_capture_video_edit_success"
+const val SNACKBAR_POST_CAPTURE_IMAGE_EDIT_FAILURE = "snackbar_post_capture_image_edit_failure"
+const val SNACKBAR_POST_CAPTURE_VIDEO_EDIT_FAILURE = "snackbar_post_capture_video_edit_failure"

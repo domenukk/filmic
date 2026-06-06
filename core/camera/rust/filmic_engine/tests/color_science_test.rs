@@ -38,7 +38,7 @@ fn test_hermetic_jpeg_compression() {
         255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255,
     ];
 
-    let jpeg = encode_to_jpeg(width, height, &rgba_buffer).expect("Failed to encode JPEG!");
+    let jpeg = encode_to_jpeg(width, height, &rgba_buffer, 100).expect("Failed to encode JPEG!");
 
     assert!(jpeg.len() > 100);
     assert_eq!(jpeg[0], 0xFF);
@@ -47,8 +47,8 @@ fn test_hermetic_jpeg_compression() {
 
 #[test]
 fn test_tetrahedral_lut_interpolation_accuracy() {
-    // Verify tetrahedral interpolation logic on a 2x2x2 cube
-    let mock_cube = r#"# Tetrahedral
+    // Parse an identity LUT — output should equal input for all corners
+    let identity_cube = r#"# Identity LUT
 LUT_3D_SIZE 2
 0.0 0.0 0.0
 1.0 0.0 0.0
@@ -59,15 +59,42 @@ LUT_3D_SIZE 2
 0.0 1.0 1.0
 1.0 1.0 1.0"#;
 
-    let preset = FilmPreset::from_cube(mock_cube).unwrap();
+    let preset = FilmPreset::from_cube(identity_cube).unwrap();
     assert_eq!(preset.size, 2);
 
-    // Sample exactly halfway along diagonal (0.5, 0.5, 0.5)
-    // Linear interpolation across identity cube yields exactly (0.5, 0.5, 0.5, 1.0)
-    let r = 0.5;
-    let g = 0.5;
-    let b = 0.5;
-    assert_eq!((r, g, b), (0.5, 0.5, 0.5));
+    // Verify the RGBA-aligned data preserves the identity mapping.
+    // Each LUT node's RGB output should match its grid position.
+    // Node ordering in .cube is: B varies fastest, then G, then R.
+    // Node (0,0,0) -> index 0: (0,0,0,1)
+    assert_eq!(&preset.raw_floats[0..4], &[0.0, 0.0, 0.0, 1.0]);
+    // Node (1,0,0) -> index 1: (1,0,0,1)
+    assert_eq!(&preset.raw_floats[4..8], &[1.0, 0.0, 0.0, 1.0]);
+    // Node (0,1,0) -> index 2: (0,1,0,1)
+    assert_eq!(&preset.raw_floats[8..12], &[0.0, 1.0, 0.0, 1.0]);
+    // Node (1,1,1) -> index 7 (last): (1,1,1,1)
+    assert_eq!(&preset.raw_floats[28..32], &[1.0, 1.0, 1.0, 1.0]);
+
+    // Verify total data length matches: size^3 * 4 (RGBA)
+    let expected_len = (preset.size as usize).pow(3) * 4;
+    assert_eq!(preset.raw_floats.len(), expected_len);
+
+    // Test a non-identity LUT — inverted colors
+    let inverted_cube = r#"# Inverted
+LUT_3D_SIZE 2
+1.0 1.0 1.0
+0.0 1.0 1.0
+1.0 0.0 1.0
+0.0 0.0 1.0
+1.0 1.0 0.0
+0.0 1.0 0.0
+1.0 0.0 0.0
+0.0 0.0 0.0"#;
+
+    let inverted = FilmPreset::from_cube(inverted_cube).unwrap();
+    // Node (0,0,0) should map to (1,1,1) in an inverted LUT
+    assert_eq!(&inverted.raw_floats[0..3], &[1.0, 1.0, 1.0]);
+    // Node (1,1,1) should map to (0,0,0) in an inverted LUT
+    assert_eq!(&inverted.raw_floats[28..31], &[0.0, 0.0, 0.0]);
 }
 
 #[test]

@@ -107,6 +107,54 @@ impl<'a> Drop for DescriptorSetGuard<'a> {
     }
 }
 
+/// RAII guard that owns AHB-imported Vulkan resources (image, memory, view)
+/// during the fallible section of [`PreviewPipeline::render`].
+///
+/// If the guard is dropped without calling [`Self::commit`], the resources are
+/// destroyed in the correct reverse order: view → image → memory.
+struct AhbResourceGuard<'a> {
+    device: &'a Device,
+    ahb_image: vk::Image,
+    ahb_memory: vk::DeviceMemory,
+    ahb_view: vk::ImageView,
+    committed: bool,
+}
+
+impl<'a> AhbResourceGuard<'a> {
+    fn new(device: &'a Device, ahb_image: vk::Image, ahb_memory: vk::DeviceMemory) -> Self {
+        Self {
+            device,
+            ahb_image,
+            ahb_memory,
+            ahb_view: vk::ImageView::null(),
+            committed: false,
+        }
+    }
+
+    fn set_ahb_view(&mut self, view: vk::ImageView) {
+        self.ahb_view = view;
+    }
+
+    fn commit(mut self) -> (vk::Image, vk::DeviceMemory, vk::ImageView) {
+        self.committed = true;
+        (self.ahb_image, self.ahb_memory, self.ahb_view)
+    }
+}
+
+impl<'a> Drop for AhbResourceGuard<'a> {
+    fn drop(&mut self) {
+        if !self.committed {
+            unsafe {
+                if self.ahb_view != vk::ImageView::null() {
+                    self.device.destroy_image_view(self.ahb_view, None);
+                }
+                self.device.destroy_image(self.ahb_image, None);
+                self.device.free_memory(self.ahb_memory, None);
+            }
+        }
+    }
+}
+
 pub struct SwapchainBundle {
     pub swapchain: vk::SwapchainKHR,
     pub loader: ash::extensions::khr::Swapchain,
@@ -488,7 +536,13 @@ impl PreviewPipeline {
                 .map_err(|e| format!("Failed to wait for device idle: {:?}", e))?;
 
             // Destroy old resources
-            for (_, pipe) in self.pipeline_cache.lock().unwrap().drain() {
+            // If the mutex is poisoned during recreate, recover to avoid leaking GPU resources.
+            for (_, pipe) in self
+                .pipeline_cache
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .drain()
+            {
                 self.common.device.destroy_pipeline(pipe, None);
             }
             if self.pipeline != vk::Pipeline::null() {
@@ -530,6 +584,20 @@ impl PreviewPipeline {
 
             // Clear cached frame data
             for old_data in self.frame_data.iter_mut().filter_map(|d| d.take()) {
+                let mut sets_to_free = vec![old_data.descriptor_set];
+                if old_data.ycbcr_descriptor_set != vk::DescriptorSet::null() {
+                    sets_to_free.push(old_data.ycbcr_descriptor_set);
+                }
+                if let Err(e) = self
+                    .common
+                    .device
+                    .free_descriptor_sets(self.common.descriptor_pool, &sets_to_free)
+                {
+                    eprintln!(
+                        "Vulkan: free_descriptor_sets failed in recreate_pipeline: {:?}",
+                        e
+                    );
+                }
                 self.common
                     .device
                     .destroy_image_view(old_data.ahb_view, None);
@@ -1000,6 +1068,8 @@ impl PreviewPipeline {
                 .device
                 .allocate_memory(&alloc_info, None)
                 .map_err(|e| format!("Failed to allocate memory: {:?}", e))?;
+            let mut ahb_guard = AhbResourceGuard::new(&self.common.device, ahb_image, ahb_memory);
+
             self.common
                 .device
                 .bind_image_memory(ahb_image, ahb_memory, 0)
@@ -1030,6 +1100,7 @@ impl PreviewPipeline {
                 .device
                 .create_image_view(&view_info, None)
                 .map_err(|e| format!("Failed to create image view: {:?}", e))?;
+            ahb_guard.set_ahb_view(ahb_view);
 
             let mut descriptor_guard =
                 DescriptorSetGuard::new(&self.common.device, self.common.descriptor_pool);
@@ -1551,6 +1622,7 @@ impl PreviewPipeline {
             }
 
             let committed = descriptor_guard.commit();
+            let (ahb_image, ahb_memory, ahb_view) = ahb_guard.commit();
 
             self.frame_data[self.current_frame] = Some(FrameData {
                 descriptor_set: committed.descriptor_set,
@@ -1582,7 +1654,10 @@ impl PreviewPipeline {
     ) -> Result<vk::Pipeline, String> {
         let key = (log_mode, lut_enabled, tonemap_mode, is_raw);
         {
-            let cache = self.pipeline_cache.lock().unwrap();
+            let cache = self
+                .pipeline_cache
+                .lock()
+                .map_err(|e| format!("Failed to lock pipeline cache: {:?}", e))?;
             if let Some(&pipeline) = cache.get(&key) {
                 return Ok(pipeline);
             }
@@ -1622,7 +1697,10 @@ impl PreviewPipeline {
                 })?[0]
         };
 
-        self.pipeline_cache.lock().unwrap().insert(key, pipeline);
+        self.pipeline_cache
+            .lock()
+            .map_err(|e| format!("Failed to lock pipeline cache for insert: {:?}", e))?
+            .insert(key, pipeline);
 
         Ok(pipeline)
     }
@@ -1667,6 +1745,15 @@ impl Drop for PreviewPipeline {
                 old_data.film_sim_buffer.destroy(&self.common.device);
             }
 
+            if self.ycbcr_sampler != vk::Sampler::null() {
+                self.common.device.destroy_sampler(self.ycbcr_sampler, None);
+            }
+            if self.ycbcr_conversion != vk::SamplerYcbcrConversion::null() {
+                self.common
+                    .device
+                    .destroy_sampler_ycbcr_conversion(self.ycbcr_conversion, None);
+            }
+
             self.intermediate_image.destroy(&self.common.device);
             self.ycbcr_rgba_image.destroy(&self.common.device);
             if self.ycbcr_pipeline != vk::Pipeline::null() {
@@ -1699,7 +1786,13 @@ impl Drop for PreviewPipeline {
             self.common
                 .device
                 .destroy_descriptor_set_layout(self.descriptor_set_layout, None);
-            for (_, pipe) in self.pipeline_cache.lock().unwrap().drain() {
+            // If the mutex is poisoned during drop(), recover to avoid leaking GPU resources.
+            for (_, pipe) in self
+                .pipeline_cache
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .drain()
+            {
                 self.common.device.destroy_pipeline(pipe, None);
             }
             self.common.device.destroy_pipeline(self.pipeline, None);

@@ -5,7 +5,7 @@ use crate::{
     vulkan::{
         memory::{GpuBuffer, GpuImage3D, UploadContext},
         pipeline::PushConstants,
-        shader_bindings::{demosaic, passthrough},
+        shader_bindings::{blur, demosaic, passthrough},
     },
 };
 
@@ -245,7 +245,9 @@ impl ProcessResources {
             p_device,
             device,
             output_size,
-            vk::BufferUsageFlags::STORAGE_BUFFER | vk::BufferUsageFlags::TRANSFER_SRC,
+            vk::BufferUsageFlags::STORAGE_BUFFER
+                | vk::BufferUsageFlags::TRANSFER_SRC
+                | vk::BufferUsageFlags::TRANSFER_DST,
         )
         .map_err(|e| e.to_string())?;
 
@@ -672,13 +674,13 @@ impl GpuPipeline {
             let writes = [
                 vk::WriteDescriptorSet::builder()
                     .dst_set(blur_set)
-                    .dst_binding(0)
+                    .dst_binding(blur::INPUT_TEXTURE)
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                     .image_info(&in_image_info)
                     .build(),
                 vk::WriteDescriptorSet::builder()
                     .dst_set(blur_set)
-                    .dst_binding(1)
+                    .dst_binding(blur::OUTPUT_TEXTURE)
                     .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
                     .image_info(&out_image_info)
                     .build(),
@@ -897,16 +899,6 @@ impl GpuPipeline {
         resources
             .staging_buffer
             .write_data(&self.common.device, &raw_floats)
-            .map_err(|e| e.to_string())?;
-
-        let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
-            matrix: recipe.color_matrix,
-            saturation: recipe.saturation,
-            padding: [0.0; 3],
-        };
-        resources
-            .film_sim_buffer
-            .write_data(&self.common.device, &[uniforms])
             .map_err(|e| e.to_string())?;
 
         unsafe {
@@ -1647,7 +1639,10 @@ impl GpuPipeline {
             is_raw,
         };
         {
-            let cache = self.main_pipeline_cache.lock().unwrap();
+            let cache = self
+                .main_pipeline_cache
+                .lock()
+                .map_err(|e| format!("Failed to lock pipeline cache: {:?}", e))?;
             if let Some(&pipeline) = cache.get(&key) {
                 return Ok(pipeline);
             }
@@ -1689,7 +1684,7 @@ impl GpuPipeline {
 
         self.main_pipeline_cache
             .lock()
-            .unwrap()
+            .map_err(|e| format!("Failed to lock pipeline cache for insert: {:?}", e))?
             .insert(key, pipeline);
 
         Ok(pipeline)
@@ -1706,7 +1701,34 @@ impl GpuPipeline {
             self.common
                 .device
                 .destroy_descriptor_set_layout(self.demosaic_layout, None);
-            for (_, pipe) in self.main_pipeline_cache.lock().unwrap().drain() {
+
+            self.common
+                .device
+                .destroy_pipeline(self.blur_pipeline, None);
+            self.common
+                .device
+                .destroy_pipeline_layout(self.blur_pipeline_layout, None);
+            self.common
+                .device
+                .destroy_descriptor_set_layout(self.blur_layout, None);
+
+            self.common
+                .device
+                .destroy_pipeline(self.passthrough_pipeline, None);
+            self.common
+                .device
+                .destroy_pipeline_layout(self.passthrough_pipeline_layout, None);
+            self.common
+                .device
+                .destroy_descriptor_set_layout(self.passthrough_layout, None);
+
+            // If the mutex is poisoned during destroy(), recover to avoid leaking GPU resources.
+            for (_, pipe) in self
+                .main_pipeline_cache
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .drain()
+            {
                 self.common.device.destroy_pipeline(pipe, None);
             }
             self.common

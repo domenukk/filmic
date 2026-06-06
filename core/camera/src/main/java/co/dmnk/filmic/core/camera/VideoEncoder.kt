@@ -348,7 +348,9 @@ class VideoEncoder(
         audioCodec?.let {
             try {
                 it.stop()
-            } catch (e: Exception) {}
+            } catch (e: Exception) {
+                Log.w(TAG, "Error stopping audio codec during cleanup", e)
+            }
             it.release()
         }
         audioRecord?.release()
@@ -419,7 +421,9 @@ class VideoEncoder(
         videoCodec?.let {
             try {
                 it.stop()
-            } catch (e: Exception) {}
+            } catch (e: Exception) {
+                Log.w(TAG, "Error stopping video codec during cleanup", e)
+            }
             it.release()
         }
         if (activeStreams.decrementAndGet() == 0) {

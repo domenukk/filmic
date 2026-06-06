@@ -215,5 +215,5 @@ pub fn get_active_recipe() -> MutexGuard<'static, FilmRecipe> {
     ACTIVE_RECIPE
         .get_or_init(|| Mutex::new(FilmRecipe::default()))
         .lock()
-        .unwrap()
+        .unwrap_or_else(|e| e.into_inner())
 }

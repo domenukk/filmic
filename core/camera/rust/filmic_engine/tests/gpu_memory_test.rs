@@ -88,7 +88,16 @@ fn test_memory_out_of_bounds_write_protection() {
     let overflow_data: Vec<f32> = vec![1.0, 2.0, 3.0];
     let result = gpu_buffer.write_data(&device, &overflow_data);
 
-    { let err = result.as_ref().expect_err("Vulkan engine MUST block out of bounds writes!"); log::debug!("Expected error {}: {:?}", "Vulkan engine MUST block out of bounds writes!", err); }
+    {
+        let err = result
+            .as_ref()
+            .expect_err("Vulkan engine MUST block out of bounds writes!");
+        log::debug!(
+            "Expected error {}: {:?}",
+            "Vulkan engine MUST block out of bounds writes!",
+            err
+        );
+    }
     assert_eq!(
         result.unwrap_err().to_string(),
         "Input data exceeds capacity of GPU buffer!"
@@ -124,7 +133,10 @@ fn test_memory_out_of_bounds_read_protection() {
     // Try to read 3 floats - MUST FAIL gracefully
     let result = gpu_buffer.read_data::<f32>(&device, 3);
 
-    { let err = result.as_ref().unwrap_err(); log::debug!("Expected error: {:?}", err); }
+    {
+        let err = result.as_ref().unwrap_err();
+        log::debug!("Expected error: {:?}", err);
+    }
     assert_eq!(
         result.unwrap_err().to_string(),
         "Read request exceeds GPU buffer capacity."

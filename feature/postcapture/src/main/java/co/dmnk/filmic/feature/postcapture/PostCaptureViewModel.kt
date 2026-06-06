@@ -15,8 +15,14 @@
  */
 package co.dmnk.filmic.feature.postcapture
 
+import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -27,13 +33,18 @@ import androidx.media3.common.Player.COMMAND_PLAY_PAUSE
 import androidx.media3.common.Player.COMMAND_PREPARE
 import androidx.media3.common.Player.COMMAND_SET_MEDIA_ITEM
 import androidx.media3.exoplayer.ExoPlayer
+import co.dmnk.filmic.core.camera.FilmicEngine
 import co.dmnk.filmic.data.media.Media
 import co.dmnk.filmic.data.media.MediaDescriptor
 import co.dmnk.filmic.data.media.MediaRepository
 import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_DELETE_FAILURE
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_EDIT_FAILURE
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_EDIT_SUCCESS
 import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_SAVE_FAILURE
 import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_SAVE_SUCCESS
 import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_DELETE_FAILURE
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_EDIT_FAILURE
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_EDIT_SUCCESS
 import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_SAVE_FAILURE
 import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_SAVE_SUCCESS
 import co.dmnk.filmic.ui.controller.SnackBarController
@@ -47,6 +58,7 @@ import co.dmnk.filmic.ui.uistate.postcapture.ShareButtonUiState
 import co.dmnk.filmic.ui.uistateadapter.postcapture.from
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.nio.ByteBuffer
 import javax.inject.Inject
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -434,13 +446,161 @@ class PostCaptureViewModel @Inject constructor(
         viewModelScope.launch {
             val currentMediaDescriptor = loadedMediaFlow.value.first
             if (currentMediaDescriptor is MediaDescriptor.Content.Video) {
-                Log.d(TAG, "Strategy C: Post-Capture Log Grading starting for video...")
-                // TODO: Import previously captured log video, invert log curve to recover
-                // linear light, and run through full grading pipeline via FilmicEngine.
-            } else {
-                Log.d(TAG, "Raw Editor not implemented yet")
+                gradeVideo(currentMediaDescriptor)
+            } else if (currentMediaDescriptor is MediaDescriptor.Content.Image) {
+                processRawImage(currentMediaDescriptor)
             }
         }
+    }
+
+    /**
+     * Strategy C: Post-Capture Log Grading.
+     *
+     * Extracts a representative frame from the captured log video,
+     * inverts the log curve via FilmicEngine's grading pipeline,
+     * and saves the graded result as a JPEG to the MediaStore.
+     */
+    private suspend fun gradeVideo(videoDescriptor: MediaDescriptor.Content.Video) {
+        val cookieInt = snackBarController.incrementAndGetSnackBarCount()
+        val cookie = "VideoGrade-$cookieInt"
+        try {
+            Log.d(TAG, "Strategy C: Post-Capture Log Grading starting for video...")
+
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(context, videoDescriptor.uri)
+
+                // Extract a representative frame from the middle of the video
+                val durationMs = retriever.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_DURATION
+                )?.toLongOrNull() ?: 0L
+                val frameTimeUs = (durationMs / 2) * 1000L
+                val frameBitmap = retriever.getFrameAtTime(
+                    frameTimeUs,
+                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+                ) ?: throw IllegalStateException("Failed to extract frame from video")
+
+                val gradedBytes = processBitmapThroughEngine(frameBitmap)
+                frameBitmap.recycle()
+                gradedBytes ?: throw IllegalStateException(
+                    "FilmicEngine returned null for video frame grading"
+                )
+
+                saveGradedJpegToMediaStore(gradedBytes, "FilmicGraded_Video")
+                Log.d(TAG, "Strategy C: Video log grading completed successfully")
+
+                snackBarController.addSnackBarData(
+                    SnackbarData(
+                        cookie = cookie,
+                        stringResource = R.string.snackbar_edit_video_success,
+                        withDismissAction = true,
+                        testTag = SNACKBAR_POST_CAPTURE_VIDEO_EDIT_SUCCESS
+                    )
+                )
+            } finally {
+                retriever.release()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Strategy C video grading failed", e)
+            snackBarController.addSnackBarData(
+                SnackbarData(
+                    cookie = cookie,
+                    stringResource = R.string.snackbar_edit_video_failure,
+                    withDismissAction = true,
+                    testTag = SNACKBAR_POST_CAPTURE_VIDEO_EDIT_FAILURE
+                )
+            )
+        }
+    }
+
+    /**
+     * Raw Photo Editor: loads image data from the content URI,
+     * processes it through FilmicEngine's grading pipeline,
+     * and saves the result as a JPEG to the MediaStore.
+     */
+    private suspend fun processRawImage(imageDescriptor: MediaDescriptor.Content.Image) {
+        val cookieInt = snackBarController.incrementAndGetSnackBarCount()
+        val cookie = "ImageEdit-$cookieInt"
+        try {
+            Log.d(TAG, "Raw Editor: processing image from ${imageDescriptor.uri}")
+
+            val bitmap = context.contentResolver.openInputStream(imageDescriptor.uri)?.use {
+                BitmapFactory.decodeStream(it)
+            } ?: throw IllegalStateException("Failed to load image from URI")
+
+            val gradedBytes = processBitmapThroughEngine(bitmap)
+            bitmap.recycle()
+            gradedBytes ?: throw IllegalStateException(
+                "FilmicEngine returned null for raw image processing"
+            )
+
+            saveGradedJpegToMediaStore(gradedBytes, "FilmicEdited_Photo")
+            Log.d(TAG, "Raw Editor: image processing completed successfully")
+
+            snackBarController.addSnackBarData(
+                SnackbarData(
+                    cookie = cookie,
+                    stringResource = R.string.snackbar_edit_image_success,
+                    withDismissAction = true,
+                    testTag = SNACKBAR_POST_CAPTURE_IMAGE_EDIT_SUCCESS
+                )
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Raw image processing failed", e)
+            snackBarController.addSnackBarData(
+                SnackbarData(
+                    cookie = cookie,
+                    stringResource = R.string.snackbar_edit_image_failure,
+                    withDismissAction = true,
+                    testTag = SNACKBAR_POST_CAPTURE_IMAGE_EDIT_FAILURE
+                )
+            )
+        }
+    }
+
+    /**
+     * Extracts RGBA pixel data from a [Bitmap] and runs it through
+     * [FilmicEngine.processExternalRawBytes].
+     */
+    private fun processBitmapThroughEngine(bitmap: Bitmap): ByteArray? {
+        val width = bitmap.width
+        val height = bitmap.height
+        val rgbaBuffer = ByteBuffer.allocateDirect(width * height * 4)
+        bitmap.copyPixelsToBuffer(rgbaBuffer)
+        rgbaBuffer.rewind()
+        return FilmicEngine.processExternalRawBytes(rgbaBuffer, width, height)
+    }
+
+    /**
+     * Saves graded JPEG bytes to the public MediaStore image collection.
+     */
+    private fun saveGradedJpegToMediaStore(jpegBytes: ByteArray, prefix: String) {
+        val filename = "${prefix}_${System.currentTimeMillis()}.jpg"
+        val contentValues = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
+            put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "DCIM/Camera")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+        }
+        val uri = context.contentResolver.insert(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            contentValues
+        ) ?: throw IllegalStateException("Failed to create MediaStore entry")
+
+        context.contentResolver.openOutputStream(uri)?.use { it.write(jpegBytes) }
+            ?: throw IllegalStateException("Failed to open output stream for $uri")
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            contentValues.clear()
+            contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
+            val rowsUpdated = context.contentResolver.update(uri, contentValues, null, null)
+            if (rowsUpdated == 0) {
+                Log.w(TAG, "Failed to clear IS_PENDING flag for $uri")
+            }
+        }
+        Log.d(TAG, "Saved graded result to MediaStore: $uri")
     }
 }
 

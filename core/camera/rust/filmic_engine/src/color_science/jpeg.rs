@@ -2,7 +2,12 @@ use image::{ColorType, codecs::jpeg::JpegEncoder};
 
 /// Encodes raw RGBA 8-bit pixels from the Vulkan buffer into a standardized JPEG binary blob.
 /// Relies on pure-Rust compilation to maintain strict hermetic Android builds without depending on NASM/CMake.
-pub fn encode_to_jpeg(width: u32, height: u32, rgba_pixels: &[u8]) -> Result<Vec<u8>, String> {
+pub fn encode_to_jpeg(
+    width: u32,
+    height: u32,
+    rgba_pixels: &[u8],
+    quality: u8,
+) -> Result<Vec<u8>, String> {
     // Validate bounds
     let pixel_count = (width as usize)
         .checked_mul(height as usize)
@@ -31,8 +36,7 @@ pub fn encode_to_jpeg(width: u32, height: u32, rgba_pixels: &[u8]) -> Result<Vec
 
     let mut jpeg_data = Vec::new();
 
-    // Configure maximal 100% Quality JPEG encoding to preserve Film Halation and exact Grain structures
-    let mut encoder = JpegEncoder::new_with_quality(&mut jpeg_data, 100);
+    let mut encoder = JpegEncoder::new_with_quality(&mut jpeg_data, quality);
 
     encoder
         .encode(&rgb_pixels, width, height, ColorType::Rgb8.into())

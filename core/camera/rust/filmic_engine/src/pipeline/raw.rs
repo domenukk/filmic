@@ -54,6 +54,10 @@ pub fn demosaic_raw<'a>(
         let w = image.width as u32;
         let h = image.height as u32;
 
+        // Resize the output buffer to match the actual decoded image dimensions
+        *buffer = RgbBuffer::try_new_rgb(w, h)
+            .map_err(|e| -> Box<dyn std::error::Error> { format!("{e}").into() })?;
+
         let bayer_cfa = match image.cfa.name.as_str() {
             CFA_NAME_RGGB_STR => bayer::CFA::RGGB,
             CFA_NAME_BGGR_STR => bayer::CFA::BGGR,
@@ -237,13 +241,14 @@ pub fn merge_burst_frames(
             .par_chunks_exact_mut(chunk_size)
             .enumerate()
             .for_each(|(y, row)| {
-                let ty = (y as i32 + offset.dy) as usize;
-                if ty < height as usize {
+                let ty = y as i32 + offset.dy;
+                if ty >= 0 && (ty as usize) < height as usize {
                     for x in 0..width as usize {
-                        let tx = (x as i32 + offset.dx) as usize;
-                        if tx < width as usize {
+                        let tx = x as i32 + offset.dx;
+                        if tx >= 0 && (tx as usize) < width as usize {
                             let idx = x * RGBA_CHANNELS;
-                            let target_idx = (ty * width as usize + tx) * RGBA_CHANNELS;
+                            let target_idx =
+                                (ty as usize * width as usize + tx as usize) * RGBA_CHANNELS;
 
                             row[idx] += u16::from(target_frame[target_idx]);
                             row[idx + SECOND_INDEX] +=

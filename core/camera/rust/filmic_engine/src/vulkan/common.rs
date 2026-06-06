@@ -230,8 +230,8 @@ impl VulkanCommon {
     ) -> Result<(vk::DescriptorSetLayout, vk::PipelineLayout, vk::Pipeline), String> {
         let device = &self.device;
         let blur_bindings = compute_bindings![
-            0 => vk::DescriptorType::SAMPLED_IMAGE, // INPUT
-            1 => vk::DescriptorType::STORAGE_IMAGE, // OUTPUT
+            blur::INPUT_TEXTURE => vk::DescriptorType::SAMPLED_IMAGE, // INPUT
+            blur::OUTPUT_TEXTURE => vk::DescriptorType::STORAGE_IMAGE, // OUTPUT
         ];
         let blur_layout_info =
             vk::DescriptorSetLayoutCreateInfo::builder().bindings(&blur_bindings);

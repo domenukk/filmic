@@ -36,18 +36,21 @@ pub fn get_zsl_buffer() -> &'static Mutex<VecDeque<ZslFrame>> {
 
 #[must_use]
 pub fn pop_burst_frames(count: usize) -> Vec<ZslFrame> {
-    if let Ok(mut buffer) = get_zsl_buffer().lock() {
-        let actual_count = count.min(buffer.len());
-        let mut frames = Vec::with_capacity(actual_count);
-        for _ in 0..actual_count {
-            if let Some(frame) = buffer.pop_back() {
-                frames.push(frame);
-            }
+    let mut buffer = match get_zsl_buffer().lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => {
+            eprintln!("Warning: ZSL buffer mutex was poisoned, recovering");
+            poisoned.into_inner()
         }
-        frames
-    } else {
-        Vec::new()
+    };
+    let actual_count = count.min(buffer.len());
+    let mut frames = Vec::with_capacity(actual_count);
+    for _ in 0..actual_count {
+        if let Some(frame) = buffer.pop_back() {
+            frames.push(frame);
+        }
     }
+    frames
 }
 
 pub mod color_science;
@@ -90,10 +93,16 @@ mod tests {
     }
 
     #[test]
-    fn test_bind_surface_jni_mock() {
-        // We cannot initialize real JNIEnv on host.
-        // We validate that the signature and names match expectation.
-        let fn_name = "Java_com_google_jetpackcamera_core_camera_FilmicEngine_bindSurface";
-        assert!(fn_name.contains("bindSurface"));
+    fn test_zsl_buffer_operations() {
+        // Verify that the ZSL buffer can be initialized and basic operations work
+        let buffer = get_zsl_buffer();
+        let guard = buffer.lock().unwrap();
+        // Verify it starts empty or can be accessed
+        assert!(guard.len() <= guard.capacity());
+        drop(guard);
+
+        // Verify pop_burst_frames handles empty buffer gracefully
+        let frames = pop_burst_frames(5);
+        assert!(frames.is_empty());
     }
 }

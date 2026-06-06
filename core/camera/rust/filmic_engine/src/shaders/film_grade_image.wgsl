@@ -150,12 +150,13 @@ fn apply_s_curve(color: vec3<f32>, midpoint: f32) -> vec3<f32> {
         return color;
     }
     
+    let c = clamp(color, vec3<f32>(0.0), vec3<f32>(1.0));
     let k = midpoint / max(1.0 - midpoint, 0.001);
     
-    let condition = color < vec3<f32>(0.5);
+    let condition = c < vec3<f32>(0.5);
     
-    let toe = 0.5 * pow(2.0 * color, vec3<f32>(k));
-    let shoulder = 1.0 - 0.5 * pow(2.0 * (1.0 - color), vec3<f32>(k));
+    let toe = 0.5 * pow(2.0 * c, vec3<f32>(k));
+    let shoulder = 1.0 - 0.5 * pow(2.0 * (1.0 - c), vec3<f32>(k));
     
     return select(shoulder, toe, condition);
 }

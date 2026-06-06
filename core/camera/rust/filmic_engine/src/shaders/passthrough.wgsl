@@ -48,7 +48,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         return;
     }
     
-    let index = (u32(coords.y) * u32(pc.width) + u32(coords.x)) * 3u;
+    let index = (u32(coords.y) * u32(pc.width) + u32(coords.x)) * 4u;
     let r = input_pixels[index];
     let g = input_pixels[index + 1u];
     let b = input_pixels[index + 2u];

@@ -1,5 +1,6 @@
 fn random(coords: vec2<i32>, time: f32) -> f32 {
-    var u = u32(coords.x) ^ u32(coords.y) ^ bitcast<u32>(time);
+    // Use prime multipliers to prevent diagonal coordinate correlation patterns (cross-hatching)
+    var u = u32(coords.x) * 1597334677u ^ u32(coords.y) * 3812015801u ^ bitcast<u32>(time);
     u = u * 0xed5ad4bbu;
     u = u ^ (u >> 11);
     u = u * 0xac4c1b51u;

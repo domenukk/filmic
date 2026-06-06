@@ -37,5 +37,9 @@
 
     <string name="title_share_media_chooser">Share Media</string>
 
+    <string name="snackbar_edit_image_success">Image processed successfully</string>
+    <string name="snackbar_edit_video_success">Video graded successfully</string>
+    <string name="snackbar_edit_image_failure">Image processing failed</string>
+    <string name="snackbar_edit_video_failure">Video grading failed</string>
 
 </resources>

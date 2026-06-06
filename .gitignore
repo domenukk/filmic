@@ -20,3 +20,7 @@ local.properties
 target
 *.so
 /GEMINI.md
+# Agent-generated metadata
+.agents/
+ORIGINAL_REQUEST.md
+*.wgsl.processed

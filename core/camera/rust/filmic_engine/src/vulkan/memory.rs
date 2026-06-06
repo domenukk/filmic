@@ -107,6 +107,12 @@ impl GpuBuffer {
             let data_ptr =
                 device.map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())?;
 
+            let align = std::mem::align_of::<T>();
+            if !(data_ptr as usize).is_multiple_of(align) {
+                device.unmap_memory(self.memory);
+                return Err("Mapped memory is not properly aligned for type T".into());
+            }
+
             std::ptr::copy_nonoverlapping(data_ptr as *const T, output.as_mut_ptr(), count);
 
             device.unmap_memory(self.memory);
@@ -238,6 +244,11 @@ impl GpuImage3D {
         data: &[f32],
         data_size: u64,
     ) -> Result<(), Box<dyn std::error::Error>> {
+        let actual_data_size = std::mem::size_of_val(data) as u64;
+        if actual_data_size > data_size {
+            return Err("Input data exceeds specified mapping size for GpuImage3D".into());
+        }
+
         unsafe {
             let data_ptr =
                 device.map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())?;

@@ -83,7 +83,7 @@ fn build_icc_app2_segments(profile: &[u8]) -> Vec<u8> {
     let mut segments = Vec::with_capacity(profile.len() + num_chunks * 18);
 
     for (i, chunk) in profile.chunks(MAX_CHUNK_DATA).enumerate() {
-        let segment_len = (ICC_HEADER.len() + 2 + chunk.len()) as u16;
+        let segment_len = (2 + ICC_HEADER.len() + 2 + chunk.len()) as u16;
         segments.extend_from_slice(&[0xFF, 0xE2]); // APP2 marker
         segments.extend_from_slice(&segment_len.to_be_bytes());
         segments.extend_from_slice(ICC_HEADER);
@@ -221,7 +221,9 @@ pub fn export_dng(
     height: u32,
 ) -> Result<Vec<u8>, crate::EngineError> {
     let mut out_buffer = std::io::Cursor::new(Vec::new());
-    raw::export_dng(&mut out_buffer, &raw_data, width, height)
-        .map_err(|e| { log::error!("Processing error: {:?}", e); crate::EngineError::ProcessingError })?;
+    raw::export_dng(&mut out_buffer, &raw_data, width, height).map_err(|e| {
+        log::error!("Processing error: {:?}", e);
+        crate::EngineError::ProcessingError
+    })?;
     Ok(out_buffer.into_inner())
 }

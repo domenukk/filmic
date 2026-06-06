@@ -50,8 +50,8 @@ pub fn calculate_alignment(
     }
 
     // 2. Search the rest of the range
-    for dy in -search_range..search_range {
-        for dx in -search_range..search_range {
+    for dy in -search_range..=search_range {
+        for dx in -search_range..=search_range {
             if dx == 0 && dy == 0 {
                 continue;
             }
