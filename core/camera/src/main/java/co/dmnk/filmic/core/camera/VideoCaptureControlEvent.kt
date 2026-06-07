@@ -20,7 +20,7 @@ import co.dmnk.filmic.model.SaveLocation
 /**
  * Represents events that control video capture operations.
  */
-sealed interface VideoCaptureControlEvent {
+internal sealed interface VideoCaptureControlEvent {
 
     /**
      * Starts video recording.

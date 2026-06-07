@@ -23,9 +23,11 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.isGranted
 import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DarkMode
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.FlashMode
+import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
 import co.dmnk.filmic.model.LowLightBoostPriority
 import co.dmnk.filmic.model.StabilizationMode
@@ -76,7 +78,7 @@ class SettingsViewModel @Inject constructor(
             updatedSettings.videoQuality
             SettingsUiState.Enabled(
                 aspectRatioUiState = AspectRatioUiState.Enabled(updatedSettings.aspectRatio),
-                streamConfigUiState = StreamConfigUiState.Enabled(updatedSettings.streamConfig),
+                streamConfigUiState = getStreamConfigUiState(updatedSettings),
                 maxVideoDurationUiState = MaxVideoDurationUiState.Enabled(
                     updatedSettings.maxVideoDurationMillis
                 ),
@@ -203,6 +205,26 @@ class SettingsViewModel @Inject constructor(
             autoSelectableState = autoSelectableState,
             lowLightSelectableState = llbSelectableState
         )
+    }
+
+    private fun getStreamConfigUiState(cameraAppSettings: CameraAppSettings): StreamConfigUiState {
+        if (cameraAppSettings.concurrentCameraMode == ConcurrentCameraMode.DUAL) {
+            return StreamConfigUiState.Disabled(
+                DisabledRationale.ConcurrentCameraUnsupportedRationale(
+                    R.string.stream_config_rationale_prefix
+                )
+            )
+        }
+
+        if (cameraAppSettings.imageFormat == ImageOutputFormat.JPEG_ULTRA_HDR) {
+            return StreamConfigUiState.Disabled(
+                DisabledRationale.UltraHdrUnsupportedRationale(
+                    R.string.stream_config_rationale_prefix
+                )
+            )
+        }
+
+        return StreamConfigUiState.Enabled(cameraAppSettings.streamConfig)
     }
 
     private fun getAudioUiState(isAudioEnabled: Boolean, permissionGranted: Boolean): AudioUiState =

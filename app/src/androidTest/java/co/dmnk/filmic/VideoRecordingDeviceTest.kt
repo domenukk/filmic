@@ -43,11 +43,12 @@ import co.dmnk.filmic.utils.longClickForVideoRecording
 import co.dmnk.filmic.utils.longClickForVideoRecordingCheckingElapsedTime
 import co.dmnk.filmic.utils.pressAndDragToLockVideoRecording
 import co.dmnk.filmic.utils.runMainActivityMediaStoreAutoDeleteScenarioTest
-import co.dmnk.filmic.utils.runScenarioTestForResult
+import co.dmnk.filmic.utils.runMainActivityScenarioTestForResult
 import co.dmnk.filmic.utils.tapStartLockedVideoRecording
 import co.dmnk.filmic.utils.waitForCaptureButton
 import co.dmnk.filmic.utils.waitForNodeWithTag
 import com.google.common.truth.Truth
+
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import org.junit.Rule
@@ -109,9 +110,9 @@ internal class VideoRecordingDeviceTest {
         val timeStamp = System.currentTimeMillis()
         val uri = getTestUri(MOVIES_DIR_PATH, timeStamp, "mp4")
         val result =
-            runScenarioTestForResult<MainActivity>(
+            runMainActivityScenarioTestForResult(
                 getSingleImageCaptureIntent(uri, MediaStore.ACTION_VIDEO_CAPTURE),
-                activityExtras = cacheParam.extras
+                extras = cacheParam.extras
             ) {
                 // Wait for the capture button to be displayed
                 composeTestRule.waitForCaptureButton()
@@ -127,9 +128,9 @@ internal class VideoRecordingDeviceTest {
         val timeStamp = System.currentTimeMillis()
         val uri = getTestUri(MOVIES_DIR_PATH, timeStamp, "mp4")
         val result =
-            runScenarioTestForResult<MainActivity>(
+            runMainActivityScenarioTestForResult(
                 getSingleImageCaptureIntent(uri, MediaStore.ACTION_VIDEO_CAPTURE),
-                activityExtras = cacheParam.extras
+                extras = cacheParam.extras
             ) {
                 // Wait for the capture button to be displayed
                 composeTestRule.waitForCaptureButton()
@@ -149,9 +150,9 @@ internal class VideoRecordingDeviceTest {
     fun video_capture_external_illegal_uri() {
         val uri = Uri.parse("asdfasdf")
         val result =
-            runScenarioTestForResult<MainActivity>(
+            runMainActivityScenarioTestForResult(
                 getSingleImageCaptureIntent(uri, MediaStore.ACTION_VIDEO_CAPTURE),
-                activityExtras = cacheParam.extras
+                extras = cacheParam.extras
             ) {
                 // Wait for the capture button to be displayed
                 composeTestRule.waitForCaptureButton()

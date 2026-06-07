@@ -26,6 +26,7 @@ import com.google.common.truth.Truth.assertThat
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.DarkMode
 import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.proto.ImageOutputFormat as ImageOutputFormatProto
 import co.dmnk.filmic.settings.model.TYPICAL_SYSTEM_CONSTRAINTS
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -193,6 +194,30 @@ internal class CameraAppSettingsViewModelTest {
 
         assertThat(initialDarkMode).isEqualTo(DarkMode.DARK)
         assertThat(newDarkMode).isEqualTo(DarkMode.SYSTEM)
+    }
+
+    @Test
+    fun streamConfigDisabled_whenUltraHdrEnabled() = runTest(StandardTestDispatcher()) {
+        // Set image format to Ultra HDR in datastore
+        testDataStore.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setImageFormatStatus(
+                    ImageOutputFormatProto.IMAGE_OUTPUT_FORMAT_JPEG_ULTRA_HDR
+                )
+                .build()
+        }
+        advanceUntilIdle()
+
+        val uiState = settingsViewModel.settingsUiState.first {
+            it is SettingsUiState.Enabled
+        }
+
+        val streamConfigUiState = assertIsEnabled(uiState).streamConfigUiState
+        assertThat(streamConfigUiState).isInstanceOf(StreamConfigUiState.Disabled::class.java)
+        val disabledRationale =
+            (streamConfigUiState as StreamConfigUiState.Disabled).disabledRationale
+        assertThat(disabledRationale)
+            .isInstanceOf(DisabledRationale.UltraHdrUnsupportedRationale::class.java)
     }
 }
 

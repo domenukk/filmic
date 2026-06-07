@@ -22,7 +22,6 @@ import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
-import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.ui.uistate.capture.compound.FocusedQuickSetting
 
 /**
@@ -61,14 +60,6 @@ interface QuickSettingsController {
      * @param aspectRatio The aspect ratio to set.
      */
     fun setAspectRatio(aspectRatio: AspectRatio)
-
-    /**
-     * Sets the stream configuration (e.g., single stream for performance,
-     * multi-stream for flexibility).
-     *
-     * @param streamConfig The stream configuration to set.
-     */
-    fun setStreamConfig(streamConfig: StreamConfig)
 
     /**
      * Sets the dynamic range (e.g., SDR, HDR).

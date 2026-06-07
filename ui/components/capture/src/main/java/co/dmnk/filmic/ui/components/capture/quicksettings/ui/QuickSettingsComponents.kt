@@ -74,7 +74,6 @@ import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
-import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.ui.components.capture.BTN_QUICK_SETTINGS_FOCUSED_CAPTURE_MODE_IMAGE_ONLY
 import co.dmnk.filmic.ui.components.capture.BTN_QUICK_SETTINGS_FOCUSED_CAPTURE_MODE_OPTION_STANDARD
 import co.dmnk.filmic.ui.components.capture.BTN_QUICK_SETTINGS_FOCUSED_CAPTURE_MODE_VIDEO_ONLY
@@ -93,7 +92,6 @@ import co.dmnk.filmic.ui.components.capture.quicksettings.CameraConcurrentCamera
 import co.dmnk.filmic.ui.components.capture.quicksettings.CameraDynamicRange
 import co.dmnk.filmic.ui.components.capture.quicksettings.CameraFlashMode
 import co.dmnk.filmic.ui.components.capture.quicksettings.CameraLensFace
-import co.dmnk.filmic.ui.components.capture.quicksettings.CameraStreamConfig
 import co.dmnk.filmic.ui.components.capture.quicksettings.QuickSettingsEnum
 import co.dmnk.filmic.ui.controller.quicksettings.QuickSettingsController
 import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
@@ -104,7 +102,6 @@ import co.dmnk.filmic.ui.uistate.capture.ConcurrentCameraUiState
 import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
 import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
 import co.dmnk.filmic.ui.uistate.capture.HdrUiState
-import co.dmnk.filmic.ui.uistate.capture.StreamConfigUiState
 import kotlin.math.min
 
 @Composable
@@ -400,32 +397,6 @@ fun QuickFlipCamera(
             modifier = modifier,
             enum = enum,
             onClick = { setLensFacing(flipLensUiState.selectedLensFacing.flip()) }
-        )
-    }
-}
-
-@Composable
-fun QuickSetStreamConfig(
-    setStreamConfig: (StreamConfig) -> Unit,
-    streamConfigUiState: StreamConfigUiState,
-    modifier: Modifier = Modifier
-) {
-    if (streamConfigUiState is StreamConfigUiState.Available) {
-        val enum: CameraStreamConfig =
-            when (streamConfigUiState.selectedStreamConfig) {
-                StreamConfig.MULTI_STREAM -> CameraStreamConfig.MULTI_STREAM
-                StreamConfig.SINGLE_STREAM -> CameraStreamConfig.SINGLE_STREAM
-            }
-        QuickSettingToggleButton(
-            modifier = modifier,
-            enum = enum,
-            onClick = {
-                when (streamConfigUiState.selectedStreamConfig) {
-                    StreamConfig.MULTI_STREAM -> setStreamConfig(StreamConfig.SINGLE_STREAM)
-                    StreamConfig.SINGLE_STREAM -> setStreamConfig(StreamConfig.MULTI_STREAM)
-                }
-            },
-            enabled = streamConfigUiState.isActive
         )
     }
 }

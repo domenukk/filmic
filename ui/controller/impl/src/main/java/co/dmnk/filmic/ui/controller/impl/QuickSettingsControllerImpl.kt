@@ -24,7 +24,6 @@ import co.dmnk.filmic.model.ExternalCaptureMode
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
-import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.ui.controller.quicksettings.QuickSettingsController
 import co.dmnk.filmic.ui.uistate.capture.TrackedCaptureUiState
 import co.dmnk.filmic.ui.uistate.capture.compound.FocusedQuickSetting
@@ -84,12 +83,6 @@ class QuickSettingsControllerImpl(
     override fun setAspectRatio(aspectRatio: AspectRatio) {
         scope.launch {
             cameraSystem.setAspectRatio(aspectRatio)
-        }
-    }
-
-    override fun setStreamConfig(streamConfig: StreamConfig) {
-        scope.launch {
-            cameraSystem.setStreamConfig(streamConfig)
         }
     }
 

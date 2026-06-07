@@ -24,7 +24,6 @@ import co.dmnk.filmic.ui.uistate.capture.ConcurrentCameraUiState
 import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
 import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
 import co.dmnk.filmic.ui.uistate.capture.HdrUiState
-import co.dmnk.filmic.ui.uistate.capture.StreamConfigUiState
 import co.dmnk.filmic.ui.uistate.capture.compound.FocusedQuickSetting
 import co.dmnk.filmic.ui.uistate.capture.compound.QuickSettingsUiState
 import co.dmnk.filmic.ui.uistateadapter.capture.from
@@ -59,7 +58,6 @@ fun QuickSettingsUiState.Companion.from(
     focusedQuickSetting: FocusedQuickSetting,
     externalCaptureMode: ExternalCaptureMode
 ): QuickSettingsUiState {
-    val streamConfigUiState = StreamConfigUiState.from(cameraAppSettings)
     return QuickSettingsUiState.Available(
         aspectRatioUiState = aspectRatioUiState,
         captureModeUiState = captureModeUiState,
@@ -67,15 +65,11 @@ fun QuickSettingsUiState.Companion.from(
             cameraAppSettings,
             systemConstraints,
             externalCaptureMode,
-            captureModeUiState,
-            streamConfigUiState
+            captureModeUiState
         ),
         flashModeUiState = flashModeUiState,
         flipLensUiState = flipLensUiState,
         hdrUiState = hdrUiState,
-        streamConfigUiState = streamConfigUiState,
-        showHistogram = cameraAppSettings.showHistogram,
-        showLevel = cameraAppSettings.showLevel,
         quickSettingsIsOpen = quickSettingsIsOpen,
         focusedQuickSetting = focusedQuickSetting
     )

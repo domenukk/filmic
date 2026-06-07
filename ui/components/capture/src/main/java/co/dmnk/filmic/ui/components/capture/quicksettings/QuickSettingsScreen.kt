@@ -32,14 +32,12 @@ import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
-import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.ui.components.capture.BTN_QUICK_SETTINGS_FOCUS_CAPTURE_MODE
 import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_CONCURRENT_CAMERA_MODE_BUTTON
 import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_FLASH_BUTTON
 import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_FLIP_CAMERA_BUTTON
 import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_HDR_BUTTON
 import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_RATIO_BUTTON
-import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_STREAM_CONFIG_BUTTON
 import co.dmnk.filmic.ui.components.capture.R
 import co.dmnk.filmic.ui.components.capture.SETTINGS_BUTTON
 import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickFlipCamera
@@ -47,9 +45,6 @@ import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickNavSettings
 import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSetConcurrentCamera
 import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSetFlash
 import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSetHdr
-import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSetHistogram
-import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSetLevel
-import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSetStreamConfig
 import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSettingsBottomSheet as BottomSheetComponent
 import co.dmnk.filmic.ui.components.capture.quicksettings.ui.ToggleFocusedQuickSetCaptureMode
 import co.dmnk.filmic.ui.components.capture.quicksettings.ui.ToggleFocusedQuickSetRatio
@@ -63,7 +58,6 @@ import co.dmnk.filmic.ui.uistate.capture.ConcurrentCameraUiState
 import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
 import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
 import co.dmnk.filmic.ui.uistate.capture.HdrUiState
-import co.dmnk.filmic.ui.uistate.capture.StreamConfigUiState
 import co.dmnk.filmic.ui.uistate.capture.compound.FocusedQuickSetting
 import co.dmnk.filmic.ui.uistate.capture.compound.QuickSettingsUiState
 
@@ -145,18 +139,6 @@ fun QuickSettingsBottomSheet(
                                 },
                                 isHighlightEnabled = false,
                                 aspectRatioUiState = quickSettingsUiState.aspectRatioUiState
-                            )
-                        }
-
-                        add {
-                            QuickSetStreamConfig(
-                                modifier = Modifier.testTag(
-                                    QUICK_SETTINGS_STREAM_CONFIG_BUTTON
-                                ),
-                                setStreamConfig = { c: StreamConfig ->
-                                    quickSettingsController.setStreamConfig(c)
-                                },
-                                streamConfigUiState = quickSettingsUiState.streamConfigUiState
                             )
                         }
 
@@ -278,14 +260,6 @@ fun ExpandedQuickSettingsUiPreview() {
                     )
                 ),
                 hdrUiState = HdrUiState.Unavailable,
-                streamConfigUiState = StreamConfigUiState.Available(
-                    selectedStreamConfig = StreamConfig.MULTI_STREAM,
-                    availableStreamConfigs = listOf(
-                        SingleSelectableUiState.SelectableUi(StreamConfig.SINGLE_STREAM),
-                        SingleSelectableUiState.SelectableUi(StreamConfig.MULTI_STREAM)
-                    ),
-                    isActive = false
-                ),
                 quickSettingsIsOpen = true
             ),
             onNavigateToSettings = {},
@@ -340,14 +314,6 @@ fun ExpandedQuickSettingsUiPreview_WithHdr() {
                     selectedDynamicRange = DynamicRange.HLG10,
                     selectedImageFormat = ImageOutputFormat.JPEG_ULTRA_HDR
                 ),
-                streamConfigUiState = StreamConfigUiState.Available(
-                    selectedStreamConfig = StreamConfig.MULTI_STREAM,
-                    availableStreamConfigs = listOf(
-                        SingleSelectableUiState.SelectableUi(StreamConfig.SINGLE_STREAM),
-                        SingleSelectableUiState.SelectableUi(StreamConfig.MULTI_STREAM)
-                    ),
-                    isActive = false
-                ),
                 quickSettingsIsOpen = true
             ),
             onNavigateToSettings = { },
@@ -369,8 +335,6 @@ class NoOpQuickSettingsController : QuickSettingsController {
     override fun setFlash(flashMode: FlashMode) {}
 
     override fun setAspectRatio(aspectRatio: AspectRatio) {}
-
-    override fun setStreamConfig(streamConfig: StreamConfig) {}
 
     override fun setDynamicRange(dynamicRange: DynamicRange) {}
 

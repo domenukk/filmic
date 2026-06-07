@@ -15,7 +15,6 @@
  */
 package co.dmnk.filmic.ui.controller.testing
 
-import com.google.common.truth.Truth.assertThat
 import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.ConcurrentCameraMode
@@ -23,8 +22,8 @@ import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
-import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.ui.uistate.capture.compound.FocusedQuickSetting
+import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
@@ -69,14 +68,6 @@ class FakeQuickSettingsControllerTest {
         val controller = FakeQuickSettingsController(setAspectRatioAction = { calledValue = it })
         controller.setAspectRatio(AspectRatio.THREE_FOUR)
         assertThat(calledValue).isEqualTo(AspectRatio.THREE_FOUR)
-    }
-
-    @Test
-    fun setStreamConfig_invokesAction() {
-        var calledValue: StreamConfig? = null
-        val controller = FakeQuickSettingsController(setStreamConfigAction = { calledValue = it })
-        controller.setStreamConfig(StreamConfig.SINGLE_STREAM)
-        assertThat(calledValue).isEqualTo(StreamConfig.SINGLE_STREAM)
     }
 
     @Test

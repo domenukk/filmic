@@ -16,6 +16,7 @@
 package co.dmnk.filmic.ui.uistateadapter.capture.compound
 
 import co.dmnk.filmic.core.camera.CameraSystem
+import co.dmnk.filmic.core.camera.VideoRecordingState
 import co.dmnk.filmic.model.ExternalCaptureMode
 import co.dmnk.filmic.settings.ConstraintsRepository
 import co.dmnk.filmic.ui.uistate.capture.AspectRatioUiState
@@ -39,6 +40,7 @@ import co.dmnk.filmic.ui.uistate.capture.compound.PreviewDisplayUiState
 import co.dmnk.filmic.ui.uistate.capture.compound.QuickSettingsUiState
 import co.dmnk.filmic.ui.uistateadapter.capture.from
 import co.dmnk.filmic.ui.uistateadapter.capture.updateFrom
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -56,6 +58,7 @@ import kotlinx.coroutines.flow.filterNotNull
  * needs to be tracked across recompositions (e.g., whether quick settings is open).
  * @param externalCaptureMode The [ExternalCaptureMode] influencing UI behavior based on how the
  * camera is launched (e.g., from an external intent).
+ * @param timePrecision The precision to use for rounding the elapsed time of video recording.
  *
  * @return A [Flow] that emits a new [CaptureUiState] whenever any of its underlying
  * data sources change.
@@ -64,24 +67,11 @@ fun captureUiState(
     cameraSystem: CameraSystem,
     constraintsRepository: ConstraintsRepository,
     trackedCaptureUiState: MutableStateFlow<TrackedCaptureUiState>,
-    externalCaptureMode: ExternalCaptureMode
+    externalCaptureMode: ExternalCaptureMode,
+    timePrecision: TimeUnit = TimeUnit.SECONDS
 ): Flow<CaptureUiState> {
     var flashModeUiState: FlashModeUiState? = null
     var focusMeteringUiState: FocusMeteringUiState? = null
-    var flipLensUiState: FlipLensUiState? = null
-    var aspectRatioUiState: AspectRatioUiState? = null
-    var hdrUiState: HdrUiState? = null
-    var captureModeUiState: CaptureModeUiState? = null
-    var stabilizationUiState: StabilizationUiState? = null
-    var audioUiState: AudioUiState? = null
-    var elapsedTimeUiState: ElapsedTimeUiState? = null
-    var captureButtonUiState: CaptureButtonUiState? = null
-    var zoomUiState: ZoomUiState? = null
-    var zoomControlUiState: ZoomControlUiState? = null
-    var captureModeToggleUiState: CaptureModeToggleUiState? = null
-    var imageWellUiState: ImageWellUiState? = null
-    var screenFlashUiState: ScreenFlashUiState? = null
-    var quickSettingsUiState: QuickSettingsUiState? = null
 
     return combine(
         cameraSystem.getCurrentSettings().filterNotNull(),
@@ -89,28 +79,22 @@ fun captureUiState(
         cameraSystem.getCurrentCameraState(),
         trackedCaptureUiState
     ) { cameraAppSettings, systemConstraints, cameraState, trackedUiState ->
-        captureModeUiState = captureModeUiState?.updateFrom(
-            systemConstraints,
-            cameraAppSettings,
-            externalCaptureMode
-        ) ?: CaptureModeUiState.from(
+        val videoRecordingState = cameraState.videoRecordingState
+        val roundedVideoRecordingState =
+            roundVideoRecordingState(videoRecordingState, timePrecision)
+        val roundedCameraState = cameraState.copy(videoRecordingState = roundedVideoRecordingState)
+
+        val captureModeUiState = CaptureModeUiState.from(
             systemConstraints,
             cameraAppSettings,
             externalCaptureMode
         )
-        flipLensUiState = flipLensUiState?.updateFrom(
-            cameraAppSettings = cameraAppSettings,
-            systemConstraints = systemConstraints
-        ) ?: FlipLensUiState.from(cameraAppSettings, systemConstraints)
-
-        aspectRatioUiState = aspectRatioUiState?.updateFrom(cameraAppSettings)
-            ?: AspectRatioUiState.from(cameraAppSettings)
-
-        hdrUiState = hdrUiState?.updateFrom(
+        val flipLensUiState = FlipLensUiState.from(
             cameraAppSettings,
-            systemConstraints,
-            externalCaptureMode
-        ) ?: HdrUiState.from(
+            systemConstraints
+        )
+        val aspectRatioUiState = AspectRatioUiState.from(cameraAppSettings)
+        val hdrUiState = HdrUiState.from(
             cameraAppSettings,
             systemConstraints,
             externalCaptureMode
@@ -120,153 +104,102 @@ fun captureUiState(
             it?.updateFrom(
                 cameraAppSettings = cameraAppSettings,
                 systemConstraints = systemConstraints,
-                cameraState = cameraState
+                cameraState = roundedCameraState
             )
                 ?: FlashModeUiState.from(cameraAppSettings, systemConstraints)
         }
         focusMeteringUiState = focusMeteringUiState.let {
             it?.updateFrom(
-                cameraState = cameraState
+                cameraState = roundedCameraState
             )
-                ?: FocusMeteringUiState.from(cameraState)
+                ?: FocusMeteringUiState.from(roundedCameraState)
         }
-
-        quickSettingsUiState = quickSettingsUiState?.updateFrom(
-            captureModeUiState!!,
-            flashModeUiState!!,
-            flipLensUiState!!,
-            cameraAppSettings,
-            systemConstraints,
-            aspectRatioUiState!!,
-            hdrUiState!!,
-            trackedUiState.isQuickSettingsOpen,
-            trackedUiState.focusedQuickSetting,
-            externalCaptureMode
-        ) ?: QuickSettingsUiState.from(
-            captureModeUiState!!,
-            flashModeUiState!!,
-            flipLensUiState!!,
-            cameraAppSettings,
-            systemConstraints,
-            aspectRatioUiState!!,
-            hdrUiState!!,
-            trackedUiState.isQuickSettingsOpen,
-            trackedUiState.focusedQuickSetting,
-            externalCaptureMode
-        )
-
-        stabilizationUiState = stabilizationUiState?.updateFrom(
-            cameraAppSettings,
-            cameraState
-        ) ?: StabilizationUiState.from(
-            cameraAppSettings,
-            cameraState
-        )
-
-        audioUiState = audioUiState?.updateFrom(
-            cameraAppSettings,
-            cameraState
-        ) ?: AudioUiState.from(
-            cameraAppSettings,
-            cameraState
-        )
-
-        elapsedTimeUiState = elapsedTimeUiState?.updateFrom(
-            cameraState
-        ) ?: ElapsedTimeUiState.from(cameraState)
-
-        captureButtonUiState = captureButtonUiState?.updateFrom(
-            cameraAppSettings,
-            cameraState,
-            trackedUiState.isRecordingLocked
-        ) ?: CaptureButtonUiState.from(
-            cameraAppSettings,
-            cameraState,
-            trackedUiState.isRecordingLocked
-        )
-
-        zoomUiState = zoomUiState?.updateFrom(
-            systemConstraints,
-            cameraAppSettings.cameraLensFacing,
-            cameraState
-        ) ?: ZoomUiState.from(
-            systemConstraints,
-            cameraAppSettings.cameraLensFacing,
-            cameraState
-        )
-
-        zoomControlUiState = zoomControlUiState?.updateFrom(
-            trackedUiState.zoomAnimationTarget,
-            systemConstraints,
-            cameraAppSettings,
-            cameraState
-        ) ?: ZoomControlUiState.from(
-            trackedUiState.zoomAnimationTarget,
-            systemConstraints,
-            cameraAppSettings,
-            cameraState
-        )
-
-        captureModeToggleUiState = captureModeToggleUiState?.updateFrom(
-            systemConstraints,
-            cameraAppSettings,
-            cameraState,
-            externalCaptureMode
-        ) ?: CaptureModeToggleUiState.from(
-            systemConstraints,
-            cameraAppSettings,
-            cameraState,
-            externalCaptureMode
-        )
-
-        imageWellUiState = imageWellUiState?.updateFrom(
-            trackedUiState.recentCapturedMedia,
-            cameraState.videoRecordingState
-        ) ?: ImageWellUiState.from(
-            trackedUiState.recentCapturedMedia,
-            cameraState.videoRecordingState
-        )
-
-        screenFlashUiState = screenFlashUiState?.updateFrom(
-            trackedUiState
-        ) ?: ScreenFlashUiState.from(trackedUiState)
-
         CaptureUiState.Ready(
             externalCaptureMode = externalCaptureMode,
-            videoRecordingState = cameraState.videoRecordingState,
+            videoRecordingState = roundedVideoRecordingState,
             flipLensUiState = flipLensUiState,
             aspectRatioUiState = aspectRatioUiState,
             previewDisplayUiState = PreviewDisplayUiState(
                 trackedUiState.lastBlinkTimeStamp,
                 aspectRatioUiState
             ),
-            quickSettingsUiState = quickSettingsUiState!!,
-            sessionFirstFrameTimestamp = cameraState.sessionFirstFrameTimestamp,
-            stabilizationUiState = stabilizationUiState!!,
+            // TODO: add updateFrom() for all ui states to prevent re-updating if
+            // values are the same
+            quickSettingsUiState = QuickSettingsUiState.from(
+                captureModeUiState,
+                flashModeUiState,
+                flipLensUiState,
+                cameraAppSettings,
+                systemConstraints,
+                aspectRatioUiState,
+                hdrUiState,
+                trackedUiState.isQuickSettingsOpen,
+                trackedUiState.focusedQuickSetting,
+                externalCaptureMode
+            ),
+            sessionFirstFrameTimestamp = roundedCameraState.sessionFirstFrameTimestamp,
+            stabilizationUiState = StabilizationUiState.from(
+                cameraAppSettings,
+                roundedCameraState
+            ),
             flashModeUiState = flashModeUiState,
-            videoQuality = cameraState.videoQualityInfo.quality,
-            audioUiState = audioUiState!!,
-            elapsedTimeUiState = elapsedTimeUiState!!,
-            captureButtonUiState = captureButtonUiState!!,
-            zoomUiState = zoomUiState!!,
-            zoomControlUiState = zoomControlUiState!!,
-            captureModeToggleUiState = captureModeToggleUiState!!,
+            videoQuality = roundedCameraState.videoQualityInfo.quality,
+            audioUiState = AudioUiState.from(
+                cameraAppSettings,
+                roundedCameraState
+            ),
+            elapsedTimeUiState = ElapsedTimeUiState.from(roundedCameraState),
+            captureButtonUiState = CaptureButtonUiState.from(
+                cameraAppSettings,
+                roundedCameraState,
+                trackedUiState.isRecordingLocked
+            ),
+            zoomUiState = ZoomUiState.from(
+                systemConstraints,
+                cameraAppSettings.cameraLensFacing,
+                roundedCameraState
+            ),
+            zoomControlUiState = ZoomControlUiState.from(
+                trackedUiState.zoomAnimationTarget,
+                systemConstraints,
+                cameraAppSettings,
+                roundedCameraState
+            ),
+            captureModeToggleUiState = CaptureModeToggleUiState.from(
+                systemConstraints,
+                cameraAppSettings,
+                roundedCameraState,
+                externalCaptureMode
+            ),
             hdrUiState = hdrUiState,
             focusMeteringUiState = focusMeteringUiState,
-            imageWellUiState = imageWellUiState!!,
-            showHistogram = cameraAppSettings.showHistogram,
-            showLevel = cameraAppSettings.showLevel,
-            zebraStripesEnabled = cameraAppSettings.zebraStripesEnabled,
-            peakingSensitivity = cameraAppSettings.peakingSensitivity,
-            peakingColor = cameraAppSettings.peakingColor,
-            gridLinesEnabled = cameraAppSettings.gridLinesEnabled,
-            zslEnabled = cameraAppSettings.zslEnabled,
-            hiResEnabled = cameraAppSettings.hiResEnabled,
-            burstCount = cameraAppSettings.burstCount,
-            screenFlashUiState = screenFlashUiState!!,
-            currentFocusDistance = cameraState.currentFocusDistance,
-            filmRecipeUiState = trackedUiState.filmRecipeUiState,
-            isCaptureInProgress = trackedUiState.isCaptureInProgress
+            imageWellUiState = ImageWellUiState.from(
+                trackedUiState.recentCapturedMedia,
+                roundedVideoRecordingState
+            ),
+            screenFlashUiState = ScreenFlashUiState.from(trackedUiState)
+        )
+    }
+}
+
+/**
+ * Rounds down the elapsed time of a [VideoRecordingState] to the given [timePrecision] to reduce UI recomposition frequency.
+ */
+internal fun roundVideoRecordingState(
+    videoRecordingState: VideoRecordingState,
+    timePrecision: TimeUnit
+): VideoRecordingState {
+    if (videoRecordingState !is VideoRecordingState.Active) return videoRecordingState
+
+    val stepNanos = timePrecision.toNanos(1)
+    val roundedNanos = (videoRecordingState.elapsedTimeNanos / stepNanos) * stepNanos
+
+    return when (videoRecordingState) {
+        is VideoRecordingState.Active.Recording -> videoRecordingState.copy(
+            elapsedTimeNanos = roundedNanos
+        )
+        is VideoRecordingState.Active.Paused -> videoRecordingState.copy(
+            elapsedTimeNanos = roundedNanos
         )
     }
 }
