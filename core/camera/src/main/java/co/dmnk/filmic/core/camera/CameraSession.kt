@@ -795,8 +795,9 @@ private suspend fun CameraSessionContext.runVideoRecording(
     }
 
     pfd.use {
-        val width = 1920 // Default to 1080p for now, should get from settings
-        val height = 1080
+        val resolution = videoCapture.resolutionInfo?.resolution
+        val width = resolution?.width ?: 1920
+        val height = resolution?.height ?: 1080
         val videoEncoder =
             VideoEncoder(it.fileDescriptor, width, height, currentSettings.isAudioEnabled)
 
@@ -1003,140 +1004,6 @@ private fun CameraSessionContext.setupLowLightBoostEffect(
         }
     }
     return Pair(cameraEffect, captureResults)
-}
-
-/**
- * Applies a CaptureCallback to the provided image capture builder
- */
-@androidx.annotation.OptIn(androidx.camera.camera2.interop.ExperimentalCamera2Interop::class)
-private fun Preview.Builder._unused_updateCameraStateWithCaptureResults(
-    ctx: CameraSessionContext,
-    targetCameraInfo: CameraInfo,
-    captureResults: MutableStateFlow<TotalCaptureResult?>? = null
-): Preview.Builder {
-    val isFirstFrameTimestampUpdated = atomic(false)
-    val targetCameraLogicalId = Camera2CameraInfo.from(targetCameraInfo).cameraId
-    Camera2Interop.Extender(this).setSessionCaptureCallback(
-        object : CameraCaptureSession.CaptureCallback() {
-            override fun onCaptureCompleted(
-                session: CameraCaptureSession,
-                request: CaptureRequest,
-                result: TotalCaptureResult
-            ) {
-                super.onCaptureCompleted(session, request, result)
-
-                captureResults?.update { result }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
-                    result.get(CaptureResult.CONTROL_AE_MODE) ==
-                    CameraMetadata.CONTROL_AE_MODE_ON_LOW_LIGHT_BOOST_BRIGHTNESS_PRIORITY
-                ) {
-                    val nativeBoostState = result.get(CaptureResult.CONTROL_LOW_LIGHT_BOOST_STATE)
-                    val boostStrength = when (nativeBoostState) {
-                        CameraMetadata.CONTROL_LOW_LIGHT_BOOST_STATE_ACTIVE ->
-                            LowLightBoostState.Active(LowLightBoostState.MAXIMUM_STRENGTH)
-
-                        else -> LowLightBoostState.Inactive
-                    }
-                    ctx.currentCameraState.update { old ->
-                        if (old.lowLightBoostState != boostStrength) {
-                            old.copy(lowLightBoostState = boostStrength)
-                        } else {
-                            old
-                        }
-                    }
-                }
-                val logicalCameraId = session.device.id
-
-                // todo(b/405987189): remove completely after buggy zoomState is fixed
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                    logicalCameraId == targetCameraLogicalId
-                ) {
-                    // update camerastate with zoom ratio
-                    val newZoomRatio = result.get(CaptureResult.CONTROL_ZOOM_RATIO)
-                    ctx.currentCameraState.update { old ->
-                        if (newZoomRatio != null &&
-                            old.zoomRatios[targetCameraInfo.appLensFacing] != newZoomRatio
-                        ) {
-                            old.copy(
-                                zoomRatios = old.zoomRatios
-                                    .toMutableMap()
-                                    .apply {
-                                        put(targetCameraInfo.appLensFacing, newZoomRatio)
-                                    }.toMap()
-                            )
-                        } else {
-                            old
-                        }
-                    }
-                }
-
-                if (logicalCameraId != targetCameraLogicalId) return
-                try {
-                    val physicalCameraId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        result.get(CaptureResult.LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID)
-                    } else {
-                        null
-                    }
-                    ctx.currentCameraState.update { old ->
-                        if (old.debugInfo.logicalCameraId != logicalCameraId ||
-                            old.debugInfo.physicalCameraId != physicalCameraId
-                        ) {
-                            old.copy(
-                                debugInfo = old.debugInfo.copy(
-                                    logicalCameraId = logicalCameraId,
-                                    physicalCameraId = physicalCameraId,
-                                    depthMapAvailable = true,
-                                    dualDisparityAvailable = physicalCameraId != null
-                                )
-                            )
-                        } else {
-                            old
-                        }
-                    }
-                    // Publish stabilization state
-                    ctx._unused_publishStabilizationMode(result)
-                } catch (e: Exception) {
-                    if (!isFirstFrameTimestampUpdated.value) {
-                        ctx.currentCameraState.update { old ->
-                            old.copy(
-                                sessionFirstFrameTimestamp = SystemClock.elapsedRealtimeNanos()
-                            )
-                        }
-                        isFirstFrameTimestampUpdated.value = true
-                    }
-                }
-            }
-        }
-    )
-    return this
-}
-
-private fun CameraSessionContext._unused_publishStabilizationMode(result: TotalCaptureResult) {
-    val nativeVideoStabilizationMode = result.get(CaptureResult.CONTROL_VIDEO_STABILIZATION_MODE)
-    val stabilizationMode = when (nativeVideoStabilizationMode) {
-        CaptureResult.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION ->
-            StabilizationMode.ON
-
-        CaptureResult.CONTROL_VIDEO_STABILIZATION_MODE_ON -> StabilizationMode.HIGH_QUALITY
-        else -> {
-            result.get(CaptureResult.LENS_OPTICAL_STABILIZATION_MODE)?.let {
-                if (it == CaptureResult.LENS_OPTICAL_STABILIZATION_MODE_ON) {
-                    StabilizationMode.OPTICAL
-                } else {
-                    StabilizationMode.OFF
-                }
-            } ?: StabilizationMode.OFF
-        }
-    }
-
-    currentCameraState.update { old ->
-        if (old.stabilizationMode != stabilizationMode) {
-            old.copy(stabilizationMode = stabilizationMode)
-        } else {
-            old
-        }
-    }
 }
 
 private fun handleTorchState(

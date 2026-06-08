@@ -77,17 +77,18 @@ class VideoEncoder(
         videoFormat.setInteger(MediaFormat.KEY_FRAME_RATE, 30)
         videoFormat.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
 
-        videoCodec = MediaCodec.createEncoderByType(
+        val codec = MediaCodec.createEncoderByType(
             MediaFormat.MIMETYPE_VIDEO_AVC
         )
-        videoCodec!!.configure(
+        codec.configure(
             videoFormat,
             null,
             null,
             MediaCodec.CONFIGURE_FLAG_ENCODE
         )
-        inputSurface = videoCodec!!.createInputSurface()
-        videoCodec!!.start()
+        inputSurface = codec.createInputSurface()
+        codec.start()
+        videoCodec = codec
 
         // Audio encoder setup
         if (audioEnabled) {
@@ -157,13 +158,13 @@ class VideoEncoder(
             audioCodec = MediaCodec.createEncoderByType(
                 MediaFormat.MIMETYPE_AUDIO_AAC
             )
-            audioCodec!!.configure(
+            audioCodec?.configure(
                 audioFormat,
                 null,
                 null,
                 MediaCodec.CONFIGURE_FLAG_ENCODE
             )
-            audioCodec!!.start()
+            audioCodec?.start()
         } catch (e: SecurityException) {
             Log.e(TAG, "Audio permission denied", e)
             audioRecord = null
@@ -206,7 +207,9 @@ class VideoEncoder(
 
     private fun addTrackAndStartMuxer(format: MediaFormat, isVideo: Boolean): Int {
         synchronized(muxerLock) {
-            val trackIndex = mediaMuxer!!.addTrack(format)
+            val muxer = mediaMuxer
+                ?: throw IllegalStateException("MediaMuxer not initialized")
+            val trackIndex = muxer.addTrack(format)
             if (isVideo) {
                 videoTrackIndex = trackIndex
             } else {
@@ -221,7 +224,7 @@ class VideoEncoder(
                 1
             }
             if (tracksReady >= expectedTracks) {
-                mediaMuxer!!.start()
+                muxer.start()
                 isMuxerStarted = true
                 (muxerLock as Object).notifyAll()
             }
@@ -260,10 +263,10 @@ class VideoEncoder(
                 ) ?: continue
                 if (inputIndex >= 0) {
                     val inputBuffer =
-                        audioCodec!!.getInputBuffer(inputIndex) ?: continue
+                        audioCodec?.getInputBuffer(inputIndex) ?: continue
                     inputBuffer.clear()
                     inputBuffer.put(buffer, 0, bytesRead)
-                    audioCodec!!.queueInputBuffer(
+                    audioCodec?.queueInputBuffer(
                         inputIndex,
                         0,
                         bytesRead,
@@ -277,7 +280,7 @@ class VideoEncoder(
         // Signal EOS on audio encoder
         val inputIndex = audioCodec?.dequeueInputBuffer(10_000) ?: -1
         if (inputIndex >= 0) {
-            audioCodec!!.queueInputBuffer(
+            audioCodec?.queueInputBuffer(
                 inputIndex,
                 0,
                 0,
@@ -297,13 +300,14 @@ class VideoEncoder(
             when {
                 outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                     addTrackAndStartMuxer(
-                        audioCodec!!.outputFormat,
+                        audioCodec?.outputFormat
+                            ?: throw IllegalStateException("Audio codec lost"),
                         isVideo = false
                     )
                     waitForMuxer()
                 }
                 outputIndex >= 0 -> {
-                    val data = audioCodec!!.getOutputBuffer(
+                    val data = audioCodec?.getOutputBuffer(
                         outputIndex
                     ) ?: continue
                     if (bufferInfo.flags and
@@ -325,7 +329,7 @@ class VideoEncoder(
                             }
                         }
                     }
-                    audioCodec!!.releaseOutputBuffer(
+                    audioCodec?.releaseOutputBuffer(
                         outputIndex,
                         false
                     )
@@ -361,8 +365,10 @@ class VideoEncoder(
 
     private fun drainVideoEncoder() {
         val bufferInfo = MediaCodec.BufferInfo()
+        val codec = videoCodec
+            ?: throw IllegalStateException("Video codec not initialized")
         while (true) {
-            val outputIndex = videoCodec!!.dequeueOutputBuffer(
+            val outputIndex = codec.dequeueOutputBuffer(
                 bufferInfo,
                 10000
             )
@@ -370,13 +376,13 @@ class VideoEncoder(
                 outputIndex ==
                     MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                     addTrackAndStartMuxer(
-                        videoCodec!!.outputFormat,
+                        codec.outputFormat,
                         isVideo = true
                     )
                     waitForMuxer()
                 }
                 outputIndex >= 0 -> {
-                    val data = videoCodec!!.getOutputBuffer(
+                    val data = codec.getOutputBuffer(
                         outputIndex
                     ) ?: continue
                     if (bufferInfo.flags and
@@ -398,7 +404,7 @@ class VideoEncoder(
                             }
                         }
                     }
-                    videoCodec!!.releaseOutputBuffer(
+                    codec.releaseOutputBuffer(
                         outputIndex,
                         false
                     )
