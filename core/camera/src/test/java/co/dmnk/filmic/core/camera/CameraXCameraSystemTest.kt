@@ -273,7 +273,9 @@ class CameraXCameraSystemTest {
                 context.contentResolver,
                 SaveLocation.Explicit(Uri.parse("asdfasdf"))
             ) {}
-        } catch (e: Exception) {}
+        } catch (_: kotlinx.coroutines.CancellationException) {
+            // Expected: mockJob is cancelled after assertion
+        }
 
         // Assert.
         assertThat(imagePostProcessor.postProcessImageCalled).isFalse()
@@ -661,7 +663,9 @@ class CameraXCameraSystemTest {
                 if (event is ImageCaptureControlEvent.TakePictureToFile) {
                     event.response.complete(mockResults)
                 }
-            } catch (e: Exception) {}
+            } catch (_: kotlinx.coroutines.CancellationException) {
+                // Expected: mockJob is cancelled after takePicture completes
+            }
         }
 
         println("JETSKI: before async")
@@ -702,7 +706,9 @@ class CameraXCameraSystemTest {
                         io.mockk.mockk<androidx.camera.core.ImageProxy>(relaxed = true)
                     event.response.complete(imageProxyMock)
                 }
-            } catch (e: Exception) {}
+            } catch (_: kotlinx.coroutines.CancellationException) {
+                // Expected: mockJob is cancelled after takePicture completes
+            }
         }
 
         println("JETSKI: before async")

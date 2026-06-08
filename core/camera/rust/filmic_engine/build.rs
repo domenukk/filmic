@@ -160,7 +160,11 @@ fn generate_bindings() {
                 });
                 for line in content.lines() {
                     if let Some(sdk_dir) = line.strip_prefix("sdk.dir=") {
-                        ndk_home = format!("{}/ndk/27.0.12077973", sdk_dir);
+                        // Auto-detect latest installed NDK version
+                        let ndk_dir = Path::new(sdk_dir).join("ndk");
+                        if let Some(found) = find_latest_ndk_version(&ndk_dir) {
+                            ndk_home = found;
+                        }
                         break;
                     }
                 }
@@ -172,7 +176,10 @@ fn generate_bindings() {
                 println!("cargo:warning=Error: {:?}", e);
                 Default::default()
             });
-            ndk_home = format!("{}/Library/Android/sdk/ndk/27.0.12077973", home);
+            let ndk_dir = Path::new(&home).join("Library/Android/sdk/ndk");
+            if let Some(found) = find_latest_ndk_version(&ndk_dir) {
+                ndk_home = found;
+            }
         }
         let glslc_candidates = [
             format!("{}/shader-tools/darwin-x86_64/glslc", ndk_home),
@@ -331,4 +338,34 @@ fn generate_module(generated_code: &mut String, name: &str, processed_source: &s
     generated_code.push_str("        }\n");
 
     generated_code.push_str("    }\n");
+}
+
+/// Finds the latest installed NDK version by scanning the given ndk directory.
+/// Returns the full path to the NDK version directory, or None if no versions found.
+fn find_latest_ndk_version(ndk_dir: &std::path::Path) -> Option<String> {
+    let mut versions: Vec<String> = std::fs::read_dir(ndk_dir)
+        .ok()?
+        .filter_map(|entry| {
+            let entry = entry.ok()?;
+            if entry.file_type().ok()?.is_dir() {
+                entry.file_name().to_str().map(|s| s.to_string())
+            } else {
+                None
+            }
+        })
+        .collect();
+
+    versions.sort_by(|a, b| {
+        // Compare version components numerically for proper ordering
+        let parse = |v: &str| -> Vec<u64> {
+            v.split('.').filter_map(|p| p.parse().ok()).collect()
+        };
+        parse(b).cmp(&parse(a))
+    });
+
+    versions.first().map(|v| {
+        let path = ndk_dir.join(v);
+        println!("cargo:warning=Auto-detected NDK version: {}", v);
+        path.to_str().unwrap_or_default().to_string()
+    })
 }
