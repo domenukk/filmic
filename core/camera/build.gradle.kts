@@ -26,7 +26,7 @@ plugins {
 android {
     namespace = "co.dmnk.filmic.core.camera"
     compileSdk = libs.versions.compileSdk.get().toInt()
-    ndkVersion = "27.0.12077973"
+    ndkVersion = libs.versions.ndkVersion.get()
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
@@ -186,7 +186,12 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
         } else {
             val sdkDir = localProperties.getProperty("sdk.dir")
             if (sdkDir != null) {
-                "$sdkDir/ndk/27.0.12077973"
+                // Auto-detect: find latest NDK version installed
+                val ndkParent = file("$sdkDir/ndk")
+                val latestNdk = ndkParent.listFiles()
+                    ?.filter { it.isDirectory }
+                    ?.maxByOrNull { it.name }
+                latestNdk?.absolutePath
             } else {
                 null
             }

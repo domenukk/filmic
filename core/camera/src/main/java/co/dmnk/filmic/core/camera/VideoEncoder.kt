@@ -318,11 +318,12 @@ class VideoEncoder(
                     if (bufferInfo.size != 0) {
                         waitForMuxer()
                         synchronized(muxerLock) {
-                            if (isMuxerStarted && mediaMuxer != null && audioTrackIndex >= 0) {
+                            val muxer = mediaMuxer
+                            if (isMuxerStarted && muxer != null && audioTrackIndex >= 0) {
                                 data.position(bufferInfo.offset)
                                 data.limit(bufferInfo.offset + bufferInfo.size)
                                 try {
-                                    mediaMuxer!!.writeSampleData(audioTrackIndex, data, bufferInfo)
+                                    muxer.writeSampleData(audioTrackIndex, data, bufferInfo)
                                 } catch (e: Exception) {
                                     Log.w(TAG, "Error writing audio sample", e)
                                 }
@@ -393,11 +394,12 @@ class VideoEncoder(
                     if (bufferInfo.size != 0) {
                         waitForMuxer()
                         synchronized(muxerLock) {
-                            if (isMuxerStarted && mediaMuxer != null && videoTrackIndex >= 0) {
+                            val muxer = mediaMuxer
+                            if (isMuxerStarted && muxer != null && videoTrackIndex >= 0) {
                                 data.position(bufferInfo.offset)
                                 data.limit(bufferInfo.offset + bufferInfo.size)
                                 try {
-                                    mediaMuxer!!.writeSampleData(videoTrackIndex, data, bufferInfo)
+                                    muxer.writeSampleData(videoTrackIndex, data, bufferInfo)
                                 } catch (e: Exception) {
                                     Log.w(TAG, "Error writing video sample", e)
                                 }

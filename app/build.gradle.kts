@@ -23,7 +23,7 @@ plugins {
 }
 
 android {
-    ndkVersion = "27.0.12077973"
+    ndkVersion = libs.versions.ndkVersion.get()
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     namespace = "co.dmnk.filmic"
@@ -36,6 +36,9 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     buildTypes {

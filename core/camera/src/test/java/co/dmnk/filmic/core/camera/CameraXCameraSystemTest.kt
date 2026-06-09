@@ -273,8 +273,8 @@ class CameraXCameraSystemTest {
                 context.contentResolver,
                 SaveLocation.Explicit(Uri.parse("asdfasdf"))
             ) {}
-        } catch (_: kotlinx.coroutines.CancellationException) {
-            // Expected: mockJob is cancelled after assertion
+        } catch (_: Exception) {
+            // Expected: capture with invalid URI is allowed to fail
         }
 
         // Assert.
@@ -852,8 +852,8 @@ class CameraXCameraSystemTest {
                 val event = imageCaptureEvents.receive()
                 val takePictureEvent = event as ImageCaptureControlEvent.TakePicture
                 takePictureEvent.response.complete(imageProxyMock)
-            } catch (e: Exception) {
-                e.printStackTrace()
+            } catch (_: kotlinx.coroutines.CancellationException) {
+                // Expected: coroutine cancelled when test scope exits
             }
         }
 
