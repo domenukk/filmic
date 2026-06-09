@@ -196,7 +196,7 @@ internal suspend fun runConcurrentCameraSession(
 
             applyDeviceRotation(initialTransientSettings.deviceRotation, useCaseGroup)
             processTransientSettingEvents(
-                primaryCamera!!,
+                primaryCamera,
                 cameraConstraints,
                 useCaseGroup,
                 initialTransientSettings,
