@@ -29,6 +29,9 @@ fn set_pixel_color(c: vec2<i32>, color: vec4<f32>) {
 
 // #include "blur_common.wgsl"
 
+// Workgroup size: 16×16 = 256 threads.
+// Square tiles maximize cache locality for the separable Gaussian blur.
+// 256 threads fits mobile GPU wavefront sizes (Adreno: 64, Mali: 16).
 @compute @workgroup_size(16, 16)
 fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     let coords = vec2<i32>(global_id.xy);

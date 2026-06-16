@@ -47,7 +47,7 @@ class ShaderCopyTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         // Should catch UnsatisfiedLinkError and log warning rather than crashing
         FilmicEngine.loadLutFromAsset(context, "")
-        FilmicEngine.loadLutFromAsset(context, "luts/kodak_portra_400.cube")
+        FilmicEngine.loadLutFromAsset(context, "luts/sunday_morning.cube")
     }
 
     @Test

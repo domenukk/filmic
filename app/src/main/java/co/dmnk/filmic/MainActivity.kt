@@ -370,9 +370,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 ExternalCaptureMode.Standard,
-                ExternalCaptureMode.EditMedia -> { event ->
-                    // Deprecated ACTION_NEW_PICTURE broadcast removed.
-                }
+                ExternalCaptureMode.EditMedia -> {}
             }
         }
 

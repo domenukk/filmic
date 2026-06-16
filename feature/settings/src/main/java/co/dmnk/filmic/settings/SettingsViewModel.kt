@@ -490,7 +490,7 @@ class SettingsViewModel @Inject constructor(
         } else {
             LensFacing.FRONT
         }
-        val newLensConstraints = systemConstraints.perLensConstraints[newLensFacing]!!
+        val newLensConstraints = systemConstraints.perLensConstraints.getValue(newLensFacing)
         // make sure all current settings wont break constraint when changing new default lens
 
         // if new lens won't support current fps
@@ -591,9 +591,9 @@ class SettingsViewModel @Inject constructor(
         return FpsUiState.Enabled(
             currentSelection = cameraAppSettings.targetFrameRate,
             fpsAutoState = SingleSelectableState.Selectable,
-            fpsFifteenState = optionConstraintRationale[TARGET_FPS_15]!!,
-            fpsThirtyState = optionConstraintRationale[TARGET_FPS_30]!!,
-            fpsSixtyState = optionConstraintRationale[TARGET_FPS_60]!!
+            fpsFifteenState = optionConstraintRationale.getValue(TARGET_FPS_15),
+            fpsThirtyState = optionConstraintRationale.getValue(TARGET_FPS_30),
+            fpsSixtyState = optionConstraintRationale.getValue(TARGET_FPS_60)
         )
     }
 

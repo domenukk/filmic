@@ -143,9 +143,6 @@ fun PostCaptureComponent(
                 editButton = {
                     EditCurrentMediaButton(modifier = it, onClick = onEditMedia)
                 },
-                audioToMidiButton = {
-                    // Removed AudioToMidiButton
-                },
                 snackBar = { modifier, snackbarHostState ->
                     if (snackBarUiState is SnackBarUiState.Enabled) {
                         val snackBarData = snackBarUiState.snackBarQueue.peek()

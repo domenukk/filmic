@@ -128,19 +128,19 @@ object FilmicEngine {
      * Fourth column encodes additive offset, fourth row is always [0,0,0,1].
      */
     private val filmStockColorMatrices = mapOf(
-        "Chrome 64" to floatArrayOf(
+        "Faded Newsprint" to floatArrayOf(
             1.05f, 0.02f, -0.02f, 0f,
             -0.05f, 1.02f, 0.02f, 0f,
             -0.03f, -0.04f, 1.08f, 0f,
             0.01f, 0.005f, -0.01f, 1f
         ),
-        "Portra Soft" to floatArrayOf(
+        "Sunday Morning" to floatArrayOf(
             1.10f, 0.05f, 0.00f, 0f,
             0.02f, 1.00f, 0.01f, 0f,
             -0.04f, -0.02f, 0.95f, 0f,
             0.02f, 0.01f, -0.005f, 1f
         ),
-        "M-Monochrome" to floatArrayOf(
+        "Iron & Silver" to floatArrayOf(
             0.299f, 0.299f, 0.299f, 0f,
             0.587f, 0.587f, 0.587f, 0f,
             0.114f, 0.114f, 0.114f, 0f,

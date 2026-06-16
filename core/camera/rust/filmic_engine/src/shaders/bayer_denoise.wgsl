@@ -86,6 +86,9 @@ fn load_pixel(c: vec2<i32>, dims: vec2<i32>) -> f32 {
     return clamp((val - pc.black_level) / divisor, 0.0, 1.0);
 }
 
+// Workgroup size: 16×8 = 128 threads.
+// Matches Bayer 2×2 pattern alignment. 128 threads is optimal for Adreno/Mali
+// occupancy while keeping register pressure low for the 9×9 bilateral filter.
 @compute @workgroup_size(16, 8)
 fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     let dims = vec2<i32>(i32(pc.width), i32(pc.height));

@@ -26,7 +26,7 @@ val PurpleGrey40 = Color(0xFF625b71)
 val Pink40 = Color(0xFF7D5260)
 
 // Analog Rangefinder Palette
-val AnalogRed = Color(0xFFE53935) // Precise Leica highlight
+val AnalogRed = Color(0xFFE53935) // Precise rangefinder highlight
 val AnalogBlack = Color(0xFF121212) // Deep textured black
 val AnalogDarkGrey = Color(0xFF2C2C2C) // Metallic surface grey
 val TechnicalWhite = Color(0xFFF5F5F5) // High-contrast readout white

@@ -14,6 +14,14 @@ const WORKGROUP_SIZE_DEMOSAIC_Y: u32 = 8;
 const WORKGROUP_SIZE_MAIN_X: u32 = 16;
 const WORKGROUP_SIZE_MAIN_Y: u32 = 8;
 
+/// 5-second timeout for GPU fence waits to detect GPU hangs instead of stalling indefinitely.
+const GPU_FENCE_TIMEOUT_NS: u64 = 5_000_000_000;
+
+// R16G16B16A16_SFLOAT provides sufficient precision for HDR intermediates
+// (16-bit float range: ±65504, 10-bit mantissa) while halving memory bandwidth.
+// This is the standard format for mobile GPU compute pipelines.
+const INTERMEDIATE_IMAGE_FORMAT: vk::Format = vk::Format::R16G16B16A16_SFLOAT;
+
 pub const BINDING_INPUT: u32 = 0;
 pub const BINDING_OUTPUT: u32 = 1;
 pub const BINDING_LUT_TEX: u32 = 2;
@@ -186,7 +194,7 @@ impl ProcessResources {
             device,
             width,
             height,
-            vk::Format::R32G32B32A32_SFLOAT,
+            INTERMEDIATE_IMAGE_FORMAT,
             vk::ImageUsageFlags::STORAGE
                 | vk::ImageUsageFlags::SAMPLED
                 | vk::ImageUsageFlags::TRANSFER_DST
@@ -200,7 +208,7 @@ impl ProcessResources {
             device,
             width,
             height,
-            vk::Format::R32G32B32A32_SFLOAT,
+            INTERMEDIATE_IMAGE_FORMAT,
             vk::ImageUsageFlags::STORAGE
                 | vk::ImageUsageFlags::SAMPLED
                 | vk::ImageUsageFlags::TRANSFER_DST
@@ -214,7 +222,7 @@ impl ProcessResources {
             device,
             width,
             height,
-            vk::Format::R32G32B32A32_SFLOAT,
+            INTERMEDIATE_IMAGE_FORMAT,
             vk::ImageUsageFlags::STORAGE
                 | vk::ImageUsageFlags::SAMPLED
                 | vk::ImageUsageFlags::TRANSFER_DST
@@ -228,7 +236,7 @@ impl ProcessResources {
             device,
             width,
             height,
-            vk::Format::R32G32B32A32_SFLOAT,
+            INTERMEDIATE_IMAGE_FORMAT,
             vk::ImageUsageFlags::STORAGE
                 | vk::ImageUsageFlags::TRANSFER_SRC
                 | vk::ImageUsageFlags::TRANSFER_DST,
@@ -1199,10 +1207,22 @@ impl GpuPipeline {
                 .device
                 .queue_submit(ctx.queue, std::slice::from_ref(&submit_info), fence)
                 .map_err(|e| format!("Failed to submit queue: {:?}", e))?;
-            self.common
+            match self
+                .common
                 .device
-                .wait_for_fences(&[fence], true, u64::MAX)
-                .map_err(|e| format!("Failed to wait for fences: {:?}", e))?;
+                .wait_for_fences(&[fence], true, GPU_FENCE_TIMEOUT_NS)
+            {
+                Ok(()) => {}
+                Err(vk::Result::TIMEOUT) => {
+                    log::error!("GPU fence timeout after 5s — possible GPU hang");
+                    self.common.device.destroy_fence(fence, None);
+                    return Err("GPU processing timed out".into());
+                }
+                Err(e) => {
+                    self.common.device.destroy_fence(fence, None);
+                    return Err(format!("GPU fence wait failed: {:?}", e));
+                }
+            }
 
             self.common.device.destroy_fence(fence, None);
             self.common
@@ -1566,10 +1586,22 @@ impl GpuPipeline {
                 .device
                 .queue_submit(ctx.queue, std::slice::from_ref(&submit_info), fence)
                 .map_err(|e| format!("Failed to submit queue: {:?}", e))?;
-            self.common
+            match self
+                .common
                 .device
-                .wait_for_fences(&[fence], true, u64::MAX)
-                .map_err(|e| format!("Failed to wait for fences: {:?}", e))?;
+                .wait_for_fences(&[fence], true, GPU_FENCE_TIMEOUT_NS)
+            {
+                Ok(()) => {}
+                Err(vk::Result::TIMEOUT) => {
+                    log::error!("GPU fence timeout after 5s — possible GPU hang");
+                    self.common.device.destroy_fence(fence, None);
+                    return Err("GPU processing timed out".into());
+                }
+                Err(e) => {
+                    self.common.device.destroy_fence(fence, None);
+                    return Err(format!("GPU fence wait failed: {:?}", e));
+                }
+            }
 
             self.common.device.destroy_fence(fence, None);
             self.common
@@ -1660,11 +1692,11 @@ impl GpuPipeline {
             crate::vulkan::pipeline::create_compute_shader(&self.common.device, &spec_source)
                 .map_err(|e| format!("Failed to compile specialized capture shader: {:?}", e))?;
 
-        let main_name = std::ffi::CString::new("main").unwrap();
+        let main_name = c"main";
         let shader_stage_info = vk::PipelineShaderStageCreateInfo::builder()
             .stage(vk::ShaderStageFlags::COMPUTE)
             .module(shader_module.module())
-            .name(&main_name);
+            .name(main_name);
 
         let pipeline_info = vk::ComputePipelineCreateInfo::builder()
             .stage(shader_stage_info.build())

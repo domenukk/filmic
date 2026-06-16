@@ -7,7 +7,7 @@
 //!
 //! ```bash
 //! filmic photo.dng -o graded.jpg
-//! filmic photo.dng --preset portra400 -o graded.jpg
+//! filmic photo.dng --preset sunday_morning -o graded.jpg
 //! filmic photo.jpg -r my_recipe.json -o graded.jpg
 //! filmic --list-presets
 //! ```
@@ -51,9 +51,9 @@ struct Cli {
 
 // ── Built-in Presets ───────────────────────────────────────────────────────
 
-fn preset_portra400() -> FilmRecipe {
+fn preset_sunday_morning() -> FilmRecipe {
     FilmRecipe {
-        name: "Portra 400".to_string(),
+        name: "Sunday Morning".to_string(),
         description: "Warm skin tones, soft contrast, muted shadows".to_string(),
         smart_awb: false,
         temperature: 5800.0,
@@ -71,9 +71,9 @@ fn preset_portra400() -> FilmRecipe {
     }
 }
 
-fn preset_velvia50() -> FilmRecipe {
+fn preset_vivid_spectrum() -> FilmRecipe {
     FilmRecipe {
-        name: "Velvia 50".to_string(),
+        name: "Vivid Spectrum".to_string(),
         description: "Vivid colours, deep blacks, high contrast landscapes".to_string(),
         smart_awb: false,
         temperature: 5600.0,
@@ -91,9 +91,9 @@ fn preset_velvia50() -> FilmRecipe {
     }
 }
 
-fn preset_trix400() -> FilmRecipe {
+fn preset_classic_bw() -> FilmRecipe {
     FilmRecipe {
-        name: "Tri-X 400".to_string(),
+        name: "Classic B&W".to_string(),
         description: "Classic B&W, punchy midtones, prominent grain".to_string(),
         smart_awb: false,
         temperature: 5500.0,
@@ -112,10 +112,10 @@ fn preset_trix400() -> FilmRecipe {
     }
 }
 
-fn preset_cinestill800t() -> FilmRecipe {
+fn preset_nostalgic_sun() -> FilmRecipe {
     FilmRecipe {
-        name: "Cinestill 800T".to_string(),
-        description: "Tungsten-balanced cinema film, halation highlights, teal shadows".to_string(),
+        name: "Nostalgic Sun".to_string(),
+        description: "Tungsten-balanced cinema look, halation highlights, teal shadows".to_string(),
         smart_awb: false,
         temperature: 4200.0, // Tungsten balance
         tint: -8.0,
@@ -133,9 +133,9 @@ fn preset_cinestill800t() -> FilmRecipe {
     }
 }
 
-fn preset_pro400h() -> FilmRecipe {
+fn preset_gentle_breeze() -> FilmRecipe {
     FilmRecipe {
-        name: "Pro 400H".to_string(),
+        name: "Gentle Breeze".to_string(),
         description: "Clean pastels, low contrast, airy highlights".to_string(),
         smart_awb: false,
         temperature: 5700.0,
@@ -152,10 +152,10 @@ fn preset_pro400h() -> FilmRecipe {
     }
 }
 
-fn preset_ektar100() -> FilmRecipe {
+fn preset_daylight_clarity() -> FilmRecipe {
     FilmRecipe {
-        name: "Ektar 100".to_string(),
-        description: "Ultra-vivid, fine grain, deep saturation daylight film".to_string(),
+        name: "Daylight Clarity".to_string(),
+        description: "Ultra-vivid, fine grain, deep saturation daylight look".to_string(),
         smart_awb: false,
         temperature: 5500.0,
         tint: 0.0,
@@ -180,44 +180,44 @@ struct PresetEntry {
 
 const PRESETS: &[PresetEntry] = &[
     PresetEntry {
-        name: "portra400",
+        name: "sunday_morning",
         description: "Warm skin tones, soft contrast, muted shadows",
-        factory: preset_portra400,
+        factory: preset_sunday_morning,
     },
     PresetEntry {
-        name: "velvia50",
+        name: "vivid_spectrum",
         description: "Vivid colours, deep blacks, high contrast landscapes",
-        factory: preset_velvia50,
+        factory: preset_vivid_spectrum,
     },
     PresetEntry {
-        name: "trix400",
+        name: "classic_bw",
         description: "Classic B&W, punchy midtones, prominent grain",
-        factory: preset_trix400,
+        factory: preset_classic_bw,
     },
     PresetEntry {
-        name: "cinestill800t",
-        description: "Tungsten-balanced cinema film, halation highlights",
-        factory: preset_cinestill800t,
+        name: "nostalgic_sun",
+        description: "Tungsten-balanced cinema look, halation highlights",
+        factory: preset_nostalgic_sun,
     },
     PresetEntry {
-        name: "pro400h",
+        name: "gentle_breeze",
         description: "Clean pastels, low contrast, airy highlights",
-        factory: preset_pro400h,
+        factory: preset_gentle_breeze,
     },
     PresetEntry {
-        name: "ektar100",
-        description: "Ultra-vivid, fine grain, deep saturation daylight film",
-        factory: preset_ektar100,
+        name: "daylight_clarity",
+        description: "Ultra-vivid, fine grain, deep saturation daylight look",
+        factory: preset_daylight_clarity,
     },
 ];
 
 fn list_presets() {
     println!("Available built-in presets:\n");
     for p in PRESETS {
-        println!("  {:<16} {}", p.name, p.description);
+        println!("  {:<20} {}", p.name, p.description);
     }
     println!();
-    println!("Usage: filmic photo.dng --preset portra400 -o graded.jpg");
+    println!("Usage: filmic photo.dng --preset sunday_morning -o graded.jpg");
 }
 
 fn resolve_recipe(cli: &Cli) -> FilmRecipe {

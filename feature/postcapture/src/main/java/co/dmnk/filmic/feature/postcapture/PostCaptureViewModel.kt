@@ -19,7 +19,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -34,6 +33,7 @@ import androidx.media3.common.Player.COMMAND_PREPARE
 import androidx.media3.common.Player.COMMAND_SET_MEDIA_ITEM
 import androidx.media3.exoplayer.ExoPlayer
 import co.dmnk.filmic.core.camera.FilmicEngine
+import co.dmnk.filmic.core.camera.VideoGrader
 import co.dmnk.filmic.data.media.Media
 import co.dmnk.filmic.data.media.MediaDescriptor
 import co.dmnk.filmic.data.media.MediaRepository
@@ -75,6 +75,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val TAG = "PostCaptureViewModel"
 
@@ -84,6 +85,11 @@ class PostCaptureViewModel @Inject constructor(
 
     @ApplicationContext private val context: Context
 ) : ViewModel() {
+
+    private val videoGrader = VideoGrader(context)
+
+    /** Expose video grading progress for UI progress indicators. */
+    val videoGradeState: StateFlow<VideoGrader.GradeState> = videoGrader.state
 
     /**
      * Events that can be emitted from the [PostCaptureViewModel] to the UI.
@@ -453,55 +459,43 @@ class PostCaptureViewModel @Inject constructor(
         }
     }
 
+    /** Cancel an in-progress video grading operation. */
+    fun cancelVideoGrading() {
+        videoGrader.cancel()
+    }
+
     /**
-     * Strategy C: Post-Capture Log Grading.
+     * Full video grading pipeline.
      *
-     * Extracts a representative frame from the captured log video,
-     * inverts the log curve via FilmicEngine's grading pipeline,
-     * and saves the graded result as a JPEG to the MediaStore.
+     * Decodes every frame of the captured log video, grades each frame
+     * through the Filmic GPU pipeline, and re-encodes to a new MP4
+     * with the audio track copied verbatim.
+     *
+     * Progress is tracked via [videoGradeState].
      */
     private suspend fun gradeVideo(videoDescriptor: MediaDescriptor.Content.Video) {
         val cookieInt = snackBarController.incrementAndGetSnackBarCount()
         val cookie = "VideoGrade-$cookieInt"
         try {
-            Log.d(TAG, "Strategy C: Post-Capture Log Grading starting for video...")
+            Log.d(TAG, "Full video grading starting for ${videoDescriptor.uri}")
 
-            val retriever = MediaMetadataRetriever()
-            try {
-                retriever.setDataSource(context, videoDescriptor.uri)
-
-                // Extract a representative frame from the middle of the video
-                val durationMs = retriever.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_DURATION
-                )?.toLongOrNull() ?: 0L
-                val frameTimeUs = (durationMs / 2) * 1000L
-                val frameBitmap = retriever.getFrameAtTime(
-                    frameTimeUs,
-                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC
-                ) ?: throw IllegalStateException("Failed to extract frame from video")
-
-                val gradedBytes = processBitmapThroughEngine(frameBitmap)
-                frameBitmap.recycle()
-                gradedBytes ?: throw IllegalStateException(
-                    "FilmicEngine returned null for video frame grading"
-                )
-
-                saveGradedJpegToMediaStore(gradedBytes, "FilmicGraded_Video")
-                Log.d(TAG, "Strategy C: Video log grading completed successfully")
-
-                snackBarController.addSnackBarData(
-                    SnackbarData(
-                        cookie = cookie,
-                        stringResource = R.string.snackbar_edit_video_success,
-                        withDismissAction = true,
-                        testTag = SNACKBAR_POST_CAPTURE_VIDEO_EDIT_SUCCESS
-                    )
-                )
-            } finally {
-                retriever.release()
+            val cacheDir = context.cacheDir
+            val outputUri = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                videoGrader.gradeVideo(videoDescriptor.uri, cacheDir)
             }
+
+            Log.d(TAG, "Full video grading completed: $outputUri")
+
+            snackBarController.addSnackBarData(
+                SnackbarData(
+                    cookie = cookie,
+                    stringResource = R.string.snackbar_edit_video_success,
+                    withDismissAction = true,
+                    testTag = SNACKBAR_POST_CAPTURE_VIDEO_EDIT_SUCCESS
+                )
+            )
         } catch (e: Exception) {
-            Log.e(TAG, "Strategy C video grading failed", e)
+            Log.e(TAG, "Full video grading failed", e)
             snackBarController.addSnackBarData(
                 SnackbarData(
                     cookie = cookie,

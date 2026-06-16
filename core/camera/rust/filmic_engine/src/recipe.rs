@@ -217,3 +217,331 @@ pub fn get_active_recipe() -> MutexGuard<'static, FilmRecipe> {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Asserts every field of two recipes matches, providing clear diagnostics.
+    fn assert_recipes_equal(a: &FilmRecipe, b: &FilmRecipe) {
+        assert_eq!(a.smart_awb, b.smart_awb, "smart_awb mismatch");
+        assert_eq!(a.temperature, b.temperature, "temperature mismatch");
+        assert_eq!(a.tint, b.tint, "tint mismatch");
+        assert_eq!(
+            a.smart_exposure, b.smart_exposure,
+            "smart_exposure mismatch"
+        );
+        assert_eq!(a.shadow_lift, b.shadow_lift, "shadow_lift mismatch");
+        assert_eq!(
+            a.highlight_rolloff, b.highlight_rolloff,
+            "highlight_rolloff mismatch"
+        );
+        assert_eq!(a.saturation, b.saturation, "saturation mismatch");
+        assert_eq!(a.contrast, b.contrast, "contrast mismatch");
+        assert_eq!(a.clarity, b.clarity, "clarity mismatch");
+        assert_eq!(a.sharpening, b.sharpening, "sharpening mismatch");
+        assert_eq!(
+            a.denoise_chroma, b.denoise_chroma,
+            "denoise_chroma mismatch"
+        );
+        assert_eq!(a.denoise_luma, b.denoise_luma, "denoise_luma mismatch");
+        assert_eq!(
+            a.face_priority_weight, b.face_priority_weight,
+            "face_priority_weight mismatch"
+        );
+        assert_eq!(
+            a.vignette_amount, b.vignette_amount,
+            "vignette_amount mismatch"
+        );
+        assert_eq!(a.hdr_intensity, b.hdr_intensity, "hdr_intensity mismatch");
+        assert_eq!(
+            a.curves_midpoint, b.curves_midpoint,
+            "curves_midpoint mismatch"
+        );
+        assert_eq!(
+            a.light_leak_intensity, b.light_leak_intensity,
+            "light_leak_intensity mismatch"
+        );
+        assert_eq!(
+            a.halation_amount, b.halation_amount,
+            "halation_amount mismatch"
+        );
+        assert_eq!(a.grain_amount, b.grain_amount, "grain_amount mismatch");
+        assert_eq!(
+            a.grain_roughness, b.grain_roughness,
+            "grain_roughness mismatch"
+        );
+        assert_eq!(
+            a.grain_color_correlation, b.grain_color_correlation,
+            "grain_color_correlation mismatch"
+        );
+        assert_eq!(
+            a.chromatic_aberration_amount, b.chromatic_aberration_amount,
+            "chromatic_aberration_amount mismatch"
+        );
+        assert_eq!(
+            a.lens_distortion_amount, b.lens_distortion_amount,
+            "lens_distortion_amount mismatch"
+        );
+        assert_eq!(a.iso, b.iso, "iso mismatch");
+        assert_eq!(
+            a.exposure_time_ns, b.exposure_time_ns,
+            "exposure_time_ns mismatch"
+        );
+        assert_eq!(
+            a.exposure_compensation, b.exposure_compensation,
+            "exposure_compensation mismatch"
+        );
+        assert_eq!(a.film_stock, b.film_stock, "film_stock mismatch");
+        assert_eq!(a.color_matrix, b.color_matrix, "color_matrix mismatch");
+        assert_eq!(a.name, b.name, "name mismatch");
+        assert_eq!(a.author, b.author, "author mismatch");
+        assert_eq!(a.description, b.description, "description mismatch");
+        assert_eq!(
+            a.peaking_sensitivity, b.peaking_sensitivity,
+            "peaking_sensitivity mismatch"
+        );
+        assert_eq!(a.peaking_color, b.peaking_color, "peaking_color mismatch");
+        assert_eq!(
+            a.zebra_stripes_enabled, b.zebra_stripes_enabled,
+            "zebra_stripes_enabled mismatch"
+        );
+        assert_eq!(
+            a.false_color_enabled, b.false_color_enabled,
+            "false_color_enabled mismatch"
+        );
+        assert_eq!(
+            a.waveform_enabled, b.waveform_enabled,
+            "waveform_enabled mismatch"
+        );
+        assert_eq!(a.curves_toe_r, b.curves_toe_r, "curves_toe_r mismatch");
+        assert_eq!(a.curves_toe_g, b.curves_toe_g, "curves_toe_g mismatch");
+        assert_eq!(a.curves_toe_b, b.curves_toe_b, "curves_toe_b mismatch");
+        assert_eq!(
+            a.curves_shoulder_r, b.curves_shoulder_r,
+            "curves_shoulder_r mismatch"
+        );
+        assert_eq!(
+            a.curves_shoulder_g, b.curves_shoulder_g,
+            "curves_shoulder_g mismatch"
+        );
+        assert_eq!(
+            a.curves_shoulder_b, b.curves_shoulder_b,
+            "curves_shoulder_b mismatch"
+        );
+        assert_eq!(a.hsl_sat_reds, b.hsl_sat_reds, "hsl_sat_reds mismatch");
+        assert_eq!(
+            a.hsl_sat_oranges, b.hsl_sat_oranges,
+            "hsl_sat_oranges mismatch"
+        );
+        assert_eq!(
+            a.hsl_sat_yellows, b.hsl_sat_yellows,
+            "hsl_sat_yellows mismatch"
+        );
+        assert_eq!(
+            a.hsl_sat_greens, b.hsl_sat_greens,
+            "hsl_sat_greens mismatch"
+        );
+        assert_eq!(a.hsl_sat_cyans, b.hsl_sat_cyans, "hsl_sat_cyans mismatch");
+        assert_eq!(a.hsl_sat_blues, b.hsl_sat_blues, "hsl_sat_blues mismatch");
+        assert_eq!(
+            a.hsl_sat_purples, b.hsl_sat_purples,
+            "hsl_sat_purples mismatch"
+        );
+        assert_eq!(
+            a.hsl_sat_magentas, b.hsl_sat_magentas,
+            "hsl_sat_magentas mismatch"
+        );
+        assert_eq!(a.hsl_lum_reds, b.hsl_lum_reds, "hsl_lum_reds mismatch");
+        assert_eq!(
+            a.hsl_lum_oranges, b.hsl_lum_oranges,
+            "hsl_lum_oranges mismatch"
+        );
+        assert_eq!(
+            a.hsl_lum_yellows, b.hsl_lum_yellows,
+            "hsl_lum_yellows mismatch"
+        );
+        assert_eq!(
+            a.hsl_lum_greens, b.hsl_lum_greens,
+            "hsl_lum_greens mismatch"
+        );
+        assert_eq!(a.hsl_lum_cyans, b.hsl_lum_cyans, "hsl_lum_cyans mismatch");
+        assert_eq!(a.hsl_lum_blues, b.hsl_lum_blues, "hsl_lum_blues mismatch");
+        assert_eq!(
+            a.hsl_lum_purples, b.hsl_lum_purples,
+            "hsl_lum_purples mismatch"
+        );
+        assert_eq!(
+            a.hsl_lum_magentas, b.hsl_lum_magentas,
+            "hsl_lum_magentas mismatch"
+        );
+        assert_eq!(
+            a.split_shadow_hue, b.split_shadow_hue,
+            "split_shadow_hue mismatch"
+        );
+        assert_eq!(
+            a.split_shadow_saturation, b.split_shadow_saturation,
+            "split_shadow_saturation mismatch"
+        );
+        assert_eq!(
+            a.split_highlight_hue, b.split_highlight_hue,
+            "split_highlight_hue mismatch"
+        );
+        assert_eq!(
+            a.split_highlight_saturation, b.split_highlight_saturation,
+            "split_highlight_saturation mismatch"
+        );
+        assert_eq!(a.split_balance, b.split_balance, "split_balance mismatch");
+        assert_eq!(a.time, b.time, "time mismatch");
+        assert_eq!(a.log_mode, b.log_mode, "log_mode mismatch");
+        assert_eq!(a.tonemap_mode, b.tonemap_mode, "tonemap_mode mismatch");
+        assert_eq!(a.black_level, b.black_level, "black_level mismatch");
+        assert_eq!(a.is_raw, b.is_raw, "is_raw mismatch");
+        assert_eq!(a.color_space, b.color_space, "color_space mismatch");
+        assert_eq!(a.dpc_threshold, b.dpc_threshold, "dpc_threshold mismatch");
+        assert_eq!(a.gic_threshold, b.gic_threshold, "gic_threshold mismatch");
+        assert_eq!(
+            a.lens_shading_r, b.lens_shading_r,
+            "lens_shading_r mismatch"
+        );
+        assert_eq!(
+            a.lens_shading_g, b.lens_shading_g,
+            "lens_shading_g mismatch"
+        );
+        assert_eq!(
+            a.lens_shading_b, b.lens_shading_b,
+            "lens_shading_b mismatch"
+        );
+        assert_eq!(
+            a.local_tonemap_strength, b.local_tonemap_strength,
+            "local_tonemap_strength mismatch"
+        );
+    }
+
+    #[test]
+    fn test_recipe_default_json_roundtrip() {
+        let original = FilmRecipe::default();
+        let json = original.to_json().expect("serialization must succeed");
+        let restored = FilmRecipe::from_json(&json).expect("deserialization must succeed");
+        assert_recipes_equal(&original, &restored);
+    }
+
+    #[test]
+    fn test_recipe_custom_json_roundtrip() {
+        let original = FilmRecipe {
+            smart_awb: false,
+            temperature: 6500.0,
+            tint: -15.0,
+            smart_exposure: false,
+            shadow_lift: 0.25,
+            highlight_rolloff: 0.3,
+            saturation: 0.8,
+            contrast: 1.2,
+            clarity: 0.5,
+            sharpening: 0.7,
+            denoise_chroma: 0.3,
+            denoise_luma: 0.4,
+            face_priority_weight: 0.5,
+            vignette_amount: 0.6,
+            hdr_intensity: 0.2,
+            curves_midpoint: 0.45,
+            light_leak_intensity: 0.15,
+            halation_amount: 0.1,
+            grain_amount: 0.35,
+            grain_roughness: 0.8,
+            grain_color_correlation: 0.6,
+            chromatic_aberration_amount: 0.02,
+            lens_distortion_amount: 0.05,
+            iso: 800,
+            exposure_time_ns: 33_333_333,
+            exposure_compensation: 1.5,
+            film_stock: "Sunday Morning".to_string(),
+            color_matrix: [
+                1.2, -0.1, 0.0, 0.0, -0.05, 1.1, -0.05, 0.0, 0.0, -0.1, 1.15, 0.0, 0.0, 0.0, 0.0,
+                1.0,
+            ],
+            name: "Warm Sunset".to_string(),
+            author: "Test Author".to_string(),
+            description: "A warm sunset look".to_string(),
+            peaking_sensitivity: 0.5,
+            peaking_color: 2,
+            zebra_stripes_enabled: true,
+            false_color_enabled: true,
+            waveform_enabled: true,
+            curves_toe_r: 0.1,
+            curves_toe_g: 0.15,
+            curves_toe_b: 0.2,
+            curves_shoulder_r: -0.1,
+            curves_shoulder_g: -0.05,
+            curves_shoulder_b: 0.0,
+            hsl_sat_reds: 0.2,
+            hsl_sat_oranges: 0.1,
+            hsl_sat_yellows: -0.1,
+            hsl_sat_greens: -0.2,
+            hsl_sat_cyans: 0.0,
+            hsl_sat_blues: 0.15,
+            hsl_sat_purples: -0.05,
+            hsl_sat_magentas: 0.1,
+            hsl_lum_reds: 0.05,
+            hsl_lum_oranges: 0.1,
+            hsl_lum_yellows: 0.0,
+            hsl_lum_greens: -0.1,
+            hsl_lum_cyans: 0.05,
+            hsl_lum_blues: -0.05,
+            hsl_lum_purples: 0.0,
+            hsl_lum_magentas: 0.05,
+            split_shadow_hue: 220.0,
+            split_shadow_saturation: 0.3,
+            split_highlight_hue: 40.0,
+            split_highlight_saturation: 0.2,
+            split_balance: 0.6,
+            time: 1.5,
+            log_mode: 1,
+            tonemap_mode: 2,
+            black_level: 0.05,
+            is_raw: 0,
+            color_space: "Display P3".to_string(),
+            dpc_threshold: 0.2,
+            gic_threshold: 0.15,
+            lens_shading_r: 0.1,
+            lens_shading_g: 0.05,
+            lens_shading_b: 0.12,
+            local_tonemap_strength: 0.3,
+        };
+
+        let json = original.to_json().expect("serialization must succeed");
+        let restored = FilmRecipe::from_json(&json).expect("deserialization must succeed");
+        assert_recipes_equal(&original, &restored);
+    }
+
+    #[test]
+    fn test_recipe_file_roundtrip() {
+        let original = FilmRecipe {
+            name: "File Roundtrip Test".to_string(),
+            temperature: 7200.0,
+            grain_amount: 0.42,
+            log_mode: 2,
+            ..Default::default()
+        };
+
+        let dir = std::env::temp_dir();
+        let path = dir.join("filmic_recipe_test.json");
+        let path_str = path.to_str().expect("temp path must be valid UTF-8");
+
+        original
+            .save_to_file(path_str)
+            .expect("save_to_file must succeed");
+        let restored = FilmRecipe::load_from_file(path_str).expect("load_from_file must succeed");
+        assert_recipes_equal(&original, &restored);
+
+        // Clean up
+        std::fs::remove_file(&path).expect("cleanup must succeed");
+    }
+
+    #[test]
+    fn test_recipe_from_invalid_json() {
+        let garbage = "this is not valid json {{{";
+        let result = FilmRecipe::from_json(garbage);
+        assert!(result.is_err(), "from_json must fail on invalid input");
+    }
+}

@@ -369,8 +369,6 @@ fun SettingsList(
     )
 }
 
-// will allow you to open stabilization popup or give disabled rationale
-
 data class VersionInfoHolder(val versionName: String, val buildType: String)
 
 @Preview(name = "Light Mode")

@@ -357,9 +357,7 @@ fn find_latest_ndk_version(ndk_dir: &std::path::Path) -> Option<String> {
 
     versions.sort_by(|a, b| {
         // Compare version components numerically for proper ordering
-        let parse = |v: &str| -> Vec<u64> {
-            v.split('.').filter_map(|p| p.parse().ok()).collect()
-        };
+        let parse = |v: &str| -> Vec<u64> { v.split('.').filter_map(|p| p.parse().ok()).collect() };
         parse(b).cmp(&parse(a))
     });
 

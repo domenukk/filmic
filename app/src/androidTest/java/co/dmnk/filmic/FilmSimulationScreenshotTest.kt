@@ -59,11 +59,11 @@ class FilmSimulationScreenshotTest {
 
         val filmStocks = listOf(
             "Standard",
-            "Fuji Classic Chrome",
-            "Fujifilm Velvia",
-            "Kodak Portra",
-            "Leica M-Monochrome",
-            "CineStill 800T"
+            "Faded Newsprint",
+            "Vivid 400",
+            "Sunday Morning",
+            "Iron & Silver",
+            "Nostalgic Sun"
         )
 
         for (stock in filmStocks) {

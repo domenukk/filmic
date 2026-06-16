@@ -2,6 +2,9 @@ use ash::{Device, vk};
 
 const MAX_FRAMES_IN_FLIGHT: usize = 2;
 
+/// 5-second timeout for GPU fence waits to detect GPU hangs instead of stalling indefinitely.
+const GPU_FENCE_TIMEOUT_NS: u64 = 5_000_000_000;
+
 struct FrameData {
     descriptor_set: vk::DescriptorSet,
     ycbcr_descriptor_set: vk::DescriptorSet,
@@ -96,7 +99,7 @@ impl<'a> Drop for DescriptorSetGuard<'a> {
                         if let Ok(c_msg) = std::ffi::CString::new(msg) {
                             ndk_sys::__android_log_print(
                                 ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _, // ERROR
-                                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                                c"RustFilmic".as_ptr(),
                                 c_msg.as_ptr(),
                             );
                         }
@@ -620,10 +623,11 @@ impl PreviewPipeline {
                     components.b,
                     components.a
                 );
-                let c_msg = std::ffi::CString::new(log_msg).unwrap();
+                let c_msg = std::ffi::CString::new(log_msg)
+                    .expect("log message must not contain null bytes");
                 ndk_sys::__android_log_print(
                     ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
-                    std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                    c"RustFilmic".as_ptr(),
                     c_msg.as_ptr(),
                 );
 
@@ -731,7 +735,7 @@ impl PreviewPipeline {
                     .create_shader_module(&ycbcr_shader_info, None)
                     .map_err(|e| format!("Failed to create YCbCr shader module: {:?}", e))?;
 
-                let ycbcr_main_name = std::ffi::CString::new("main").unwrap();
+                let ycbcr_main_name = c"main";
                 let ycbcr_stage_info = vk::PipelineShaderStageCreateInfo::builder()
                     .stage(vk::ShaderStageFlags::COMPUTE)
                     .module(ycbcr_shader_module)
@@ -846,7 +850,7 @@ impl PreviewPipeline {
             )
             .map_err(|e| format!("Failed to create shader module: {:?}", e))?;
 
-            let main_name = std::ffi::CString::new("main").unwrap();
+            let main_name = c"main";
             let shader_stage_info = vk::PipelineShaderStageCreateInfo::builder()
                 .stage(vk::ShaderStageFlags::COMPUTE)
                 .module(shader_module.module())
@@ -882,8 +886,8 @@ impl PreviewPipeline {
         unsafe {
             ndk_sys::__android_log_print(
                 ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
-                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
-                std::ffi::CString::new("Entering render").unwrap().as_ptr(),
+                c"RustFilmic".as_ptr(),
+                c"Entering render".as_ptr(),
             );
 
             let mut format_props = vk::AndroidHardwareBufferFormatPropertiesANDROID::default();
@@ -929,14 +933,16 @@ impl PreviewPipeline {
 
             self.common
                 .device
-                .wait_for_fences(&[self.in_flight_fences[self.current_frame]], true, u64::MAX)
+                .wait_for_fences(
+                    &[self.in_flight_fences[self.current_frame]],
+                    true,
+                    GPU_FENCE_TIMEOUT_NS,
+                )
                 .map_err(|e| format!("Failed to wait for fences: {:?}", e))?;
             ndk_sys::__android_log_print(
                 ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
-                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
-                std::ffi::CString::new("Fences waited successfully")
-                    .unwrap()
-                    .as_ptr(),
+                c"RustFilmic".as_ptr(),
+                c"Fences waited successfully".as_ptr(),
             );
 
             if let Some(old_data) = self.frame_data[self.current_frame].take() {
@@ -968,10 +974,11 @@ impl PreviewPipeline {
                         || e == vk::Result::ERROR_SURFACE_LOST_KHR =>
                 {
                     let msg = format!("Vulkan: acquire_next_image returned {:?}", e);
-                    let c_msg = std::ffi::CString::new(msg).unwrap();
+                    let c_msg = std::ffi::CString::new(msg)
+                        .expect("log message must not contain null bytes");
                     ndk_sys::__android_log_print(
                         ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARNING
-                        std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                        c"RustFilmic".as_ptr(),
                         c_msg.as_ptr(),
                     );
                     return Ok(());
@@ -985,12 +992,10 @@ impl PreviewPipeline {
             };
 
             if is_suboptimal {
-                let c_msg =
-                    std::ffi::CString::new("Vulkan: acquire_next_image returned suboptimal")
-                        .unwrap();
+                let c_msg = c"Vulkan: acquire_next_image returned suboptimal";
                 ndk_sys::__android_log_print(
                     ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARNING
-                    std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                    c"RustFilmic".as_ptr(),
                     c_msg.as_ptr(),
                 );
             }
@@ -1612,10 +1617,11 @@ impl PreviewPipeline {
                     ));
                 } else {
                     let msg = format!("Vulkan: queue_present returned {:?}", e);
-                    let c_msg = std::ffi::CString::new(msg).unwrap();
+                    let c_msg = std::ffi::CString::new(msg)
+                        .expect("log message must not contain null bytes");
                     ndk_sys::__android_log_print(
                         ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARNING
-                        std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                        c"RustFilmic".as_ptr(),
                         c_msg.as_ptr(),
                     );
                 }
@@ -1636,10 +1642,8 @@ impl PreviewPipeline {
             self.current_frame = (self.current_frame + 1) % MAX_FRAMES_IN_FLIGHT;
             ndk_sys::__android_log_print(
                 ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
-                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
-                std::ffi::CString::new("Frame rendered and presented")
-                    .unwrap()
-                    .as_ptr(),
+                c"RustFilmic".as_ptr(),
+                c"Frame rendered and presented".as_ptr(),
             );
             Ok(())
         }
@@ -1675,7 +1679,7 @@ impl PreviewPipeline {
             crate::vulkan::pipeline::create_compute_shader(&self.common.device, &spec_source)
                 .map_err(|e| format!("Failed to compile specialized preview shader: {:?}", e))?;
 
-        let main_name = std::ffi::CString::new("main").unwrap();
+        let main_name = c"main";
         let shader_stage_info = vk::PipelineShaderStageCreateInfo::builder()
             .stage(vk::ShaderStageFlags::COMPUTE)
             .module(shader_module.module())
@@ -1711,10 +1715,11 @@ impl Drop for PreviewPipeline {
         unsafe {
             if let Err(e) = self.common.device.device_wait_idle() {
                 let msg = format!("Vulkan: device_wait_idle failed in drop: {:?}", e);
-                let c_msg = std::ffi::CString::new(msg).unwrap();
+                let c_msg =
+                    std::ffi::CString::new(msg).expect("log message must not contain null bytes");
                 ndk_sys::__android_log_print(
                     ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _, // ERROR
-                    std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                    c"RustFilmic".as_ptr(),
                     c_msg.as_ptr(),
                 );
             }
@@ -1730,10 +1735,11 @@ impl Drop for PreviewPipeline {
                     .free_descriptor_sets(self.common.descriptor_pool, &sets_to_free)
                 {
                     let msg = format!("Vulkan: free_descriptor_sets failed in drop: {:?}", e);
-                    let c_msg = std::ffi::CString::new(msg).unwrap();
+                    let c_msg = std::ffi::CString::new(msg)
+                        .expect("log message must not contain null bytes");
                     ndk_sys::__android_log_print(
                         ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _, // ERROR
-                        std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                        c"RustFilmic".as_ptr(),
                         c_msg.as_ptr(),
                     );
                 }

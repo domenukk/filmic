@@ -16,6 +16,7 @@
 package co.dmnk.filmic.feature.postcapture.utils
 
 import android.content.ComponentName
+import android.util.Log
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -26,6 +27,8 @@ import co.dmnk.filmic.data.media.MediaDescriptor
 import co.dmnk.filmic.feature.postcapture.R
 import java.io.File
 import java.io.FileNotFoundException
+
+private const val TAG = "MediaSharing"
 
 object MediaSharing {
     /**
@@ -77,7 +80,7 @@ object MediaSharing {
                             }
                         }
                     } catch (e: Exception) {
-                        // Ignore any exif reading exceptions
+                        Log.w(TAG, "Failed to read EXIF data for recipe sharing", e)
                     }
                 }
             }

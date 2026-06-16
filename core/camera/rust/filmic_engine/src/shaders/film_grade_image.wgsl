@@ -2,7 +2,7 @@
 // #if PREVIEW
 @group(0) @binding(__BINDING_INPUT_SAMP__) var input_samp: sampler;
 // #endif
-@group(0) @binding(__BINDING_OUTPUT__) var output_tex: texture_storage_2d<rgba32float, write>;
+@group(0) @binding(__BINDING_OUTPUT__) var output_tex: texture_storage_2d<rgba16float, write>;
 @group(0) @binding(__BINDING_LUT_TEX__) var lut_tex: texture_3d<f32>;
 @group(0) @binding(__BINDING_LUT_SAMP__) var lut_samp: sampler;
 @group(0) @binding(__BINDING_BLURRED__) var blurred_tex: texture_2d<f32>;
@@ -441,15 +441,22 @@ fn apply_vignette(color: vec3<f32>, uv: vec2<f32>, amount: f32) -> vec3<f32> {
     return color * (1.0 - amount * smoothstep(0.4, 0.8, dist));
 }
 
+// Reads a pixel from shared workgroup memory using the local coordinate offset within the shared tile.
+fn shared_pixel_color(local_coords: vec2<i32>, offset: vec2<i32>) -> vec3<f32> {
+    return shared_pixels[local_coords.y + offset.y][local_coords.x + offset.x].rgb;
+}
+
 fn apply_cas_sharpening(coords: vec2<i32>, color: vec3<f32>, sharpening: f32, size: vec2<i32>) -> vec3<f32> {
     if (sharpening <= 0.0) {
         return color;
     }
-    let max_coords = size - vec2<i32>(1);
-    let a = get_pixel_color(clamp(coords + vec2<i32>(0, -1), vec2<i32>(0), max_coords));
-    let b = get_pixel_color(clamp(coords + vec2<i32>(-1, 0), vec2<i32>(0), max_coords));
-    let d = get_pixel_color(clamp(coords + vec2<i32>(1, 0), vec2<i32>(0), max_coords));
-    let e = get_pixel_color(clamp(coords + vec2<i32>(0, 1), vec2<i32>(0), max_coords));
+    // Use shared memory instead of textureLoad for the 4 cardinal neighbors.
+    // The shared tile has a 3-pixel apron, so ±1 offsets are always valid.
+    let local_coords = vec2<i32>(coords.x % 16, coords.y % 8) + 3;
+    let a = shared_pixel_color(local_coords, vec2<i32>(0, -1));
+    let b = shared_pixel_color(local_coords, vec2<i32>(-1, 0));
+    let d = shared_pixel_color(local_coords, vec2<i32>(1, 0));
+    let e = shared_pixel_color(local_coords, vec2<i32>(0, 1));
     let mn = min(min(a, b), min(d, e));
     let mx = max(max(a, b), max(d, e));
     let amp = clamp(min(mn, 1.0 - mx) / max(mx - mn, vec3<f32>(1e-5)), vec3<f32>(0.0), vec3<f32>(1.0));
@@ -652,13 +659,14 @@ fn apply_clarity(coords: vec2<i32>, color: vec3<f32>, center_luma: f32, size: ve
     if (pc.clarity <= 0.0) {
         return color;
     }
-    // Compute local average luminance from 3×3 neighborhood
+    // Compute local average luminance from 3×3 neighborhood using shared memory.
+    // The shared tile has a 3-pixel apron, so ±1 offsets are always valid.
+    let local_coords = vec2<i32>(coords.x % 16, coords.y % 8) + 3;
     var blur_luma = 0.0;
     var total_w = 0.0;
-    let max_c = size - vec2<i32>(1);
     for (var dy: i32 = -1; dy <= 1; dy++) {
         for (var dx: i32 = -1; dx <= 1; dx++) {
-            let n = get_pixel_color(clamp(coords + vec2<i32>(dx, dy), vec2<i32>(0), max_c));
+            let n = shared_pixel_color(local_coords, vec2<i32>(dx, dy));
             let spatial_w = exp(-f32(dx * dx + dy * dy) / 2.0);
             blur_luma += get_luma(n) * spatial_w;
             total_w += spatial_w;
@@ -905,6 +913,10 @@ fn process_pixel(coords: vec2<i32>) -> vec4<f32> {
     return vec4<f32>(color, 1.0);
 }
 
+// Workgroup size: 16×8 = 128 threads.
+// Uses shared memory tile of 22×14 (workgroup + 3-pixel apron) for NLM denoise,
+// clarity, and CAS sharpening. 128 threads balances shared memory usage (4,928 bytes)
+// against occupancy on Adreno/Mali mobile GPUs.
 @compute @workgroup_size(16, 8, 1)
 fn main(
     @builtin(global_invocation_id) global_id: vec3<u32>,

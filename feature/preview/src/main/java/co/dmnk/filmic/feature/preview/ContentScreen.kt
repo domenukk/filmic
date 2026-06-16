@@ -168,6 +168,15 @@ fun ContentScreen(
         context = context
     )
 
+    val videoLauncher = videoPickerLauncher { videoUri ->
+        val descriptor = co.dmnk.filmic.data.media.MediaDescriptor.Content.Video(
+            uri = videoUri,
+            thumbnail = null
+        )
+        imageWellController?.imageWellToRepository(descriptor)
+        onNavigatePostCapture()
+    }
+
     // Handle external intent EditMedia raw loading
     val editUri = externalUris.firstOrNull()
     LaunchedEffect(captureUiState.externalCaptureMode, editUri) {
@@ -283,11 +292,12 @@ fun ContentScreen(
 
         viewfinder = {
             Box(contentAlignment = Alignment.Center) {
+                val editBitmap = captureUiState.filmRecipeUiState.processedBitmap
                 if (captureUiState.externalCaptureMode == ExternalCaptureMode.EditMedia &&
-                    captureUiState.filmRecipeUiState.processedBitmap != null
+                    editBitmap != null
                 ) {
                     Image(
-                        bitmap = captureUiState.filmRecipeUiState.processedBitmap!!.asImageBitmap(),
+                        bitmap = editBitmap.asImageBitmap(),
                         contentDescription = "Processed Image",
                         modifier = Modifier.fillMaxSize().testTag("EDIT_MEDIA_PREVIEW")
                     )
@@ -610,14 +620,19 @@ fun ContentScreen(
                 launcher.launch(arrayOf("image/*", "application/octet-stream", "application/dng"))
                 filmRecipeController?.setShowAnalogConfig(false)
             },
+            onLaunchVideoPicker = {
+                videoLauncher.launch(arrayOf("video/*"))
+                filmRecipeController?.setShowAnalogConfig(false)
+            },
             onExportRecipe = { exportLauncher.launch("my_recipe.json") },
             onImportRecipe = { importLauncher.launch(arrayOf("application/json")) }
 
         )
     }
 
+    val dialogBitmap = captureUiState.filmRecipeUiState.processedBitmap
     if (captureUiState.externalCaptureMode != ExternalCaptureMode.EditMedia &&
-        captureUiState.filmRecipeUiState.processedBitmap != null
+        dialogBitmap != null
     ) {
         AlertDialog(
             onDismissRequest = { filmRecipeController?.setProcessedBitmap(null) },
@@ -629,7 +644,7 @@ fun ContentScreen(
             title = { Text("Processed Image") },
             text = {
                 Image(
-                    bitmap = captureUiState.filmRecipeUiState.processedBitmap!!.asImageBitmap(),
+                    bitmap = dialogBitmap.asImageBitmap(),
                     contentDescription = "Processed Image",
                     modifier = Modifier.fillMaxWidth()
                 )

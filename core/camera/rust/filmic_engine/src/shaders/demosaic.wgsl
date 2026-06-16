@@ -1,5 +1,5 @@
 @group(0) @binding(__BINDING_INPUT__) var<storage, read> input_pixels: array<f32>;
-@group(0) @binding(__BINDING_OUTPUT__) var output_tex: texture_storage_2d<rgba32float, write>;
+@group(0) @binding(__BINDING_OUTPUT__) var output_tex: texture_storage_2d<rgba16float, write>;
 
 struct PushConstants {
     curves_midpoint: f32,
@@ -167,6 +167,10 @@ fn mhc_rb_at_opposite(n: array<f32, 25>) -> f32 {
     ) / 8.0;
 }
 
+// Workgroup size: 16×8 = 128 threads.
+// Matches Bayer 2×2 pattern alignment (even dimensions in both axes).
+// 128 threads keeps register pressure manageable for the 5×5 MHC kernel
+// neighborhood while maintaining good Adreno/Mali occupancy.
 @compute @workgroup_size(16, 8)
 fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     let dims = vec2<i32>(i32(pc.width), i32(pc.height));

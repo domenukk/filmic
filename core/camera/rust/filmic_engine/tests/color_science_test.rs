@@ -120,14 +120,14 @@ fn test_subtractive_color_grading_fidelity() {
 fn test_dng_metadata_validation() {
     // Validate DNG XMP/EXIF metadata tags formatting and schema adherence
     let recipe = filmic_engine::recipe::FilmRecipe {
-        name: "Portra 400".to_string(),
+        name: "Sunday Morning".to_string(),
         author: "Analog Labs".to_string(),
         iso: 400,
         ..Default::default()
     };
 
     let json_metadata = recipe.to_json().unwrap();
-    assert!(json_metadata.contains("Portra 400"));
+    assert!(json_metadata.contains("Sunday Morning"));
     assert!(json_metadata.contains("Analog Labs"));
     assert!(json_metadata.contains("400"));
 }

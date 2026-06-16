@@ -111,3 +111,83 @@ pub fn calculate_alignment(
         dy: best_dy,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Width and height for test frames. Must be large enough to accommodate the
+    /// central block (64×64 starting at center) plus the search range (±16).
+    const TEST_WIDTH: u32 = 256;
+    const TEST_HEIGHT: u32 = 256;
+    /// Bytes per pixel — alignment.rs reads index 1 of each 4-byte pixel (green channel).
+    const BPP: usize = 4;
+
+    /// Creates a test frame with a hash-based pattern on the green channel.
+    /// Uses a multiplicative hash to ensure each pixel has a unique value,
+    /// avoiding the ambiguity of simple linear gradients.
+    fn make_gradient_frame(width: u32, height: u32) -> Vec<u8> {
+        let pixel_count = (width as usize) * (height as usize);
+        let mut frame = vec![0u8; pixel_count * BPP];
+        for y in 0..height as usize {
+            for x in 0..width as usize {
+                let idx = (y * width as usize + x) * BPP;
+                // Channel 1 (green) carries the pattern that alignment reads.
+                // Multiplicative hash ensures each pixel position has a distinct value.
+                let hash = x
+                    .wrapping_mul(137)
+                    .wrapping_add(y.wrapping_mul(97))
+                    .wrapping_add(x.wrapping_mul(y).wrapping_mul(13));
+                frame[idx + 1] = (hash % 256) as u8;
+            }
+        }
+        frame
+    }
+
+    #[test]
+    fn test_calculate_alignment_identity() {
+        let frame = make_gradient_frame(TEST_WIDTH, TEST_HEIGHT);
+        let offset = calculate_alignment(&frame, &frame, TEST_WIDTH, TEST_HEIGHT);
+        assert_eq!(offset.dx, 0, "identical frames must have zero dx");
+        assert_eq!(offset.dy, 0, "identical frames must have zero dy");
+    }
+
+    #[test]
+    fn test_calculate_alignment_known_offset() {
+        let base = make_gradient_frame(TEST_WIDTH, TEST_HEIGHT);
+
+        // Shift the target frame by (dx=3, dy=2): for each pixel at (x,y) in target,
+        // copy from (x-3, y-2) in base. This means the alignment should detect
+        // offset = (3, 2) (target is shifted right and down relative to base).
+        let shift_dx: i32 = 3;
+        let shift_dy: i32 = 2;
+        let mut target = vec![0u8; base.len()];
+        for y in 0..TEST_HEIGHT as i32 {
+            for x in 0..TEST_WIDTH as i32 {
+                let src_x = x - shift_dx;
+                let src_y = y - shift_dy;
+                if src_x >= 0
+                    && src_x < TEST_WIDTH as i32
+                    && src_y >= 0
+                    && src_y < TEST_HEIGHT as i32
+                {
+                    let dst_idx = (y as usize * TEST_WIDTH as usize + x as usize) * BPP;
+                    let src_idx = (src_y as usize * TEST_WIDTH as usize + src_x as usize) * BPP;
+                    target[dst_idx + 1] = base[src_idx + 1];
+                }
+            }
+        }
+
+        let offset = calculate_alignment(&base, &target, TEST_WIDTH, TEST_HEIGHT);
+        assert_eq!(
+            offset.dx, shift_dx,
+            "expected dx={shift_dx}, got dx={}",
+            offset.dx
+        );
+        assert_eq!(
+            offset.dy, shift_dy,
+            "expected dy={shift_dy}, got dy={}",
+            offset.dy
+        );
+    }
+}

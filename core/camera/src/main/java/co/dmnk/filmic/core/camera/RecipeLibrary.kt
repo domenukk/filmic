@@ -21,11 +21,10 @@ import uniffi.filmic_engine.FilmRecipe
  * Static library of pre-bundled film simulations.
  */
 object RecipeLibrary {
-    val CHROME_64 = uniffi.filmic_engine.FilmRecipe(
-        filmStock = "Chrome 64",
-        description = "Inspired by classic Japanese rangefinder cameras. " +
-            "Soft highlights, slightly lifted shadows, and muted tones for " +
-            "a nostalgic documentary look.",
+    val FADED_NEWSPRINT = uniffi.filmic_engine.FilmRecipe(
+        filmStock = "Faded Newsprint",
+        description = "Cool documentary tones with desaturated highlights " +
+            "and lifted shadows. Subtle blue emphasis for a newsprint feel.",
         temperature = 5200f,
         tint = -0.05f,
         shadowLift = -0.1f,
@@ -41,13 +40,19 @@ object RecipeLibrary {
         halationAmount = 0.05f,
         grainAmount = 0.08f,
         lightLeakIntensity = 0.01f,
+        curvesToeB = 0.15f,
+        curvesShoulderR = -0.05f,
+        hslSatBlues = 0.15f,
+        hslSatCyans = 0.1f,
+        splitShadowHue = 220.0f,
+        splitShadowSaturation = 0.08f,
         colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
     )
 
-    val PORTRA_SOFT = uniffi.filmic_engine.FilmRecipe(
-        filmStock = "Portra Soft",
-        description = "Warm, inviting tones reminiscent of popular versatile " +
-            "color negative films. Enhances yellows and reds with a moderate amount of grain.",
+    val SUNDAY_MORNING = uniffi.filmic_engine.FilmRecipe(
+        filmStock = "Sunday Morning",
+        description = "Warm portrait tones with soft highlights and " +
+            "flattering skin rendition. A gentle, inviting warmth throughout.",
         temperature = 5800f,
         tint = 0.1f,
         shadowLift = 0.15f,
@@ -63,13 +68,19 @@ object RecipeLibrary {
         halationAmount = 0.25f,
         grainAmount = 0.15f,
         lightLeakIntensity = 0.05f,
+        curvesToeR = 0.08f,
+        hslSatOranges = 0.12f,
+        hslLumOranges = 0.08f,
+        hslSatYellows = 0.08f,
+        splitHighlightHue = 40.0f,
+        splitHighlightSaturation = 0.06f,
         colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
     )
 
-    val M_MONOCHROME = uniffi.filmic_engine.FilmRecipe(
-        filmStock = "M-Monochrome",
-        description = "A high-contrast monochrome look inspired by legendary " +
-            "German engineering. Punchy shadows, sharp clarity, and smooth highlight rolloff.",
+    val IRON_AND_SILVER = uniffi.filmic_engine.FilmRecipe(
+        filmStock = "Iron & Silver",
+        description = "High-contrast black and white with deep blacks, " +
+            "bright highlights, and sharp clarity. Bold and timeless.",
         temperature = 5500f,
         tint = 0f,
         shadowLift = 0.05f,
@@ -85,6 +96,12 @@ object RecipeLibrary {
         halationAmount = 0.05f,
         grainAmount = 0.3f,
         lightLeakIntensity = 0.0f,
+        curvesToeR = -0.08f,
+        curvesToeG = -0.08f,
+        curvesToeB = -0.08f,
+        curvesShoulderR = 0.05f,
+        curvesShoulderG = 0.05f,
+        curvesShoulderB = 0.05f,
         colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
     )
 
@@ -181,9 +198,9 @@ object RecipeLibrary {
     )
     val ALL_RECIPES = listOf(
         STANDARD,
-        CHROME_64,
-        PORTRA_SOFT,
-        M_MONOCHROME,
+        FADED_NEWSPRINT,
+        SUNDAY_MORNING,
+        IRON_AND_SILVER,
         NOSTALGIC_SUN,
         VIVID_400,
         GOLDEN_200,
@@ -192,13 +209,13 @@ object RecipeLibrary {
 
     fun getLutAssetPath(filmStock: String): String {
         return when (filmStock) {
-            "Chrome 64" -> "luts/chrome_64.cube"
-            "Portra Soft" -> "luts/kodak_portra_400.cube"
-            "M-Monochrome" -> "luts/m_monochrome.cube"
-            "Vivid 400" -> "luts/fuji_superia_400.cube"
+            "Faded Newsprint" -> "luts/chrome_64.cube"
+            "Sunday Morning" -> "luts/sunday_morning.cube"
+            "Iron & Silver" -> "luts/m_monochrome.cube"
+            "Vivid 400" -> "luts/vivid_color.cube"
             "Golden 200" -> "luts/golden_200.cube"
             "Classic B&W" -> "luts/classic_bw.cube"
-            "Nostalgic Sun" -> "luts/cinestill_800t.cube"
+            "Nostalgic Sun" -> "luts/nostalgic_sun.cube"
             "Standard" -> ""
             else -> ""
         }

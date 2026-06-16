@@ -171,6 +171,7 @@ fun AnalogDialConfigurationBottomSheet(
     onFilmStockChange: (String) -> Unit,
     onSavePreset: (String) -> Unit,
     onLaunchRawPicker: () -> Unit,
+    onLaunchVideoPicker: () -> Unit,
     onExportRecipe: () -> Unit,
     onImportRecipe: () -> Unit
 ) {
@@ -349,10 +350,21 @@ fun AnalogDialConfigurationBottomSheet(
                 onClick = onLaunchRawPicker,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 16.dp)
+                    .padding(bottom = 8.dp)
                     .alpha(if (draggedSliderLabel != null) 0.0f else 1f)
             ) {
                 Text(text = "Process External Storage RAW/DNG")
+            }
+
+            Button(
+                onClick = onLaunchVideoPicker,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp)
+                    .alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+                    .testTag("BTN_GRADE_VIDEO")
+            ) {
+                Text(text = "Grade External Video")
             }
 
             Row(

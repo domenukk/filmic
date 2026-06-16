@@ -39,7 +39,6 @@ fun PostCaptureLayout(
     saveButton: @Composable (Modifier) -> Unit,
     shareButton: @Composable (Modifier) -> Unit,
     editButton: @Composable (Modifier) -> Unit,
-    audioToMidiButton: @Composable (Modifier) -> Unit,
     deleteButton: @Composable (Modifier) -> Unit,
     snackBar: @Composable (Modifier, SnackbarHostState) -> Unit
 ) {
@@ -93,7 +92,6 @@ fun PostCaptureLayout(
                     ) {
                         deleteButton(Modifier)
                         editButton(Modifier)
-                        audioToMidiButton(Modifier)
                     }
 
                     // Positive actions on the right

@@ -31,7 +31,7 @@ class UniffiLoadTest {
         // val defaultStock = getActiveFilmStock()
         // assertEquals("Classic Chrome", defaultStock)
 
-        // setFilmStock("Portra 400")
-        // assertEquals("Portra 400", getActiveFilmStock())
+        // setFilmStock("Sunday Morning")
+        // assertEquals("Sunday Morning", getActiveFilmStock())
     }
 }

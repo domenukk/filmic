@@ -91,6 +91,7 @@ class AnalogDialConfigurationBottomSheetTest {
                 onFilmStockChange = {},
                 onSavePreset = { name -> savedPresetName = name },
                 onLaunchRawPicker = {},
+                onLaunchVideoPicker = {},
                 onExportRecipe = {},
                 onImportRecipe = {},
                 logMode = false,
@@ -174,6 +175,7 @@ class AnalogDialConfigurationBottomSheetTest {
                 onFilmStockChange = {},
                 onSavePreset = { name -> savedPresetName = name },
                 onLaunchRawPicker = {},
+                onLaunchVideoPicker = {},
                 onExportRecipe = {},
                 onImportRecipe = {},
                 logMode = false,
@@ -262,6 +264,7 @@ class AnalogDialConfigurationBottomSheetTest {
 //                onFilmStockChange = {},
 //                onSavePreset = {},
 //                onLaunchRawPicker = {},
+//                onLaunchVideoPicker = {},
 //                onExportRecipe = {},
 //                onImportRecipe = {}
 //            )
@@ -347,6 +350,7 @@ class AnalogDialConfigurationBottomSheetTest {
                 onFilmStockChange = {},
                 onSavePreset = {},
                 onLaunchRawPicker = {},
+                onLaunchVideoPicker = {},
                 onExportRecipe = {},
                 onImportRecipe = {}
             )
@@ -420,6 +424,7 @@ class AnalogDialConfigurationBottomSheetTest {
                 onFilmStockChange = {},
                 onSavePreset = {},
                 onLaunchRawPicker = {},
+                onLaunchVideoPicker = {},
                 onExportRecipe = {},
                 onImportRecipe = {}
             )
@@ -497,6 +502,7 @@ class AnalogDialConfigurationBottomSheetTest {
                 onFilmStockChange = {},
                 onSavePreset = {},
                 onLaunchRawPicker = {},
+                onLaunchVideoPicker = {},
                 onExportRecipe = {},
                 onImportRecipe = {}
             )
@@ -574,13 +580,14 @@ class AnalogDialConfigurationBottomSheetTest {
                 onFilmStockChange = { selectedFilmStock = it },
                 onSavePreset = {},
                 onLaunchRawPicker = {},
+                onLaunchVideoPicker = {},
                 onExportRecipe = {},
                 onImportRecipe = {}
             )
         }
 
-        composeTestRule.onNodeWithTag("STOCK_BTN_Chrome 64").performClick()
+        composeTestRule.onNodeWithTag("STOCK_BTN_Faded Newsprint").performClick()
         composeTestRule.waitForIdle()
-        assertEquals("Chrome 64", selectedFilmStock)
+        assertEquals("Faded Newsprint", selectedFilmStock)
     }
 }

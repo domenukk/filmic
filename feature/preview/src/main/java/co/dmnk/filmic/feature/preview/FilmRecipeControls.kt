@@ -177,3 +177,19 @@ fun rawPickerLauncher(
         }
     )
 }
+
+/**
+ * Composable that creates a managed activity-result launcher for picking
+ * a video file from the system file picker.
+ *
+ * @param onVideoSelected called with the selected video [Uri].
+ */
+@Composable
+fun videoPickerLauncher(
+    onVideoSelected: (android.net.Uri) -> Unit
+): ManagedActivityResultLauncher<Array<String>, android.net.Uri?> {
+    return rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+        onResult = { uri -> uri?.let(onVideoSelected) }
+    )
+}

@@ -120,7 +120,7 @@ fn test_export_dng_16bit() {
 #[test]
 fn test_film_recipe_json_roundtrip() {
     let original = FilmRecipe {
-        name: "Portra 400".to_string(),
+        name: "Sunday Morning".to_string(),
         author: "Camera Zero".to_string(),
         description: "Classic film emulation".to_string(),
         iso: 400,
@@ -137,7 +137,7 @@ fn test_film_recipe_json_roundtrip() {
     let json = original.to_json().expect("serialization must succeed");
     let restored = FilmRecipe::from_json(&json).expect("deserialization must succeed");
 
-    assert_eq!(restored.name, "Portra 400");
+    assert_eq!(restored.name, "Sunday Morning");
     assert_eq!(restored.author, "Camera Zero");
     assert_eq!(restored.description, "Classic film emulation");
     assert_eq!(restored.iso, 400);

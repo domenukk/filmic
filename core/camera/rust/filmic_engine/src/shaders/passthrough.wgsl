@@ -1,5 +1,5 @@
 @group(0) @binding(__BINDING_INPUT__) var<storage, read> input_pixels: array<f32>;
-@group(0) @binding(__BINDING_OUTPUT__) var output_tex: texture_storage_2d<rgba32float, write>;
+@group(0) @binding(__BINDING_OUTPUT__) var output_tex: texture_storage_2d<rgba16float, write>;
 
 struct PushConstants {
     curves_midpoint: f32,
@@ -39,6 +39,9 @@ struct PushConstants {
 };
 var<push_constant> pc: PushConstants;
 
+// Workgroup size: 16×16 = 256 threads.
+// Simple data copy with no shared memory or neighborhood access.
+// 256 threads maximizes throughput for this bandwidth-bound operation.
 @compute @workgroup_size(16, 16)
 fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     let dims = vec2<i32>(i32(pc.width), i32(pc.height));

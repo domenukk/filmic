@@ -3,6 +3,9 @@ use ash::{Device, vk};
 const DESCRIPTOR_POOL_STORAGE_BUFFER_COUNT: u32 = 1;
 const DESCRIPTOR_POOL_MAX_SETS: u32 = 1;
 
+/// 5-second timeout for GPU fence waits to detect GPU hangs instead of stalling indefinitely.
+const GPU_FENCE_TIMEOUT_NS: u64 = 5_000_000_000;
+
 pub struct ShaderModuleWrapper<'a> {
     device: &'a Device,
     module: vk::ShaderModule,
@@ -475,7 +478,19 @@ impl ComputeDispatcher {
         // SAFETY: The parameters are valid and we handle the error returned by Vulkan.
         unsafe {
             device.queue_submit(queue, &submit_info, fence)?;
-            device.wait_for_fences(&[fence], true, u64::MAX)?;
+            match device.wait_for_fences(&[fence], true, GPU_FENCE_TIMEOUT_NS) {
+                Ok(()) => {}
+                Err(vk::Result::TIMEOUT) => {
+                    device.destroy_fence(fence, None);
+                    device.destroy_command_pool(command_pool, None);
+                    return Err("GPU processing timed out after 5s".into());
+                }
+                Err(e) => {
+                    device.destroy_fence(fence, None);
+                    device.destroy_command_pool(command_pool, None);
+                    return Err(format!("GPU fence wait failed: {:?}", e).into());
+                }
+            }
 
             device.destroy_fence(fence, None);
             device.destroy_command_pool(command_pool, None);

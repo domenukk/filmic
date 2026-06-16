@@ -44,7 +44,7 @@ class FilmPresetTest {
             contrast = 1.2f,
             clarity = 0.3f,
             grain = 0.4f,
-            filmStock = "Kodak 250D",
+            filmStock = "Cinema Warm",
             description = "Warm cinematic look"
         )
         assertEquals("Cinema Vintage", customPreset.name)
@@ -53,7 +53,7 @@ class FilmPresetTest {
         assertEquals(0.2f, customPreset.shadowLift)
         assertEquals(0.8f, customPreset.saturation)
         assertEquals(1.2f, customPreset.contrast)
-        assertEquals("Kodak 250D", customPreset.filmStock)
+        assertEquals("Cinema Warm", customPreset.filmStock)
         assertEquals("Warm cinematic look", customPreset.description)
     }
 }

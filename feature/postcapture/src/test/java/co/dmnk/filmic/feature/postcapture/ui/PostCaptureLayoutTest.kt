@@ -42,7 +42,6 @@ class PostCaptureLayoutTest {
                 saveButton = { Box(modifier = it.size(10.dp).testTag("save")) },
                 shareButton = { Box(modifier = it.size(10.dp).testTag("share")) },
                 editButton = { Box(modifier = it.size(10.dp).testTag("edit")) },
-                audioToMidiButton = { Box(modifier = it.size(10.dp).testTag("audioToMidi")) },
                 deleteButton = { Box(modifier = it.size(10.dp).testTag("delete")) },
                 snackBar = { modifier, _ -> Box(modifier = modifier.testTag("snackbar")) }
             )
@@ -53,7 +52,6 @@ class PostCaptureLayoutTest {
         composeTestRule.onNodeWithTag("save").assertIsDisplayed()
         composeTestRule.onNodeWithTag("share").assertIsDisplayed()
         composeTestRule.onNodeWithTag("edit").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("audioToMidi").assertIsDisplayed()
         composeTestRule.onNodeWithTag("delete").assertIsDisplayed()
         composeTestRule.onNodeWithTag("snackbar").assertExists()
     }

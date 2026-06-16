@@ -330,3 +330,112 @@ fn test_pre_demosaic_corrections_and_mhc() {
     // Therefore, the JPEG output with DPC should be extremely small, representing a completely flat black image.
     assert!(!jpeg_dpc.is_empty());
 }
+
+#[test]
+fn test_log_encode_decode_roundtrip() {
+    if is_software_vulkan() {
+        println!(
+            "cargo:warning=Skipping Vulkan LOG roundtrip test: running on software Vulkan lvp/llvmpipe"
+        );
+        return;
+    }
+
+    let width = 64;
+    let height = 64;
+    // LOG encode/decode only applies to non-raw (RGBA) input, where is_raw=0.
+    let rgba_size = (width * height * 4) as usize;
+    let mut rgba_bytes = vec![128u8; rgba_size];
+    // Create a simple gradient so we have non-trivial pixel values.
+    for (i, pixel) in rgba_bytes.iter_mut().enumerate() {
+        *pixel = ((i * 5 + 50) % 256) as u8;
+    }
+
+    // Step 1: Process with log_mode=1 (encode) — applies LOG curve to output
+    let recipe_encode = FilmRecipe {
+        is_raw: 0,
+        log_mode: 1,
+        ..Default::default()
+    };
+    let jpeg_encoded = process_external_raw_bytes(
+        rgba_bytes.clone(),
+        recipe_encode,
+        width,
+        height,
+        100, // Maximum quality to minimize JPEG compression artifacts
+        OutputFormat::Jpeg,
+    )
+    .unwrap()
+    .jpeg
+    .unwrap();
+
+    // Step 2: Decode the LOG-encoded JPEG back into RGBA pixels
+    let encoded_img =
+        image::load_from_memory(&jpeg_encoded).expect("decoding LOG-encoded JPEG must succeed");
+    let encoded_rgba = encoded_img.to_rgba8();
+    let encoded_bytes: Vec<u8> = encoded_rgba.into_raw();
+
+    // Step 3: Process with log_mode=2 (decode) — inverts the LOG curve
+    let recipe_decode = FilmRecipe {
+        is_raw: 0,
+        log_mode: 2,
+        ..Default::default()
+    };
+    let jpeg_decoded = process_external_raw_bytes(
+        encoded_bytes,
+        recipe_decode,
+        width,
+        height,
+        100,
+        OutputFormat::Jpeg,
+    )
+    .unwrap()
+    .jpeg
+    .unwrap();
+
+    // Step 4: Also process the original with log_mode=0 (baseline, no LOG)
+    let recipe_baseline = FilmRecipe {
+        is_raw: 0,
+        log_mode: 0,
+        ..Default::default()
+    };
+    let jpeg_baseline = process_external_raw_bytes(
+        rgba_bytes,
+        recipe_baseline,
+        width,
+        height,
+        100,
+        OutputFormat::Jpeg,
+    )
+    .unwrap()
+    .jpeg
+    .unwrap();
+
+    // Verify that the LOG encode→decode roundtrip is close to baseline.
+    // Due to JPEG compression and floating-point precision, we compare
+    // average pixel difference rather than exact equality.
+    let decode_img =
+        image::load_from_memory(&jpeg_decoded).expect("decoding roundtrip JPEG must succeed");
+    let baseline_img =
+        image::load_from_memory(&jpeg_baseline).expect("decoding baseline JPEG must succeed");
+
+    let decode_rgb = decode_img.to_rgb8();
+    let baseline_rgb = baseline_img.to_rgb8();
+
+    let total_diff: u64 = decode_rgb
+        .as_raw()
+        .iter()
+        .zip(baseline_rgb.as_raw().iter())
+        .map(|(&a, &b)| (i16::from(a) - i16::from(b)).unsigned_abs() as u64)
+        .sum();
+
+    let pixel_count = (width * height * 3) as u64;
+    let avg_diff = total_diff / pixel_count;
+
+    // Allow generous tolerance: JPEG compression + float precision + tone curves
+    // mean the roundtrip won't be exact, but should be reasonably close.
+    const MAX_AVG_DIFF: u64 = 40;
+    assert!(
+        avg_diff < MAX_AVG_DIFF,
+        "LOG encode→decode roundtrip average pixel difference ({avg_diff}) exceeds threshold ({MAX_AVG_DIFF})"
+    );
+}

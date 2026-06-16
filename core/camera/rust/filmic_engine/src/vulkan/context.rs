@@ -1,5 +1,9 @@
 use ash::vk;
 
+/// 5-second timeout for GPU fence waits to detect GPU hangs instead of stalling indefinitely.
+#[cfg(target_os = "android")]
+const GPU_FENCE_TIMEOUT_NS: u64 = 5_000_000_000;
+
 #[cfg(target_os = "android")]
 use crate::vulkan::engine::VulkanEngine;
 #[cfg(target_os = "android")]
@@ -178,7 +182,7 @@ impl EncoderSurface {
     ) -> Result<(), String> {
         unsafe {
             device
-                .wait_for_fences(&[self.fence], true, u64::MAX)
+                .wait_for_fences(&[self.fence], true, GPU_FENCE_TIMEOUT_NS)
                 .map_err(|e| format!("Failed to wait for encoder fence: {:?}", e))?;
             device
                 .reset_fences(&[self.fence])
@@ -378,7 +382,7 @@ impl EncoderSurface {
 
             // Wait for completion so we can free the command buffer safely
             device
-                .wait_for_fences(&[self.fence], true, u64::MAX)
+                .wait_for_fences(&[self.fence], true, GPU_FENCE_TIMEOUT_NS)
                 .map_err(|e| format!("Failed to wait for encoder submit: {:?}", e))?;
 
             if let Err(e) = present_res
@@ -408,9 +412,9 @@ impl EncoderSurface {
             if let Err(e) = device.device_wait_idle() {
                 ndk_sys::__android_log_print(
                     ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
-                    std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                    c"RustFilmic".as_ptr(),
                     std::ffi::CString::new(format!("device_wait_idle failed in destroy: {:?}", e))
-                        .unwrap()
+                        .expect("log message must not contain null bytes")
                         .as_ptr(),
                 );
             }
@@ -466,10 +470,8 @@ impl VulkanContext {
         unsafe {
             ndk_sys::__android_log_print(
                 ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
-                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
-                std::ffi::CString::new("VulkanEngine created")
-                    .unwrap()
-                    .as_ptr(),
+                c"RustFilmic".as_ptr(),
+                c"VulkanEngine created".as_ptr(),
             );
         }
 
@@ -484,8 +486,8 @@ impl VulkanContext {
         unsafe {
             ndk_sys::__android_log_print(
                 ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
-                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
-                std::ffi::CString::new("Surface created").unwrap().as_ptr(),
+                c"RustFilmic".as_ptr(),
+                c"Surface created".as_ptr(),
             );
         }
 
@@ -607,12 +609,12 @@ impl VulkanContext {
         unsafe {
             ndk_sys::__android_log_print(
                 ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
-                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                c"RustFilmic".as_ptr(),
                 std::ffi::CString::new(format!(
                     "Encoder surface bound ({}x{})",
                     encoder.extent.width, encoder.extent.height
                 ))
-                .unwrap()
+                .expect("log message must not contain null bytes")
                 .as_ptr(),
             );
         }
@@ -631,10 +633,8 @@ impl VulkanContext {
             unsafe {
                 ndk_sys::__android_log_print(
                     ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
-                    std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
-                    std::ffi::CString::new("Encoder surface unbound")
-                        .unwrap()
-                        .as_ptr(),
+                    c"RustFilmic".as_ptr(),
+                    c"Encoder surface unbound".as_ptr(),
                 );
             }
         }
@@ -657,12 +657,8 @@ impl VulkanContext {
             unsafe {
                 ndk_sys::__android_log_print(
                     ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
-                    std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
-                    std::ffi::CString::new(
-                        "Thermal throttled: dropping viewfinder frame to reduce heat",
-                    )
-                    .unwrap()
-                    .as_ptr(),
+                    c"RustFilmic".as_ptr(),
+                    c"Thermal throttled: dropping viewfinder frame to reduce heat".as_ptr(),
                 );
             }
             return Ok(());
@@ -702,9 +698,9 @@ impl VulkanContext {
                         unsafe {
                             ndk_sys::__android_log_print(
                                 ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
-                                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                                c"RustFilmic".as_ptr(),
                                 std::ffi::CString::new(format!("Encoder blit failed: {}", e))
-                                    .unwrap()
+                                    .expect("log message must not contain null bytes")
                                     .as_ptr(),
                             );
                         }
@@ -776,58 +772,60 @@ impl VulkanContext {
         unsafe {
             ndk_sys::__android_log_print(
                 ndk_sys::android_LogPriority::ANDROID_LOG_INFO.0 as _, // INFO
-                std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
+                c"RustFilmic".as_ptr(),
                 std::ffi::CString::new(format!("Thermal throttling set to: {}", throttled))
-                    .unwrap()
+                    .expect("log message must not contain null bytes")
                     .as_ptr(),
             );
         }
     }
 
-    pub fn load_lut(&mut self, data: Vec<u8>) {
-        if let Ok(content) = std::str::from_utf8(&data)
-            && let Ok(preset) = crate::color_science::lut::FilmPreset::from_cube(content)
-            && let Ok((p_device, _)) = self.engine.pick_physical_device()
-        {
-            let image_size = preset.size as u32;
-            let num_elements = (image_size as usize)
-                .checked_mul(image_size as usize)
-                .and_then(|n| n.checked_mul(image_size as usize))
-                .and_then(|n| n.checked_mul(4))
-                .unwrap_or(0);
-            if preset.raw_floats.len() == num_elements
-                && let Ok(gpu_image) = crate::vulkan::memory::GpuImage3D::new(
-                    &self.engine.instance,
-                    p_device,
-                    &self.device,
-                    image_size,
-                )
-            {
-                let data_bytes = (num_elements as u64).checked_mul(4).unwrap_or(0); // 4 bytes per f32
-                if data_bytes == 0 {
-                    return;
-                }
-                if let Err(e) = gpu_image.write_data(&self.device, &preset.raw_floats, data_bytes) {
-                    unsafe {
-                        ndk_sys::__android_log_print(
-                            ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
-                            std::ffi::CString::new("RustFilmic").unwrap().as_ptr(),
-                            std::ffi::CString::new(format!(
-                                "Failed to write lut data to GPU: {:?}",
-                                e
-                            ))
-                            .unwrap()
-                            .as_ptr(),
-                        );
-                    }
-                }
+    pub fn load_lut(&mut self, data: Vec<u8>) -> Result<(), String> {
+        let content = std::str::from_utf8(&data)
+            .map_err(|e| format!("Invalid UTF-8 data for LUT: {:?}", e))?;
+        let preset = crate::color_science::lut::FilmPreset::from_cube(content)
+            .map_err(|e| format!("Failed to parse LUT CUBE format: {:?}", e))?;
+        let (p_device, _) = self
+            .engine
+            .pick_physical_device()
+            .map_err(|e| format!("Failed to pick physical device: {:?}", e))?;
 
-                if let Some(old) = self.lut_image.take() {
-                    old.destroy(&self.device);
-                }
-                self.lut_image = Some(gpu_image);
-            }
+        let image_size = preset.size as u32;
+        let num_elements = (image_size as usize)
+            .checked_mul(image_size as usize)
+            .and_then(|n| n.checked_mul(image_size as usize))
+            .and_then(|n| n.checked_mul(4))
+            .ok_or_else(|| "Integer overflow calculating LUT elements".to_string())?;
+
+        if preset.raw_floats.len() != num_elements {
+            return Err(format!(
+                "LUT float data length mismatch: expected {}, got {}",
+                num_elements,
+                preset.raw_floats.len()
+            ));
         }
+
+        let gpu_image = crate::vulkan::memory::GpuImage3D::new(
+            &self.engine.instance,
+            p_device,
+            &self.device,
+            image_size,
+        )
+        .map_err(|e| format!("Failed to create GPU 3D image for LUT: {:?}", e))?;
+
+        let data_bytes = (num_elements as u64)
+            .checked_mul(4)
+            .ok_or_else(|| "Integer overflow calculating LUT byte size".to_string())?;
+
+        gpu_image
+            .write_data(&self.device, &preset.raw_floats, data_bytes)
+            .map_err(|e| format!("Failed to write LUT data to GPU: {:?}", e))?;
+
+        if let Some(old) = self.lut_image.take() {
+            old.destroy(&self.device);
+        }
+        self.lut_image = Some(gpu_image);
+        Ok(())
     }
 }
 

@@ -92,7 +92,8 @@ fun PermissionTemplate(
         if (!permissionState.status.shouldShowRationale || permissionEnum.isOptional()) {
             stringResource(id = permissionEnum.getPermissionBodyTextResId())
         } else {
-            stringResource(id = permissionEnum.getRationaleBodyTextResId()!!)
+            val rationaleId = permissionEnum.getRationaleBodyTextResId()
+            stringResource(id = rationaleId ?: permissionEnum.getPermissionBodyTextResId())
         },
         requestButtonText =
         if (!permissionState.status.shouldShowRationale || permissionEnum.isOptional()) {

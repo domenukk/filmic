@@ -22,9 +22,9 @@ class RecipeLibraryTest {
     @Test
     fun hasBundledPresets() {
         val recipes = RecipeLibrary.ALL_RECIPES.map { it.filmStock }
-        assertTrue(recipes.contains("Chrome 64"))
-        assertTrue(recipes.contains("Portra Soft"))
-        assertTrue(recipes.contains("M-Monochrome"))
+        assertTrue(recipes.contains("Faded Newsprint"))
+        assertTrue(recipes.contains("Sunday Morning"))
+        assertTrue(recipes.contains("Iron & Silver"))
         assertTrue(recipes.contains("Standard"))
         assertTrue(recipes.contains("Nostalgic Sun"))
         assertTrue(recipes.contains("Vivid 400"))
@@ -36,18 +36,18 @@ class RecipeLibraryTest {
     fun getLutAssetPathReturnsCorrectPath() {
         org.junit.Assert.assertEquals(
             "luts/chrome_64.cube",
-            RecipeLibrary.getLutAssetPath("Chrome 64")
+            RecipeLibrary.getLutAssetPath("Faded Newsprint")
         )
         org.junit.Assert.assertEquals(
-            "luts/kodak_portra_400.cube",
-            RecipeLibrary.getLutAssetPath("Portra Soft")
+            "luts/sunday_morning.cube",
+            RecipeLibrary.getLutAssetPath("Sunday Morning")
         )
         org.junit.Assert.assertEquals(
             "luts/m_monochrome.cube",
-            RecipeLibrary.getLutAssetPath("M-Monochrome")
+            RecipeLibrary.getLutAssetPath("Iron & Silver")
         )
         org.junit.Assert.assertEquals(
-            "luts/fuji_superia_400.cube",
+            "luts/vivid_color.cube",
             RecipeLibrary.getLutAssetPath("Vivid 400")
         )
         org.junit.Assert.assertEquals(
@@ -59,7 +59,7 @@ class RecipeLibraryTest {
             RecipeLibrary.getLutAssetPath("Classic B&W")
         )
         org.junit.Assert.assertEquals(
-            "luts/cinestill_800t.cube",
+            "luts/nostalgic_sun.cube",
             RecipeLibrary.getLutAssetPath("Nostalgic Sun")
         )
         org.junit.Assert.assertEquals(

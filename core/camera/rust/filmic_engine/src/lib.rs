@@ -61,10 +61,19 @@ pub mod shaders;
 pub fn load_lut(data: Vec<u8>) {
     #[cfg(target_os = "android")]
     {
-        if let Ok(mut guard) = crate::jni::get_vulkan_context().lock()
-            && let Some(ctx) = guard.as_mut()
-        {
-            ctx.load_lut(data);
+        match crate::jni::get_vulkan_context().lock() {
+            Ok(mut guard) => {
+                if let Some(ctx) = guard.as_mut() {
+                    if let Err(e) = ctx.load_lut(data) {
+                        log::error!("Failed to load LUT: {}", e);
+                    }
+                } else {
+                    log::warn!("Failed to load LUT: VulkanContext is not initialized");
+                }
+            }
+            Err(e) => {
+                log::error!("Failed to lock VulkanContext for loading LUT: {:?}", e);
+            }
         }
     }
     #[cfg(not(target_os = "android"))]

@@ -350,9 +350,8 @@ class CameraXCameraSystem(
     ): PerpetualSessionSettings = when (currentCameraSettings.concurrentCameraMode) {
         ConcurrentCameraMode.OFF -> {
             val cameraConstraints = systemConstraints.forCurrentLens(currentCameraSettings)
-                ?: co.dmnk.filmic.settings.model.TYPICAL_SYSTEM_CONSTRAINTS.perLensConstraints[
-                    currentCameraSettings.cameraLensFacing
-                ]!!
+                ?: co.dmnk.filmic.settings.model.TYPICAL_SYSTEM_CONSTRAINTS.perLensConstraints
+                    .getValue(currentCameraSettings.cameraLensFacing)
 
             val resolvedStabilizationMode = resolveStabilizationMode(
                 requestedStabilizationMode = currentCameraSettings.stabilizationMode,
@@ -539,7 +538,11 @@ class CameraXCameraSystem(
                             when (sessionSettings) {
                                 is PerpetualSessionSettings.SingleCamera -> runSingleCameraSession(
                                     sessionSettings,
-                                    systemConstraints.forCurrentLens(currentSettings.value!!),
+                                    systemConstraints.forCurrentLens(
+                                        checkNotNull(currentSettings.value) {
+                                            "Camera settings must be initialized before session"
+                                        }
+                                    ),
                                     onImageCaptureCreated = { imageCapture ->
                                         imageCaptureUseCase = imageCapture
                                     }
@@ -549,7 +552,11 @@ class CameraXCameraSystem(
                                     runConcurrentCameraSession(
                                         this,
                                         sessionSettings,
-                                        systemConstraints.forCurrentLens(currentSettings.value!!)
+                                        systemConstraints.forCurrentLens(
+                                            checkNotNull(currentSettings.value) {
+                                                "Camera settings must be initialized before session"
+                                            }
+                                        )
                                     )
                             }
                         } finally {

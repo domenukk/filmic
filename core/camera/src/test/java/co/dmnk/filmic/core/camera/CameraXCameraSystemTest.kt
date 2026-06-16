@@ -790,7 +790,7 @@ class CameraXCameraSystemTest {
     fun runCamera_loadsDefaultLut(): Unit = runTest {
         val cameraSystem = createAndInitCameraXCameraSystem()
 
-        cameraSystem.setFilmRecipe(RecipeLibrary.CHROME_64)
+        cameraSystem.setFilmRecipe(RecipeLibrary.FADED_NEWSPRINT)
 
         io.mockk.every { FilmicEngine.loadLutFromAsset(any(), any()) } returns Unit
 

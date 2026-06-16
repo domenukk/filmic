@@ -523,7 +523,7 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
                     let msg = format!("Failed to lock ZSL buffer in preview dispatch: {:?}", e);
                     let msg_c = std::ffi::CString::new(msg).unwrap_or_else(|e| {
                         log::error!("Fallback used due to: {:?}", e);
-                        std::ffi::CString::new("Failed to lock ZSL buffer").unwrap()
+                        c"Failed to lock ZSL buffer".into()
                     });
                     unsafe {
                         ndk_sys::__android_log_print(
@@ -882,7 +882,7 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
                 let msg = format!("rawloader failed to decode: {:?}", e);
                 let msg_c = std::ffi::CString::new(msg).unwrap_or_else(|e| {
                     log::error!("Fallback: {:?}", e);
-                    std::ffi::CString::new("rawloader failed").unwrap()
+                    c"rawloader failed".into()
                 });
                 unsafe {
                     ndk_sys::__android_log_print(
@@ -914,7 +914,7 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
                     let msg = format!("rawloader returned Float data (len: {})", data.len());
                     let msg_c = std::ffi::CString::new(msg).unwrap_or_else(|e| {
                         log::error!("Fallback: {:?}", e);
-                        std::ffi::CString::new("Float raw data").unwrap()
+                        c"Float raw data".into()
                     });
                     unsafe {
                         ndk_sys::__android_log_print(
@@ -1070,7 +1070,7 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
                                     );
                                     let msg_c = std::ffi::CString::new(msg).unwrap_or_else(|e| {
                                         log::error!("Fallback used due to: {:?}", e);
-                                        std::ffi::CString::new("Fallback capture").unwrap()
+                                        c"Fallback capture".into()
                                     });
                                     unsafe {
                                         ndk_sys::__android_log_print(
@@ -1268,7 +1268,7 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
                             );
                             let msg_c = std::ffi::CString::new(msg).unwrap_or_else(|e| {
                                 log::error!("Fallback used due to: {:?}", e);
-                                std::ffi::CString::new("Fallback burst capture").unwrap()
+                                c"Fallback burst capture".into()
                             });
                             unsafe {
                                 ndk_sys::__android_log_print(

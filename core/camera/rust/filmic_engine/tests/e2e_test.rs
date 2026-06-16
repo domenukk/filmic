@@ -13,16 +13,16 @@ use filmic_engine::{
 /// (llvmpipe / lavapipe), which lacks the GPU features needed for the
 /// full processing pipeline.
 fn is_software_vulkan() -> bool {
-    if let Ok(engine) = filmic_engine::vulkan::engine::VulkanEngine::new() {
-        let Ok((_, name)) = engine.pick_physical_device() else {
-            return false;
-        };
-        let lower = name.to_lowercase();
-        if lower.contains("llvmpipe") || lower.contains("lavapipe") {
-            return true;
+    match filmic_engine::vulkan::engine::VulkanEngine::new() {
+        Ok(engine) => {
+            let Ok((_, name)) = engine.pick_physical_device() else {
+                return true;
+            };
+            let lower = name.to_lowercase();
+            lower.contains("llvmpipe") || lower.contains("lavapipe")
         }
+        Err(_) => true,
     }
-    false
 }
 
 /// Synthetic 8-bit Bayer → JPEG: the output must be a valid JPEG stream
