@@ -21,9 +21,9 @@ fmt-rust:
 fmt-toml:
     taplo format || npx @taplo/cli fmt **/*.toml
 
-# Format JSON files using Prettier
+# Format JSON files using Prettier (exclude build dirs for speed)
 fmt-json:
-    npx prettier --write "**/*.json" || echo "Prettier failed or not found. Skipping JSON formatting."
+    npx prettier --write --no-error-on-unmatched-pattern --ignore-path .gitignore "**/*.json" || echo "Prettier failed or not found. Skipping JSON formatting."
 
 # Format the Justfile itself
 fmt-justfile:
@@ -31,7 +31,7 @@ fmt-justfile:
 
 # Format Kotlin and Java code using Spotless
 fmt-kotlin-java:
-    ./gradlew --no-configuration-cache --init-script gradle/init.gradle.kts spotlessApply
+    ./gradlew --init-script gradle/init.gradle.kts spotlessApply
 
 # Format WGSL files (requires cargo install wgslfmt)
 fmt-wgsl:
@@ -41,9 +41,9 @@ fmt-wgsl:
 fmt-udl:
     npx prettier --write "**/*.udl" || echo "Skipping UDL formatting or manual formatting recommended."
 
-# Format Markdown files using Prettier
+# Format Markdown files using Prettier (exclude build dirs for speed)
 fmt-markdown:
-    npx prettier --write "**/*.md" || echo "Prettier failed or not found. Skipping Markdown formatting."
+    npx prettier --write --no-error-on-unmatched-pattern --ignore-path .gitignore "**/*.md" || echo "Prettier failed or not found. Skipping Markdown formatting."
 
 # Format Python files in the root
 fmt-python:
@@ -55,7 +55,7 @@ lint-rust:
 
 # Lint Kotlin and Java code using Spotless
 lint-kotlin-java:
-    ./gradlew --no-configuration-cache --init-script gradle/init.gradle.kts spotlessCheck
+    ./gradlew --init-script gradle/init.gradle.kts spotlessCheck
 
 # Lint TOML files
 lint-toml:
@@ -63,7 +63,7 @@ lint-toml:
 
 # Lint Markdown files using Prettier check
 lint-markdown:
-    npx prettier --check "**/*.md" || echo "Prettier check failed or not found. Skipping Markdown linting."
+    npx prettier --check --no-error-on-unmatched-pattern --ignore-path .gitignore "**/*.md" || echo "Prettier check failed or not found. Skipping Markdown linting."
 
 # Lint Shell scripts using ShellCheck
 lint-sh:

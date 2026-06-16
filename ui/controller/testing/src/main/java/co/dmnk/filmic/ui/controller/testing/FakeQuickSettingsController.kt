@@ -85,10 +85,6 @@ class FakeQuickSettingsController(
         setImageFormatAction(imageOutputFormat)
     }
 
-    override fun setConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode) {
-        setConcurrentCameraModeAction(concurrentCameraMode)
-    }
-
     override fun setCaptureMode(captureMode: CaptureMode) {
         setCaptureModeAction(captureMode)
     }

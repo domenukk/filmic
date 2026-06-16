@@ -29,17 +29,10 @@ import co.dmnk.filmic.model.IntProgress
 import co.dmnk.filmic.model.SaveLocation
 import co.dmnk.filmic.model.SaveMode
 import co.dmnk.filmic.model.VideoCaptureEvent
-import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_EXTERNAL_UNSUPPORTED_TAG
-import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_FAILURE_TAG
-import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_EXTERNAL_UNSUPPORTED_TAG
-import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_FAILURE_TAG
-import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_SUCCESS_TAG
 import co.dmnk.filmic.ui.controller.CaptureController
 import co.dmnk.filmic.ui.controller.ImageWellController
-import co.dmnk.filmic.ui.controller.SnackBarController
 import co.dmnk.filmic.ui.controller.impl.Utils.nextSaveLocation
 import co.dmnk.filmic.ui.controller.impl.Utils.postCurrentMediaToMediaRepository
-import co.dmnk.filmic.ui.uistate.SnackbarData
 import co.dmnk.filmic.ui.uistate.capture.TrackedCaptureUiState
 import kotlin.coroutines.CoroutineContext
 import kotlinx.atomicfu.atomic
@@ -79,7 +72,6 @@ class CaptureControllerImpl(
     private val externalCapturesCallback: () -> Pair<SaveLocation, IntProgress?>,
     override val captureEvents: Channel<CaptureEvent>,
     private val imageWellController: ImageWellController,
-    private val snackBarController: SnackBarController?,
     coroutineContext: CoroutineContext
 ) : CaptureController {
 
@@ -95,14 +87,7 @@ class CaptureControllerImpl(
 
     override fun captureImage(contentResolver: ContentResolver) {
         if (externalCaptureMode == ExternalCaptureMode.VideoCapture) {
-            snackBarController?.addSnackBarData(
-                SnackbarData(
-                    cookie = "Image-ExternalVideoCaptureMode",
-                    stringResource = R.string.toast_image_capture_external_unsupported,
-                    withDismissAction = true,
-                    testTag = IMAGE_CAPTURE_EXTERNAL_UNSUPPORTED_TAG
-                )
-            )
+            captureEvents.trySend(ImageCaptureEvent.ImageCaptureExternalUnsupported)
             return
         }
         Log.d(TAG, "captureImage")
@@ -268,19 +253,11 @@ class CaptureControllerImpl(
     override fun startVideoRecording() {
         if (externalCaptureMode == ExternalCaptureMode.ImageCapture) {
             Log.d(TAG, "externalVideoRecording")
-            snackBarController?.addSnackBarData(
-                SnackbarData(
-                    cookie = "Video-ExternalImageCaptureMode",
-                    stringResource = R.string.toast_video_capture_external_unsupported,
-                    withDismissAction = true,
-                    testTag = VIDEO_CAPTURE_EXTERNAL_UNSUPPORTED_TAG
-                )
-            )
+            captureEvents.trySend(VideoCaptureEvent.VideoCaptureExternalUnsupported)
             return
         }
         Log.d(TAG, "startVideoRecording")
         recordingJob = scope.launch {
-            val cookie = "Video-${videoCaptureStartedCount.incrementAndGet()}"
             val (saveLocation, _) = nextSaveLocation(
                 saveMode,
                 externalCaptureMode,
@@ -288,7 +265,6 @@ class CaptureControllerImpl(
             )
             try {
                 cameraSystem.startVideoRecording(saveLocation) {
-                    var snackbarToShow: SnackbarData?
                     when (it) {
                         is OnVideoRecordEvent.OnVideoRecorded -> {
                             Log.d(TAG, "cameraSystem.startRecording OnVideoRecorded")
@@ -313,33 +289,12 @@ class CaptureControllerImpl(
                             }
 
                             captureEvents.trySend(event)
-                            // don't display snackbar for successful capture
-                            snackbarToShow = if (saveLocation is SaveLocation.Cache) {
-                                null
-                            } else {
-                                SnackbarData(
-                                    cookie = cookie,
-                                    stringResource = R.string.toast_video_capture_success,
-                                    withDismissAction = true,
-                                    testTag = VIDEO_CAPTURE_SUCCESS_TAG
-                                )
-                            }
                         }
 
                         is OnVideoRecordEvent.OnVideoRecordError -> {
                             Log.d(TAG, "cameraSystem.startRecording OnVideoRecordError")
                             captureEvents.trySend(VideoCaptureEvent.VideoCaptureError(it.error))
-                            snackbarToShow = SnackbarData(
-                                cookie = cookie,
-                                stringResource = R.string.toast_video_capture_failure,
-                                withDismissAction = true,
-                                testTag = VIDEO_CAPTURE_FAILURE_TAG
-                            )
                         }
-                    }
-
-                    snackbarToShow?.let { data ->
-                        snackBarController?.addSnackBarData(data)
                     }
                 }
                 Log.d(TAG, "cameraSystem.startRecording success")
@@ -366,33 +321,16 @@ class CaptureControllerImpl(
         onSuccess: (T) -> Unit = {},
         onFailure: (exception: Exception) -> Unit = {}
     ) {
-        val cookieInt = snackBarController?.incrementAndGetSnackBarCount()
-            ?: traceCookie.incrementAndGet()
-        val cookie = "Image-$cookieInt"
-        val snackBarData = try {
-            traceAsync(IMAGE_CAPTURE_TRACE, cookieInt) {
+        val cookieInt = traceCookie.incrementAndGet()
+        try {
+            val result = traceAsync(IMAGE_CAPTURE_TRACE, cookieInt) {
                 doTakePicture()
-            }.also { result ->
-                onSuccess(result)
             }
+            onSuccess(result)
             Log.d(TAG, "cameraSystem.takePicture success")
-            // No snackbar for successful capture — the shutter flash animation
-            // provides sufficient visual feedback without obstructing the UI
-            null
         } catch (exception: Exception) {
             onFailure(exception)
             Log.d(TAG, "cameraSystem.takePicture error", exception)
-            SnackbarData(
-                cookie = cookie,
-                stringResource = R.string.toast_capture_failure,
-                withDismissAction = true,
-                testTag = IMAGE_CAPTURE_FAILURE_TAG
-            )
-        }
-        snackBarData?.let {
-            snackBarController?.addSnackBarData(
-                it
-            )
         }
     }
 

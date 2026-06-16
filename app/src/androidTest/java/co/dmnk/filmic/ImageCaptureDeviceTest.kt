@@ -19,6 +19,8 @@ import android.app.Activity
 import android.net.Uri
 import android.provider.MediaStore
 import android.view.KeyEvent
+import androidx.annotation.StringRes
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isNotDisplayed
@@ -30,8 +32,7 @@ import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.UiDevice
 import co.dmnk.filmic.feature.postcapture.ui.VIEWER_POST_CAPTURE_IMAGE
 import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
-import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_FAILURE_TAG
-import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_EXTERNAL_UNSUPPORTED_TAG
+import co.dmnk.filmic.ui.uistateadapter.capture.R as StateR
 import co.dmnk.filmic.utils.CacheParam
 import co.dmnk.filmic.utils.FILE_PREFIX
 import co.dmnk.filmic.utils.IMAGE_CAPTURE_TIMEOUT_MILLIS
@@ -44,18 +45,18 @@ import co.dmnk.filmic.utils.VIDEO_PREFIX
 import co.dmnk.filmic.utils.deleteFilesInDirAfterTimestamp
 import co.dmnk.filmic.utils.doesFileExist
 import co.dmnk.filmic.utils.doesMediaExist
-import co.dmnk.filmic.utils.ensureTagNotAppears
 import co.dmnk.filmic.utils.expectedNumFiles
 import co.dmnk.filmic.utils.getMultipleImageCaptureIntent
 import co.dmnk.filmic.utils.getSingleImageCaptureIntent
 import co.dmnk.filmic.utils.getSingleImageCaptureIntentWithoutUri
 import co.dmnk.filmic.utils.getTestUri
 import co.dmnk.filmic.utils.longClickForVideoRecording
+import co.dmnk.filmic.utils.onNodeWithText
 import co.dmnk.filmic.utils.runMainActivityMediaStoreAutoDeleteScenarioTest
 import co.dmnk.filmic.utils.runMainActivityScenarioTestForResult
 import co.dmnk.filmic.utils.waitForCaptureButton
-import co.dmnk.filmic.utils.waitForCaptureToComplete
 import co.dmnk.filmic.utils.waitForNodeWithTag
+import co.dmnk.filmic.utils.waitForSnackbarWithText
 import com.google.common.truth.Truth
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
@@ -191,8 +192,8 @@ internal class ImageCaptureDeviceTest {
                     .assertExists()
                     .performClick()
 
-                composeTestRule.waitForNodeWithTag(
-                    IMAGE_CAPTURE_FAILURE_TAG,
+                composeTestRule.waitForSnackbarWithText(
+                    StateR.string.toast_capture_failure,
                     IMAGE_CAPTURE_TIMEOUT_MILLIS
                 )
                 uiDevice.pressBack()
@@ -216,8 +217,8 @@ internal class ImageCaptureDeviceTest {
 
                 composeTestRule.longClickForVideoRecording()
 
-                composeTestRule.ensureTagNotAppears(
-                    VIDEO_CAPTURE_EXTERNAL_UNSUPPORTED_TAG,
+                ensureTextNotAppears(
+                    StateR.string.toast_video_capture_external_unsupported,
                     VIDEO_CAPTURE_TIMEOUT_MILLIS
                 )
 
@@ -246,8 +247,10 @@ internal class ImageCaptureDeviceTest {
                 // Wait for the capture button to be displayed
                 composeTestRule.waitForCaptureButton()
                 repeat(2) {
-                    clickCapture()
-                    composeTestRule.waitForCaptureToComplete(IMAGE_CAPTURE_TIMEOUT_MILLIS)
+                    clickCaptureAndWaitUntilMessageDisappears(
+                        IMAGE_CAPTURE_TIMEOUT_MILLIS,
+                        StateR.string.toast_image_capture_success
+                    )
                 }
                 clickCapture()
             }
@@ -272,8 +275,10 @@ internal class ImageCaptureDeviceTest {
                 // Wait for the capture button to be displayed
                 composeTestRule.waitForCaptureButton()
                 repeat(2) {
-                    clickCapture()
-                    composeTestRule.waitForCaptureToComplete(IMAGE_CAPTURE_TIMEOUT_MILLIS)
+                    clickCaptureAndWaitUntilMessageDisappears(
+                        IMAGE_CAPTURE_TIMEOUT_MILLIS,
+                        StateR.string.toast_image_capture_success
+                    )
                 }
                 uiDevice.pressBack()
             }
@@ -317,7 +322,7 @@ internal class ImageCaptureDeviceTest {
                 composeTestRule.waitForCaptureButton()
                 clickCaptureAndWaitUntilMessageDisappears(
                     IMAGE_CAPTURE_TIMEOUT_MILLIS,
-                    IMAGE_CAPTURE_FAILURE_TAG
+                    StateR.string.toast_capture_failure
                 )
                 clickCapture()
             }
@@ -328,10 +333,13 @@ internal class ImageCaptureDeviceTest {
         deleteFilesInDirAfterTimestamp(PICTURES_DIR_PATH, instrumentation, timeStamp)
     }
 
-    private fun clickCaptureAndWaitUntilMessageDisappears(msgTimeOut: Long, msgTag: String) {
+    private fun clickCaptureAndWaitUntilMessageDisappears(
+        msgTimeOut: Long,
+        @StringRes msgResId: Int
+    ) {
         clickCapture()
         composeTestRule.waitUntil(timeoutMillis = msgTimeOut) {
-            composeTestRule.onNodeWithTag(testTag = msgTag, useUnmergedTree = true).isDisplayed()
+            composeTestRule.onNodeWithText(msgResId).isDisplayed()
         }
         val dismissButtonMatcher =
             hasContentDescription(value = "dismiss", substring = true, ignoreCase = true)
@@ -341,8 +349,20 @@ internal class ImageCaptureDeviceTest {
         composeTestRule.onNode(dismissButtonMatcher, useUnmergedTree = true)
             .performClick()
         composeTestRule.waitUntil(timeoutMillis = MESSAGE_DISAPPEAR_TIMEOUT_MILLIS) {
-            val node = composeTestRule.onNodeWithTag(testTag = msgTag, useUnmergedTree = true)
-            node.isNotDisplayed()
+            composeTestRule.onNodeWithText(msgResId).isNotDisplayed()
+        }
+    }
+
+    private fun ensureTextNotAppears(@StringRes textResId: Int, timeoutMillis: Long) {
+        try {
+            composeTestRule.waitUntil(timeoutMillis = timeoutMillis) {
+                composeTestRule.onNodeWithText(textResId).isDisplayed()
+            }
+            throw AssertionError(
+                "${co.dmnk.filmic.utils.getResString(textResId)} should not be present"
+            )
+        } catch (e: ComposeTimeoutException) {
+            /* Do nothing. we want to time out here. */
         }
     }
 
@@ -355,7 +375,10 @@ internal class ImageCaptureDeviceTest {
     private fun verifyImageCaptureSuccess() {
         when (cacheParam) {
             CacheParam.NO_CACHE -> {
-                composeTestRule.waitForCaptureToComplete(IMAGE_CAPTURE_TIMEOUT_MILLIS)
+                composeTestRule.waitForSnackbarWithText(
+                    StateR.string.toast_image_capture_success,
+                    IMAGE_CAPTURE_TIMEOUT_MILLIS
+                )
             }
 
             CacheParam.WITH_CACHE -> {

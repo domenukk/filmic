@@ -26,8 +26,7 @@ import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.UiDevice
 import co.dmnk.filmic.feature.postcapture.ui.VIEWER_POST_CAPTURE_VIDEO
 import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
-import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_FAILURE_TAG
-import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_SUCCESS_TAG
+import co.dmnk.filmic.ui.uistateadapter.capture.R as StateR
 import co.dmnk.filmic.utils.CacheParam
 import co.dmnk.filmic.utils.IMAGE_PREFIX
 import co.dmnk.filmic.utils.MOVIES_DIR_PATH
@@ -47,8 +46,8 @@ import co.dmnk.filmic.utils.runMainActivityScenarioTestForResult
 import co.dmnk.filmic.utils.tapStartLockedVideoRecording
 import co.dmnk.filmic.utils.waitForCaptureButton
 import co.dmnk.filmic.utils.waitForNodeWithTag
+import co.dmnk.filmic.utils.waitForSnackbarWithText
 import com.google.common.truth.Truth
-
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import org.junit.Rule
@@ -157,8 +156,8 @@ internal class VideoRecordingDeviceTest {
                 // Wait for the capture button to be displayed
                 composeTestRule.waitForCaptureButton()
                 composeTestRule.longClickForVideoRecording()
-                composeTestRule.waitForNodeWithTag(
-                    VIDEO_CAPTURE_FAILURE_TAG,
+                composeTestRule.waitForSnackbarWithText(
+                    StateR.string.toast_video_capture_failure,
                     VIDEO_CAPTURE_TIMEOUT_MILLIS
                 )
                 uiDevice.pressBack()
@@ -170,8 +169,8 @@ internal class VideoRecordingDeviceTest {
     private fun verifyVideoCaptureSuccess() {
         when (cacheParam) {
             CacheParam.NO_CACHE -> {
-                composeTestRule.waitForNodeWithTag(
-                    VIDEO_CAPTURE_SUCCESS_TAG,
+                composeTestRule.waitForSnackbarWithText(
+                    StateR.string.toast_video_capture_success,
                     VIDEO_CAPTURE_TIMEOUT_MILLIS
                 )
             }

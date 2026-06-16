@@ -25,15 +25,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.UiDevice
-import com.google.common.truth.Truth.assertThat
-import com.google.common.truth.TruthJUnit.assume
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.LensFacing
 import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
 import co.dmnk.filmic.ui.components.capture.FLIP_CAMERA_BUTTON
-import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_SUCCESS_TAG
 import co.dmnk.filmic.ui.components.capture.SCREEN_FLASH_OVERLAY
-import co.dmnk.filmic.ui.components.capture.VIDEO_CAPTURE_SUCCESS_TAG
+import co.dmnk.filmic.ui.uistateadapter.capture.R as StateR
 import co.dmnk.filmic.utils.IMAGE_CAPTURE_TIMEOUT_MILLIS
 import co.dmnk.filmic.utils.SCREEN_FLASH_OVERLAY_TIMEOUT_MILLIS
 import co.dmnk.filmic.utils.TEST_REQUIRED_PERMISSIONS
@@ -46,6 +43,9 @@ import co.dmnk.filmic.utils.runMainActivityScenarioTest
 import co.dmnk.filmic.utils.setFlashMode
 import co.dmnk.filmic.utils.waitForCaptureButton
 import co.dmnk.filmic.utils.waitForNodeWithTag
+import co.dmnk.filmic.utils.waitForSnackbarWithText
+import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.TruthJUnit.assume
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -131,7 +131,10 @@ internal class FlashDeviceTest {
             .assertExists()
             .performClick()
 
-        composeTestRule.waitForNodeWithTag(IMAGE_CAPTURE_SUCCESS_TAG, IMAGE_CAPTURE_TIMEOUT_MILLIS)
+        composeTestRule.waitForSnackbarWithText(
+            StateR.string.toast_image_capture_success,
+            IMAGE_CAPTURE_TIMEOUT_MILLIS
+        )
     }
 
     @Test
@@ -163,8 +166,8 @@ internal class FlashDeviceTest {
                 SCREEN_FLASH_OVERLAY_TIMEOUT_MILLIS
             )
 
-            composeTestRule.waitForNodeWithTag(
-                IMAGE_CAPTURE_SUCCESS_TAG,
+            composeTestRule.waitForSnackbarWithText(
+                StateR.string.toast_image_capture_success,
                 IMAGE_CAPTURE_TIMEOUT_MILLIS
             )
         }
@@ -195,8 +198,8 @@ internal class FlashDeviceTest {
             composeTestRule.setFlashMode(FlashMode.ON)
 
             composeTestRule.longClickForVideoRecordingCheckingElapsedTime()
-            composeTestRule.waitForNodeWithTag(
-                VIDEO_CAPTURE_SUCCESS_TAG,
+            composeTestRule.waitForSnackbarWithText(
+                StateR.string.toast_video_capture_success,
                 VIDEO_CAPTURE_TIMEOUT_MILLIS
             )
         }

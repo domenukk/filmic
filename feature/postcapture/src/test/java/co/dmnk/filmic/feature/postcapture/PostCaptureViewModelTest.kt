@@ -23,12 +23,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import co.dmnk.filmic.data.media.Media
 import co.dmnk.filmic.data.media.MediaDescriptor
 import co.dmnk.filmic.data.media.testing.FakeMediaRepository
-import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_DELETE_FAILURE
-import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_SAVE_FAILURE
-import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_SAVE_SUCCESS
-import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_DELETE_FAILURE
-import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_SAVE_FAILURE
-import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_SAVE_SUCCESS
 import co.dmnk.filmic.ui.uistate.SnackBarUiState
 import co.dmnk.filmic.ui.uistate.postcapture.MediaViewerUiState
 import co.dmnk.filmic.ui.uistate.postcapture.PostCaptureUiState
@@ -252,8 +246,8 @@ internal class PostCaptureViewModelTest {
         val snackBarUiState = viewModel.snackBarUiState.value.asEnabled()
 
         assertThat(snackBarUiState.snackBarQueue).hasSize(1)
-        assertThat(snackBarUiState.snackBarQueue.first().testTag)
-            .isEqualTo(SNACKBAR_POST_CAPTURE_IMAGE_SAVE_SUCCESS)
+        assertThat(snackBarUiState.snackBarQueue.first().stringResource)
+            .isEqualTo(R.string.snackbar_save_image_success)
     }
 
     @Test
@@ -269,8 +263,8 @@ internal class PostCaptureViewModelTest {
         // Then
         val snackBarUiState = viewModel.snackBarUiState.value.asEnabled()
         assertThat(snackBarUiState.snackBarQueue).hasSize(1)
-        assertThat(snackBarUiState.snackBarQueue.first().testTag)
-            .isEqualTo(SNACKBAR_POST_CAPTURE_VIDEO_SAVE_SUCCESS)
+        assertThat(snackBarUiState.snackBarQueue.first().stringResource)
+            .isEqualTo(R.string.snackbar_save_video_success)
     }
 
     @Test
@@ -287,8 +281,8 @@ internal class PostCaptureViewModelTest {
         // Then
         val snackBarUiState = viewModel.snackBarUiState.value.asEnabled()
         assertThat(snackBarUiState.snackBarQueue).hasSize(1)
-        assertThat(snackBarUiState.snackBarQueue.first().testTag)
-            .isEqualTo(SNACKBAR_POST_CAPTURE_IMAGE_SAVE_FAILURE)
+        assertThat(snackBarUiState.snackBarQueue.first().stringResource)
+            .isEqualTo(R.string.snackbar_save_image_failure)
     }
 
     @Test
@@ -305,8 +299,8 @@ internal class PostCaptureViewModelTest {
         // Then
         val snackBarUiState = viewModel.snackBarUiState.value.asEnabled()
         assertThat(snackBarUiState.snackBarQueue).hasSize(1)
-        assertThat(snackBarUiState.snackBarQueue.first().testTag)
-            .isEqualTo(SNACKBAR_POST_CAPTURE_VIDEO_SAVE_FAILURE)
+        assertThat(snackBarUiState.snackBarQueue.first().stringResource)
+            .isEqualTo(R.string.snackbar_save_video_failure)
     }
 
     @Test
@@ -323,8 +317,8 @@ internal class PostCaptureViewModelTest {
         // Then
         val snackBarUiState = viewModel.snackBarUiState.value.asEnabled()
         assertThat(snackBarUiState.snackBarQueue).hasSize(1)
-        assertThat(snackBarUiState.snackBarQueue.first().testTag)
-            .isEqualTo(SNACKBAR_POST_CAPTURE_IMAGE_DELETE_FAILURE)
+        assertThat(snackBarUiState.snackBarQueue.first().stringResource)
+            .isEqualTo(R.string.snackbar_delete_image_failure)
     }
 
     @Test
@@ -341,8 +335,8 @@ internal class PostCaptureViewModelTest {
         // Then
         val snackBarUiState = viewModel.snackBarUiState.value.asEnabled()
         assertThat(snackBarUiState.snackBarQueue).hasSize(1)
-        assertThat(snackBarUiState.snackBarQueue.first().testTag)
-            .isEqualTo(SNACKBAR_POST_CAPTURE_VIDEO_DELETE_FAILURE)
+        assertThat(snackBarUiState.snackBarQueue.first().stringResource)
+            .isEqualTo(R.string.snackbar_delete_video_failure)
     }
 
     @Test

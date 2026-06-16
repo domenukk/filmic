@@ -16,6 +16,7 @@
 package co.dmnk.filmic.settings
 
 import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DarkMode
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.LensFacing
@@ -35,6 +36,7 @@ import co.dmnk.filmic.settings.ui.PERMISSION_RECORD_AUDIO_NOT_GRANTED_TAG
 import co.dmnk.filmic.settings.ui.STABILIZATION_UNSUPPORTED_TAG
 import co.dmnk.filmic.settings.ui.ULTRA_HDR_ENABLED_TAG
 import co.dmnk.filmic.settings.ui.VIDEO_QUALITY_UNSUPPORTED_TAG
+
 internal const val FIVE_SECONDS_DURATION = 5_000L
 internal const val TEN_SECONDS_DURATION = 10_000L
 internal const val THIRTY_SECONDS_DURATION = 30_000L
@@ -64,7 +66,8 @@ sealed interface SettingsUiState {
         val gridLinesUiState: GridLinesUiState,
         val zslUiState: ZslUiState,
         val hiResUiState: HiResUiState,
-        val burstCountUiState: BurstCountUiState
+        val burstCountUiState: BurstCountUiState,
+        val concurrentCameraUiState: ConcurrentCameraUiState
     ) : SettingsUiState
 }
 
@@ -118,7 +121,7 @@ sealed interface DisabledRationale {
         override val testTag = VIDEO_QUALITY_UNSUPPORTED_TAG
     }
 
-    data class ConcurrentCameraUnsupportedRationale(override val affectedSettingNameResId: Int) :
+    data class ConcurrentCameraActiveRationale(override val affectedSettingNameResId: Int) :
         DisabledRationale {
         override val reasonTextResId: Int = R.string.concurrent_camera_enabled
         override val testTag = CONCURRENT_CAMERA_ENABLED_TAG
@@ -142,6 +145,13 @@ sealed interface DisabledRationale {
             override val reasonTextResId: Int = R.string.rear_lens_unsupported
             override val testTag = LENS_UNSUPPORTED_TAG
         }
+    }
+
+    data class ConcurrentCameraDisabledRationale(
+        override val reasonTextResId: Int,
+        override val testTag: String
+    ) : DisabledRationale {
+        override val affectedSettingNameResId = R.string.concurrent_camera_rationale_prefix
     }
 }
 
@@ -238,6 +248,29 @@ sealed interface LowLightBoostPriorityUiState {
     data class Disabled(val disabledRationale: DisabledRationale) : LowLightBoostPriorityUiState
 }
 
+/**
+ * UI State for the Concurrent Camera setting.
+ */
+sealed interface ConcurrentCameraUiState {
+    /**
+     * State when concurrent camera is supported by the device.
+     *
+     * @property currentConcurrentCameraMode the currently selected concurrent camera mode.
+     * @property additionalContext additional context or information about the state.
+     */
+    data class Enabled(
+        val currentConcurrentCameraMode: ConcurrentCameraMode,
+        val additionalContext: String = ""
+    ) : ConcurrentCameraUiState
+
+    /**
+     * State when concurrent camera is unsupported or disabled due to constraints.
+     *
+     * @property disabledRationale rationale explaining why the setting is disabled.
+     */
+    data class Disabled(val disabledRationale: DisabledRationale) : ConcurrentCameraUiState
+}
+
 // ////////////////////////////////////////////////////////////
 //
 // Settings that DON'T currently depend on constraints
@@ -252,7 +285,6 @@ sealed interface AspectRatioUiState {
 sealed interface StreamConfigUiState {
     data class Enabled(val currentStreamConfig: StreamConfig, val additionalContext: String = "") :
         StreamConfigUiState
-
     data class Disabled(val disabledRationale: DisabledRationale) : StreamConfigUiState
 }
 
@@ -380,5 +412,8 @@ val TYPICAL_SETTINGS_UISTATE = SettingsUiState.Enabled(
     gridLinesUiState = GridLinesUiState.Enabled(false),
     zslUiState = ZslUiState.Enabled(false),
     hiResUiState = HiResUiState.Enabled(false),
-    burstCountUiState = BurstCountUiState.Enabled(1)
+    burstCountUiState = BurstCountUiState.Enabled(1),
+    concurrentCameraUiState = ConcurrentCameraUiState.Disabled(
+        DeviceUnsupportedRationale(R.string.concurrent_camera_rationale_prefix)
+    )
 )

@@ -15,12 +15,8 @@
  */
 package co.dmnk.filmic.ui.uistateadapter.capture.compound
 
-import co.dmnk.filmic.model.ExternalCaptureMode
-import co.dmnk.filmic.settings.model.CameraAppSettings
-import co.dmnk.filmic.settings.model.CameraSystemConstraints
 import co.dmnk.filmic.ui.uistate.capture.AspectRatioUiState
 import co.dmnk.filmic.ui.uistate.capture.CaptureModeUiState
-import co.dmnk.filmic.ui.uistate.capture.ConcurrentCameraUiState
 import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
 import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
 import co.dmnk.filmic.ui.uistate.capture.HdrUiState
@@ -50,23 +46,14 @@ fun QuickSettingsUiState.Companion.from(
     captureModeUiState: CaptureModeUiState,
     flashModeUiState: FlashModeUiState,
     flipLensUiState: FlipLensUiState,
-    cameraAppSettings: CameraAppSettings,
-    systemConstraints: CameraSystemConstraints,
     aspectRatioUiState: AspectRatioUiState,
     hdrUiState: HdrUiState,
     quickSettingsIsOpen: Boolean,
-    focusedQuickSetting: FocusedQuickSetting,
-    externalCaptureMode: ExternalCaptureMode
+    focusedQuickSetting: FocusedQuickSetting
 ): QuickSettingsUiState {
     return QuickSettingsUiState.Available(
         aspectRatioUiState = aspectRatioUiState,
         captureModeUiState = captureModeUiState,
-        concurrentCameraUiState = ConcurrentCameraUiState.from(
-            cameraAppSettings,
-            systemConstraints,
-            externalCaptureMode,
-            captureModeUiState
-        ),
         flashModeUiState = flashModeUiState,
         flipLensUiState = flipLensUiState,
         hdrUiState = hdrUiState,
@@ -79,16 +66,19 @@ fun QuickSettingsUiState.updateFrom(
     captureModeUiState: CaptureModeUiState,
     flashModeUiState: FlashModeUiState,
     flipLensUiState: FlipLensUiState,
-    cameraAppSettings: CameraAppSettings,
-    systemConstraints: CameraSystemConstraints,
     aspectRatioUiState: AspectRatioUiState,
     hdrUiState: HdrUiState,
     quickSettingsIsOpen: Boolean,
-    focusedQuickSetting: FocusedQuickSetting,
-    externalCaptureMode: ExternalCaptureMode
+    focusedQuickSetting: FocusedQuickSetting
 ): QuickSettingsUiState {
     val newState = QuickSettingsUiState.from(
-        captureModeUiState, flashModeUiState, flipLensUiState, cameraAppSettings, systemConstraints, aspectRatioUiState, hdrUiState, quickSettingsIsOpen, focusedQuickSetting, externalCaptureMode
+        captureModeUiState = captureModeUiState,
+        flashModeUiState = flashModeUiState,
+        flipLensUiState = flipLensUiState,
+        aspectRatioUiState = aspectRatioUiState,
+        hdrUiState = hdrUiState,
+        quickSettingsIsOpen = quickSettingsIsOpen,
+        focusedQuickSetting = focusedQuickSetting
     )
     return if (this == newState) this else newState
 }

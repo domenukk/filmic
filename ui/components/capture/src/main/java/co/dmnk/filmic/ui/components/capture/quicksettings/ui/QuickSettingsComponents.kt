@@ -67,7 +67,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.CaptureMode
-import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DEFAULT_HDR_DYNAMIC_RANGE
 import co.dmnk.filmic.model.DEFAULT_HDR_IMAGE_OUTPUT
 import co.dmnk.filmic.model.DynamicRange
@@ -88,7 +87,6 @@ import co.dmnk.filmic.ui.components.capture.R
 import co.dmnk.filmic.ui.components.capture.SETTINGS_BUTTON
 import co.dmnk.filmic.ui.components.capture.quicksettings.CameraAspectRatio
 import co.dmnk.filmic.ui.components.capture.quicksettings.CameraCaptureMode
-import co.dmnk.filmic.ui.components.capture.quicksettings.CameraConcurrentCameraMode
 import co.dmnk.filmic.ui.components.capture.quicksettings.CameraDynamicRange
 import co.dmnk.filmic.ui.components.capture.quicksettings.CameraFlashMode
 import co.dmnk.filmic.ui.components.capture.quicksettings.CameraLensFace
@@ -98,7 +96,6 @@ import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
 import co.dmnk.filmic.ui.uistate.capture.AspectRatioUiState
 import co.dmnk.filmic.ui.uistate.capture.CaptureModeUiState
 import co.dmnk.filmic.ui.uistate.capture.CaptureModeUiState.Unavailable.isCaptureModeSelectable
-import co.dmnk.filmic.ui.uistate.capture.ConcurrentCameraUiState
 import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
 import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
 import co.dmnk.filmic.ui.uistate.capture.HdrUiState
@@ -397,34 +394,6 @@ fun QuickFlipCamera(
             modifier = modifier,
             enum = enum,
             onClick = { setLensFacing(flipLensUiState.selectedLensFacing.flip()) }
-        )
-    }
-}
-
-@Composable
-fun QuickSetConcurrentCamera(
-    setConcurrentCameraMode: (ConcurrentCameraMode) -> Unit,
-    concurrentCameraUiState: ConcurrentCameraUiState,
-    modifier: Modifier = Modifier
-) {
-    if (concurrentCameraUiState is ConcurrentCameraUiState.Available) {
-        val enum: CameraConcurrentCameraMode =
-            when (concurrentCameraUiState.selectedConcurrentCameraMode) {
-                ConcurrentCameraMode.OFF -> CameraConcurrentCameraMode.OFF
-                ConcurrentCameraMode.DUAL -> CameraConcurrentCameraMode.DUAL
-            }
-        QuickSettingToggleButton(
-            modifier = modifier,
-            enum = enum,
-            onClick = {
-                when (concurrentCameraUiState.selectedConcurrentCameraMode) {
-                    ConcurrentCameraMode.OFF -> setConcurrentCameraMode(ConcurrentCameraMode.DUAL)
-                    ConcurrentCameraMode.DUAL -> setConcurrentCameraMode(ConcurrentCameraMode.OFF)
-                }
-            },
-            isHighLighted = concurrentCameraUiState.selectedConcurrentCameraMode ==
-                ConcurrentCameraMode.DUAL,
-            enabled = concurrentCameraUiState.isEnabled
         )
     }
 }

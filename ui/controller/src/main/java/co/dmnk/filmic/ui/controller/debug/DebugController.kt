@@ -18,7 +18,7 @@ package co.dmnk.filmic.ui.controller.debug
 import co.dmnk.filmic.model.TestPattern
 
 /**
- * Interface for controlling debug features.
+ * Interface contract for managing interactions with debug settings.
  */
 interface DebugController {
     /**

@@ -30,9 +30,8 @@ import co.dmnk.filmic.permissions.ui.RECORD_AUDIO_PERMISSION_BUTTON
 import co.dmnk.filmic.permissions.ui.REQUEST_PERMISSION_BUTTON
 import co.dmnk.filmic.permissions.ui.WRITE_EXTERNAL_STORAGE_PERMISSION_BUTTON
 import co.dmnk.filmic.ui.components.capture.CAPTURE_BUTTON
-import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_FAILURE_TAG
-import co.dmnk.filmic.ui.components.capture.IMAGE_CAPTURE_SUCCESS_TAG
 import co.dmnk.filmic.ui.components.capture.IMAGE_WELL_TAG
+import co.dmnk.filmic.ui.uistateadapter.capture.R as StateR
 import co.dmnk.filmic.utils.APP_REQUIRED_PERMISSIONS
 import co.dmnk.filmic.utils.APP_START_TIMEOUT_MILLIS
 import co.dmnk.filmic.utils.IMAGE_CAPTURE_TIMEOUT_MILLIS
@@ -49,6 +48,7 @@ import co.dmnk.filmic.utils.waitForCaptureButton
 import co.dmnk.filmic.utils.waitForNodeWithTag
 import co.dmnk.filmic.utils.waitForNodeWithTagToDisappear
 import co.dmnk.filmic.utils.waitForNodeWithText
+import co.dmnk.filmic.utils.waitForSnackbarWithText
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -261,8 +261,8 @@ class PermissionsTest {
             composeTestRule.onNodeWithTag(CAPTURE_BUTTON)
                 .assertExists()
                 .performClick()
-            composeTestRule.waitForNodeWithTag(
-                IMAGE_CAPTURE_SUCCESS_TAG,
+            composeTestRule.waitForSnackbarWithText(
+                StateR.string.toast_image_capture_success,
                 timeoutMillis = IMAGE_CAPTURE_TIMEOUT_MILLIS
             )
         }
@@ -299,8 +299,8 @@ class PermissionsTest {
             // check for image capture failure
             composeTestRule.onNodeWithTag(CAPTURE_BUTTON).assertExists().performClick()
 
-            composeTestRule.waitForNodeWithTag(
-                IMAGE_CAPTURE_FAILURE_TAG,
+            composeTestRule.waitForSnackbarWithText(
+                StateR.string.toast_capture_failure,
                 timeoutMillis = IMAGE_CAPTURE_TIMEOUT_MILLIS
             )
             // imageWell shouldn't appear

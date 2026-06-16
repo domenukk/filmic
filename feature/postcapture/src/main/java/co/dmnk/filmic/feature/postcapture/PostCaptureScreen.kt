@@ -35,6 +35,7 @@ import co.dmnk.filmic.feature.postcapture.ui.PostCaptureLayout
 import co.dmnk.filmic.feature.postcapture.ui.SaveCurrentMediaButton
 import co.dmnk.filmic.feature.postcapture.ui.ShareCurrentMediaButton
 import co.dmnk.filmic.feature.postcapture.utils.MediaSharing
+import co.dmnk.filmic.ui.components.capture.SNACKBAR_NODE_TAG
 import co.dmnk.filmic.ui.components.capture.TestableSnackbar
 import co.dmnk.filmic.ui.controller.SnackBarController
 import co.dmnk.filmic.ui.uistate.SnackBarUiState
@@ -149,7 +150,7 @@ fun PostCaptureComponent(
                         if (snackBarData != null) {
                             snackBarController?.let {
                                 TestableSnackbar(
-                                    modifier = modifier.testTag(snackBarData.testTag),
+                                    modifier = modifier.testTag(SNACKBAR_NODE_TAG),
                                     snackbarToShow = snackBarData,
                                     snackbarHostState = snackbarHostState,
                                     snackBarController = snackBarController

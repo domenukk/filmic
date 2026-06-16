@@ -19,6 +19,7 @@ import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.Serializer
 import co.dmnk.filmic.model.UNLIMITED_VIDEO_DURATION
 import co.dmnk.filmic.model.proto.AspectRatio
+import co.dmnk.filmic.model.proto.ConcurrentCameraMode as ConcurrentCameraModeProto
 import co.dmnk.filmic.model.proto.DarkMode
 import co.dmnk.filmic.model.proto.DynamicRange
 import co.dmnk.filmic.model.proto.FlashMode
@@ -54,6 +55,7 @@ object JcaSettingsSerializer : Serializer<JcaSettings> {
         .setZslEnabled(false)
         .setHiResEnabled(false)
         .setBurstCount(1)
+        .setConcurrentCameraModeStatus(ConcurrentCameraModeProto.CONCURRENT_CAMERA_MODE_OFF)
         .build()
 
     override suspend fun readFrom(input: InputStream): JcaSettings {

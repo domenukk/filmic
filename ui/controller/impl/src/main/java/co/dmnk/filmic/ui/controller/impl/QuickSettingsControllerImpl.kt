@@ -18,7 +18,6 @@ package co.dmnk.filmic.ui.controller.impl
 import co.dmnk.filmic.core.camera.CameraSystem
 import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.CaptureMode
-import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.ExternalCaptureMode
 import co.dmnk.filmic.model.FlashMode
@@ -101,12 +100,6 @@ class QuickSettingsControllerImpl(
             scope.launch {
                 cameraSystem.setImageFormat(imageOutputFormat)
             }
-        }
-    }
-
-    override fun setConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode) {
-        scope.launch {
-            cameraSystem.setConcurrentCameraMode(concurrentCameraMode)
         }
     }
 

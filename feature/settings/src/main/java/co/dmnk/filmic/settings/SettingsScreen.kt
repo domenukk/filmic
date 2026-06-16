@@ -41,6 +41,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DarkMode
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.LensFacing
@@ -54,6 +55,7 @@ import co.dmnk.filmic.settings.ui.BTN_SWITCH_SETTING_HI_RES_TAG
 import co.dmnk.filmic.settings.ui.BTN_SWITCH_SETTING_ZEBRA_STRIPES_TAG
 import co.dmnk.filmic.settings.ui.BTN_SWITCH_SETTING_ZSL_TAG
 import co.dmnk.filmic.settings.ui.ColorSelectorSettingUI
+import co.dmnk.filmic.settings.ui.ConcurrentCameraSetting
 import co.dmnk.filmic.settings.ui.DarkModeSetting
 import co.dmnk.filmic.settings.ui.DefaultCameraFacing
 import co.dmnk.filmic.settings.ui.DynamicColorSetting
@@ -110,7 +112,8 @@ fun SettingsScreen(
         setGridLinesEnabled = viewModel::setGridLinesEnabled,
         setZslEnabled = viewModel::setZslEnabled,
         setHiResEnabled = viewModel::setHiResEnabled,
-        setBurstCount = viewModel::setBurstCount
+        setBurstCount = viewModel::setBurstCount,
+        setConcurrentCameraMode = viewModel::setConcurrentCameraMode
     )
     val permissionStates = rememberMultiplePermissionsState(
         permissions =
@@ -148,7 +151,8 @@ internal fun SettingsScreen(
     setGridLinesEnabled: (Boolean) -> Unit = {},
     setZslEnabled: (Boolean) -> Unit = {},
     setHiResEnabled: (Boolean) -> Unit = {},
-    setBurstCount: (Int) -> Unit = {}
+    setBurstCount: (Int) -> Unit = {},
+    setConcurrentCameraMode: (ConcurrentCameraMode) -> Unit = {}
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(
         rememberTopAppBarState()
@@ -193,7 +197,8 @@ internal fun SettingsScreen(
                     setGridLinesEnabled = setGridLinesEnabled,
                     setZslEnabled = setZslEnabled,
                     setHiResEnabled = setHiResEnabled,
-                    setBurstCount = setBurstCount
+                    setBurstCount = setBurstCount,
+                    setConcurrentCameraMode = setConcurrentCameraMode
                 )
             }
         }
@@ -201,7 +206,7 @@ internal fun SettingsScreen(
 }
 
 @Composable
-fun SettingsList(
+internal fun SettingsList(
     uiState: SettingsUiState.Enabled,
     versionInfo: VersionInfoHolder,
     setDefaultLensFacing: (LensFacing) -> Unit = {},
@@ -222,7 +227,8 @@ fun SettingsList(
     setGridLinesEnabled: (Boolean) -> Unit = {},
     setZslEnabled: (Boolean) -> Unit = {},
     setHiResEnabled: (Boolean) -> Unit = {},
-    setBurstCount: (Int) -> Unit = {}
+    setBurstCount: (Int) -> Unit = {},
+    setConcurrentCameraMode: (ConcurrentCameraMode) -> Unit = {}
 ) {
     SectionHeader(title = stringResource(id = R.string.section_title_camera_settings))
 
@@ -255,7 +261,6 @@ fun SettingsList(
         lowLightBoostPriorityUiState = uiState.lowLightBoostPriorityUiState,
         setLowLightBoostPriority = setLowLightBoostPriority
     )
-
     SectionHeader(title = stringResource(R.string.section_title_recording_settings))
 
     RecordingAudioSetting(
@@ -266,6 +271,11 @@ fun SettingsList(
     MaxVideoDurationSetting(
         maxVideoDurationUiState = uiState.maxVideoDurationUiState,
         setMaxDuration = setMaxVideoDuration
+    )
+
+    ConcurrentCameraSetting(
+        concurrentCameraUiState = uiState.concurrentCameraUiState,
+        setConcurrentCameraMode = setConcurrentCameraMode
     )
 
     StabilizationSetting(

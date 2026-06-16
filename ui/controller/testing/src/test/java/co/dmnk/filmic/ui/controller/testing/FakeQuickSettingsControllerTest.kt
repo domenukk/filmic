@@ -17,7 +17,6 @@ package co.dmnk.filmic.ui.controller.testing
 
 import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.CaptureMode
-import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.ImageOutputFormat
@@ -84,16 +83,6 @@ class FakeQuickSettingsControllerTest {
         val controller = FakeQuickSettingsController(setImageFormatAction = { calledValue = it })
         controller.setImageFormat(ImageOutputFormat.JPEG)
         assertThat(calledValue).isEqualTo(ImageOutputFormat.JPEG)
-    }
-
-    @Test
-    fun setConcurrentCameraMode_invokesAction() {
-        var calledValue: ConcurrentCameraMode? = null
-        val controller = FakeQuickSettingsController(
-            setConcurrentCameraModeAction = { calledValue = it }
-        )
-        controller.setConcurrentCameraMode(ConcurrentCameraMode.DUAL)
-        assertThat(calledValue).isEqualTo(ConcurrentCameraMode.DUAL)
     }
 
     @Test

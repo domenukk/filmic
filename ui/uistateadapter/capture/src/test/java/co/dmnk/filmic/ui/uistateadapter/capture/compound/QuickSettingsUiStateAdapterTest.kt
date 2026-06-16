@@ -16,10 +16,6 @@
 package co.dmnk.filmic.ui.uistateadapter.capture.compound
 
 import co.dmnk.filmic.model.CaptureMode
-import co.dmnk.filmic.model.ExternalCaptureMode
-import co.dmnk.filmic.settings.model.CameraAppSettings
-import co.dmnk.filmic.settings.model.CameraConstraints
-import co.dmnk.filmic.settings.model.CameraSystemConstraints
 import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
 import co.dmnk.filmic.ui.uistate.capture.AspectRatioUiState
 import co.dmnk.filmic.ui.uistate.capture.CaptureModeUiState
@@ -36,22 +32,6 @@ import org.junit.runners.JUnit4
 @RunWith(JUnit4::class)
 class QuickSettingsUiStateAdapterTest {
 
-    private val defaultAppSettings = CameraAppSettings()
-    private val defaultConstraints = CameraConstraints(
-        supportedStabilizationModes = emptySet(),
-        supportedFixedFrameRates = emptySet(),
-        supportedDynamicRanges = emptySet(),
-        supportedVideoQualitiesMap = emptyMap(),
-        supportedImageFormatsMap = emptyMap(),
-        supportedIlluminants = emptySet(),
-        supportedFlashModes = emptySet(),
-        supportedZoomRange = null,
-        unsupportedStabilizationFpsMap = emptyMap(),
-        supportedTestPatterns = emptySet()
-    )
-    private val systemConstraints = CameraSystemConstraints(
-        perLensConstraints = mapOf(defaultAppSettings.cameraLensFacing to defaultConstraints)
-    )
     private val aspectRatioUiState = AspectRatioUiState.Unavailable
     private val captureModeUiState = CaptureModeUiState.Available(
         CaptureMode.STANDARD,
@@ -67,13 +47,10 @@ class QuickSettingsUiStateAdapterTest {
             captureModeUiState = captureModeUiState,
             flashModeUiState = flashModeUiState,
             flipLensUiState = flipLensUiState,
-            cameraAppSettings = defaultAppSettings,
-            systemConstraints = systemConstraints,
             aspectRatioUiState = aspectRatioUiState,
             hdrUiState = hdrUiState,
             quickSettingsIsOpen = true,
-            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO,
-            externalCaptureMode = ExternalCaptureMode.Standard
+            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO
         )
 
         assertThat(uiState).isInstanceOf(QuickSettingsUiState.Available::class.java)
@@ -93,26 +70,20 @@ class QuickSettingsUiStateAdapterTest {
             captureModeUiState = captureModeUiState,
             flashModeUiState = flashModeUiState,
             flipLensUiState = flipLensUiState,
-            cameraAppSettings = defaultAppSettings,
-            systemConstraints = systemConstraints,
             aspectRatioUiState = aspectRatioUiState,
             hdrUiState = hdrUiState,
             quickSettingsIsOpen = true,
-            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO,
-            externalCaptureMode = ExternalCaptureMode.Standard
+            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO
         )
 
         val updatedUiState = initialUiState.updateFrom(
             captureModeUiState = captureModeUiState,
             flashModeUiState = flashModeUiState,
             flipLensUiState = flipLensUiState,
-            cameraAppSettings = defaultAppSettings,
-            systemConstraints = systemConstraints,
             aspectRatioUiState = aspectRatioUiState,
             hdrUiState = hdrUiState,
             quickSettingsIsOpen = true,
-            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO,
-            externalCaptureMode = ExternalCaptureMode.Standard
+            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO
         )
 
         assertThat(updatedUiState).isSameInstanceAs(initialUiState)
@@ -124,26 +95,20 @@ class QuickSettingsUiStateAdapterTest {
             captureModeUiState = captureModeUiState,
             flashModeUiState = flashModeUiState,
             flipLensUiState = flipLensUiState,
-            cameraAppSettings = defaultAppSettings,
-            systemConstraints = systemConstraints,
             aspectRatioUiState = aspectRatioUiState,
             hdrUiState = hdrUiState,
             quickSettingsIsOpen = false,
-            focusedQuickSetting = FocusedQuickSetting.NONE,
-            externalCaptureMode = ExternalCaptureMode.Standard
+            focusedQuickSetting = FocusedQuickSetting.NONE
         )
 
         val updatedUiState = initialUiState.updateFrom(
             captureModeUiState = captureModeUiState,
             flashModeUiState = flashModeUiState,
             flipLensUiState = flipLensUiState,
-            cameraAppSettings = defaultAppSettings,
-            systemConstraints = systemConstraints,
             aspectRatioUiState = aspectRatioUiState,
             hdrUiState = hdrUiState,
             quickSettingsIsOpen = true,
-            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO,
-            externalCaptureMode = ExternalCaptureMode.Standard
+            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO
         )
 
         assertThat(updatedUiState).isNotSameInstanceAs(initialUiState)

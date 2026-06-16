@@ -17,7 +17,6 @@ package co.dmnk.filmic.ui.uistate.capture.compound
 
 import co.dmnk.filmic.ui.uistate.capture.AspectRatioUiState
 import co.dmnk.filmic.ui.uistate.capture.CaptureModeUiState
-import co.dmnk.filmic.ui.uistate.capture.ConcurrentCameraUiState
 import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
 import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
 import co.dmnk.filmic.ui.uistate.capture.HdrUiState
@@ -50,7 +49,6 @@ sealed interface QuickSettingsUiState {
     data class Available(
         val aspectRatioUiState: AspectRatioUiState,
         val captureModeUiState: CaptureModeUiState,
-        val concurrentCameraUiState: ConcurrentCameraUiState,
         val flashModeUiState: FlashModeUiState,
         val flipLensUiState: FlipLensUiState,
         val hdrUiState: HdrUiState,

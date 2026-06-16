@@ -33,16 +33,17 @@ import co.dmnk.filmic.feature.preview.navigation.getRequestedSaveMode
 import co.dmnk.filmic.model.CaptureEvent
 import co.dmnk.filmic.model.DebugSettings
 import co.dmnk.filmic.model.ExternalCaptureMode
+import co.dmnk.filmic.model.ImageCaptureEvent
 import co.dmnk.filmic.model.IntProgress
 import co.dmnk.filmic.model.LowLightBoostState
 import co.dmnk.filmic.model.SaveLocation
 import co.dmnk.filmic.model.SaveMode
+import co.dmnk.filmic.model.VideoCaptureEvent
 import co.dmnk.filmic.settings.SettableConstraintsRepository
 import co.dmnk.filmic.settings.SettingsRepository
 import co.dmnk.filmic.settings.model.CameraAppSettings
 import co.dmnk.filmic.settings.model.FilmPreset
 import co.dmnk.filmic.settings.model.applyExternalCaptureMode
-import co.dmnk.filmic.ui.components.capture.LOW_LIGHT_BOOST_FAILURE_TAG
 import co.dmnk.filmic.ui.components.capture.R
 import co.dmnk.filmic.ui.controller.CameraController
 import co.dmnk.filmic.ui.controller.CaptureController
@@ -50,10 +51,8 @@ import co.dmnk.filmic.ui.controller.ImageWellController
 import co.dmnk.filmic.ui.controller.ScreenFlashController
 import co.dmnk.filmic.ui.controller.SnackBarController
 import co.dmnk.filmic.ui.controller.ZoomController
-import co.dmnk.filmic.ui.controller.debug.DebugController
 import co.dmnk.filmic.ui.controller.impl.CameraControllerImpl
 import co.dmnk.filmic.ui.controller.impl.CaptureControllerImpl
-import co.dmnk.filmic.ui.controller.impl.DebugControllerImpl
 import co.dmnk.filmic.ui.controller.impl.ImageWellControllerImpl
 import co.dmnk.filmic.ui.controller.impl.QuickSettingsControllerImpl
 import co.dmnk.filmic.ui.controller.impl.ScreenFlashControllerImpl
@@ -62,13 +61,16 @@ import co.dmnk.filmic.ui.controller.impl.ZoomControllerImpl
 import co.dmnk.filmic.ui.controller.quicksettings.QuickSettingsController
 import co.dmnk.filmic.ui.controller.recipe.FilmRecipeController
 import co.dmnk.filmic.ui.controller.recipe.FilmRecipeControllerImpl
+import co.dmnk.filmic.ui.debug.DebugController
+import co.dmnk.filmic.ui.debug.DebugControllerImpl
+import co.dmnk.filmic.ui.debug.DebugUiState
+import co.dmnk.filmic.ui.debug.debugUiState
 import co.dmnk.filmic.ui.uistate.SnackBarUiState
 import co.dmnk.filmic.ui.uistate.SnackbarData
-import co.dmnk.filmic.ui.uistate.capture.DebugUiState
 import co.dmnk.filmic.ui.uistate.capture.TrackedCaptureUiState
 import co.dmnk.filmic.ui.uistate.capture.compound.CaptureUiState
+import co.dmnk.filmic.ui.uistateadapter.capture.R as StateAdapterR
 import co.dmnk.filmic.ui.uistateadapter.capture.compound.captureUiState
-import co.dmnk.filmic.ui.uistateadapter.capture.debugUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Deferred
@@ -242,7 +244,6 @@ class PreviewViewModel @Inject constructor(
         },
         captureEvents = _captureEvents,
         imageWellController = imageWellController,
-        snackBarController = snackBarController,
         coroutineContext = viewModelScope.coroutineContext
     )
 
@@ -300,8 +301,7 @@ class PreviewViewModel @Inject constructor(
                                 SnackbarData(
                                     cookie = "LowLightBoost-$cookieInt",
                                     stringResource = R.string.low_light_boost_error_toast_message,
-                                    withDismissAction = true,
-                                    testTag = LOW_LIGHT_BOOST_FAILURE_TAG
+                                    withDismissAction = true
                                 )
                             )
                         }
@@ -364,6 +364,55 @@ class PreviewViewModel @Inject constructor(
                     cameraSystemRepository.cameraSystem.setFilmRecipe(recipe)
                 }
             }
+
+            launch {
+                for (event in captureController.captureEvents) {
+                    showSnackbarForCaptureEvent(event)
+                    _captureEvents.send(event)
+                }
+            }
+        }
+    }
+
+    private fun showSnackbarForCaptureEvent(event: CaptureEvent) {
+        val stringRes = when (event) {
+            is ImageCaptureEvent.ImageCaptureExternalUnsupported ->
+                StateAdapterR.string.toast_image_capture_external_unsupported
+
+            is VideoCaptureEvent.VideoCaptureExternalUnsupported ->
+                StateAdapterR.string.toast_video_capture_external_unsupported
+
+            is ImageCaptureEvent.SingleImageSaved,
+            is ImageCaptureEvent.SequentialImageSaved ->
+                StateAdapterR.string.toast_image_capture_success
+
+            is ImageCaptureEvent.SingleImageCaptureError,
+            is ImageCaptureEvent.SequentialImageCaptureError ->
+                StateAdapterR.string.toast_capture_failure
+
+            is VideoCaptureEvent.VideoSaved ->
+                StateAdapterR.string.toast_video_capture_success
+
+            is VideoCaptureEvent.VideoCaptureError ->
+                StateAdapterR.string.toast_video_capture_failure
+
+            else -> null
+        }
+
+        stringRes?.let { res ->
+            val cookieInt = snackBarController.incrementAndGetSnackBarCount()
+            val prefix = when (event) {
+                is ImageCaptureEvent -> "Image"
+                is VideoCaptureEvent -> "Video"
+                else -> "Capture"
+            }
+            snackBarController.addSnackBarData(
+                SnackbarData(
+                    cookie = "$prefix-$cookieInt",
+                    stringResource = res,
+                    withDismissAction = true
+                )
+            )
         }
     }
 }

@@ -19,9 +19,6 @@ import android.Manifest
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.MultiplePermissionsState
-import com.google.accompanist.permissions.isGranted
 import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DarkMode
@@ -45,6 +42,14 @@ import co.dmnk.filmic.settings.model.CameraConstraints
 import co.dmnk.filmic.settings.model.CameraSystemConstraints
 import co.dmnk.filmic.settings.model.forCurrentLens
 import co.dmnk.filmic.settings.model.forDevice
+import co.dmnk.filmic.settings.ui.CONCURRENT_CAMERA_STREAM_CONFIG_TAG
+import co.dmnk.filmic.settings.ui.FIXED_FPS_ACTIVE_TAG
+import co.dmnk.filmic.settings.ui.FLASH_LLB_ACTIVE_TAG
+import co.dmnk.filmic.settings.ui.HDR_ACTIVE_TAG
+import co.dmnk.filmic.settings.ui.STABILIZATION_ACTIVE_TAG
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.MultiplePermissionsState
+import com.google.accompanist.permissions.isGranted
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -106,7 +111,8 @@ class SettingsViewModel @Inject constructor(
                 gridLinesUiState = GridLinesUiState.Enabled(updatedSettings.gridLinesEnabled),
                 zslUiState = ZslUiState.Enabled(updatedSettings.zslEnabled),
                 hiResUiState = HiResUiState.Enabled(updatedSettings.hiResEnabled),
-                burstCountUiState = BurstCountUiState.Enabled(updatedSettings.burstCount)
+                burstCountUiState = BurstCountUiState.Enabled(updatedSettings.burstCount),
+                concurrentCameraUiState = getConcurrentCameraUiState(constraints, updatedSettings)
             )
         }.stateIn(
             scope = viewModelScope,
@@ -195,6 +201,12 @@ class SettingsViewModel @Inject constructor(
                         cameraAppSettings.targetFrameRate
                     )
                 )
+            } else if (cameraAppSettings.concurrentCameraMode == ConcurrentCameraMode.DUAL) {
+                SingleSelectableState.Disabled(
+                    DisabledRationale.ConcurrentCameraActiveRationale(
+                        R.string.flash_llb_rationale_prefix
+                    )
+                )
             } else {
                 SingleSelectableState.Selectable
             }
@@ -210,7 +222,7 @@ class SettingsViewModel @Inject constructor(
     private fun getStreamConfigUiState(cameraAppSettings: CameraAppSettings): StreamConfigUiState {
         if (cameraAppSettings.concurrentCameraMode == ConcurrentCameraMode.DUAL) {
             return StreamConfigUiState.Disabled(
-                DisabledRationale.ConcurrentCameraUnsupportedRationale(
+                DisabledRationale.ConcurrentCameraActiveRationale(
                     R.string.stream_config_rationale_prefix
                 )
             )
@@ -264,6 +276,13 @@ class SettingsViewModel @Inject constructor(
         systemConstraints: CameraSystemConstraints,
         cameraAppSettings: CameraAppSettings
     ): StabilizationUiState {
+        if (cameraAppSettings.concurrentCameraMode == ConcurrentCameraMode.DUAL) {
+            return StabilizationUiState.Disabled(
+                DisabledRationale.ConcurrentCameraActiveRationale(
+                    R.string.stabilization_rationale_prefix
+                )
+            )
+        }
         val deviceStabilizations: Set<StabilizationMode> =
             systemConstraints
                 .perLensConstraints.values
@@ -564,6 +583,14 @@ class SettingsViewModel @Inject constructor(
             )
         }
 
+        if (cameraAppSettings.concurrentCameraMode == ConcurrentCameraMode.DUAL) {
+            return FpsUiState.Disabled(
+                DisabledRationale.ConcurrentCameraActiveRationale(
+                    R.string.fps_rationale_prefix
+                )
+            )
+        }
+
         val currentLensConstraints = checkNotNull(
             systemConstraints.forCurrentLens(cameraAppSettings)
         ) {
@@ -785,6 +812,73 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             settingsRepository.updateBurstCount(burstCount)
             Log.d(TAG, "set burst count: $burstCount")
+        }
+    }
+
+    /**
+     * Updates the concurrent camera mode setting in the repository.
+     *
+     * @param concurrentCameraMode the new concurrent camera mode to set.
+     */
+    internal fun setConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode) {
+        viewModelScope.launch {
+            settingsRepository.updateConcurrentCameraMode(concurrentCameraMode)
+        }
+    }
+
+    private fun getConcurrentCameraUiState(
+        constraints: CameraSystemConstraints,
+        settings: CameraAppSettings
+    ): ConcurrentCameraUiState {
+        val isHdrOn = settings.dynamicRange == DynamicRange.HLG10 ||
+            settings.imageFormat == ImageOutputFormat.JPEG_ULTRA_HDR
+
+        return if (!constraints.concurrentCamerasSupported) {
+            ConcurrentCameraUiState.Disabled(
+                DeviceUnsupportedRationale(R.string.concurrent_camera_rationale_prefix)
+            )
+        } else if (isHdrOn) {
+            ConcurrentCameraUiState.Disabled(
+                DisabledRationale.ConcurrentCameraDisabledRationale(
+                    R.string.hdr_active_unsupported,
+                    HDR_ACTIVE_TAG
+                )
+            )
+        } else if (settings.streamConfig == StreamConfig.SINGLE_STREAM) {
+            ConcurrentCameraUiState.Disabled(
+                DisabledRationale.ConcurrentCameraDisabledRationale(
+                    R.string.concurrent_camera_stream_config_unsupported,
+                    CONCURRENT_CAMERA_STREAM_CONFIG_TAG
+                )
+            )
+        } else if (settings.flashMode == FlashMode.LOW_LIGHT_BOOST) {
+            ConcurrentCameraUiState.Disabled(
+                DisabledRationale.ConcurrentCameraDisabledRationale(
+                    R.string.flash_llb_active_unsupported,
+                    FLASH_LLB_ACTIVE_TAG
+                )
+            )
+        } else if (settings.stabilizationMode in setOf(
+                StabilizationMode.ON,
+                StabilizationMode.HIGH_QUALITY,
+                StabilizationMode.OPTICAL
+            )
+        ) {
+            ConcurrentCameraUiState.Disabled(
+                DisabledRationale.ConcurrentCameraDisabledRationale(
+                    R.string.stabilization_active_unsupported,
+                    STABILIZATION_ACTIVE_TAG
+                )
+            )
+        } else if (settings.targetFrameRate != TARGET_FPS_AUTO) {
+            ConcurrentCameraUiState.Disabled(
+                DisabledRationale.ConcurrentCameraDisabledRationale(
+                    R.string.fixed_fps_active_unsupported,
+                    FIXED_FPS_ACTIVE_TAG
+                )
+            )
+        } else {
+            ConcurrentCameraUiState.Enabled(settings.concurrentCameraMode)
         }
     }
 }

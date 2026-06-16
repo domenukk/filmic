@@ -42,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -69,6 +70,7 @@ import co.dmnk.filmic.model.ImageCaptureEvent
 import co.dmnk.filmic.model.LensFacing
 import co.dmnk.filmic.model.VideoCaptureEvent
 import co.dmnk.filmic.ui.JcaApp
+import co.dmnk.filmic.ui.components.capture.LocalDisableAnimations
 import co.dmnk.filmic.ui.theme.JetpackCameraTheme
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
@@ -128,57 +130,62 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        setContent {
-            when (uiState) {
-                Loading -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(50.dp))
-                        Text(text = stringResource(R.string.jca_loading), color = Color.White)
-                    }
-                }
+        val disableAnimations = intent?.getBooleanExtra(KEY_DISABLE_ANIMATIONS, false) ?: false
+        Log.d(TAG, "LocalDisableAnimations: $disableAnimations")
 
-                is Success -> {
-                    JetpackCameraTheme(
-                        darkTheme = isInDarkMode(uiState = uiState),
-                        dynamicColor = (uiState as Success).cameraAppSettings.dynamicColor
-                    ) {
-                        Surface(
+        setContent {
+            CompositionLocalProvider(LocalDisableAnimations provides disableAnimations) {
+                when (uiState) {
+                    Loading -> {
+                        Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .semantics {
-                                    testTagsAsResourceId = true
-                                },
-                            color = MaterialTheme.colorScheme.background
+                                .background(Color.Black),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            JcaApp(
-                                externalCaptureMode = externalCaptureMode,
-                                shouldReviewAfterCapture = shouldReviewAfterCapture,
-                                captureUris = captureUris,
-                                debugSettings = debugSettings,
-                                openAppSettings = ::openAppSettings,
-                                onRequestWindowColorMode = { colorMode ->
-                                    // Window color mode APIs require API level 26+
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                        Log.d(
-                                            TAG,
-                                            "Setting window color mode to:" +
-                                                " ${colorMode.toColorModeString()}"
-                                        )
-                                        window?.colorMode = colorMode
-                                    }
-                                },
-                                onFirstFrameCaptureCompleted = {
-                                    firstFrameComplete?.complete(Unit)
-                                },
-                                onCaptureEvent = captureEventCallback,
-                                recipePresetJson = recipePresetJson ?: ""
-                            )
+                            CircularProgressIndicator(modifier = Modifier.size(50.dp))
+                            Text(text = stringResource(R.string.jca_loading), color = Color.White)
+                        }
+                    }
+
+                    is Success -> {
+                        JetpackCameraTheme(
+                            darkTheme = isInDarkMode(uiState = uiState),
+                            dynamicColor = (uiState as Success).cameraAppSettings.dynamicColor
+                        ) {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .semantics {
+                                        testTagsAsResourceId = true
+                                    },
+                                color = MaterialTheme.colorScheme.background
+                            ) {
+                                JcaApp(
+                                    externalCaptureMode = externalCaptureMode,
+                                    shouldReviewAfterCapture = shouldReviewAfterCapture,
+                                    captureUris = captureUris,
+                                    debugSettings = debugSettings,
+                                    openAppSettings = ::openAppSettings,
+                                    onRequestWindowColorMode = { colorMode ->
+                                        // Window color mode APIs require API level 26+
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                            Log.d(
+                                                TAG,
+                                                "Setting window color mode to:" +
+                                                    " ${colorMode.toColorModeString()}"
+                                            )
+                                            window?.colorMode = colorMode
+                                        }
+                                    },
+                                    onFirstFrameCaptureCompleted = {
+                                        firstFrameComplete?.complete(Unit)
+                                    },
+                                    onCaptureEvent = captureEventCallback,
+                                    recipePresetJson = recipePresetJson ?: ""
+                                )
+                            }
                         }
                     }
                 }
@@ -379,6 +386,7 @@ class MainActivity : ComponentActivity() {
 
         private const val KEY_DEBUG_MODE = "KEY_DEBUG_MODE"
         const val KEY_DEBUG_SINGLE_LENS_MODE = "KEY_DEBUG_SINGLE_LENS_MODE"
+        const val KEY_DISABLE_ANIMATIONS = "KEY_DISABLE_ANIMATIONS"
     }
 }
 

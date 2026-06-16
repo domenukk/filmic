@@ -17,7 +17,6 @@ package co.dmnk.filmic.ui.controller.quicksettings
 
 import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.CaptureMode
-import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.ImageOutputFormat
@@ -74,13 +73,6 @@ interface QuickSettingsController {
      * @param imageOutputFormat The image format to set.
      */
     fun setImageFormat(imageOutputFormat: ImageOutputFormat)
-
-    /**
-     * Sets the concurrent camera mode.
-     *
-     * @param concurrentCameraMode The concurrent camera mode to set.
-     */
-    fun setConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode)
 
     /**
      * Sets the capture mode (e.g., single image, single video, or hybrid).

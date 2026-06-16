@@ -20,6 +20,7 @@ import android.util.Log
 import android.view.Window
 import android.view.WindowManager
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -32,20 +33,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
+import kotlinx.coroutines.yield
 
 private const val TAG = "ScreenFlashComponents"
 
-/**
- * A composable that manages the screen flash effect during image capture.
- *
- * This component displays a full-screen white overlay to simulate a flash and maximizes
- * the device's screen brightness when enabled. After the flash, it restores the screen
- * to its original brightness.
- *
- * @param screenFlashUiState The [ScreenFlashUiState] that controls the screen flash's state.
- * @param onInitialBrightnessCalculated Callback to provide the initial screen brightness before
- * maximization.
- */
 @Composable
 fun ScreenFlashScreen(
     screenFlashUiState: ScreenFlashUiState,
@@ -57,33 +48,35 @@ fun ScreenFlashScreen(
         BrightnessMaximization(onInitialBrightnessCalculated = onInitialBrightnessCalculated)
     } else {
         screenFlashUiState.screenBrightnessToRestore?.let {
-            // non-null brightness value means there is a value to restore
-            BrightnessRestoration(
-                brightness = it
-            )
+            BrightnessRestoration(brightness = it)
         }
     }
 }
 
-/**
- * A composable that displays a white overlay to simulate a screen flash.
- *
- * @param screenFlashUiState The [ScreenFlashUiState] that controls the overlay's visibility and
- * behavior.
- * @param modifier The modifier for this composable.
- */
 @Composable
 private fun ScreenFlashOverlay(
     screenFlashUiState: ScreenFlashUiState,
     modifier: Modifier = Modifier
 ) {
-    // Update overlay transparency gradually
+    val disableAnimations = LocalDisableAnimations.current
+    val targetAlpha = if (screenFlashUiState.enabled) 1f else 0f
     val alpha by animateFloatAsState(
-        targetValue = if (screenFlashUiState.enabled) 1f else 0f,
+        targetValue = targetAlpha,
         label = "screenFlashAlphaAnimation",
-        animationSpec = tween(),
-        finishedListener = { screenFlashUiState.onChangeComplete() }
+        animationSpec = if (disableAnimations) snap() else tween(),
+        finishedListener = if (disableAnimations) {
+            null
+        } else {
+            { _ -> screenFlashUiState.onChangeComplete() }
+        }
     )
+
+    if (disableAnimations) {
+        LaunchedEffect(targetAlpha) {
+            yield()
+            screenFlashUiState.onChangeComplete()
+        }
+    }
     Box(
         modifier = modifier
             .run {
@@ -100,8 +93,6 @@ private fun ScreenFlashOverlay(
 
 @Composable
 private fun BrightnessMaximization(onInitialBrightnessCalculated: (Float) -> Unit) {
-    // This Composable is attached to Activity in current code, so will have Activity context.
-    // If the Composable is attached to somewhere else in future, this needs to be updated too.
     val activity = androidx.activity.compose.LocalActivity.current ?: run {
         Log.e(TAG, "ScreenBrightness: could not find Activity context")
         return
@@ -121,8 +112,6 @@ private fun BrightnessMaximization(onInitialBrightnessCalculated: (Float) -> Uni
 
 @Composable
 private fun BrightnessRestoration(brightness: Float) {
-    // This Composable is attached to Activity right now, so will have Activity context.
-    // If the Composable is attached to somewhere else in future, this needs to be updated too.
     val activity = androidx.activity.compose.LocalActivity.current ?: run {
         Log.e(TAG, "ScreenBrightness: could not find Activity context")
         return

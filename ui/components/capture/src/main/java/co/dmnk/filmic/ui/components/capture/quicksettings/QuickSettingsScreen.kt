@@ -27,13 +27,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.CaptureMode
-import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
 import co.dmnk.filmic.ui.components.capture.BTN_QUICK_SETTINGS_FOCUS_CAPTURE_MODE
-import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_CONCURRENT_CAMERA_MODE_BUTTON
 import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_FLASH_BUTTON
 import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_FLIP_CAMERA_BUTTON
 import co.dmnk.filmic.ui.components.capture.QUICK_SETTINGS_HDR_BUTTON
@@ -42,7 +40,6 @@ import co.dmnk.filmic.ui.components.capture.R
 import co.dmnk.filmic.ui.components.capture.SETTINGS_BUTTON
 import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickFlipCamera
 import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickNavSettings
-import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSetConcurrentCamera
 import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSetFlash
 import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSetHdr
 import co.dmnk.filmic.ui.components.capture.quicksettings.ui.QuickSettingsBottomSheet as BottomSheetComponent
@@ -54,7 +51,6 @@ import co.dmnk.filmic.ui.controller.quicksettings.QuickSettingsController
 import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
 import co.dmnk.filmic.ui.uistate.capture.AspectRatioUiState
 import co.dmnk.filmic.ui.uistate.capture.CaptureModeUiState
-import co.dmnk.filmic.ui.uistate.capture.ConcurrentCameraUiState
 import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
 import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
 import co.dmnk.filmic.ui.uistate.capture.HdrUiState
@@ -154,18 +150,6 @@ fun QuickSettingsBottomSheet(
                         }
 
                         add {
-                            QuickSetConcurrentCamera(
-                                modifier =
-                                Modifier.testTag(QUICK_SETTINGS_CONCURRENT_CAMERA_MODE_BUTTON),
-                                setConcurrentCameraMode = { c: ConcurrentCameraMode ->
-                                    quickSettingsController.setConcurrentCameraMode(c)
-                                },
-                                concurrentCameraUiState = quickSettingsUiState
-                                    .concurrentCameraUiState
-                            )
-                        }
-
-                        add {
                             QuickSetHistogram(
                                 setShowHistogram = { b: Boolean ->
                                     quickSettingsController.setShowHistogram(b)
@@ -239,10 +223,7 @@ fun ExpandedQuickSettingsUiPreview() {
                         SingleSelectableUiState.SelectableUi(CaptureMode.IMAGE_ONLY)
                     )
                 ),
-                concurrentCameraUiState = ConcurrentCameraUiState.Available(
-                    selectedConcurrentCameraMode = ConcurrentCameraMode.OFF,
-                    isEnabled = false
-                ),
+
                 flashModeUiState = FlashModeUiState.Available(
                     selectedFlashMode = FlashMode.OFF,
                     availableFlashModes = listOf(
@@ -290,10 +271,7 @@ fun ExpandedQuickSettingsUiPreview_WithHdr() {
                         SingleSelectableUiState.SelectableUi(CaptureMode.IMAGE_ONLY)
                     )
                 ),
-                concurrentCameraUiState = ConcurrentCameraUiState.Available(
-                    selectedConcurrentCameraMode = ConcurrentCameraMode.OFF,
-                    isEnabled = false
-                ),
+
                 flashModeUiState = FlashModeUiState.Available(
                     selectedFlashMode = FlashMode.OFF,
                     availableFlashModes = listOf(
@@ -339,8 +317,6 @@ class NoOpQuickSettingsController : QuickSettingsController {
     override fun setDynamicRange(dynamicRange: DynamicRange) {}
 
     override fun setImageFormat(imageOutputFormat: ImageOutputFormat) {}
-
-    override fun setConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode) {}
 
     override fun setCaptureMode(captureMode: CaptureMode) {}
 

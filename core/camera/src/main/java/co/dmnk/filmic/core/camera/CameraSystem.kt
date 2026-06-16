@@ -337,6 +337,11 @@ interface CameraSystem {
             )
             applyDiff(new, CameraAppSettings::showLevel, cameraSystem::setShowLevel)
             applyDiff(new, CameraAppSettings::showHistogram, cameraSystem::setShowHistogram)
+            applyDiff(
+                new,
+                CameraAppSettings::concurrentCameraMode,
+                cameraSystem::setConcurrentCameraMode
+            )
         }
     }
 }

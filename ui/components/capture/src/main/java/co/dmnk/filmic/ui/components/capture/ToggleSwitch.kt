@@ -19,6 +19,7 @@ import android.view.HapticFeedbackConstants
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.Orientation
@@ -95,24 +96,31 @@ fun ToggleSwitch(
     // --- 2. Drag and Animation State ---
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val targetPosition = if (checked) 1f else 0f
+    val disableAnimations = LocalDisableAnimations.current
 
     val animatedPosition by animateFloatAsState(
         targetValue = (targetPosition + (dragOffset / dims.dragRange)).coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = if (dragOffset == 0f) 200 else 0),
+        animationSpec = if (disableAnimations) {
+            snap()
+        } else {
+            tween(
+                durationMillis = if (dragOffset == 0f) 200 else 0
+            )
+        },
         label = "thumbPosition"
     )
 
     // --- 3. Color Animations ---
-    val thumbAnimatedColor by animateColorAsState(
-        targetValue = if (!enabled) disableColor.copy(alpha = 0.5f) else thumbColor,
-        animationSpec = tween(durationMillis = 200),
-        label = "thumbColor"
-    )
-
     val trackAnimatedColor by animateColorAsState(
         targetValue = trackColor,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = if (disableAnimations) snap() else tween(durationMillis = 200),
         label = "trackColor"
+    )
+
+    val thumbAnimatedColor by animateColorAsState(
+        targetValue = if (!enabled) disableColor.copy(alpha = 0.5f) else thumbColor,
+        animationSpec = if (disableAnimations) snap() else tween(durationMillis = 200),
+        label = "thumbColor"
     )
 
     // --- 4. Icon Painters ---

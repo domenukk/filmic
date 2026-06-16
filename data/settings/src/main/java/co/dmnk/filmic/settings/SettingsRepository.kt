@@ -16,6 +16,7 @@
 package co.dmnk.filmic.settings
 
 import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DarkMode
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.FlashMode
@@ -85,4 +86,6 @@ interface SettingsRepository {
     suspend fun updateHiResEnabled(hiResEnabled: Boolean)
 
     suspend fun updateBurstCount(burstCount: Int)
+
+    suspend fun updateConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode)
 }

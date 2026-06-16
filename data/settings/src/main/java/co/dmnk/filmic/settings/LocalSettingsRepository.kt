@@ -19,6 +19,7 @@ import androidx.datastore.core.DataStore
 import co.dmnk.filmic.core.common.DefaultCaptureModeOverride
 import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DarkMode
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.DynamicRange.Companion.toProto
@@ -35,6 +36,7 @@ import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.model.VideoQuality
 import co.dmnk.filmic.model.VideoQuality.Companion.toProto
 import co.dmnk.filmic.model.proto.AspectRatio as AspectRatioProto
+import co.dmnk.filmic.model.proto.ConcurrentCameraMode as ConcurrentCameraModeProto
 import co.dmnk.filmic.model.proto.DarkMode as DarkModeProto
 import co.dmnk.filmic.model.proto.FlashMode as FlashModeProto
 import co.dmnk.filmic.model.proto.StabilizationMode as StabilizationModeProto
@@ -115,7 +117,16 @@ class LocalSettingsRepository @Inject constructor(
                 gridLinesEnabled = it.gridLinesEnabled,
                 zslEnabled = it.zslEnabled,
                 hiResEnabled = it.hiResEnabled,
-                burstCount = it.burstCount
+                burstCount = it.burstCount,
+                concurrentCameraMode = when (it.concurrentCameraModeStatus) {
+                    ConcurrentCameraModeProto.CONCURRENT_CAMERA_MODE_OFF ->
+                        ConcurrentCameraMode.OFF
+
+                    ConcurrentCameraModeProto.CONCURRENT_CAMERA_MODE_DUAL ->
+                        ConcurrentCameraMode.DUAL
+
+                    else -> ConcurrentCameraMode.OFF
+                }
             )
         }
 
@@ -228,6 +239,7 @@ class LocalSettingsRepository @Inject constructor(
                 .build()
         }
     }
+
     override suspend fun updateMaxVideoDuration(durationMillis: Long) {
         jcaSettings.updateData { currentSettings ->
             currentSettings.toBuilder()
@@ -354,6 +366,18 @@ class LocalSettingsRepository @Inject constructor(
         jcaSettings.updateData { currentSettings ->
             currentSettings.toBuilder()
                 .setBurstCount(burstCount)
+                .build()
+        }
+    }
+
+    override suspend fun updateConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode) {
+        val newStatus = when (concurrentCameraMode) {
+            ConcurrentCameraMode.OFF -> ConcurrentCameraModeProto.CONCURRENT_CAMERA_MODE_OFF
+            ConcurrentCameraMode.DUAL -> ConcurrentCameraModeProto.CONCURRENT_CAMERA_MODE_DUAL
+        }
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setConcurrentCameraModeStatus(newStatus)
                 .build()
         }
     }
