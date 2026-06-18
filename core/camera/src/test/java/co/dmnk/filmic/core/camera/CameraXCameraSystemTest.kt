@@ -741,7 +741,7 @@ class CameraXCameraSystemTest {
                 }
 
                 ContentResolver.SCHEME_FILE -> {
-                    File(uri.path!!).delete()
+                    File(requireNotNull(uri.path) { "Expected non-null path for file URI: $uri" }).delete()
                 }
             }
         }

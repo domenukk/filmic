@@ -1,6 +1,6 @@
 use ash::{Device, vk};
 
-use crate::vulkan::{memory::GpuImage3D, shader_bindings::*};
+use crate::vulkan::{memory::GpuImage3D, shader_bindings::{blur, demosaic, passthrough}};
 
 macro_rules! compute_bindings {
     ($($binding:expr => $ty:expr),* $(,)?) => {
@@ -30,11 +30,16 @@ impl std::fmt::Debug for VulkanCommon {
             .field("descriptor_pool", &self.descriptor_pool)
             .field("fallback_lut", &self.fallback_lut)
             .field("lut_sampler", &self.lut_sampler)
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
 impl VulkanCommon {
+    /// Creates a new `VulkanCommon` with shared descriptor pool, fallback LUT, and sampler.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if descriptor pool, fallback LUT, or sampler creation fails.
     pub fn new(
         instance: &ash::Instance,
         pdevice: vk::PhysicalDevice,
@@ -77,11 +82,11 @@ impl VulkanCommon {
         let descriptor_pool = unsafe {
             device
                 .create_descriptor_pool(&pool_info, None)
-                .map_err(|e| format!("Failed to create descriptor pool: {:?}", e))?
+                .map_err(|e| format!("Failed to create descriptor pool: {e:?}"))?
         };
 
         let fallback_lut = GpuImage3D::new(instance, pdevice, device, 1)
-            .map_err(|e| format!("Failed to create fallback LUT: {}", e))?;
+            .map_err(|e| format!("Failed to create fallback LUT: {e}"))?;
 
         let sampler_info = vk::SamplerCreateInfo::builder()
             .mag_filter(vk::Filter::LINEAR)
@@ -95,7 +100,7 @@ impl VulkanCommon {
         let lut_sampler = unsafe {
             device
                 .create_sampler(&sampler_info, None)
-                .map_err(|e| format!("Failed to create LUT sampler: {:?}", e))?
+                .map_err(|e| format!("Failed to create LUT sampler: {e:?}"))?
         };
 
         Ok(Self {
@@ -115,6 +120,11 @@ impl VulkanCommon {
         }
     }
 
+    /// Creates the demosaic compute pipeline with its descriptor set layout and pipeline layout.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if any Vulkan object creation (layout, pipeline, shader) fails.
     pub fn create_demosaic_pipeline(
         &self,
         push_constant_ranges: &[vk::PushConstantRange],
@@ -129,7 +139,7 @@ impl VulkanCommon {
         let demosaic_layout = unsafe {
             device
                 .create_descriptor_set_layout(&demosaic_layout_info, None)
-                .map_err(|e| format!("Failed to create demosaic layout: {:?}", e))?
+                .map_err(|e| format!("Failed to create demosaic layout: {e:?}"))?
         };
 
         let demosaic_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
@@ -138,13 +148,13 @@ impl VulkanCommon {
         let demosaic_pipeline_layout = unsafe {
             device
                 .create_pipeline_layout(&demosaic_pipeline_layout_info, None)
-                .map_err(|e| format!("Failed to create demosaic pipeline layout: {:?}", e))?
+                .map_err(|e| format!("Failed to create demosaic pipeline layout: {e:?}"))?
         };
 
         let shader_source = demosaic::SOURCE;
 
         let demosaic_shader = crate::vulkan::pipeline::create_compute_shader(device, shader_source)
-            .map_err(|e| format!("Failed to create demosaic shader: {}", e))?;
+            .map_err(|e| format!("Failed to create demosaic shader: {e}"))?;
 
         let main_name = c"main";
         let demosaic_stage = vk::PipelineShaderStageCreateInfo::builder()
@@ -161,12 +171,17 @@ impl VulkanCommon {
                     &[demosaic_pipe_info.build()],
                     None,
                 )
-                .map_err(|(_, err)| format!("Failed to create demosaic pipeline: {:?}", err))?[0]
+                .map_err(|(_, err)| format!("Failed to create demosaic pipeline: {err:?}"))?[0]
         };
 
         Ok((demosaic_layout, demosaic_pipeline_layout, demosaic_pipeline))
     }
 
+    /// Creates the passthrough compute pipeline with its descriptor set layout and pipeline layout.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if any Vulkan object creation (layout, pipeline, shader) fails.
     pub fn create_passthrough_pipeline(
         &self,
         push_constant_ranges: &[vk::PushConstantRange],
@@ -181,7 +196,7 @@ impl VulkanCommon {
         let passthrough_layout = unsafe {
             device
                 .create_descriptor_set_layout(&passthrough_layout_info, None)
-                .map_err(|e| format!("Failed to create passthrough layout: {:?}", e))?
+                .map_err(|e| format!("Failed to create passthrough layout: {e:?}"))?
         };
 
         let passthrough_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
@@ -190,14 +205,14 @@ impl VulkanCommon {
         let passthrough_pipeline_layout = unsafe {
             device
                 .create_pipeline_layout(&passthrough_pipeline_layout_info, None)
-                .map_err(|e| format!("Failed to create passthrough pipeline layout: {:?}", e))?
+                .map_err(|e| format!("Failed to create passthrough pipeline layout: {e:?}"))?
         };
 
         let shader_source = passthrough::SOURCE;
 
         let passthrough_shader =
             crate::vulkan::pipeline::create_compute_shader(device, shader_source)
-                .map_err(|e| format!("Failed to create passthrough shader: {}", e))?;
+                .map_err(|e| format!("Failed to create passthrough shader: {e}"))?;
 
         let main_name = c"main";
         let passthrough_stage = vk::PipelineShaderStageCreateInfo::builder()
@@ -214,7 +229,7 @@ impl VulkanCommon {
                     &[passthrough_pipe_info.build()],
                     None,
                 )
-                .map_err(|(_, err)| format!("Failed to create passthrough pipeline: {:?}", err))?[0]
+                .map_err(|(_, err)| format!("Failed to create passthrough pipeline: {err:?}"))?[0]
         };
 
         Ok((
@@ -224,6 +239,11 @@ impl VulkanCommon {
         ))
     }
 
+    /// Creates the blur compute pipeline with its descriptor set layout and pipeline layout.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if any Vulkan object creation (layout, pipeline, shader) fails.
     pub fn create_blur_pipeline(
         &self,
         push_constant_ranges: &[vk::PushConstantRange],
@@ -238,7 +258,7 @@ impl VulkanCommon {
         let blur_layout = unsafe {
             device
                 .create_descriptor_set_layout(&blur_layout_info, None)
-                .map_err(|e| format!("Failed to create blur layout: {:?}", e))?
+                .map_err(|e| format!("Failed to create blur layout: {e:?}"))?
         };
 
         let blur_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
@@ -247,12 +267,12 @@ impl VulkanCommon {
         let blur_pipeline_layout = unsafe {
             device
                 .create_pipeline_layout(&blur_pipeline_layout_info, None)
-                .map_err(|e| format!("Failed to create blur pipeline layout: {:?}", e))?
+                .map_err(|e| format!("Failed to create blur pipeline layout: {e:?}"))?
         };
 
         let shader_source = crate::vulkan::shader_bindings::blur::SOURCE;
         let blur_shader = crate::vulkan::pipeline::create_compute_shader(device, shader_source)
-            .map_err(|e| format!("Failed to create blur shader: {}", e))?;
+            .map_err(|e| format!("Failed to create blur shader: {e}"))?;
 
         let main_name = c"main";
         let blur_stage = vk::PipelineShaderStageCreateInfo::builder()
@@ -269,12 +289,17 @@ impl VulkanCommon {
                     &[blur_pipe_info.build()],
                     None,
                 )
-                .map_err(|(_, err)| format!("Failed to create blur pipeline: {:?}", err))?[0]
+                .map_err(|(_, err)| format!("Failed to create blur pipeline: {err:?}"))?[0]
         };
 
         Ok((blur_layout, blur_pipeline_layout, blur_pipeline))
     }
 
+    /// Creates the main film-grade compute pipeline with its descriptor set layout and pipeline layout.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if any Vulkan object creation (layout, pipeline, shader) fails.
     pub fn create_main_pipeline(
         &self,
         push_constant_ranges: &[vk::PushConstantRange],
@@ -338,7 +363,7 @@ impl VulkanCommon {
         let main_layout = unsafe {
             device
                 .create_descriptor_set_layout(&main_layout_info, None)
-                .map_err(|e| format!("Failed to create main layout: {:?}", e))?
+                .map_err(|e| format!("Failed to create main layout: {e:?}"))?
         };
 
         let main_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
@@ -347,11 +372,11 @@ impl VulkanCommon {
         let main_pipeline_layout = unsafe {
             device
                 .create_pipeline_layout(&main_pipeline_layout_info, None)
-                .map_err(|e| format!("Failed to create main pipeline layout: {:?}", e))?
+                .map_err(|e| format!("Failed to create main pipeline layout: {e:?}"))?
         };
 
         let main_shader = crate::vulkan::pipeline::create_compute_shader(device, shader_source)
-            .map_err(|e| format!("Failed to create main shader: {}", e))?;
+            .map_err(|e| format!("Failed to create main shader: {e}"))?;
 
         let main_name = c"main";
         let main_stage = vk::PipelineShaderStageCreateInfo::builder()
@@ -368,7 +393,7 @@ impl VulkanCommon {
                     &[main_pipe_info.build()],
                     None,
                 )
-                .map_err(|(_, err)| format!("Failed to create main pipeline: {:?}", err))?[0]
+                .map_err(|(_, err)| format!("Failed to create main pipeline: {err:?}"))?[0]
         };
 
         Ok((main_layout, main_pipeline_layout, main_pipeline))

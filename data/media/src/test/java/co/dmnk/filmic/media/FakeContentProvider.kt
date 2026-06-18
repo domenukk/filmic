@@ -21,6 +21,7 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import android.provider.MediaStore
+import android.util.Log
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.OutputStream
@@ -43,6 +44,8 @@ import java.io.OutputStream
  *       real MediaStore ContentProvider. It is intended for specific test cases
  *       in this project.
  */
+private const val TAG = "FakeContentProvider"
+
 class FakeContentProvider : ContentProvider() {
 
     private val mediaStore: MutableMap<Uri, ContentValues> = mutableMapOf()
@@ -155,6 +158,7 @@ class FakeContentProvider : ContentProvider() {
             val accessMode = android.os.ParcelFileDescriptor.parseMode(mode)
             return android.os.ParcelFileDescriptor.open(file, accessMode)
         } catch (e: FileNotFoundException) {
+            Log.w(TAG, "File not found for URI: $uri", e)
             return null
         }
     }

@@ -151,7 +151,7 @@ class MainDispatcherRule(private val dispatcher: CoroutineDispatcher) : TestRule
         override fun evaluate() {
             Dispatchers.setMain(dispatcher)
             try {
-                base!!.evaluate()
+                requireNotNull(base) { "TestRule base statement must not be null" }.evaluate()
             } finally {
                 Dispatchers.resetMain()
             }

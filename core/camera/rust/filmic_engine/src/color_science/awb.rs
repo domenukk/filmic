@@ -26,7 +26,6 @@ pub struct BoundingBox {
 pub fn calculate_awb_gains(
     raw_buffer: &[u8],
     width: u32,
-    _height: u32,
     method: AwbMethod,
     face_bounds: Option<BoundingBox>,
     face_weight: f32,
@@ -116,21 +115,21 @@ pub fn calculate_awb_gains(
                 .par_chunks_exact(3)
                 .enumerate()
                 .map(|(idx, pixel)| {
-                    let r = f64::from(pixel[0]);
-                    let g = f64::from(pixel[1]);
-                    let b = f64::from(pixel[2]);
+                    let red = f64::from(pixel[0]);
+                    let green = f64::from(pixel[1]);
+                    let blue = f64::from(pixel[2]);
 
                     // Exclude near-black and near-white (likely clipped or noisy)
-                    let luminance = f64::from(crate::pipeline::LUMA_R) * r
-                        + f64::from(crate::pipeline::LUMA_G) * g
-                        + f64::from(crate::pipeline::LUMA_B) * b;
+                    let luminance = f64::from(crate::pipeline::LUMA_R) * red
+                        + f64::from(crate::pipeline::LUMA_G) * green
+                        + f64::from(crate::pipeline::LUMA_B) * blue;
                     if !(10.0..=245.0).contains(&luminance) {
                         return (0.0, 0.0, 0.0, 0.0);
                     }
 
                     // Exclude highly saturated pixels (likely colored objects, not neutrals)
-                    let max_ch = r.max(g).max(b);
-                    let min_ch = r.min(g).min(b);
+                    let max_ch = red.max(green).max(blue);
+                    let min_ch = red.min(green).min(blue);
                     let sat = if max_ch > 0.0 {
                         (max_ch - min_ch) / max_ch
                     } else {
@@ -143,21 +142,21 @@ pub fn calculate_awb_gains(
                     // Down-weight highly saturated pixels (gradual falloff)
                     let chroma_w = 1.0 - sat;
 
-                    let x = (idx as u32) % width;
-                    let y = (idx as u32) / width;
+                    let px = (idx as u32) % width;
+                    let py = (idx as u32) / width;
                     let is_inside_face = has_face
-                        && x >= bbox.x_min
-                        && x <= bbox.x_max
-                        && y >= bbox.y_min
-                        && y <= bbox.y_max;
+                        && px >= bbox.x_min
+                        && px <= bbox.x_max
+                        && py >= bbox.y_min
+                        && py <= bbox.y_max;
                     let face_w = if is_inside_face {
                         f64::from(face_weight)
                     } else {
                         1.0f64
                     };
 
-                    let w = chroma_w * face_w;
-                    (r * w, g * w, b * w, w)
+                    let weight = chroma_w * face_w;
+                    (red * weight, green * weight, blue * weight, weight)
                 })
                 .reduce(
                     || (0.0, 0.0, 0.0, 0.0),
@@ -232,7 +231,7 @@ mod tests {
     #[test]
     fn test_gray_world_awb_no_face() {
         let raw_buffer: Vec<u8> = vec![200, 100, 100, 200, 100, 100, 200, 100, 100, 200, 100, 100];
-        let gains = calculate_awb_gains(&raw_buffer, 2, 2, AwbMethod::GrayWorld, None, 1.0);
+        let gains = calculate_awb_gains(&raw_buffer, 2, AwbMethod::GrayWorld, None, 1.0);
         assert!(gains.r < gains.g);
         assert!(gains.r < gains.b);
         assert_eq!(gains.g, gains.b);
@@ -255,9 +254,9 @@ mod tests {
         });
 
         let gains_no_weight =
-            calculate_awb_gains(&raw_buffer, 2, 2, AwbMethod::GrayWorld, face_bounds, 1.0);
+            calculate_awb_gains(&raw_buffer, 2, AwbMethod::GrayWorld, face_bounds, 1.0);
         let gains_weighted =
-            calculate_awb_gains(&raw_buffer, 2, 2, AwbMethod::GrayWorld, face_bounds, 10.0);
+            calculate_awb_gains(&raw_buffer, 2, AwbMethod::GrayWorld, face_bounds, 10.0);
 
         assert!(gains_weighted.g < gains_no_weight.g);
     }
@@ -265,7 +264,7 @@ mod tests {
     #[test]
     fn test_white_patch_awb() {
         let raw_buffer: Vec<u8> = vec![100, 100, 200, 100, 200, 100, 200, 100, 100, 100, 100, 100];
-        let gains = calculate_awb_gains(&raw_buffer, 2, 2, AwbMethod::WhitePatch, None, 1.0);
+        let gains = calculate_awb_gains(&raw_buffer, 2, AwbMethod::WhitePatch, None, 1.0);
         assert_eq!(gains.r, 1.0);
         assert_eq!(gains.g, 1.0);
         assert_eq!(gains.b, 1.0);

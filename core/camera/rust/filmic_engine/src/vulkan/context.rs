@@ -1,8 +1,7 @@
 use ash::vk;
 
-/// 5-second timeout for GPU fence waits to detect GPU hangs instead of stalling indefinitely.
 #[cfg(target_os = "android")]
-const GPU_FENCE_TIMEOUT_NS: u64 = 5_000_000_000;
+use crate::vulkan::pipeline::GPU_FENCE_TIMEOUT_NS;
 
 #[cfg(target_os = "android")]
 use crate::vulkan::engine::VulkanEngine;
@@ -463,7 +462,6 @@ impl VulkanContext {
     pub fn new<'local>(
         _env: &mut jni::JNIEnv<'local>,
         window_guard: NativeWindowGuard,
-        matrix: Vec<f32>,
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let window_ptr = window_guard.0;
         let engine = VulkanEngine::new()?;
@@ -533,7 +531,6 @@ impl VulkanContext {
             &device,
             physical_device,
             surface,
-            matrix,
         )
         .ok();
 
@@ -670,8 +667,6 @@ impl VulkanContext {
                 pipeline.render(
                     ahb_ptr,
                     self.lut_image.as_ref(),
-                    width,
-                    height,
                     self.thermal_throttled,
                 )?;
             }

@@ -195,7 +195,9 @@ class LocalMediaRepositoryTest {
         val baseUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
 
         // Insert test data and capture the URI *returned* by the fake ContentProvider
-        val insertedUri = fakeContentProvider.insert(baseUri, ContentValues())!!
+        val insertedUri = requireNotNull(fakeContentProvider.insert(baseUri, ContentValues())) {
+            "Expected content provider to return a URI for inserted content"
+        }
 
         // 2. Create the MediaDescriptor using the URI returned by the insert
         val mediaToDelete = MediaDescriptor.Content.Image(
@@ -249,10 +251,12 @@ class LocalMediaRepositoryTest {
     @Test
     fun deleteMedia_currentMedia_resetsToNone() = runTest(testDispatcher) {
         // Given a media item that is currently set as the active media
-        val returnedUri = fakeContentProvider.insert(
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-            ContentValues()
-        )!!
+        val returnedUri = requireNotNull(
+            fakeContentProvider.insert(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                ContentValues()
+            )
+        ) { "Expected content provider to return a URI for inserted image" }
         val mediaToDelete = MediaDescriptor.Content.Image(
             returnedUri,
             thumbnail = null,
@@ -283,9 +287,12 @@ class LocalMediaRepositoryTest {
             put(MediaStore.MediaColumns.DATE_ADDED, newerVideoTime)
             put(MediaStore.MediaColumns.DISPLAY_NAME, "JCA_Video.mp4")
         }
-        fakeContentProvider.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, imageValues)!!
-        val videoUrl =
-            fakeContentProvider.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, videoValues)!!
+        requireNotNull(
+            fakeContentProvider.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, imageValues)
+        ) { "Expected content provider to return a URI for inserted image" }
+        val videoUrl = requireNotNull(
+            fakeContentProvider.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, videoValues)
+        ) { "Expected content provider to return a URI for inserted video" }
 
         // When
         val result = repository.getLastCapturedMedia()
@@ -309,9 +316,12 @@ class LocalMediaRepositoryTest {
             put(MediaStore.MediaColumns.DATE_ADDED, olderVideoTime)
             put(MediaStore.MediaColumns.DISPLAY_NAME, "JCA_Video.mp4")
         }
-        val imageUrl =
-            fakeContentProvider.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, imageValues)!!
-        fakeContentProvider.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, videoValues)!!
+        val imageUrl = requireNotNull(
+            fakeContentProvider.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, imageValues)
+        ) { "Expected content provider to return a URI for inserted image" }
+        requireNotNull(
+            fakeContentProvider.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, videoValues)
+        ) { "Expected content provider to return a URI for inserted video" }
 
         // When
         val result = repository.getLastCapturedMedia()
@@ -342,9 +352,12 @@ class LocalMediaRepositoryTest {
             put(MediaStore.MediaColumns.DATE_ADDED, sameTime)
             put(MediaStore.MediaColumns.DISPLAY_NAME, "JCA_Video.mp4")
         }
-        val imageUrl =
-            fakeContentProvider.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, imageValues)!!
-        fakeContentProvider.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, videoValues)!!
+        val imageUrl = requireNotNull(
+            fakeContentProvider.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, imageValues)
+        ) { "Expected content provider to return a URI for inserted image" }
+        requireNotNull(
+            fakeContentProvider.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, videoValues)
+        ) { "Expected content provider to return a URI for inserted video" }
 
         // When
         val result = repository.getLastCapturedMedia()
@@ -362,8 +375,9 @@ class LocalMediaRepositoryTest {
             put(MediaStore.MediaColumns.DATE_ADDED, imageTime)
             put(MediaStore.MediaColumns.DISPLAY_NAME, "JCA_Image.jpg")
         }
-        val imageUrl =
-            fakeContentProvider.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, imageValues)!!
+        val imageUrl = requireNotNull(
+            fakeContentProvider.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, imageValues)
+        ) { "Expected content provider to return a URI for inserted image" }
 
         // When
         val result = repository.getLastCapturedMedia()
@@ -381,8 +395,9 @@ class LocalMediaRepositoryTest {
             put(MediaStore.MediaColumns.DATE_ADDED, videoTime)
             put(MediaStore.MediaColumns.DISPLAY_NAME, "JCA_Video.mp4")
         }
-        val videoUrl =
-            fakeContentProvider.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, videoValues)!!
+        val videoUrl = requireNotNull(
+            fakeContentProvider.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, videoValues)
+        ) { "Expected content provider to return a URI for inserted video" }
 
         // When
         val result = repository.getLastCapturedMedia()
@@ -432,7 +447,7 @@ class LocalMediaRepositoryTest {
         // Then
         assertThat(result).isNotNull()
         // Check that the media is in the fake provider with the correct name
-        val values = fakeContentProvider.get(result!!)
+        val values = fakeContentProvider.get(requireNotNull(result) { "Expected non-null URI from saveToMediaStore" })
         assertThat(values?.get(MediaStore.MediaColumns.DISPLAY_NAME)).isEqualTo("my_video.mp4")
     }
 
@@ -457,7 +472,7 @@ class LocalMediaRepositoryTest {
 
         // Then
         assertThat(result).isNotNull()
-        val values = fakeContentProvider.get(result!!)
+        val values = fakeContentProvider.get(requireNotNull(result) { "Expected non-null URI from saveToMediaStore" })
         assertThat(values?.get(MediaStore.MediaColumns.DISPLAY_NAME)).isEqualTo("my_photo.jpg")
     }
 

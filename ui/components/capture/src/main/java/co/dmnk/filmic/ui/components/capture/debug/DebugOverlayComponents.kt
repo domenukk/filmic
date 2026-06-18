@@ -414,8 +414,8 @@ private fun SetZoomRatioDialog(onChangeZoomRatio: (Float) -> Unit, onClose: () -
                             val newRatio = zoomRatioText.value.toFloat()
                             onChangeZoomRatio(newRatio)
                         }
-                    } catch (_: NumberFormatException) {
-                        Log.d(TAG, "Zoom ratio should be a float")
+                    } catch (e: NumberFormatException) {
+                        Log.w(TAG, "Zoom ratio should be a float", e)
                     }
                     onClose()
                 }

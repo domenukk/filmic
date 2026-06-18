@@ -59,7 +59,7 @@ private val STABILIZATION_SUPPORTED_CONSTRAINTS = TYPICAL_SYSTEM_CONSTRAINTS.cop
         for (lensFacing in listOf(LensFacing.FRONT, LensFacing.BACK)) {
             put(
                 lensFacing,
-                TYPICAL_SYSTEM_CONSTRAINTS.perLensConstraints[lensFacing]!!.copy(
+                TYPICAL_SYSTEM_CONSTRAINTS.perLensConstraints.getValue(lensFacing).copy(
                     supportedStabilizationModes = setOf(StabilizationMode.OFF, StabilizationMode.ON)
                 )
             )
@@ -73,7 +73,7 @@ private val LLB_SUPPORTED_CONSTRAINTS = TYPICAL_SYSTEM_CONSTRAINTS.copy(
         for (lensFacing in listOf(LensFacing.FRONT, LensFacing.BACK)) {
             put(
                 lensFacing,
-                TYPICAL_SYSTEM_CONSTRAINTS.perLensConstraints[lensFacing]!!.copy(
+                TYPICAL_SYSTEM_CONSTRAINTS.perLensConstraints.getValue(lensFacing).copy(
                     supportedFlashModes = setOf(
                         FlashMode.OFF,
                         FlashMode.ON,

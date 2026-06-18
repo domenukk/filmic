@@ -210,10 +210,40 @@ object FilmicEngine {
                 zebraStripesEnabled = recipe.zebraStripesEnabled,
                 falseColorEnabled = recipe.falseColorEnabled,
                 waveformEnabled = recipe.waveformEnabled,
-                autoSmartMode = recipe.autoSmartMode,
                 logMode = recipe.logMode.toInt(),
                 tonemapMode = recipe.tonemapMode,
                 blackLevel = blackLevel,
+                // Per-channel tone curves
+                curvesToeR = recipe.curvesToeR,
+                curvesToeG = recipe.curvesToeG,
+                curvesToeB = recipe.curvesToeB,
+                curvesShoulderR = recipe.curvesShoulderR,
+                curvesShoulderG = recipe.curvesShoulderG,
+                curvesShoulderB = recipe.curvesShoulderB,
+                // HSL selective color — saturation
+                hslSatReds = recipe.hslSatReds,
+                hslSatOranges = recipe.hslSatOranges,
+                hslSatYellows = recipe.hslSatYellows,
+                hslSatGreens = recipe.hslSatGreens,
+                hslSatCyans = recipe.hslSatCyans,
+                hslSatBlues = recipe.hslSatBlues,
+                hslSatPurples = recipe.hslSatPurples,
+                hslSatMagentas = recipe.hslSatMagentas,
+                // HSL selective color — luminance
+                hslLumReds = recipe.hslLumReds,
+                hslLumOranges = recipe.hslLumOranges,
+                hslLumYellows = recipe.hslLumYellows,
+                hslLumGreens = recipe.hslLumGreens,
+                hslLumCyans = recipe.hslLumCyans,
+                hslLumBlues = recipe.hslLumBlues,
+                hslLumPurples = recipe.hslLumPurples,
+                hslLumMagentas = recipe.hslLumMagentas,
+                // Split toning
+                splitShadowHue = recipe.splitShadowHue,
+                splitShadowSaturation = recipe.splitShadowSaturation,
+                splitHighlightHue = recipe.splitHighlightHue,
+                splitHighlightSaturation = recipe.splitHighlightSaturation,
+                splitBalance = recipe.splitBalance,
                 colorMatrix = colorMatrix
             )
         } catch (e: UnsatisfiedLinkError) {
@@ -346,10 +376,40 @@ object FilmicEngine {
         zebraStripesEnabled: Boolean,
         falseColorEnabled: Boolean,
         waveformEnabled: Boolean,
-        autoSmartMode: Boolean,
         logMode: Int,
         tonemapMode: Int,
         blackLevel: Float,
+        // Per-channel tone curves
+        curvesToeR: Float,
+        curvesToeG: Float,
+        curvesToeB: Float,
+        curvesShoulderR: Float,
+        curvesShoulderG: Float,
+        curvesShoulderB: Float,
+        // HSL selective color — saturation
+        hslSatReds: Float,
+        hslSatOranges: Float,
+        hslSatYellows: Float,
+        hslSatGreens: Float,
+        hslSatCyans: Float,
+        hslSatBlues: Float,
+        hslSatPurples: Float,
+        hslSatMagentas: Float,
+        // HSL selective color — luminance
+        hslLumReds: Float,
+        hslLumOranges: Float,
+        hslLumYellows: Float,
+        hslLumGreens: Float,
+        hslLumCyans: Float,
+        hslLumBlues: Float,
+        hslLumPurples: Float,
+        hslLumMagentas: Float,
+        // Split toning
+        splitShadowHue: Float,
+        splitShadowSaturation: Float,
+        splitHighlightHue: Float,
+        splitHighlightSaturation: Float,
+        splitBalance: Float,
         colorMatrix: FloatArray
     )
 }

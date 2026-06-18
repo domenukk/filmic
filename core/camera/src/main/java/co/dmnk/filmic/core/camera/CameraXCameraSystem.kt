@@ -63,7 +63,6 @@ import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.Illuminant
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
-import co.dmnk.filmic.model.LensToZoom
 import co.dmnk.filmic.model.LowLightBoostAvailability
 import co.dmnk.filmic.model.LowLightBoostPriority
 import co.dmnk.filmic.model.LowLightBoostState
@@ -73,11 +72,9 @@ import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.model.TARGET_FPS_15
 import co.dmnk.filmic.model.TARGET_FPS_30
 import co.dmnk.filmic.model.TARGET_FPS_60
-import co.dmnk.filmic.model.TARGET_FPS_AUTO
 import co.dmnk.filmic.model.TestPattern
 import co.dmnk.filmic.model.UNLIMITED_VIDEO_DURATION
 import co.dmnk.filmic.model.VideoQuality
-import co.dmnk.filmic.model.ZoomStrategy
 import co.dmnk.filmic.settings.model.CameraAppSettings
 import co.dmnk.filmic.settings.model.CameraConstraints
 import co.dmnk.filmic.settings.model.CameraSystemConstraints
@@ -216,16 +213,16 @@ class CameraXCameraSystem(
 
         currentSettings.value =
             settingsWithVerifiedLens
-                .tryApplyDynamicRangeConstraints()
+                .tryApplyDynamicRangeConstraints(systemConstraints)
                 .tryApplyAspectRatioForExternalCapture(settingsWithVerifiedLens.captureMode)
-                .tryApplyImageFormatConstraints()
-                .tryApplyFrameRateConstraints()
-                .tryApplyStabilizationConstraints()
-                .tryApplyConcurrentCameraModeConstraints()
-                .tryApplyFlashModeConstraints()
-                .tryApplyCaptureModeConstraints()
-                .tryApplyVideoQualityConstraints()
-                .tryApplyTestPatternConstraints()
+                .tryApplyImageFormatConstraints(systemConstraints)
+                .tryApplyFrameRateConstraints(systemConstraints)
+                .tryApplyStabilizationConstraints(systemConstraints)
+                .tryApplyConcurrentCameraModeConstraints(systemConstraints)
+                .tryApplyFlashModeConstraints(systemConstraints)
+                .tryApplyCaptureModeConstraints(systemConstraints)
+                .tryApplyVideoQualityConstraints(systemConstraints)
+                .tryApplyTestPatternConstraints(systemConstraints)
         if (debugSettings.isDebugModeEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             withContext(iODispatcher) {
                 val cameraPropertiesJSON =
@@ -560,7 +557,7 @@ class CameraXCameraSystem(
                                     )
                             }
                         } finally {
-                            // TODO(tm): This shouldn't be necessary. Cancellation of the
+                            // NOTE(tm): This shouldn't be necessary. Cancellation of the
                             //  coroutineScope by collectLatest should cause this to
                             //  occur naturally.
                             cameraProvider.unbindAll()
@@ -818,7 +815,7 @@ class CameraXCameraSystem(
 
     override fun changeZoomRatio(newZoomState: CameraZoomRatio) {
         currentSettings.update { old ->
-            old?.tryApplyNewZoomRatio(newZoomState) ?: old
+            old?.tryApplyNewZoomRatio(systemConstraints, newZoomState) ?: old
         }
     }
 
@@ -845,11 +842,11 @@ class CameraXCameraSystem(
         currentSettings.update { old ->
             if (systemConstraints.availableLenses.contains(lensFacing)) {
                 old?.copy(cameraLensFacing = lensFacing)
-                    ?.tryApplyDynamicRangeConstraints()
-                    ?.tryApplyImageFormatConstraints()
-                    ?.tryApplyFlashModeConstraints()
-                    ?.tryApplyCaptureModeConstraints()
-                    ?.tryApplyTestPatternConstraints()
+                    ?.tryApplyDynamicRangeConstraints(systemConstraints)
+                    ?.tryApplyImageFormatConstraints(systemConstraints)
+                    ?.tryApplyFlashModeConstraints(systemConstraints)
+                    ?.tryApplyCaptureModeConstraints(systemConstraints)
+                    ?.tryApplyTestPatternConstraints(systemConstraints)
             } else {
                 old
             }
@@ -862,236 +859,6 @@ class CameraXCameraSystem(
         }
     }
 
-    /**
-     * Applies an appropriate Capture Mode for given settings, if necessary
-     *
-     * Should be applied whenever
-     * [tryApplyImageFormatConstraints],
-     * [tryApplyDynamicRangeConstraints],
-     * or [tryApplyConcurrentCameraModeConstraints] would be called
-     *
-     * @param defaultCaptureMode if multiple capture modes are supported by the device, this capture
-     * mode will be applied. If left null, it will not change the current capture mode.
-     */
-    private fun CameraAppSettings.tryApplyCaptureModeConstraints(
-        defaultCaptureMode: CaptureMode? = null
-    ): CameraAppSettings {
-        Log.d(TAG, "applying capture mode constraints")
-        return systemConstraints.perLensConstraints[cameraLensFacing]?.let { constraints ->
-            val newCaptureMode =
-                // concurrent currently only supports VIDEO_ONLY
-                if (concurrentCameraMode == ConcurrentCameraMode.DUAL) {
-                    CaptureMode.VIDEO_ONLY
-                }
-
-                // if hdr is enabled...
-                else if (imageFormat == ImageOutputFormat.JPEG_ULTRA_HDR ||
-                    dynamicRange == DynamicRange.HLG10
-                ) {
-                    // if both hdr video and image capture are supported, default to VIDEO_ONLY
-                    if (constraints.supportedDynamicRanges.contains(DynamicRange.HLG10) &&
-                        constraints.supportedImageFormatsMap[streamConfig]
-                            ?.contains(ImageOutputFormat.JPEG_ULTRA_HDR) == true
-                    ) {
-                        if (captureMode == CaptureMode.STANDARD) {
-                            CaptureMode.VIDEO_ONLY
-                        } else {
-                            return this
-                        }
-                    }
-                    // return appropriate capture mode if only one is supported
-                    else if (imageFormat == ImageOutputFormat.JPEG_ULTRA_HDR) {
-                        CaptureMode.IMAGE_ONLY
-                    } else {
-                        CaptureMode.VIDEO_ONLY
-                    }
-                } else {
-                    defaultCaptureMode ?: return this
-                }
-
-            Log.d(TAG, "new capture mode $newCaptureMode")
-            this@tryApplyCaptureModeConstraints.copy(
-                captureMode = newCaptureMode
-            )
-        } ?: this
-    }
-
-    private fun CameraAppSettings.tryApplyNewZoomRatio(
-        newZoomState: CameraZoomRatio
-    ): CameraAppSettings {
-        val lensFacing = when (newZoomState.changeType.lensToZoom) {
-            LensToZoom.PRIMARY -> cameraLensFacing
-
-            LensToZoom.SECONDARY -> {
-                cameraLensFacing.flip()
-            }
-        }
-        // no-op if lens doesn't exist
-        if (systemConstraints.perLensConstraints[lensFacing] == null) {
-            return this
-        }
-
-        return systemConstraints.perLensConstraints[lensFacing]?.let { constraints ->
-            val newZoomRatio = constraints.supportedZoomRange?.let { zoomRatioRange ->
-                when (val change = newZoomState.changeType) {
-                    is ZoomStrategy.Absolute -> change.value
-                    is ZoomStrategy.Scale -> (
-                        this.defaultZoomRatios
-                            [lensFacing]
-                            ?: 1.0f
-                        ) *
-                        change.value
-
-                    is ZoomStrategy.Increment -> {
-                        (this.defaultZoomRatios[lensFacing] ?: 1.0f) + change.value
-                    }
-                }.coerceIn(zoomRatioRange.lower, zoomRatioRange.upper)
-            } ?: 1f
-            this@tryApplyNewZoomRatio
-                .copy(
-                    defaultZoomRatios = this.defaultZoomRatios.toMutableMap().apply {
-                        put(lensFacing, newZoomRatio)
-                    }
-                )
-        } ?: this
-    }
-
-    private fun CameraAppSettings.tryApplyDynamicRangeConstraints(): CameraAppSettings =
-        systemConstraints.perLensConstraints[cameraLensFacing]?.let { constraints ->
-            with(constraints.supportedDynamicRanges) {
-                val newDynamicRange = if (contains(dynamicRange) &&
-                    flashMode != FlashMode.LOW_LIGHT_BOOST
-                ) {
-                    dynamicRange
-                } else {
-                    DynamicRange.SDR
-                }
-
-                this@tryApplyDynamicRangeConstraints.copy(
-                    dynamicRange = newDynamicRange
-                )
-            }
-        } ?: this
-
-    private fun CameraAppSettings.tryApplyAspectRatioForExternalCapture(
-        captureMode: CaptureMode
-    ): CameraAppSettings = when (captureMode) {
-        CaptureMode.STANDARD -> this
-        CaptureMode.IMAGE_ONLY ->
-            this.copy(aspectRatio = AspectRatio.THREE_FOUR)
-
-        CaptureMode.VIDEO_ONLY ->
-            this.copy(aspectRatio = AspectRatio.NINE_SIXTEEN)
-    }
-
-    private fun CameraAppSettings.tryApplyImageFormatConstraints(): CameraAppSettings =
-        systemConstraints.perLensConstraints[cameraLensFacing]?.let { constraints ->
-            with(constraints.supportedImageFormatsMap[streamConfig]) {
-                val newImageFormat = if (this != null && contains(imageFormat)) {
-                    imageFormat
-                } else {
-                    ImageOutputFormat.JPEG
-                }
-
-                this@tryApplyImageFormatConstraints.copy(
-                    imageFormat = newImageFormat
-                )
-            }
-        } ?: this
-
-    private fun CameraAppSettings.tryApplyFrameRateConstraints(): CameraAppSettings =
-        systemConstraints.perLensConstraints[cameraLensFacing]?.let { constraints ->
-            with(constraints.supportedFixedFrameRates) {
-                val newTargetFrameRate = if (contains(targetFrameRate)) {
-                    targetFrameRate
-                } else {
-                    TARGET_FPS_AUTO
-                }
-
-                this@tryApplyFrameRateConstraints.copy(
-                    targetFrameRate = newTargetFrameRate
-                )
-            }
-        } ?: this
-
-    private fun CameraAppSettings.tryApplyStabilizationConstraints(): CameraAppSettings =
-        systemConstraints.perLensConstraints[cameraLensFacing]?.let { constraints ->
-            with(constraints) {
-                val newStabilizationMode = if (stabilizationMode != StabilizationMode.AUTO &&
-                    stabilizationMode in constraints.supportedStabilizationModes &&
-                    targetFrameRate !in stabilizationMode.unsupportedFpsSet
-                ) {
-                    stabilizationMode
-                } else {
-                    StabilizationMode.AUTO
-                }
-
-                this@tryApplyStabilizationConstraints.copy(
-                    stabilizationMode = newStabilizationMode
-                )
-            }
-        } ?: this
-
-    private fun CameraAppSettings.tryApplyConcurrentCameraModeConstraints(): CameraAppSettings =
-        when (concurrentCameraMode) {
-            ConcurrentCameraMode.OFF -> this
-            else ->
-                if (systemConstraints.concurrentCamerasSupported &&
-                    dynamicRange == DynamicRange.SDR &&
-                    streamConfig == StreamConfig.MULTI_STREAM &&
-                    flashMode != FlashMode.LOW_LIGHT_BOOST
-                ) {
-                    copy(
-                        targetFrameRate = TARGET_FPS_AUTO
-                    )
-                } else {
-                    copy(concurrentCameraMode = ConcurrentCameraMode.OFF)
-                }
-        }
-
-    private fun CameraAppSettings.tryApplyVideoQualityConstraints(): CameraAppSettings =
-        systemConstraints.perLensConstraints[cameraLensFacing]?.let { constraints ->
-            with(constraints.supportedVideoQualitiesMap) {
-                val newVideoQuality = get(dynamicRange).let {
-                    if (it == null) {
-                        VideoQuality.UNSPECIFIED
-                    } else if (it.contains(videoQuality)) {
-                        videoQuality
-                    } else {
-                        VideoQuality.UNSPECIFIED
-                    }
-                }
-
-                this@tryApplyVideoQualityConstraints.copy(
-                    videoQuality = newVideoQuality
-                )
-            }
-        } ?: this
-
-    private fun CameraAppSettings.tryApplyFlashModeConstraints(): CameraAppSettings =
-        systemConstraints.perLensConstraints[cameraLensFacing]?.let { constraints ->
-            with(constraints.supportedFlashModes) {
-                val newFlashMode = if (contains(flashMode)) {
-                    flashMode
-                } else {
-                    FlashMode.OFF
-                }
-
-                this@tryApplyFlashModeConstraints.copy(
-                    flashMode = newFlashMode
-                )
-            }
-        } ?: this
-
-    private fun CameraAppSettings.tryApplyTestPatternConstraints(): CameraAppSettings =
-        systemConstraints.perLensConstraints[cameraLensFacing]?.let { constraints ->
-            if (debugSettings.testPattern in constraints.supportedTestPatterns) {
-                this
-            } else {
-                copy(debugSettings = debugSettings.copy(testPattern = TestPattern.Off))
-            }
-        } ?: this
-
     override suspend fun tapToFocus(x: Float, y: Float) {
         focusMeteringEvents.send(CameraEvent.FocusMeteringEvent(x, y))
     }
@@ -1102,8 +869,8 @@ class CameraXCameraSystem(
     override fun setFlashMode(flashMode: FlashMode) {
         currentSettings.update { old ->
             old?.copy(flashMode = flashMode)
-                ?.tryApplyDynamicRangeConstraints()
-                ?.tryApplyConcurrentCameraModeConstraints()
+                ?.tryApplyDynamicRangeConstraints(systemConstraints)
+                ?.tryApplyConcurrentCameraModeConstraints(systemConstraints)
         }
     }
 
@@ -1135,7 +902,7 @@ class CameraXCameraSystem(
     override suspend fun setVideoQuality(videoQuality: VideoQuality) {
         currentSettings.update { old ->
             old?.copy(videoQuality = videoQuality)
-                ?.tryApplyVideoQualityConstraints()
+                ?.tryApplyVideoQualityConstraints(systemConstraints)
         }
     }
 
@@ -1148,19 +915,19 @@ class CameraXCameraSystem(
     override suspend fun setStreamConfig(streamConfig: StreamConfig) {
         currentSettings.update { old ->
             old?.copy(streamConfig = streamConfig)
-                ?.tryApplyImageFormatConstraints()
-                ?.tryApplyConcurrentCameraModeConstraints()
-                ?.tryApplyCaptureModeConstraints()
-                ?.tryApplyVideoQualityConstraints()
+                ?.tryApplyImageFormatConstraints(systemConstraints)
+                ?.tryApplyConcurrentCameraModeConstraints(systemConstraints)
+                ?.tryApplyCaptureModeConstraints(systemConstraints)
+                ?.tryApplyVideoQualityConstraints(systemConstraints)
         }
     }
 
     override suspend fun setDynamicRange(dynamicRange: DynamicRange) {
         currentSettings.update { old ->
             old?.copy(dynamicRange = dynamicRange)
-                ?.tryApplyDynamicRangeConstraints()
-                ?.tryApplyConcurrentCameraModeConstraints()
-                ?.tryApplyCaptureModeConstraints(CaptureMode.STANDARD)
+                ?.tryApplyDynamicRangeConstraints(systemConstraints)
+                ?.tryApplyConcurrentCameraModeConstraints(systemConstraints)
+                ?.tryApplyCaptureModeConstraints(systemConstraints, CaptureMode.STANDARD)
         }
     }
 
@@ -1173,16 +940,16 @@ class CameraXCameraSystem(
     override suspend fun setConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode) {
         currentSettings.update { old ->
             old?.copy(concurrentCameraMode = concurrentCameraMode)
-                ?.tryApplyConcurrentCameraModeConstraints()
-                ?.tryApplyCaptureModeConstraints(CaptureMode.STANDARD)
+                ?.tryApplyConcurrentCameraModeConstraints(systemConstraints)
+                ?.tryApplyCaptureModeConstraints(systemConstraints, CaptureMode.STANDARD)
         }
     }
 
     override suspend fun setImageFormat(imageFormat: ImageOutputFormat) {
         currentSettings.update { old ->
             old?.copy(imageFormat = imageFormat)
-                ?.tryApplyImageFormatConstraints()
-                ?.tryApplyCaptureModeConstraints(CaptureMode.STANDARD)
+                ?.tryApplyImageFormatConstraints(systemConstraints)
+                ?.tryApplyCaptureModeConstraints(systemConstraints, CaptureMode.STANDARD)
         }
     }
 
@@ -1202,8 +969,9 @@ class CameraXCameraSystem(
 
     override suspend fun setTargetFrameRate(targetFrameRate: Int) {
         currentSettings.update { old ->
-            old?.copy(targetFrameRate = targetFrameRate)?.tryApplyFrameRateConstraints()
-                ?.tryApplyConcurrentCameraModeConstraints()
+            old?.copy(targetFrameRate = targetFrameRate)
+                ?.tryApplyFrameRateConstraints(systemConstraints)
+                ?.tryApplyConcurrentCameraModeConstraints(systemConstraints)
         }
     }
 
@@ -1243,9 +1011,9 @@ class CameraXCameraSystem(
                             Camera2Config.defaultConfig()
                         ).setAvailableCamerasLimiter(it.toCameraSelector()).build()
                     )
-                } catch (_: IllegalStateException) {
+                } catch (e: IllegalStateException) {
                     // No-op. CameraX is already configured.
-                    Log.d(TAG, "CameraX camera provider already configured")
+                    Log.d(TAG, "CameraX camera provider already configured", e)
                 }
             }
             return ProcessCameraProvider.awaitInstance(context)

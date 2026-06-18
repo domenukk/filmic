@@ -170,9 +170,10 @@ internal class ImageCaptureDeviceTest {
 
         Truth.assertThat(result.resultCode).isEqualTo(Activity.RESULT_OK)
 
-        val extras = result.resultData.extras
-        Truth.assertThat(extras).isNotNull()
-        Truth.assertThat(extras!!.containsKey("data")).isTrue()
+        val extras = requireNotNull(result.resultData.extras) {
+            "Expected non-null extras in image capture result"
+        }
+        Truth.assertThat(extras.containsKey("data")).isTrue()
         Truth.assertThat(extras.get("data")).isInstanceOf(android.graphics.Bitmap::class.java)
     }
 

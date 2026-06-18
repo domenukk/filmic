@@ -55,6 +55,40 @@ import kotlinx.coroutines.launch
 private val AnalogRed = Color(0xFFE53935)
 private val TechnicalGrey = Color(0xFF9E9E9E)
 
+private const val ALPHA_HIDDEN = 0.0f
+private const val ALPHA_VISIBLE = 1f
+private const val RANGEFINDER_ICON_SCALE = 0.8f
+private const val SHEET_ALPHA_DRAGGING = 0.2f
+private const val SHEET_ALPHA_DEFAULT = 0.8f
+private const val PERCENTAGE_SCALE = 100
+private val SECTION_SPACING = 16.dp
+private val ITEM_SPACING = 8.dp
+private val SECTION_LARGE_SPACING = 24.dp
+private val PAGER_CONTENT_PADDING = 64.dp
+private val STOCK_ICON_SIZE = 64.dp
+private val PAGE_SPACING = 12.dp
+private val BUTTON_FONT_SIZE = 12.sp
+private val STOCK_LABEL_FONT_SIZE = 10.sp
+private val ROW_VERTICAL_PADDING = 4.dp
+
+// Recipe reset defaults
+private const val DEFAULT_DENOISE_CHROMA = 1.0f
+private const val DEFAULT_SHARPENING = 0.0f
+private const val DEFAULT_DENOISE_LUMA = 1.0f
+private const val DEFAULT_FACE_PRIORITY = 0.0f
+private const val DEFAULT_GRAIN_ROUGHNESS = 0.5f
+private const val DEFAULT_GRAIN_COLOR_CORRELATION = 0.0f
+
+private fun sliderAlpha(draggedSliderLabel: String?, currentLabel: String): Float =
+    if (draggedSliderLabel != null && draggedSliderLabel != currentLabel) {
+        ALPHA_HIDDEN
+    } else {
+        ALPHA_VISIBLE
+    }
+
+private fun hiddenWhenDragging(draggedSliderLabel: String?): Float =
+    if (draggedSliderLabel != null) ALPHA_HIDDEN else ALPHA_VISIBLE
+
 @Composable
 private fun RangefinderButton(
     onClick: () -> Unit,
@@ -72,7 +106,7 @@ private fun RangefinderButton(
             painter = painter,
             contentDescription = contentDescription,
             tint = if (isActive) AnalogRed else TechnicalGrey,
-            modifier = Modifier.size(size * 0.8f)
+            modifier = Modifier.size(size * RANGEFINDER_ICON_SCALE)
         )
     }
 }
@@ -88,9 +122,9 @@ private fun LabeledManualDial(
     modifier: Modifier = Modifier,
     formatValue: (Int) -> String = { String.format("%.2f", it / 100f) }
 ) {
-    Column(modifier = modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    Column(modifier = modifier.fillMaxWidth().padding(vertical = ROW_VERTICAL_PADDING)) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = SECTION_SPACING),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
@@ -181,7 +215,7 @@ fun AnalogDialConfigurationBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color.Black.copy(alpha = if (draggedSliderLabel != null) 0.2f else 0.8f)
+        containerColor = Color.Black.copy(alpha = if (draggedSliderLabel != null) SHEET_ALPHA_DRAGGING else SHEET_ALPHA_DEFAULT)
     ) {
         Column(
             modifier = Modifier
@@ -193,15 +227,15 @@ fun AnalogDialConfigurationBottomSheet(
             Text(
                 text = "Film Engine Configuration",
                 style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+                modifier = Modifier.alpha(hiddenWhenDragging(draggedSliderLabel))
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(SECTION_SPACING))
 
             // --- Stock Selection Group ---
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .alpha(if (draggedSliderLabel != null) 0.0f else 1f),
+                    .alpha(hiddenWhenDragging(draggedSliderLabel)),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -224,18 +258,18 @@ fun AnalogDialConfigurationBottomSheet(
                         onCurvesMidpointChange(defaultRecipe.curvesMidpoint)
                         onHalationAmountChange(defaultRecipe.halationAmount)
                         onLightLeakIntensityChange(defaultRecipe.lightLeakIntensity)
-                        onDenoiseChromaChange(1.0f)
-                        onSharpeningChange(0.0f)
-                        onDenoiseLumaChange(1.0f)
-                        onFacePriorityWeightChange(0.0f)
-                        onGrainRoughnessChange(0.5f)
-                        onGrainColorCorrelationChange(0.0f)
+                        onDenoiseChromaChange(DEFAULT_DENOISE_CHROMA)
+                        onSharpeningChange(DEFAULT_SHARPENING)
+                        onDenoiseLumaChange(DEFAULT_DENOISE_LUMA)
+                        onFacePriorityWeightChange(DEFAULT_FACE_PRIORITY)
+                        onGrainRoughnessChange(DEFAULT_GRAIN_ROUGHNESS)
+                        onGrainColorCorrelationChange(DEFAULT_GRAIN_COLOR_CORRELATION)
                     }
                 ) {
-                    Text("Reset Stock Defaults", color = AnalogRed, fontSize = 12.sp)
+                    Text("Reset Stock Defaults", color = AnalogRed, fontSize = BUTTON_FONT_SIZE)
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(ITEM_SPACING))
 
             val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
             val initialPage = remember {
@@ -277,12 +311,12 @@ fun AnalogDialConfigurationBottomSheet(
                     onCurvesMidpointChange(recipe.curvesMidpoint)
                     onHalationAmountChange(recipe.halationAmount)
                     onLightLeakIntensityChange(recipe.lightLeakIntensity)
-                    onDenoiseChromaChange(1.0f)
-                    onSharpeningChange(0.0f)
-                    onDenoiseLumaChange(1.0f)
-                    onFacePriorityWeightChange(0.0f)
-                    onGrainRoughnessChange(0.5f)
-                    onGrainColorCorrelationChange(0.0f)
+                    onDenoiseChromaChange(DEFAULT_DENOISE_CHROMA)
+                    onSharpeningChange(DEFAULT_SHARPENING)
+                    onDenoiseLumaChange(DEFAULT_DENOISE_LUMA)
+                    onFacePriorityWeightChange(DEFAULT_FACE_PRIORITY)
+                    onGrainRoughnessChange(DEFAULT_GRAIN_ROUGHNESS)
+                    onGrainColorCorrelationChange(DEFAULT_GRAIN_COLOR_CORRELATION)
                     onFilmStockChange(recipe.filmStock)
                     presetName = "${recipe.filmStock} Variant"
                 }
@@ -291,12 +325,12 @@ fun AnalogDialConfigurationBottomSheet(
             androidx.compose.foundation.pager.HorizontalPager(
                 state = pagerState,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    horizontal = 64.dp
+                    horizontal = PAGER_CONTENT_PADDING
                 ),
-                pageSpacing = 12.dp,
+                pageSpacing = PAGE_SPACING,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+                    .alpha(hiddenWhenDragging(draggedSliderLabel))
             ) { page ->
                 val recipe = RecipeLibrary.ALL_RECIPES[page]
                 val isSelected = page == pagerState.currentPage
@@ -317,20 +351,20 @@ fun AnalogDialConfigurationBottomSheet(
                         ),
                         contentDescription = recipe.filmStock,
                         isActive = isSelected,
-                        size = 64.dp,
+                        size = STOCK_ICON_SIZE,
                         modifier = Modifier.testTag("STOCK_BTN_${recipe.filmStock}")
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = recipe.filmStock.uppercase(),
-                        fontSize = 10.sp,
+                        fontSize = STOCK_LABEL_FONT_SIZE,
                         color = if (isSelected) AnalogRed else TechnicalGrey,
                         fontFamily = FontFamily.Monospace,
                         letterSpacing = 1.sp
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(SECTION_SPACING))
 
             val currentRecipe = RecipeLibrary
                 .ALL_RECIPES.find { it.filmStock == filmStock }
@@ -343,7 +377,7 @@ fun AnalogDialConfigurationBottomSheet(
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(SECTION_LARGE_SPACING))
 
             // External image import pipeline trigger
             Button(
@@ -351,7 +385,7 @@ fun AnalogDialConfigurationBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 8.dp)
-                    .alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+                    .alpha(hiddenWhenDragging(draggedSliderLabel))
             ) {
                 Text(text = "Process External Storage RAW/DNG")
             }
@@ -360,15 +394,15 @@ fun AnalogDialConfigurationBottomSheet(
                 onClick = onLaunchVideoPicker,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 16.dp)
-                    .alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+                    .padding(bottom = SECTION_SPACING)
+                    .alpha(hiddenWhenDragging(draggedSliderLabel))
                     .testTag("BTN_GRADE_VIDEO")
             ) {
                 Text(text = "Grade External Video")
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = ROW_VERTICAL_PADDING),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -379,13 +413,13 @@ fun AnalogDialConfigurationBottomSheet(
                     modifier = Modifier.testTag("SWITCH_LOG_MODE")
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(ITEM_SPACING))
 
             // Tone Mapping Mode
             Text(text = "Tone Mapping", style = MaterialTheme.typography.labelLarge)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING)
             ) {
                 listOf("AgX", "ACES", "Reinhard").forEachIndexed { index, name ->
                     Button(
@@ -395,17 +429,17 @@ fun AnalogDialConfigurationBottomSheet(
                             containerColor = if (tonemapMode == index) AnalogRed else TechnicalGrey
                         )
                     ) {
-                        Text(name, fontSize = 12.sp)
+                        Text(name, fontSize = BUTTON_FONT_SIZE)
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(ITEM_SPACING))
 
             // AWB Method
             Text(text = "AWB Method", style = MaterialTheme.typography.labelLarge)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING)
             ) {
                 Button(
                     onClick = { onSmartAwbChange(false) },
@@ -414,7 +448,7 @@ fun AnalogDialConfigurationBottomSheet(
                         containerColor = if (!smartAwb) AnalogRed else TechnicalGrey
                     )
                 ) {
-                    Text("Gray World", fontSize = 12.sp)
+                    Text("Gray World", fontSize = BUTTON_FONT_SIZE)
                 }
                 Button(
                     onClick = { onSmartAwbChange(true) },
@@ -423,13 +457,13 @@ fun AnalogDialConfigurationBottomSheet(
                         containerColor = if (smartAwb) AnalogRed else TechnicalGrey
                     )
                 ) {
-                    Text("Weighted", fontSize = 12.sp)
+                    Text("Weighted", fontSize = BUTTON_FONT_SIZE)
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(ITEM_SPACING))
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = ROW_VERTICAL_PADDING),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -441,7 +475,7 @@ fun AnalogDialConfigurationBottomSheet(
                 )
             }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = ROW_VERTICAL_PADDING),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -453,7 +487,7 @@ fun AnalogDialConfigurationBottomSheet(
                 )
             }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = ROW_VERTICAL_PADDING),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -464,7 +498,7 @@ fun AnalogDialConfigurationBottomSheet(
                     modifier = Modifier.testTag("SWITCH_WAVEFORM")
                 )
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(SECTION_SPACING))
 
             OutlinedTextField(
                 value = presetName,
@@ -473,15 +507,15 @@ fun AnalogDialConfigurationBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("PRESET_NAME_FIELD")
-                    .alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+                    .alpha(hiddenWhenDragging(draggedSliderLabel))
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(ITEM_SPACING))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .alpha(if (draggedSliderLabel != null) 0.0f else 1f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .alpha(hiddenWhenDragging(draggedSliderLabel)),
+                horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING)
             ) {
                 Button(onClick = onExportRecipe, modifier = Modifier.weight(1f)) {
                     Text("Export JSON")
@@ -490,15 +524,15 @@ fun AnalogDialConfigurationBottomSheet(
                     Text("Import JSON")
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(SECTION_SPACING))
 
             // --- Color Group ---
             Text(
                 text = "Color Settings",
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+                modifier = Modifier.alpha(hiddenWhenDragging(draggedSliderLabel))
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(ITEM_SPACING))
 
             LabeledManualDial(
                 value = temperature.toInt(),
@@ -510,13 +544,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Temperature" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null &&
-                        draggedSliderLabel != "Temperature"
-                    ) {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Temperature")
                 ),
                 formatValue = { "${it}K" }
             )
@@ -531,7 +559,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Tint" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Tint") 0.0f else 1f
+                    sliderAlpha(draggedSliderLabel, "Tint")
                 )
             )
 
@@ -545,24 +573,18 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Saturation" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null &&
-                        draggedSliderLabel != "Saturation"
-                    ) {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Saturation")
                 )
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(SECTION_SPACING))
 
             // --- Tone Group ---
             Text(
                 text = "Tone Settings",
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+                modifier = Modifier.alpha(hiddenWhenDragging(draggedSliderLabel))
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(ITEM_SPACING))
 
             LabeledManualDial(
                 value = (shadowLift * 100).toInt(),
@@ -574,13 +596,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Shadows" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null &&
-                        draggedSliderLabel != "Shadows"
-                    ) {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Shadows")
                 )
             )
 
@@ -594,13 +610,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Highlights" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null &&
-                        draggedSliderLabel != "Highlights"
-                    ) {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Highlights")
                 )
             )
 
@@ -614,13 +624,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Contrast" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null &&
-                        draggedSliderLabel != "Contrast"
-                    ) {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Contrast")
                 )
             )
 
@@ -634,13 +638,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Curves Midpoint" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null &&
-                        draggedSliderLabel != "Curves Midpoint"
-                    ) {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Curves Midpoint")
                 )
             )
 
@@ -654,24 +652,18 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "HDR Intensity" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null &&
-                        draggedSliderLabel != "HDR Intensity"
-                    ) {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "HDR Intensity")
                 )
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(SECTION_SPACING))
 
             // --- Effects Group ---
             Text(
                 text = "Effects Settings",
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+                modifier = Modifier.alpha(hiddenWhenDragging(draggedSliderLabel))
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(ITEM_SPACING))
 
             LabeledManualDial(
                 value = (clarity * 100).toInt(),
@@ -683,13 +675,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Clarity" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null &&
-                        draggedSliderLabel != "Clarity"
-                    ) {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Clarity")
                 )
             )
 
@@ -703,11 +689,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Grain" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Grain") {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Grain")
                 )
             )
 
@@ -721,11 +703,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Grain Roughness" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Grain Roughness") {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Grain Roughness")
                 )
             )
 
@@ -739,11 +717,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Grain Color" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Grain Color") {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Grain Color")
                 )
             )
 
@@ -757,13 +731,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Vignette" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null &&
-                        draggedSliderLabel != "Vignette"
-                    ) {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Vignette")
                 )
             )
 
@@ -777,13 +745,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Light Leak" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null &&
-                        draggedSliderLabel != "Light Leak"
-                    ) {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Light Leak")
                 )
             )
 
@@ -797,13 +759,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Halation" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null &&
-                        draggedSliderLabel != "Halation"
-                    ) {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Halation")
                 )
             )
 
@@ -817,13 +773,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Chromatic Aberration" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null &&
-                        draggedSliderLabel != "Chromatic Aberration"
-                    ) {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Chromatic Aberration")
                 )
             )
 
@@ -837,23 +787,19 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Lens Distortion" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Lens Distortion") {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Lens Distortion")
                 )
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(SECTION_SPACING))
 
             // --- Details Group ---
             Text(
                 text = "Details Settings",
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.alpha(if (draggedSliderLabel != null) 0.0f else 1f)
+                modifier = Modifier.alpha(hiddenWhenDragging(draggedSliderLabel))
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(ITEM_SPACING))
 
             LabeledManualDial(
                 value = (sharpening * 100).toInt(),
@@ -865,11 +811,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Sharpening" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Sharpening") {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Sharpening")
                 )
             )
 
@@ -883,11 +825,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Denoise Chroma" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Denoise Chroma") {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Denoise Chroma")
                 )
             )
 
@@ -901,11 +839,7 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Denoise Luma" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Denoise Luma") {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Denoise Luma")
                 )
             )
 
@@ -919,15 +853,11 @@ fun AnalogDialConfigurationBottomSheet(
                     draggedSliderLabel = if (dragging) "Face Priority" else null
                 },
                 modifier = Modifier.alpha(
-                    if (draggedSliderLabel != null && draggedSliderLabel != "Face Priority") {
-                        0.0f
-                    } else {
-                        1f
-                    }
+                    sliderAlpha(draggedSliderLabel, "Face Priority")
                 )
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(SECTION_LARGE_SPACING))
 
             Button(
                 onClick = {
@@ -935,7 +865,7 @@ fun AnalogDialConfigurationBottomSheet(
                     onDismiss()
                 },
                 modifier = Modifier.fillMaxWidth().alpha(
-                    if (draggedSliderLabel != null) 0.0f else 1f
+                    hiddenWhenDragging(draggedSliderLabel)
                 )
             ) {
                 Text(text = "Save Selected Preset")

@@ -105,7 +105,8 @@ internal suspend fun CameraSessionContext.processFocusMeteringEvents(
                         } else {
                             FocusState.Status.FAILURE
                         }
-                    } catch (_: CameraControl.OperationCanceledException) {
+                    } catch (e: CameraControl.OperationCanceledException) {
+                        Log.d(TAG, "Focus metering operation cancelled", e)
                         FocusState.Status.FAILURE
                     } catch (e: IllegalArgumentException) {
                         Log.w(TAG, "tapToFocus failed", e)

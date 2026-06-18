@@ -61,8 +61,8 @@ import co.dmnk.filmic.ui.controller.impl.ZoomControllerImpl
 import co.dmnk.filmic.ui.controller.quicksettings.QuickSettingsController
 import co.dmnk.filmic.ui.controller.recipe.FilmRecipeController
 import co.dmnk.filmic.ui.controller.recipe.FilmRecipeControllerImpl
-import co.dmnk.filmic.ui.debug.DebugController
-import co.dmnk.filmic.ui.debug.DebugControllerImpl
+import co.dmnk.filmic.ui.controller.debug.DebugController
+import co.dmnk.filmic.ui.controller.impl.DebugControllerImpl
 import co.dmnk.filmic.ui.debug.DebugUiState
 import co.dmnk.filmic.ui.debug.debugUiState
 import co.dmnk.filmic.ui.uistate.SnackBarUiState

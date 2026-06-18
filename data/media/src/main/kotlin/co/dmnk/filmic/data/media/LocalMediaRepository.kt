@@ -87,6 +87,7 @@ class LocalMediaRepository
                     val bitmap = loadImage(mediaDescriptor.uri)
                     bitmap?.let { Media.Image(bitmap) } ?: Media.Error
                 } catch (e: Exception) {
+                    Log.w(TAG, "Failed to load image", e)
                     Media.Error
                 }
             }
@@ -162,6 +163,7 @@ class LocalMediaRepository
                     cursor.moveToFirst() && cursor.count > 0
                 } ?: false
             } catch (e: Exception) {
+                Log.w(TAG, "Failed to check content URI existence", e)
                 false
             }
         }

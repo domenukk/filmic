@@ -123,8 +123,8 @@ fun captureUiState(
                 trackedUiState.lastBlinkTimeStamp,
                 aspectRatioUiState
             ),
-            // TODO: add updateFrom() for all ui states to prevent re-updating if
-            // values are the same
+            // NOTE: Consider adding updateFrom() for all UI states to prevent redundant
+            // updates when values haven't changed.
             quickSettingsUiState = QuickSettingsUiState.from(
                 captureModeUiState,
                 flashModeUiState,

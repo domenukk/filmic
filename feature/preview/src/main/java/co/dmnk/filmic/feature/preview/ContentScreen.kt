@@ -114,6 +114,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 private const val TAG = "ContentScreen"
+private const val HISTOGRAM_SIZE = 256
+private const val FADE_OUT_DELAY_MS = 1_500
+private const val DEFAULT_RAW_WIDTH = 4000
+private const val DEFAULT_RAW_HEIGHT = 3000
+private const val JPEG_QUALITY = 95
+private const val DEBOUNCE_DELAY_MS = 100L
+private val ANALOG_RED = Color(0xFFE53935)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -155,8 +162,8 @@ fun ContentScreen(
     val exportLauncher = filmRecipeExportLauncher(captureUiState.filmRecipeUiState, context)
     val importLauncher = filmRecipeImportLauncher(filmRecipeController, context)
     var cachedRawBytes by remember { mutableStateOf<ByteArray?>(null) }
-    var cachedRawWidth by remember { mutableStateOf(4000) }
-    var cachedRawHeight by remember { mutableStateOf(3000) }
+    var cachedRawWidth by remember { mutableStateOf(DEFAULT_RAW_WIDTH) }
+    var cachedRawHeight by remember { mutableStateOf(DEFAULT_RAW_HEIGHT) }
 
     val launcher = rawPickerLauncher(
         controller = filmRecipeController,
@@ -196,8 +203,8 @@ fun ContentScreen(
                         val options = BitmapFactory.Options()
                         options.inJustDecodeBounds = true
                         BitmapFactory.decodeByteArray(byteArray, 0, byteArray.size, options)
-                        cachedRawWidth = if (options.outWidth > 0) options.outWidth else 4000
-                        cachedRawHeight = if (options.outHeight > 0) options.outHeight else 3000
+                        cachedRawWidth = if (options.outWidth > 0) options.outWidth else DEFAULT_RAW_WIDTH
+                        cachedRawHeight = if (options.outHeight > 0) options.outHeight else DEFAULT_RAW_HEIGHT
                         cachedRawBytes = byteArray
                     }
                 } catch (e: Exception) {
@@ -213,7 +220,7 @@ fun ContentScreen(
     ) {
         val bytes = cachedRawBytes
         if (bytes != null) {
-            kotlinx.coroutines.delay(100) // debounce
+            kotlinx.coroutines.delay(DEBOUNCE_DELAY_MS) // debounce
             kotlinx.coroutines.withContext(Dispatchers.IO) {
                 try {
                     val resultBytes = FilmicEngine
@@ -362,7 +369,7 @@ fun ContentScreen(
                                 context.contentResolver.openOutputStream(uri)?.use { stream ->
                                     bitmap.compress(
                                         android.graphics.Bitmap.CompressFormat.JPEG,
-                                        95,
+                                        JPEG_QUALITY,
                                         stream
                                     )
                                 }
@@ -750,7 +757,7 @@ private fun ContentScreenPreview() {
             captureUiState = FAKE_PREVIEW_UI_STATE_READY,
             screenFlashUiState = ScreenFlashUiState(),
             surfaceRequest = null,
-            histogramData = FloatArray(256) { 0f }
+            histogramData = FloatArray(HISTOGRAM_SIZE) { 0f }
         )
     }
 }
@@ -763,7 +770,7 @@ private fun ContentScreen_Standard_Idle() {
             captureUiState = FAKE_PREVIEW_UI_STATE_READY.copy(),
             screenFlashUiState = ScreenFlashUiState(),
             surfaceRequest = null,
-            histogramData = FloatArray(256) { 0f }
+            histogramData = FloatArray(HISTOGRAM_SIZE) { 0f }
         )
     }
 }
@@ -778,7 +785,7 @@ private fun ContentScreen_ImageOnly_Idle() {
             ),
             screenFlashUiState = ScreenFlashUiState(),
             surfaceRequest = null,
-            histogramData = FloatArray(256) { 0f }
+            histogramData = FloatArray(HISTOGRAM_SIZE) { 0f }
         )
     }
 }
@@ -793,7 +800,7 @@ private fun ContentScreen_VideoOnly_Idle() {
             ),
             screenFlashUiState = ScreenFlashUiState(),
             surfaceRequest = null,
-            histogramData = FloatArray(256) { 0f }
+            histogramData = FloatArray(HISTOGRAM_SIZE) { 0f }
         )
     }
 }
@@ -806,7 +813,7 @@ private fun ContentScreen_Standard_Recording() {
             captureUiState = FAKE_PREVIEW_UI_STATE_PRESSED_RECORDING,
             screenFlashUiState = ScreenFlashUiState(),
             surfaceRequest = null,
-            histogramData = FloatArray(256) { 0f }
+            histogramData = FloatArray(HISTOGRAM_SIZE) { 0f }
         )
     }
 }
@@ -819,7 +826,7 @@ private fun ContentScreen_Locked_Recording() {
             captureUiState = FAKE_PREVIEW_UI_STATE_LOCKED_RECORDING,
             screenFlashUiState = ScreenFlashUiState(),
             surfaceRequest = null,
-            histogramData = FloatArray(256) { 0f }
+            histogramData = FloatArray(HISTOGRAM_SIZE) { 0f }
         )
     }
 }
@@ -925,7 +932,7 @@ fun ElapsedTimeContainer(captureUiState: CaptureUiState.Ready) {
     AnimatedVisibility(
         visible = (captureUiState.videoRecordingState is VideoRecordingState.Active),
         enter = fadeIn(),
-        exit = fadeOut(animationSpec = tween(delayMillis = 1_500))
+        exit = fadeOut(animationSpec = tween(delayMillis = FADE_OUT_DELAY_MS))
     ) {
         ElapsedTimeText(
             modifier = Modifier.testTag(ELAPSED_TIME_TAG),
@@ -942,7 +949,7 @@ fun QuickSettingsButtonContainer(
     AnimatedVisibility(
         visible = (captureUiState.videoRecordingState !is VideoRecordingState.Active),
         enter = fadeIn(),
-        exit = fadeOut(animationSpec = tween(delayMillis = 1_500))
+        exit = fadeOut(animationSpec = tween(delayMillis = FADE_OUT_DELAY_MS))
     ) {
         quickSettingsController?.let { controller ->
             ToggleQuickSettingsButton(
@@ -966,7 +973,7 @@ fun FilmSimulationButtonContainer(
     AnimatedVisibility(
         visible = (captureUiState.videoRecordingState !is VideoRecordingState.Active),
         enter = fadeIn(),
-        exit = fadeOut(animationSpec = tween(delayMillis = 1_500))
+        exit = fadeOut(animationSpec = tween(delayMillis = FADE_OUT_DELAY_MS))
     ) {
         androidx.compose.material3.IconButton(
             onClick = { onShowAnalogConfigChange(!showAnalogConfig) },
@@ -977,7 +984,7 @@ fun FilmSimulationButtonContainer(
                     co.dmnk.filmic.ui.components.capture.R.drawable.ic_film_strip
                 ),
                 contentDescription = "Film Simulations",
-                tint = if (showAnalogConfig) Color(0xFFE53935) else Color.White
+                tint = if (showAnalogConfig) ANALOG_RED else Color.White
             )
         }
     }

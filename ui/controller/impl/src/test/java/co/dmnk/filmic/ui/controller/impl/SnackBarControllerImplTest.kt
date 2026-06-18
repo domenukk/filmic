@@ -46,7 +46,7 @@ class SnackBarControllerImplTest {
 
         val queue = state.value.snackBarQueue
         assertEquals(1, queue.size)
-        val data = queue.peek()!!
+        val data = requireNotNull(queue.peek()) { "Expected snackbar queue to contain an item" }
         assertTrue(data.cookie.startsWith("DisabledHdrToggle-"))
         assertEquals(12345, data.stringResource)
         assertEquals("tag_hdr", data.testTag)

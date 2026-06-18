@@ -39,8 +39,14 @@ import co.dmnk.filmic.data.media.MediaDescriptor
 import co.dmnk.filmic.data.media.MediaRepository
 import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_EDIT_FAILURE
 import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_EDIT_SUCCESS
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_SAVE_FAILURE
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_SAVE_SUCCESS
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_IMAGE_DELETE_FAILURE
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_DELETE_FAILURE
 import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_EDIT_FAILURE
 import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_EDIT_SUCCESS
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_SAVE_FAILURE
+import co.dmnk.filmic.feature.postcapture.ui.SNACKBAR_POST_CAPTURE_VIDEO_SAVE_SUCCESS
 import co.dmnk.filmic.ui.controller.SnackBarController
 import co.dmnk.filmic.ui.controller.impl.SnackBarControllerImpl
 import co.dmnk.filmic.ui.uistate.SnackBarUiState
@@ -338,7 +344,14 @@ class PostCaptureViewModel @Inject constructor(
                     SnackbarData(
                         cookie = cookie,
                         stringResource = stringResource,
-                        withDismissAction = true
+                        withDismissAction = true,
+                        testTag = when (mediaDescriptor) {
+                            is MediaDescriptor.Content.Image ->
+                                SNACKBAR_POST_CAPTURE_IMAGE_SAVE_SUCCESS
+
+                            is MediaDescriptor.Content.Video ->
+                                SNACKBAR_POST_CAPTURE_VIDEO_SAVE_SUCCESS
+                        }
                     )
                 )
             } else {
@@ -357,7 +370,14 @@ class PostCaptureViewModel @Inject constructor(
                     SnackbarData(
                         cookie = cookie,
                         stringResource = stringResource,
-                        withDismissAction = true
+                        withDismissAction = true,
+                        testTag = when (mediaDescriptor) {
+                            is MediaDescriptor.Content.Image ->
+                                SNACKBAR_POST_CAPTURE_IMAGE_SAVE_FAILURE
+
+                            is MediaDescriptor.Content.Video ->
+                                SNACKBAR_POST_CAPTURE_VIDEO_SAVE_FAILURE
+                        }
                     )
                 )
             }
@@ -375,7 +395,14 @@ class PostCaptureViewModel @Inject constructor(
                 SnackbarData(
                     cookie = cookie,
                     stringResource = stringResource,
-                    withDismissAction = true
+                    withDismissAction = true,
+                    testTag = when (mediaDescriptor) {
+                        is MediaDescriptor.Content.Image ->
+                            SNACKBAR_POST_CAPTURE_IMAGE_SAVE_FAILURE
+
+                        is MediaDescriptor.Content.Video ->
+                            SNACKBAR_POST_CAPTURE_VIDEO_SAVE_FAILURE
+                    }
                 )
             )
         }
@@ -391,6 +418,7 @@ class PostCaptureViewModel @Inject constructor(
             val result = try {
                 mediaRepository.deleteMedia(mediaDescriptor)
             } catch (e: Exception) {
+                Log.e(TAG, "Failed to delete media: ${mediaDescriptor.uri}", e)
                 false
             }
             if (!result) {
@@ -406,7 +434,14 @@ class PostCaptureViewModel @Inject constructor(
                             is MediaDescriptor.Content.Video ->
                                 R.string.snackbar_delete_video_failure
                         },
-                        withDismissAction = true
+                        withDismissAction = true,
+                        testTag = when (mediaDescriptor) {
+                            is MediaDescriptor.Content.Image ->
+                                SNACKBAR_POST_CAPTURE_IMAGE_DELETE_FAILURE
+
+                            is MediaDescriptor.Content.Video ->
+                                SNACKBAR_POST_CAPTURE_VIDEO_DELETE_FAILURE
+                        }
                     )
                 )
             }

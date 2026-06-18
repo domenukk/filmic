@@ -99,6 +99,18 @@ private const val MINIMUM_LOCK_THRESHOLD = .65F
 
 private const val LOCK_SWITCH_ALPHA = .37f
 
+private const val DISABLED_ALPHA = 0.38f
+private const val DISABLED_ANIM_DURATION_MS = 1000
+private const val ENABLED_ANIM_DURATION_MS = 300
+private const val NUCLEUS_ANIM_DURATION_MS = 500
+private const val STOP_ICON_SIZE_DIVIDER = 5f
+private const val STOP_ICON_CORNER_RADIUS_FACTOR = .15f
+private const val STOP_ICON_INITIAL_SCALE = .5f
+private const val VISUAL_DISABLE_DELAY_MS = 1000L
+private val LOCK_SWITCH_PREVIEW_WIDTH = 150.dp
+private const val LOCK_ICON_SIZE_FACTOR = .75f
+private const val DRAG_ZOOM_SENSITIVITY = -0.01f
+
 internal enum class CaptureSource {
     CAPTURE_BUTTON,
     VOLUME_UP,
@@ -330,7 +342,7 @@ internal fun CaptureButton(
 @Composable
 private fun rememberDebouncedVisuallyDisabled(
     captureButtonUiState: CaptureButtonUiState,
-    delayMillis: Long = 1000L
+    delayMillis: Long = VISUAL_DISABLE_DELAY_MS
 ): State<Boolean> {
     val isVisuallyDisabled = remember {
         mutableStateOf(!captureButtonUiState.isEnabled)
@@ -379,7 +391,7 @@ private fun CaptureButton(
 
     val animatedColor by animateColorAsState(
         targetValue = if (isVisuallyDisabled) {
-            LocalContentColor.current.copy(alpha = 0.38f)
+            LocalContentColor.current.copy(alpha = DISABLED_ALPHA)
         } else {
             LocalContentColor.current
         },
@@ -387,7 +399,7 @@ private fun CaptureButton(
             snap()
         } else {
             tween(
-                durationMillis = if (isVisuallyDisabled) 1000 else 300
+                durationMillis = if (isVisuallyDisabled) DISABLED_ANIM_DURATION_MS else ENABLED_ANIM_DURATION_MS
             )
         },
         label = "Capture Button Color"
@@ -616,7 +628,7 @@ private fun CaptureButtonNucleus(
         animationSpec = if (disableAnimations) {
             snap()
         } else {
-            tween(durationMillis = 500, easing = FastOutSlowInEasing)
+            tween(durationMillis = NUCLEUS_ANIM_DURATION_MS, easing = FastOutSlowInEasing)
         }
     )
 
@@ -632,7 +644,7 @@ private fun CaptureButtonNucleus(
             is CaptureButtonUiState.Enabled.Recording -> recordingColor
             is CaptureButtonUiState.Unavailable -> Color.Transparent
         },
-        animationSpec = if (disableAnimations) snap() else tween(durationMillis = 500)
+        animationSpec = if (disableAnimations) snap() else tween(durationMillis = NUCLEUS_ANIM_DURATION_MS)
     )
 
     // this box contains and centers everything
@@ -665,17 +677,17 @@ private fun CaptureButtonNucleus(
             enter = if (disableAnimations) {
                 EnterTransition.None
             } else {
-                scaleIn(initialScale = .5f) + fadeIn()
+                scaleIn(initialScale = STOP_ICON_INITIAL_SCALE) + fadeIn()
             },
             exit = if (disableAnimations) ExitTransition.None else fadeOut()
         ) {
-            val smallBoxSize = (captureButtonSize / 5f).dp
+            val smallBoxSize = (captureButtonSize / STOP_ICON_SIZE_DIVIDER).dp
             Canvas(modifier = Modifier) {
                 drawRoundRect(
                     color = Color.White,
                     topLeft = Offset(-smallBoxSize.toPx() / 2f, -smallBoxSize.toPx() / 2f),
                     size = Size(smallBoxSize.toPx(), smallBoxSize.toPx()),
-                    cornerRadius = CornerRadius(smallBoxSize.toPx() * .15f)
+                    cornerRadius = CornerRadius(smallBoxSize.toPx() * STOP_ICON_CORNER_RADIUS_FACTOR)
                 )
             }
         }
@@ -828,7 +840,7 @@ private fun LockedRecordingPreview() {
 @Composable
 private fun LockSwitchUnlockedPressedRecordingPreview() {
     // box is here to account for the offset lock switch
-    Box(modifier = Modifier.width(150.dp), contentAlignment = Alignment.CenterEnd) {
+    Box(modifier = Modifier.width(LOCK_SWITCH_PREVIEW_WIDTH), contentAlignment = Alignment.CenterEnd) {
         CaptureButtonRing(captureButtonSize = DEFAULT_CAPTURE_BUTTON_SIZE, color = Color.White) {
             LockSwitchCaptureButtonNucleus(
                 captureButtonSize = DEFAULT_CAPTURE_BUTTON_SIZE,
@@ -846,7 +858,7 @@ private fun LockSwitchUnlockedPressedRecordingPreview() {
 @Composable
 private fun LockSwitchLockedAtThresholdPressedRecordingPreview() {
     // box is here to account for the offset lock switch
-    Box(modifier = Modifier.width(150.dp), contentAlignment = Alignment.CenterEnd) {
+    Box(modifier = Modifier.width(LOCK_SWITCH_PREVIEW_WIDTH), contentAlignment = Alignment.CenterEnd) {
         CaptureButtonRing(captureButtonSize = DEFAULT_CAPTURE_BUTTON_SIZE, color = Color.White) {
             LockSwitchCaptureButtonNucleus(
                 captureButtonSize = DEFAULT_CAPTURE_BUTTON_SIZE,
@@ -864,7 +876,7 @@ private fun LockSwitchLockedAtThresholdPressedRecordingPreview() {
 @Composable
 private fun LockSwitchLockedPressedRecordingPreview() {
     // box is here to account for the offset lock switch
-    Box(modifier = Modifier.width(150.dp), contentAlignment = Alignment.CenterEnd) {
+    Box(modifier = Modifier.width(LOCK_SWITCH_PREVIEW_WIDTH), contentAlignment = Alignment.CenterEnd) {
         CaptureButtonRing(captureButtonSize = DEFAULT_CAPTURE_BUTTON_SIZE, color = Color.White) {
             LockSwitchCaptureButtonNucleus(
                 captureButtonSize = DEFAULT_CAPTURE_BUTTON_SIZE,
@@ -931,7 +943,7 @@ private fun androidx.compose.foundation.layout.BoxScope.LockIcon(
     ) {
         Icon(
             modifier = Modifier
-                .size(switchHeight * .75f)
+                .size(switchHeight * LOCK_ICON_SIZE_FACTOR)
                 .align(Alignment.CenterStart)
                 .padding(start = 8.dp)
                 .offset(x = -(switchWidth - pressedNucleusSize))
@@ -1023,7 +1035,7 @@ private fun Modifier.captureButtonGestures(
 
                     if (!positiveDistance.isNaN()) {
                         // todo(kc): should check the tuning of this.
-                        val zoom = positiveDistance * -0.01f // Adjust sensitivity
+                        val zoom = positiveDistance * DRAG_ZOOM_SENSITIVITY // Adjust sensitivity
                         onDragZoom(zoom)
                     }
                 }

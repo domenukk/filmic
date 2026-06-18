@@ -47,7 +47,6 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.espresso.action.ViewActions.swipeDown
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.FlashMode
@@ -690,8 +689,11 @@ inline fun <T> ComposeTestRule.visitQuickSettings(
                 // It's visible, so perform the swipe down
                 bottomSheetNode.performTouchInput {
                     down(center)
-                    @Suppress("CheckResult")
-                    swipeDown()
+                    val steps = 20
+                    val deltaY = 600f / steps
+                    for (i in 1..steps) {
+                        moveBy(delta = Offset(0f, deltaY))
+                    }
                     up()
                 }
 

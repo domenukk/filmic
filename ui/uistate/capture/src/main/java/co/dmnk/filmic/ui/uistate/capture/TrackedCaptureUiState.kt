@@ -38,5 +38,6 @@ data class TrackedCaptureUiState(
     val lastBlinkTimeStamp: Long = 0,
     val screenFlashUiState: ScreenFlashUiState = ScreenFlashUiState(),
     val filmRecipeUiState: FilmRecipeUiState = FilmRecipeUiState(),
-    val isCaptureInProgress: Boolean = false
+    val isCaptureInProgress: Boolean = false,
+    val gridLinesEnabled: Boolean = false
 )

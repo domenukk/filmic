@@ -142,7 +142,7 @@ pub extern "system" fn java_bind_surface<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     surface: JObject<'local>,
-    matrix: JObject<'local>,
+    _matrix: JObject<'local>,
 ) {
     jni_boundary!(env, (), {
         RAW_ZSL_ACTIVE.store(false, std::sync::atomic::Ordering::Relaxed);
@@ -164,24 +164,7 @@ pub extern "system" fn java_bind_surface<'local>(
                 return;
             }
         }
-        if matrix.is_null() {
-            throw_jni_exception!(env, ILLEGAL_ARGUMENT_EXCEPTION, "Matrix cannot be null");
-            return;
-        }
-        match env.is_instance_of(&matrix, "[F") {
-            Ok(true) => {}
-            _ => {
-                if let Err(e) = env.exception_clear() {
-                    log::warn!("Failed to clear exception: {:?}", e);
-                }
-                throw_jni_exception!(
-                    env,
-                    ILLEGAL_ARGUMENT_EXCEPTION,
-                    "Matrix is not a float array"
-                );
-                return;
-            }
-        }
+
 
         // SAFETY: `surface` is checked for null, and JNI guarantees valid references.
         let win_ptr = unsafe {
@@ -190,17 +173,6 @@ pub extern "system" fn java_bind_surface<'local>(
         let win_guard = crate::vulkan::context::NativeWindowGuard(win_ptr);
         if !win_ptr.is_null() {
             // Prepare Vulkan (Ash) context around the native HardwareBuffer window.
-            let matrix_array = jni::objects::JFloatArray::from(matrix);
-            let mut matrix_floats = vec![0.0f32; 16];
-            if let Err(e) = env.get_float_array_region(&matrix_array, 0, &mut matrix_floats) {
-                throw_jni_exception!(
-                    env,
-                    RUNTIME_EXCEPTION,
-                    format!("Failed to get float array region: {:?}", e)
-                );
-                return;
-            }
-
             let old_ctx = match get_vulkan_context().lock() {
                 Ok(mut guard) => guard.take(),
                 Err(e) => {
@@ -210,7 +182,7 @@ pub extern "system" fn java_bind_surface<'local>(
             };
             std::mem::drop(old_ctx);
 
-            match vulkan::VulkanContext::new(&mut env, win_guard, matrix_floats) {
+            match vulkan::VulkanContext::new(&mut env, win_guard) {
                 Ok(context) => match get_vulkan_context().lock() {
                     Ok(mut guard) => {
                         *guard = Some(context);

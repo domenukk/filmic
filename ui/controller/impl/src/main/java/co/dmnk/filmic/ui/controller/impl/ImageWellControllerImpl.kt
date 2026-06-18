@@ -16,6 +16,7 @@
 package co.dmnk.filmic.ui.controller.impl
 
 import android.net.Uri
+import android.util.Log
 import co.dmnk.filmic.data.media.MediaDescriptor
 import co.dmnk.filmic.data.media.MediaRepository
 import co.dmnk.filmic.ui.controller.ImageWellController
@@ -34,6 +35,8 @@ import kotlinx.coroutines.launch
  * @param updateLastCapturedMediaCallback Callback to update the last captured media.
  * @param coroutineContext The [CoroutineContext] for launching coroutines.
  */
+private const val TAG = "ImageWellController"
+
 class ImageWellControllerImpl(
     private val mediaRepository: MediaRepository,
     private val updateLastCapturedMediaCallback: (MediaDescriptor?) -> Unit,
@@ -66,7 +69,7 @@ class ImageWellControllerImpl(
                 val descriptor = mediaRepository.getLastCapturedMedia()
                 updateLastCapturedMediaCallback(descriptor)
             } catch (e: Exception) {
-                // Ignore if failed to get last media
+                Log.w(TAG, "Failed to refresh last media", e)
             }
         }
     }

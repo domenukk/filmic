@@ -57,18 +57,22 @@ enum class FlashMode {
  * @param duration length of the click.
  */
 fun clickCaptureButton(device: UiDevice, duration: Long = 0) {
-    findObjectByRes(device, CAPTURE_BUTTON)!!.click(duration)
+    requireNotNull(findObjectByRes(device, CAPTURE_BUTTON)) {
+        "Capture button not found on device"
+    }.click(duration)
 }
 
 /**
  * Toggle open or close quick settings menu on a device.
  */
 fun toggleQuickSettings(device: UiDevice) {
-    findObjectByRes(
-        device = device,
-        testTag = QUICK_SETTINGS_DROP_DOWN_BUTTON,
-        shouldFailIfNotFound = true
-    )!!.click()
+    requireNotNull(
+        findObjectByRes(
+            device = device,
+            testTag = QUICK_SETTINGS_DROP_DOWN_BUTTON,
+            shouldFailIfNotFound = true
+        )
+    ) { "Quick settings drop down button not found" }.click()
 }
 
 /**
@@ -82,11 +86,13 @@ fun setQuickFrontFacingCamera(shouldFaceFront: Boolean, device: UiDevice) {
     val isFrontFacing = findObjectByDesc(device, QUICK_SETTINGS_LENS_FRONT) != null
 
     if (isFrontFacing != shouldFaceFront) {
-        findObjectByRes(
-            device = device,
-            testTag = QUICK_SETTINGS_FLIP_CAMERA_BUTTON,
-            shouldFailIfNotFound = true
-        )!!.click()
+        requireNotNull(
+            findObjectByRes(
+                device = device,
+                testTag = QUICK_SETTINGS_FLIP_CAMERA_BUTTON,
+                shouldFailIfNotFound = true
+            )
+        ) { "Flip camera button not found" }.click()
     }
 }
 
@@ -104,11 +110,13 @@ fun setQuickSetFlash(flashMode: FlashMode, device: UiDevice) {
             FlashMode.OFF -> By.desc(QUICK_SETTINGS_FLASH_OFF)
         }
     while (device.findObject(selector) == null) {
-        findObjectByRes(
-            device = device,
-            testTag = QUICK_SETTINGS_FLASH_BUTTON,
-            shouldFailIfNotFound = true
-        )!!.click()
+        requireNotNull(
+            findObjectByRes(
+                device = device,
+                testTag = QUICK_SETTINGS_FLASH_BUTTON,
+                shouldFailIfNotFound = true
+            )
+        ) { "Flash button not found" }.click()
     }
 }
 

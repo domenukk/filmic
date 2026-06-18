@@ -130,6 +130,17 @@ private const val TAG = "PreviewScreen"
 private const val SHUTTER_FLASH_DURATION = 150L
 private val TAP_TO_FOCUS_INDICATOR_SIZE = 56.dp
 private const val FOCUS_INDICATOR_RESULT_DELAY = 500L
+private const val DISABLED_ALPHA = 0.38f
+private const val SHUTTER_FLASH_ALPHA = 0.7f
+private const val SHUTTER_FLASH_RISE_DURATION_MS = 50
+private const val SCALE_PUNCH_TARGET = 0.97f
+private const val SCALE_PUNCH_DURATION_MS = 60
+private const val FOCUS_PULSE_DURATION_MS = 500
+private const val FOCUS_PULSE_MIN_ALPHA = 0.5f
+private const val FOCUS_SCALE_OVERSHOOT = 1.5f
+private const val FOCUS_SCALE_SUCCESS = 0.5f
+private const val AUDIO_AMPLITUDE_RADIUS_FACTOR = .55f
+private const val FLIP_CAMERA_ROTATION = 180f
 
 /**
  * A composable that displays the elapsed time of a video recording in a "MM:SS" format.
@@ -247,7 +258,7 @@ fun AmplitudeToggleButton(
                     if (audioUiState is AudioUiState.Enabled.On) {
                         drawCircle(
                             color = Color.White,
-                            radius = size.width * .55f,
+                            radius = size.width * AUDIO_AMPLITUDE_RADIUS_FACTOR,
                             alpha = animatedAudioAlpha // Animate alpha for a pulsing effect
                         )
                     }
@@ -690,7 +701,7 @@ fun CaptureButton(
 fun StabilizationIcon(stabilizationUiState: StabilizationUiState, modifier: Modifier = Modifier) {
     if (stabilizationUiState is StabilizationUiState.Enabled) {
         val contentColor = Color.White.let {
-            if (!stabilizationUiState.active) it.copy(alpha = 0.38f) else it
+            if (!stabilizationUiState.active) it.copy(alpha = DISABLED_ALPHA) else it
         }
         CompositionLocalProvider(LocalContentColor provides contentColor) {
             if (stabilizationUiState.stabilizationMode != StabilizationMode.OFF) {
@@ -843,7 +854,7 @@ fun FlipCameraButton(
         LaunchedEffect(flipLensUiState.selectedLensFacing) {
             if (initialLaunch) {
                 // full 360
-                rotation -= 180f
+                rotation -= FLIP_CAMERA_ROTATION
                 if (disableAnimations) {
                     animatedRotation.snapTo(rotation)
                 } else {
@@ -897,9 +908,9 @@ private fun FocusMeteringIndicator(
             val transition = rememberInfiniteTransition(label = "FocusPulse")
             val a by transition.animateFloat(
                 initialValue = 1f,
-                targetValue = 0.5f,
+                targetValue = FOCUS_PULSE_MIN_ALPHA,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(500),
+                    animation = tween(FOCUS_PULSE_DURATION_MS),
                     repeatMode = RepeatMode.Reverse
                 ),
                 label = "FocusPulseAlpha"
@@ -941,15 +952,15 @@ private fun FocusMeteringIndicator(
                 EnterTransition.None
             } else {
                 fadeIn() + scaleIn(
-                    initialScale = 1.5f
+                    initialScale = FOCUS_SCALE_OVERSHOOT
                 )
             },
             exit = if (disableAnimations) {
                 ExitTransition.None
             } else {
                 fadeOut() + when (focusMeteringUiState.status) {
-                    FocusMeteringUiState.Status.SUCCESS -> scaleOut(targetScale = 0.5f)
-                    FocusMeteringUiState.Status.FAILURE -> scaleOut(targetScale = 1.5f)
+                    FocusMeteringUiState.Status.SUCCESS -> scaleOut(targetScale = FOCUS_SCALE_SUCCESS)
+                    FocusMeteringUiState.Status.FAILURE -> scaleOut(targetScale = FOCUS_SCALE_OVERSHOOT)
                     else -> fadeOut()
                 }
             },
@@ -983,9 +994,9 @@ private suspend fun animateShutterFlash(
 ) {
     shutterFlashAlpha.snapTo(0f)
     shutterFlashAlpha.animateTo(
-        targetValue = 0.7f,
+        targetValue = SHUTTER_FLASH_ALPHA,
         animationSpec = androidx.compose.animation.core.tween(
-            durationMillis = 50,
+            durationMillis = SHUTTER_FLASH_RISE_DURATION_MS,
             easing = androidx.compose.animation.core.LinearEasing
         )
     )
@@ -1003,9 +1014,9 @@ private suspend fun animateScalePunch(
 ) {
     scaleAnim.snapTo(1f)
     scaleAnim.animateTo(
-        targetValue = 0.97f,
+        targetValue = SCALE_PUNCH_TARGET,
         animationSpec = androidx.compose.animation.core.tween(
-            durationMillis = 60,
+            durationMillis = SCALE_PUNCH_DURATION_MS,
             easing = androidx.compose.animation.core.LinearEasing
         )
     )

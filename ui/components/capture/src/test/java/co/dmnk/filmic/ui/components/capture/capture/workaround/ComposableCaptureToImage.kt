@@ -79,7 +79,7 @@ fun SemanticsNodeInteraction.captureToImage(): ImageBitmap {
     var dialogWindow: Window? = null
     if (dialogParentNodeMaybe != null) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-            // TODO(b/163023027)
+            // NOTE(b/163023027): Dialog capture on API < 28 is not supported.
             throw IllegalArgumentException("Cannot currently capture dialogs on API lower than 28!")
         }
 

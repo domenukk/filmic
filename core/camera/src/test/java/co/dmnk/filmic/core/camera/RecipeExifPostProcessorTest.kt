@@ -125,7 +125,9 @@ class RecipeExifPostProcessorTest {
         val userComment = exif.getAttribute(ExifInterface.TAG_USER_COMMENT)
         assertNotNull(userComment)
 
-        val deserialized = RecipeJsonSerializer.fromJson(userComment!!)
+        val deserialized = RecipeJsonSerializer.fromJson(
+            requireNotNull(userComment) { "Expected EXIF user comment to be present after post-processing" }
+        )
         assertNotNull(deserialized)
         assertEquals("Test Exif Preset", deserialized?.name)
         assertEquals("Test Stock", deserialized?.filmStock)

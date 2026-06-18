@@ -21,6 +21,33 @@ fn generate_bindings() {
     let mut global_bindings: HashMap<String, u32> = HashMap::new();
     let mut counter = 0;
 
+    process_wgsl_shaders(&mut generated_code, &mut global_bindings, &mut counter);
+
+    let out_dir = std::env::var("OUT_DIR").expect("OUT_DIR not set");
+    compile_glsl_shaders(&out_dir);
+
+    generate_binding_replacements(&mut generated_code, &global_bindings);
+
+    let out_path = Path::new(&out_dir).join("shader_bindings.rs");
+
+    // Only write if content changed to avoid build loops
+    let current_content = std::fs::read_to_string(&out_path).unwrap_or_else(|e| {
+        println!("cargo:warning=Error: {e:?}");
+        String::default()
+    });
+    if current_content != generated_code {
+        let mut file = File::create(&out_path).expect("Failed to create file");
+        file.write_all(generated_code.as_bytes())
+            .expect("Failed to write file");
+    }
+}
+
+fn process_wgsl_shaders(
+    generated_code: &mut String,
+    global_bindings: &mut std::collections::HashMap<String, u32>,
+    counter: &mut u32,
+) {
+
     let mut shader_paths: Vec<String> = std::fs::read_dir("src/shaders")
         .unwrap()
         .filter_map(|entry| {
@@ -43,147 +70,114 @@ fn generate_bindings() {
     shader_paths.sort();
 
     for path in &shader_paths {
-        let p = Path::new(path);
+        let p = std::path::Path::new(path);
         let name = p.file_stem().unwrap().to_str().unwrap();
-        println!("cargo:rerun-if-changed={}", path);
+        println!("cargo:rerun-if-changed={path}");
         let source = std::fs::read_to_string(path)
-            .unwrap_or_else(|e| panic!("Failed to read {}: {:?}", path, e));
+            .unwrap_or_else(|e| panic!("Failed to read {path}: {e:?}"));
 
         check_for_numeric_bindings(&source, path);
 
         if name == "film_grade_image" {
-            // Preview version
-            let processed_preview = shader_preprocessor::preprocess_shader(
-                &source,
-                std::path::Path::new("src/shaders"),
-                &mut global_bindings,
-                &mut counter,
-                &["PREVIEW", "STATIC"],
-            );
-            generate_module(
-                &mut generated_code,
-                "film_grade_image_preview",
-                &processed_preview,
-                path,
-            );
-
-            // Capture version
-            let processed_capture = shader_preprocessor::preprocess_shader(
-                &source,
-                std::path::Path::new("src/shaders"),
-                &mut global_bindings,
-                &mut counter,
-                &["CAPTURE", "STATIC"],
-            );
-            generate_module(
-                &mut generated_code,
-                "film_grade_image_capture",
-                &processed_capture,
-                path,
-            );
-
-            // Specialized Preview version for runtime compilation
-            let processed_preview_spec = shader_preprocessor::preprocess_shader(
-                &source,
-                std::path::Path::new("src/shaders"),
-                &mut global_bindings,
-                &mut counter,
-                &["PREVIEW", "SPECIALIZED"],
-            );
-            generated_code.push_str("    pub mod film_grade_image_preview_specialized {\n");
-            generated_code.push_str(&format!(
-                "        pub const SOURCE: &str = r##\"{}\"##;\n",
-                processed_preview_spec
-            ));
-            generated_code.push_str("    }\n");
-
-            // Specialized Capture version for runtime compilation
-            let processed_capture_spec = shader_preprocessor::preprocess_shader(
-                &source,
-                std::path::Path::new("src/shaders"),
-                &mut global_bindings,
-                &mut counter,
-                &["CAPTURE", "SPECIALIZED"],
-            );
-            generated_code.push_str("    pub mod film_grade_image_capture_specialized {\n");
-            generated_code.push_str(&format!(
-                "        pub const SOURCE: &str = r##\"{}\"##;\n",
-                processed_capture_spec
-            ));
-            generated_code.push_str("    }\n");
+            process_film_grade_variants(generated_code, global_bindings, counter, &source, path);
         } else {
             let processed_source = shader_preprocessor::preprocess_shader(
                 &source,
                 std::path::Path::new("src/shaders"),
-                &mut global_bindings,
-                &mut counter,
+                global_bindings,
+                counter,
                 &[],
             );
-            generate_module(&mut generated_code, name, &processed_source, path);
+            generate_module(generated_code, name, &processed_source, path);
         }
     }
+}
 
-    // Compile GLSL compute shaders to SPIR-V using glslc from the Android NDK.
-    // These are used for YCbCr conversion which requires COMBINED_IMAGE_SAMPLER
-    // (not expressible in WGSL's separate texture/sampler model).
-    let out_dir = std::env::var("OUT_DIR").expect("OUT_DIR not set");
+fn process_film_grade_variants(
+    generated_code: &mut String,
+    global_bindings: &mut std::collections::HashMap<String, u32>,
+    counter: &mut u32,
+    source: &str,
+    path: &str,
+) {
+    use std::fmt::Write;
+
+    let shaders_path = std::path::Path::new("src/shaders");
+
+    // Preview version
+    let processed_preview = shader_preprocessor::preprocess_shader(
+        source,
+        shaders_path,
+        global_bindings,
+        counter,
+        &["PREVIEW", "STATIC"],
+    );
+    generate_module(
+        generated_code,
+        "film_grade_image_preview",
+        &processed_preview,
+        path,
+    );
+
+    // Capture version
+    let processed_capture = shader_preprocessor::preprocess_shader(
+        source,
+        shaders_path,
+        global_bindings,
+        counter,
+        &["CAPTURE", "STATIC"],
+    );
+    generate_module(
+        generated_code,
+        "film_grade_image_capture",
+        &processed_capture,
+        path,
+    );
+
+    // Specialized Preview version for runtime compilation
+    let processed_preview_spec = shader_preprocessor::preprocess_shader(
+        source,
+        shaders_path,
+        global_bindings,
+        counter,
+        &["PREVIEW", "SPECIALIZED"],
+    );
+    generated_code.push_str("    pub mod film_grade_image_preview_specialized {\n");
+    writeln!(
+        generated_code,
+        "        pub const SOURCE: &str = r##\"{processed_preview_spec}\"##;"
+    )
+    .expect("write to String cannot fail");
+    generated_code.push_str("    }\n");
+
+    // Specialized Capture version for runtime compilation
+    let processed_capture_spec = shader_preprocessor::preprocess_shader(
+        source,
+        shaders_path,
+        global_bindings,
+        counter,
+        &["CAPTURE", "SPECIALIZED"],
+    );
+    generated_code.push_str("    pub mod film_grade_image_capture_specialized {\n");
+    writeln!(
+        generated_code,
+        "        pub const SOURCE: &str = r##\"{processed_capture_spec}\"##;"
+    )
+    .expect("write to String cannot fail");
+    generated_code.push_str("    }\n");
+}
+
+fn compile_glsl_shaders(out_dir: &str) {
     let comp_shaders = ["ycbcr_convert"];
     for shader_name in &comp_shaders {
-        let comp_path = format!("src/shaders/{}.comp", shader_name);
-        println!("cargo:rerun-if-changed={}", comp_path);
-        let spv_path = format!("{}/{}.spv", out_dir, shader_name);
+        let comp_path = format!("src/shaders/{shader_name}.comp");
+        println!("cargo:rerun-if-changed={comp_path}");
+        let spv_path = format!("{out_dir}/{shader_name}.spv");
 
-        // Try to find glslc in common NDK locations
-        let mut ndk_home = std::env::var("ANDROID_NDK_HOME")
-            .or_else(|e| {
-                println!("cargo:warning=Env NDK error: {:?}", e);
-                std::env::var("NDK_HOME")
-            })
-            .unwrap_or_else(|e| {
-                println!("cargo:warning=Error: {:?}", e);
-                Default::default()
-            });
-
-        if ndk_home.is_empty() {
-            // Try to read local.properties from project root (4 levels up from manifest dir)
-            let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_else(|e| {
-                println!("cargo:warning=Error: {:?}", e);
-                Default::default()
-            });
-            let local_properties_path =
-                Path::new(&manifest_dir).join("../../../../local.properties");
-
-            if local_properties_path.exists() {
-                let content = std::fs::read_to_string(local_properties_path).unwrap_or_else(|e| {
-                    println!("cargo:warning=Error: {:?}", e);
-                    Default::default()
-                });
-                for line in content.lines() {
-                    if let Some(sdk_dir) = line.strip_prefix("sdk.dir=") {
-                        // Auto-detect latest installed NDK version
-                        let ndk_dir = Path::new(sdk_dir).join("ndk");
-                        if let Some(found) = find_latest_ndk_version(&ndk_dir) {
-                            ndk_home = found;
-                        }
-                        break;
-                    }
-                }
-            }
-        }
-
-        if ndk_home.is_empty() {
-            let home = std::env::var("HOME").unwrap_or_else(|e| {
-                println!("cargo:warning=Error: {:?}", e);
-                Default::default()
-            });
-            let ndk_dir = Path::new(&home).join("Library/Android/sdk/ndk");
-            if let Some(found) = find_latest_ndk_version(&ndk_dir) {
-                ndk_home = found;
-            }
-        }
+        let ndk_home = find_ndk_home();
         let glslc_candidates = [
-            format!("{}/shader-tools/darwin-x86_64/glslc", ndk_home),
-            format!("{}/shader-tools/linux-x86_64/glslc", ndk_home),
+            format!("{ndk_home}/shader-tools/darwin-x86_64/glslc"),
+            format!("{ndk_home}/shader-tools/linux-x86_64/glslc"),
             "glslc".to_string(), // system PATH fallback
         ];
         let glslc_opt = glslc_candidates
@@ -197,12 +191,12 @@ fn generate_bindings() {
                 .output();
             match output {
                 Ok(o) if o.status.success() => {
-                    println!("cargo:warning=Compiled {} -> {}", comp_path, spv_path);
+                    println!("cargo:warning=Compiled {comp_path} -> {spv_path}");
                     compiled = true;
                 }
                 Ok(o) => {
                     let stderr = String::from_utf8_lossy(&o.stderr);
-                    panic!("Failed to compile {} with glslc: {}", comp_path, stderr);
+                    panic!("Failed to compile {comp_path} with glslc: {stderr}");
                 }
                 Err(e) => {
                     let msg = e.to_string();
@@ -213,7 +207,7 @@ fn generate_bindings() {
                             "cargo:warning=glslc not found in PATH, falling back to precompiled SPV"
                         );
                     } else {
-                        panic!("Failed to execute glslc for {}: {}", comp_path, e);
+                        panic!("Failed to execute glslc for {comp_path}: {e}");
                     }
                 }
             }
@@ -221,53 +215,100 @@ fn generate_bindings() {
 
         if !compiled {
             let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_else(|e| {
-                println!("cargo:warning=Error: {:?}", e);
-                Default::default()
+                println!("cargo:warning=Error: {e:?}");
+                String::default()
             });
-            let fallback_spv = format!("{}/src/shaders/{}.spv", manifest_dir, shader_name);
+            let fallback_spv = format!("{manifest_dir}/src/shaders/{shader_name}.spv");
             if std::path::Path::new(&fallback_spv).exists() {
-                println!(
-                    "cargo:warning=Using precompiled SPV fallback: {}",
-                    fallback_spv
-                );
+                println!("cargo:warning=Using precompiled SPV fallback: {fallback_spv}");
                 std::fs::copy(&fallback_spv, &spv_path).expect("Failed to copy fallback SPV");
                 compiled = true;
             }
         }
 
-        if !compiled {
-            panic!(
-                "Failed to compile compute shader {} and no fallback allowed.",
-                comp_path
-            );
+        assert!(
+            compiled,
+            "Failed to compile compute shader {comp_path} and no fallback allowed."
+        );
+    }
+}
+
+/// Discovers the Android NDK home directory by checking environment variables,
+/// `local.properties`, and common installation paths.
+fn find_ndk_home() -> String {
+    // Try environment variables first
+    let mut ndk_home = std::env::var("ANDROID_NDK_HOME")
+        .or_else(|e| {
+            println!("cargo:warning=Env NDK error: {e:?}");
+            std::env::var("NDK_HOME")
+        })
+        .unwrap_or_else(|e| {
+            println!("cargo:warning=Error: {e:?}");
+            String::default()
+        });
+
+    if ndk_home.is_empty() {
+        ndk_home = find_ndk_from_local_properties();
+    }
+
+    if ndk_home.is_empty() {
+        let home = std::env::var("HOME").unwrap_or_else(|e| {
+            println!("cargo:warning=Error: {e:?}");
+            String::default()
+        });
+        let ndk_dir = std::path::Path::new(&home).join("Library/Android/sdk/ndk");
+        if let Some(found) = find_latest_ndk_version(&ndk_dir) {
+            ndk_home = found;
         }
     }
 
-    // Generate preprocess_shader function
+    ndk_home
+}
+
+/// Reads `local.properties` from the project root to discover the NDK path.
+fn find_ndk_from_local_properties() -> String {
+    let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_else(|e| {
+        println!("cargo:warning=Error: {e:?}");
+        String::default()
+    });
+    let local_properties_path =
+        std::path::Path::new(&manifest_dir).join("../../../../local.properties");
+
+    if !local_properties_path.exists() {
+        return String::default();
+    }
+
+    let content = std::fs::read_to_string(local_properties_path).unwrap_or_else(|e| {
+        println!("cargo:warning=Error: {e:?}");
+        String::default()
+    });
+    for line in content.lines() {
+        if let Some(sdk_dir) = line.strip_prefix("sdk.dir=") {
+            let ndk_dir = std::path::Path::new(sdk_dir).join("ndk");
+            if let Some(found) = find_latest_ndk_version(&ndk_dir) {
+                return found;
+            }
+            break;
+        }
+    }
+
+    String::default()
+}
+
+fn generate_binding_replacements(
+    generated_code: &mut String,
+    global_bindings: &std::collections::HashMap<String, u32>,
+) {
+    use std::fmt::Write;
+
     generated_code.push_str("\npub fn preprocess_shader(source: &str) -> String {\n");
     generated_code.push_str("    let mut result = source.to_string();\n");
-    for (ph, val) in &global_bindings {
-        generated_code.push_str(&format!(
-            "    result = result.replace(\"{}\", \"{}\");\n",
-            ph, val
-        ));
+    for (ph, val) in global_bindings {
+        writeln!(generated_code, "    result = result.replace(\"{ph}\", \"{val}\");")
+            .expect("write to String cannot fail");
     }
     generated_code.push_str("    result\n");
     generated_code.push_str("}\n");
-
-    let out_dir = std::env::var("OUT_DIR").expect("OUT_DIR not set");
-    let out_path = std::path::Path::new(&out_dir).join("shader_bindings.rs");
-
-    // Only write if content changed to avoid build loops
-    let current_content = std::fs::read_to_string(&out_path).unwrap_or_else(|e| {
-        println!("cargo:warning=Error: {:?}", e);
-        Default::default()
-    });
-    if current_content != generated_code {
-        let mut file = File::create(&out_path).expect("Failed to create file");
-        file.write_all(generated_code.as_bytes())
-            .expect("Failed to write file");
-    }
 }
 
 fn check_for_numeric_bindings(source: &str, path: &str) {
@@ -277,50 +318,48 @@ fn check_for_numeric_bindings(source: &str, path: &str) {
         let after_binding = &source[start_idx + 9..];
         if let Some(end) = after_binding.find(')') {
             let content = &after_binding[..end].trim();
-            if content.chars().all(|c| c.is_ascii_digit()) && !content.is_empty() {
-                panic!(
-                    "File {} contains numeric binding: @binding({}) which is disallowed! Use a placeholder like __BINDING_NAME__ instead (e.g., __BINDING_INPUT__), which will be automatically assigned a binding number by build.rs to enable use with the `compute_bindings!` macro.",
-                    path, content
-                );
-            }
-            if !content.contains("__") {
-                panic!(
-                    "File {} contains invalid binding: @binding({})! Placeholders must contain '__' (e.g., __BINDING_NAME__) to be recognized by the preprocessor and generate constants for the `compute_bindings!` macro.",
-                    path, content
-                );
-            }
+            assert!(
+                content.is_empty() || content.chars().any(|c| !c.is_ascii_digit()),
+                "File {path} contains numeric binding: @binding({content}) which is disallowed! Use a placeholder like __BINDING_NAME__ instead (e.g., __BINDING_INPUT__), which will be automatically assigned a binding number by build.rs to enable use with the `compute_bindings!` macro."
+            );
+            assert!(
+                content.contains("__"),
+                "File {path} contains invalid binding: @binding({content})! Placeholders must contain '__' (e.g., __BINDING_NAME__) to be recognized by the preprocessor and generate constants for the `compute_bindings!` macro."
+            );
         }
         pos = start_idx + 9;
     }
 }
 
 fn generate_module(generated_code: &mut String, name: &str, processed_source: &str, path: &str) {
+    use std::fmt::Write;
+
     let module = match naga::front::wgsl::parse_str(processed_source) {
         Ok(m) => m,
         Err(e) => {
-            eprintln!("Failed to parse {}: {:?}", path, e);
-            let dump_path = format!("{}.processed", path);
+            eprintln!("Failed to parse {path}: {e:?}");
+            let dump_path = format!("{path}.processed");
             std::fs::write(&dump_path, processed_source).expect("Failed to dump processed shader");
-            eprintln!("Dumped processed shader to {}", dump_path);
-            panic!("Failed to parse {}", path);
+            eprintln!("Dumped processed shader to {dump_path}");
+            panic!("Failed to parse {path}");
         }
     };
 
-    generated_code.push_str(&format!("    pub mod {} {{\n", name));
-    generated_code.push_str(&format!(
-        "        pub const SOURCE: &str = r##\"{}\"##;\n\n",
-        processed_source
-    ));
+    writeln!(generated_code, "    pub mod {name} {{")
+        .expect("write to String cannot fail");
+    writeln!(
+        generated_code,
+        "        pub const SOURCE: &str = r##\"{processed_source}\"##;\n"
+    )
+    .expect("write to String cannot fail");
 
     let mut struct_fields = String::new();
 
     for (_handle, var) in module.global_variables.iter() {
         if let (Some(binding), Some(var_name)) = (var.binding.as_ref(), var.name.as_ref()) {
             let const_name = var_name.to_uppercase();
-            generated_code.push_str(&format!(
-                "        pub const {}: u32 = {};\n",
-                const_name, binding.binding
-            ));
+            writeln!(generated_code, "        pub const {const_name}: u32 = {};", binding.binding)
+                .expect("write to String cannot fail");
 
             let ty = &module.types[var.ty];
             let rust_type = match ty.inner {
@@ -328,7 +367,8 @@ fn generate_module(generated_code: &mut String, name: &str, processed_source: &s
                 naga::TypeInner::Sampler { .. } => "ash::vk::Sampler",
                 _ => "ash::vk::Buffer",
             };
-            struct_fields.push_str(&format!("            pub {}: {},\n", var_name, rust_type));
+            writeln!(struct_fields, "            pub {var_name}: {rust_type},")
+                .expect("write to String cannot fail");
         }
     }
 
@@ -348,7 +388,7 @@ fn find_latest_ndk_version(ndk_dir: &std::path::Path) -> Option<String> {
         .filter_map(|entry| {
             let entry = entry.ok()?;
             if entry.file_type().ok()?.is_dir() {
-                entry.file_name().to_str().map(|s| s.to_string())
+                entry.file_name().to_str().map(str::to_string)
             } else {
                 None
             }
@@ -363,7 +403,7 @@ fn find_latest_ndk_version(ndk_dir: &std::path::Path) -> Option<String> {
 
     versions.first().map(|v| {
         let path = ndk_dir.join(v);
-        println!("cargo:warning=Auto-detected NDK version: {}", v);
+        println!("cargo:warning=Auto-detected NDK version: {v}");
         path.to_str().unwrap_or_default().to_string()
     })
 }

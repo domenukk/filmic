@@ -14,7 +14,7 @@ pub struct VulkanEngine {
 impl VulkanEngine {
     fn load_entry() -> Result<Entry, Box<dyn std::error::Error>> {
         // SAFETY: Loading a dynamic library is unsafe, but necessary for Vulkan initialization.
-        unsafe { Entry::load().map_err(|e| e.into()) }
+        unsafe { Entry::load().map_err(Into::into) }
     }
 
     fn create_instance(entry: &Entry) -> Result<Instance, Box<dyn std::error::Error>> {
@@ -57,12 +57,16 @@ impl VulkanEngine {
         unsafe {
             entry
                 .create_instance(&create_info, None)
-                .map_err(|e| e.into())
+                .map_err(Into::into)
         }
     }
 
     /// Bootstraps our Vulkan API. Works the exact same natively on a Pixel Phone
     /// or on the Lavapipe software backend for continuous integration.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the Vulkan entry point cannot be loaded or instance creation fails.
     pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
         let entry = Self::load_entry()?;
         let instance = Self::create_instance(&entry)?;
@@ -73,7 +77,7 @@ impl VulkanEngine {
         instance: &Instance,
     ) -> Result<Vec<vk::PhysicalDevice>, Box<dyn std::error::Error>> {
         // SAFETY: Vulkan instance is valid.
-        unsafe { instance.enumerate_physical_devices().map_err(|e| e.into()) }
+        unsafe { instance.enumerate_physical_devices().map_err(Into::into) }
     }
 
     fn get_physical_device_properties(
@@ -94,6 +98,10 @@ impl VulkanEngine {
 
     /// Selects the best physical computation device.
     /// In testing, this actively seeks out the Lavapipe CPU rasterizer.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if no Vulkan physical devices are available or device name parsing fails.
     pub fn pick_physical_device(
         &self,
     ) -> Result<(vk::PhysicalDevice, String), Box<dyn std::error::Error>> {

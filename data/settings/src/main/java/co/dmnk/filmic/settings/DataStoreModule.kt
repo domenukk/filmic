@@ -41,8 +41,8 @@ object DataStoreModule {
     fun provideDataStore(@ApplicationContext context: Context): DataStore<JcaSettings> =
         DataStoreFactory.create(
             corruptionHandler = ReplaceFileCorruptionHandler { JcaSettings.getDefaultInstance() },
-            // TODO(b/286245619, kimblebee@): Inject coroutine scope once module providing default
-            // IO dispatcher scope is implemented
+            // NOTE(b/286245619): Ideally inject coroutine scope once a module providing
+            // default IO dispatcher scope is implemented.
             scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
             serializer = JcaSettingsSerializer,
             produceFile = {

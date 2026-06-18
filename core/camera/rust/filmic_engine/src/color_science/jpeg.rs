@@ -27,11 +27,11 @@ pub fn encode_to_jpeg(
     let cap = pixel_count
         .checked_mul(3)
         .ok_or("Buffer size overflow".to_string())?;
-    let mut rgb_pixels = Vec::with_capacity(cap);
+    let mut converted_pixels = Vec::with_capacity(cap);
     for chunk in rgba_pixels.chunks_exact(4) {
-        rgb_pixels.push(chunk[0]);
-        rgb_pixels.push(chunk[1]);
-        rgb_pixels.push(chunk[2]);
+        converted_pixels.push(chunk[0]);
+        converted_pixels.push(chunk[1]);
+        converted_pixels.push(chunk[2]);
     }
 
     let mut jpeg_data = Vec::new();
@@ -39,7 +39,7 @@ pub fn encode_to_jpeg(
     let mut encoder = JpegEncoder::new_with_quality(&mut jpeg_data, quality);
 
     encoder
-        .encode(&rgb_pixels, width, height, ColorType::Rgb8.into())
+        .encode(&converted_pixels, width, height, ColorType::Rgb8.into())
         .map_err(|e| format!("Failed to compress Vulkan Image to JPEG: {e:?}"))?;
 
     Ok(jpeg_data)

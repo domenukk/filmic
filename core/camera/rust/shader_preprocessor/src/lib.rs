@@ -3,10 +3,14 @@ use std::path::Path;
 
 /// Preprocesses a WGSL shader source string.
 /// Handles `#include`, `#if`/`#endif`, and replaces `__BINDING_NAME__` with numeric IDs.
-pub fn preprocess_shader(
+///
+/// # Panics
+///
+/// Panics if an included file (via `// #include`) cannot be read from disk.
+pub fn preprocess_shader<S: std::hash::BuildHasher>(
     source: &str,
     base_path: &Path,
-    global_bindings: &mut HashMap<String, u32>,
+    global_bindings: &mut HashMap<String, u32, S>,
     counter: &mut u32,
     active_flags: &[&str],
 ) -> String {

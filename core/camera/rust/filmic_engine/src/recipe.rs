@@ -4,6 +4,10 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct FilmRecipe {
+    // NOTE: This struct intentionally has many boolean fields because each one
+    // maps to an independent user-facing toggle in the camera recipe UI.
+    // Combining them into a sub-struct would break the flat JSON serialization
+    // contract and the UniFFI foreign-language bindings.
     pub smart_awb: bool,
     pub temperature: f32,
     pub tint: f32,
@@ -137,7 +141,7 @@ impl Default for FilmRecipe {
             ],
             name: "Default Pro".to_string(),
             author: "Camera Zero".to_string(),
-            description: "".to_string(),
+            description: String::new(),
             peaking_sensitivity: 0.0,
             peaking_color: 0,
             zebra_stripes_enabled: false,
@@ -187,14 +191,29 @@ impl Default for FilmRecipe {
 }
 
 impl FilmRecipe {
+    /// Serializes this recipe to a pretty-printed JSON string.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`serde_json::Error`] if serialization fails.
     pub fn to_json(&self) -> Result<String, serde_json::Error> {
         serde_json::to_string_pretty(self)
     }
 
+    /// Deserializes a recipe from a JSON string.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`serde_json::Error`] if the JSON is invalid or missing required fields.
     pub fn from_json(json: &str) -> Result<Self, serde_json::Error> {
         serde_json::from_str(json)
     }
 
+    /// Writes the recipe as JSON to the file at `path`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`io::Error`](std::io::Error) if serialization or file I/O fails.
     pub fn save_to_file(&self, path: &str) -> std::io::Result<()> {
         let json = self
             .to_json()
@@ -202,6 +221,11 @@ impl FilmRecipe {
         std::fs::write(path, json)
     }
 
+    /// Reads and deserializes a recipe from a JSON file at `path`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`io::Error`](std::io::Error) if the file cannot be read or contains invalid JSON.
     pub fn load_from_file(path: &str) -> std::io::Result<Self> {
         let content = std::fs::read_to_string(path)?;
         Self::from_json(&content)
@@ -215,7 +239,7 @@ pub fn get_active_recipe() -> MutexGuard<'static, FilmRecipe> {
     ACTIVE_RECIPE
         .get_or_init(|| Mutex::new(FilmRecipe::default()))
         .lock()
-        .unwrap_or_else(|e| e.into_inner())
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 #[cfg(test)]

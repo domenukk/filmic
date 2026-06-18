@@ -58,4 +58,5 @@ fun MediaMetadataRetriever.getResolution(): Size = Size(getWidth(), getHeight())
 
 fun MediaMetadataRetriever.getAspectRatio(): Rational = Rational(getWidth(), getHeight())
 
-fun MediaMetadataRetriever.getMimeType(): String = extractMetadata(METADATA_KEY_MIMETYPE)!!
+fun MediaMetadataRetriever.getMimeType(): String =
+    checkNotNull(extractMetadata(METADATA_KEY_MIMETYPE)) { "MIME type unavailable" }

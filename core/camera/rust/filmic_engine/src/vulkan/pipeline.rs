@@ -4,7 +4,7 @@ const DESCRIPTOR_POOL_STORAGE_BUFFER_COUNT: u32 = 1;
 const DESCRIPTOR_POOL_MAX_SETS: u32 = 1;
 
 /// 5-second timeout for GPU fence waits to detect GPU hangs instead of stalling indefinitely.
-const GPU_FENCE_TIMEOUT_NS: u64 = 5_000_000_000;
+pub(crate) const GPU_FENCE_TIMEOUT_NS: u64 = 5_000_000_000;
 
 pub struct ShaderModuleWrapper<'a> {
     device: &'a Device,

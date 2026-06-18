@@ -101,6 +101,13 @@ import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
 import co.dmnk.filmic.ui.uistate.capture.HdrUiState
 import kotlin.math.min
 
+private val QUICK_SETTING_BUTTON_SIZE = 48.dp
+private const val TOGGLE_BUTTON_CONTAINER_ALPHA = 0.08f
+private const val ICON_TOGGLE_CONTAINER_ALPHA = .17f
+private const val DISABLED_ALPHA = 0.38f
+private val QUICK_SETTINGS_ITEM_SPACING = 8.dp
+private val QUICK_SETTINGS_CONTENT_PADDING = 16.dp
+
 @Composable
 fun QuickSetRatio(
     onClick: () -> Unit,
@@ -444,7 +451,7 @@ fun ToggleQuickSettingsButton(
     val closedDescription = stringResource(R.string.quick_settings_toggle_closed_description)
     FilledIconButton(
         modifier = modifier
-            .size(48.dp)
+            .size(QUICK_SETTING_BUTTON_SIZE)
             .testTag(QUICK_SETTINGS_DROP_DOWN)
             .semantics {
                 testTag = QUICK_SETTINGS_DROP_DOWN
@@ -456,7 +463,7 @@ fun ToggleQuickSettingsButton(
             },
         onClick = quickSettingsController::toggleQuickSettings,
         colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = Color.White.copy(alpha = 0.08f),
+            containerColor = Color.White.copy(alpha = TOGGLE_BUTTON_CONTAINER_ALPHA),
             contentColor = Color.White
         )
     ) {
@@ -645,8 +652,8 @@ private fun QuickSettingsBottomSheetRow(
         modifier = modifier
             .testTag(QUICK_SETTINGS_SCROLL_CONTAINER)
             .fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        contentPadding = PaddingValues(horizontal = 16.dp)
+        horizontalArrangement = Arrangement.spacedBy(QUICK_SETTINGS_ITEM_SPACING, Alignment.CenterHorizontally),
+        contentPadding = PaddingValues(horizontal = QUICK_SETTINGS_CONTENT_PADDING)
     ) {
         itemsIndexed(quickSettingButtons.toList()) { index, quickSetting ->
             quickSetting()
@@ -680,14 +687,14 @@ private fun QuickSettingToggleButton(
     enabled: Boolean = true
 ) {
     Column(
-        modifier = Modifier.width(48.dp),
+        modifier = Modifier.width(QUICK_SETTING_BUTTON_SIZE),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         FilledIconToggleButton(
             modifier = modifier
                 .minimumInteractiveComponentSize()
-                .size(48.dp),
+                .size(QUICK_SETTING_BUTTON_SIZE),
             checked = isHighlighted,
             enabled = enabled,
             onCheckedChange = { _ -> onClick() },
@@ -695,7 +702,7 @@ private fun QuickSettingToggleButton(
 
             shapes = IconButtonDefaults.toggleableShapes(),
             colors = IconButtonDefaults.filledIconToggleButtonColors()
-                .copy(containerColor = Color.White.copy(alpha = .17f))
+                .copy(containerColor = Color.White.copy(alpha = ICON_TOGGLE_CONTAINER_ALPHA))
         ) {
             Icon(
                 modifier = Modifier.size(IconButtonDefaults.mediumIconSize),
@@ -815,7 +822,7 @@ private fun TopBarQuickSettingIcon(
     onClick: () -> Unit = {}
 ) {
     val contentColor = Color.White.let {
-        if (!enabled) it.copy(alpha = 0.38f) else it
+        if (!enabled) it.copy(alpha = DISABLED_ALPHA) else it
     }
     CompositionLocalProvider(LocalContentColor provides contentColor) {
         Icon(

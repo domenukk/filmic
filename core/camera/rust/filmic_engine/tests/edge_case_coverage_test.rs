@@ -137,7 +137,7 @@ fn test_recipe_zero_parameters_roundtrip() {
 fn test_awb_weighted_gray_world_empty_buffer() {
     use filmic_engine::color_science::awb::{AwbMethod, calculate_awb_gains};
 
-    let gains = calculate_awb_gains(&[], 0, 0, AwbMethod::WeightedGrayWorld, None, 1.0);
+    let gains = calculate_awb_gains(&[], 0, AwbMethod::WeightedGrayWorld, None, 1.0);
     // With zero qualifying pixels, total_weight < 1.0 → early return of unity gains
     assert_eq!(gains.r, 1.0);
     assert_eq!(gains.g, 1.0);

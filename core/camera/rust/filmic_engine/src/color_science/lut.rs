@@ -11,6 +11,10 @@ pub struct FilmPreset {
 
 impl FilmPreset {
     /// Loads an Iridas .cube file and prepares its memory for Vulkan 3D Image binding.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the `.cube` file cannot be parsed.
     pub fn from_cube(cube_content: &str) -> Result<Self, Box<dyn std::error::Error>> {
         let mut reader = Cursor::new(cube_content);
         let parsed_lut = Lut::parse(&mut reader)?;
@@ -20,8 +24,10 @@ impl FilmPreset {
             .comments()
             .lines()
             .next()
-            .map(|l| l.trim_start_matches('#').trim().to_string())
-            .unwrap_or_else(|| "Untitled".to_string());
+            .map_or_else(
+                || "Untitled".to_string(),
+                |l| l.trim_start_matches('#').trim().to_string(),
+            );
 
         // Vulkan Images strictly prefer RGBA32 format (4-channels) instead of RGB32 for alignment!
         // We unpack the flat RGB f32 array and interpolate Alpha chunks mapping to 1.0.

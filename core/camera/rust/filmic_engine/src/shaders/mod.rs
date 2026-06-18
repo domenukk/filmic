@@ -4,6 +4,11 @@ use naga::{
     valid::{Capabilities, ValidationFlags, Validator},
 };
 
+/// Compiles a WGSL shader source string into SPIR-V bytecode.
+///
+/// # Errors
+///
+/// Returns an error if WGSL parsing, validation, or SPIR-V code generation fails.
 pub fn compile_wgsl_to_spirv(source: &str) -> Result<Vec<u32>, Box<dyn std::error::Error>> {
     let module = wgsl::parse_str(source)?;
 

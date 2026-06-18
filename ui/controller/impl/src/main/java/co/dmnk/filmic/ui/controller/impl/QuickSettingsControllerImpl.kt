@@ -122,8 +122,8 @@ class QuickSettingsControllerImpl(
     }
 
     override fun setGridLines(showGridLines: Boolean) {
-        scope.launch {
-            // Not implemented in cameraSystem yet
+        trackedCaptureUiState.update { old ->
+            old.copy(gridLinesEnabled = showGridLines)
         }
     }
 

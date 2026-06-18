@@ -55,13 +55,14 @@ class MediaSharingTest {
         assertNotNull(chooserIntent)
         assertEquals(Intent.ACTION_CHOOSER, chooserIntent.action)
 
-        val intent = androidx.core.content.IntentCompat.getParcelableExtra(
-            chooserIntent,
-            Intent.EXTRA_INTENT,
-            Intent::class.java
-        )
-        assertNotNull(intent)
-        assertEquals(Intent.ACTION_SEND, intent!!.action)
+        val intent = requireNotNull(
+            androidx.core.content.IntentCompat.getParcelableExtra(
+                chooserIntent,
+                Intent.EXTRA_INTENT,
+                Intent::class.java
+            )
+        ) { "Expected EXTRA_INTENT in chooser intent" }
+        assertEquals(Intent.ACTION_SEND, intent.action)
         assertEquals("image/jpeg", intent.type)
         assertEquals(
             uri,
@@ -93,22 +94,24 @@ class MediaSharingTest {
         assertNotNull(chooserIntent)
         assertEquals(Intent.ACTION_CHOOSER, chooserIntent.action)
 
-        val intent = androidx.core.content.IntentCompat.getParcelableExtra(
-            chooserIntent,
-            Intent.EXTRA_INTENT,
-            Intent::class.java
-        )
-        assertNotNull(intent)
-        assertEquals(Intent.ACTION_SEND_MULTIPLE, intent!!.action)
+        val intent = requireNotNull(
+            androidx.core.content.IntentCompat.getParcelableExtra(
+                chooserIntent,
+                Intent.EXTRA_INTENT,
+                Intent::class.java
+            )
+        ) { "Expected EXTRA_INTENT in chooser intent" }
+        assertEquals(Intent.ACTION_SEND_MULTIPLE, intent.action)
         assertEquals("image/jpeg", intent.type)
 
-        val uris = androidx.core.content.IntentCompat.getParcelableArrayListExtra(
-            intent,
-            Intent.EXTRA_STREAM,
-            Uri::class.java
-        )
-        assertNotNull(uris)
-        assertEquals(2, uris!!.size)
+        val uris = requireNotNull(
+            androidx.core.content.IntentCompat.getParcelableArrayListExtra(
+                intent,
+                Intent.EXTRA_STREAM,
+                Uri::class.java
+            )
+        ) { "Expected EXTRA_STREAM URIs in send multiple intent" }
+        assertEquals(2, uris.size)
         assertTrue(uris.contains(uri1))
         assertTrue(uris.contains(uri2))
     }
@@ -149,13 +152,14 @@ class MediaSharingTest {
         val shadowApp = shadowOf(application)
         val chooserIntent = shadowApp.nextStartedActivity
 
-        val excludeComponents = androidx.core.content.IntentCompat.getParcelableArrayExtra(
-            chooserIntent,
-            Intent.EXTRA_EXCLUDE_COMPONENTS,
-            android.content.ComponentName::class.java
-        )
-        assertNotNull(excludeComponents)
-        assertTrue(excludeComponents!!.isNotEmpty())
+        val excludeComponents = requireNotNull(
+            androidx.core.content.IntentCompat.getParcelableArrayExtra(
+                chooserIntent,
+                Intent.EXTRA_EXCLUDE_COMPONENTS,
+                android.content.ComponentName::class.java
+            )
+        ) { "Expected EXTRA_EXCLUDE_COMPONENTS in chooser intent" }
+        assertTrue(excludeComponents.isNotEmpty())
 
         val hasEditor = excludeComponents.any {
             val comp = it as ComponentName
