@@ -1,4 +1,4 @@
-//! Edge-case tests for the filmic_engine processing pipeline.
+//! Edge-case tests for the `filmic_engine` processing pipeline.
 //!
 //! These verify that degenerate or adversarial inputs are rejected gracefully
 //! with `Err` rather than causing panics or undefined behaviour.

@@ -29,6 +29,10 @@ pub fn query_swapchain_support(
             .map_err(|e| format!("Failed to query surface formats: {e:?}"))?
     };
 
+    if formats.is_empty() {
+        return Err("No surface formats available".to_string());
+    }
+
     let present_modes = unsafe {
         surface_loader
             .get_physical_device_surface_present_modes(device, surface)

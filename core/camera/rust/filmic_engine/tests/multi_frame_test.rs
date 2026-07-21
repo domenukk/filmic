@@ -26,13 +26,13 @@ fn test_calculate_alignment_shift() {
     frame1[(fy * width as usize + fx) * 4 + 1] = 255; // Green dot
 
     // Shift feature in frame2 by (2, 3)
-    let sx = 2;
-    let sy = 3;
-    frame2[((fy as i32 + sy) as usize * width as usize + (fx as i32 + sx) as usize) * 4 + 1] = 255;
+    let shift_x: usize = 2;
+    let shift_y: usize = 3;
+    frame2[((fy + shift_y) * width as usize + (fx + shift_x)) * 4 + 1] = 255;
 
     let offset = calculate_alignment(&frame1, &frame2, width, height);
-    assert_eq!(offset.dx, sx);
-    assert_eq!(offset.dy, sy);
+    assert_eq!(offset.dx, 2);
+    assert_eq!(offset.dy, 3);
 }
 
 #[test]
@@ -53,4 +53,30 @@ fn test_merge_burst_frames_averaging() {
 
     // Average of 100 and 200 should be 150
     assert_eq!(merged[0], 150);
+
+    // Check multiple positions across the buffer
+    assert_eq!(merged[1], 150, "second byte should also average to 150");
+    assert_eq!(merged[3], 150, "alpha channel should average to 150");
+
+    // Check a position in the middle of the buffer
+    let mid_idx = (16 * width as usize + 16) * 4;
+    assert_eq!(
+        merged[mid_idx], 150,
+        "mid-buffer pixel R should average to 150"
+    );
+
+    // Check the feature pixel at (32,32) green channel
+    let feature_idx = (32 * width as usize + 32) * 4 + 1;
+    // Both frames have 255 at this position, so average = (255+255)/2 = 255
+    assert_eq!(
+        merged[feature_idx], 255,
+        "feature pixel green channel should be 255 (both frames have 255)"
+    );
+
+    // Check near the end of the buffer
+    let near_end = (63 * width as usize + 63) * 4;
+    assert_eq!(
+        merged[near_end], 150,
+        "near-end pixel should average to 150"
+    );
 }

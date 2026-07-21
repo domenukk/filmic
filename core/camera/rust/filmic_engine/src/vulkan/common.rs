@@ -1,6 +1,9 @@
 use ash::{Device, vk};
 
-use crate::vulkan::{memory::GpuImage3D, shader_bindings::{blur, demosaic, passthrough}};
+use crate::vulkan::{
+    memory::GpuImage3D,
+    shader_bindings::{blur, demosaic, passthrough},
+};
 
 macro_rules! compute_bindings {
     ($($binding:expr => $ty:expr),* $(,)?) => {
@@ -85,8 +88,13 @@ impl VulkanCommon {
                 .map_err(|e| format!("Failed to create descriptor pool: {e:?}"))?
         };
 
-        let fallback_lut = GpuImage3D::new(instance, pdevice, device, 1)
-            .map_err(|e| format!("Failed to create fallback LUT: {e}"))?;
+        let fallback_lut = match GpuImage3D::new(instance, pdevice, device, 1) {
+            Ok(lut) => lut,
+            Err(e) => {
+                unsafe { device.destroy_descriptor_pool(descriptor_pool, None) };
+                return Err(format!("Failed to create fallback LUT: {e}"));
+            }
+        };
 
         let sampler_info = vk::SamplerCreateInfo::builder()
             .mag_filter(vk::Filter::LINEAR)
@@ -97,10 +105,13 @@ impl VulkanCommon {
             .anisotropy_enable(false)
             .mipmap_mode(vk::SamplerMipmapMode::LINEAR);
 
-        let lut_sampler = unsafe {
-            device
-                .create_sampler(&sampler_info, None)
-                .map_err(|e| format!("Failed to create LUT sampler: {e:?}"))?
+        let lut_sampler = match unsafe { device.create_sampler(&sampler_info, None) } {
+            Ok(s) => s,
+            Err(e) => {
+                fallback_lut.destroy(device);
+                unsafe { device.destroy_descriptor_pool(descriptor_pool, None) };
+                return Err(format!("Failed to create LUT sampler: {e:?}"));
+            }
         };
 
         Ok(Self {
@@ -145,16 +156,28 @@ impl VulkanCommon {
         let demosaic_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
             .set_layouts(std::slice::from_ref(&demosaic_layout))
             .push_constant_ranges(push_constant_ranges);
-        let demosaic_pipeline_layout = unsafe {
-            device
-                .create_pipeline_layout(&demosaic_pipeline_layout_info, None)
-                .map_err(|e| format!("Failed to create demosaic pipeline layout: {e:?}"))?
-        };
+        let demosaic_pipeline_layout =
+            match unsafe { device.create_pipeline_layout(&demosaic_pipeline_layout_info, None) } {
+                Ok(layout) => layout,
+                Err(e) => {
+                    unsafe { device.destroy_descriptor_set_layout(demosaic_layout, None) };
+                    return Err(format!("Failed to create demosaic pipeline layout: {e:?}"));
+                }
+            };
 
         let shader_source = demosaic::SOURCE;
 
-        let demosaic_shader = crate::vulkan::pipeline::create_compute_shader(device, shader_source)
-            .map_err(|e| format!("Failed to create demosaic shader: {e}"))?;
+        let demosaic_shader =
+            match crate::vulkan::pipeline::create_compute_shader(device, shader_source) {
+                Ok(s) => s,
+                Err(e) => {
+                    unsafe {
+                        device.destroy_pipeline_layout(demosaic_pipeline_layout, None);
+                        device.destroy_descriptor_set_layout(demosaic_layout, None);
+                    }
+                    return Err(format!("Failed to create demosaic shader: {e}"));
+                }
+            };
 
         let main_name = c"main";
         let demosaic_stage = vk::PipelineShaderStageCreateInfo::builder()
@@ -164,14 +187,21 @@ impl VulkanCommon {
         let demosaic_pipe_info = vk::ComputePipelineCreateInfo::builder()
             .stage(demosaic_stage.build())
             .layout(demosaic_pipeline_layout);
-        let demosaic_pipeline = unsafe {
-            device
-                .create_compute_pipelines(
-                    vk::PipelineCache::null(),
-                    &[demosaic_pipe_info.build()],
-                    None,
-                )
-                .map_err(|(_, err)| format!("Failed to create demosaic pipeline: {err:?}"))?[0]
+        let demosaic_pipeline = match unsafe {
+            device.create_compute_pipelines(
+                vk::PipelineCache::null(),
+                &[demosaic_pipe_info.build()],
+                None,
+            )
+        } {
+            Ok(pipelines) => pipelines[0],
+            Err((_, err)) => {
+                unsafe {
+                    device.destroy_pipeline_layout(demosaic_pipeline_layout, None);
+                    device.destroy_descriptor_set_layout(demosaic_layout, None);
+                }
+                return Err(format!("Failed to create demosaic pipeline: {err:?}"));
+            }
         };
 
         Ok((demosaic_layout, demosaic_pipeline_layout, demosaic_pipeline))
@@ -202,17 +232,31 @@ impl VulkanCommon {
         let passthrough_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
             .set_layouts(std::slice::from_ref(&passthrough_layout))
             .push_constant_ranges(push_constant_ranges);
-        let passthrough_pipeline_layout = unsafe {
-            device
-                .create_pipeline_layout(&passthrough_pipeline_layout_info, None)
-                .map_err(|e| format!("Failed to create passthrough pipeline layout: {e:?}"))?
-        };
+        let passthrough_pipeline_layout =
+            match unsafe { device.create_pipeline_layout(&passthrough_pipeline_layout_info, None) }
+            {
+                Ok(layout) => layout,
+                Err(e) => {
+                    unsafe { device.destroy_descriptor_set_layout(passthrough_layout, None) };
+                    return Err(format!(
+                        "Failed to create passthrough pipeline layout: {e:?}"
+                    ));
+                }
+            };
 
         let shader_source = passthrough::SOURCE;
 
         let passthrough_shader =
-            crate::vulkan::pipeline::create_compute_shader(device, shader_source)
-                .map_err(|e| format!("Failed to create passthrough shader: {e}"))?;
+            match crate::vulkan::pipeline::create_compute_shader(device, shader_source) {
+                Ok(s) => s,
+                Err(e) => {
+                    unsafe {
+                        device.destroy_pipeline_layout(passthrough_pipeline_layout, None);
+                        device.destroy_descriptor_set_layout(passthrough_layout, None);
+                    }
+                    return Err(format!("Failed to create passthrough shader: {e}"));
+                }
+            };
 
         let main_name = c"main";
         let passthrough_stage = vk::PipelineShaderStageCreateInfo::builder()
@@ -222,14 +266,21 @@ impl VulkanCommon {
         let passthrough_pipe_info = vk::ComputePipelineCreateInfo::builder()
             .stage(passthrough_stage.build())
             .layout(passthrough_pipeline_layout);
-        let passthrough_pipeline = unsafe {
-            device
-                .create_compute_pipelines(
-                    vk::PipelineCache::null(),
-                    &[passthrough_pipe_info.build()],
-                    None,
-                )
-                .map_err(|(_, err)| format!("Failed to create passthrough pipeline: {err:?}"))?[0]
+        let passthrough_pipeline = match unsafe {
+            device.create_compute_pipelines(
+                vk::PipelineCache::null(),
+                &[passthrough_pipe_info.build()],
+                None,
+            )
+        } {
+            Ok(pipelines) => pipelines[0],
+            Err((_, err)) => {
+                unsafe {
+                    device.destroy_pipeline_layout(passthrough_pipeline_layout, None);
+                    device.destroy_descriptor_set_layout(passthrough_layout, None);
+                }
+                return Err(format!("Failed to create passthrough pipeline: {err:?}"));
+            }
         };
 
         Ok((
@@ -264,15 +315,27 @@ impl VulkanCommon {
         let blur_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
             .set_layouts(std::slice::from_ref(&blur_layout))
             .push_constant_ranges(push_constant_ranges);
-        let blur_pipeline_layout = unsafe {
-            device
-                .create_pipeline_layout(&blur_pipeline_layout_info, None)
-                .map_err(|e| format!("Failed to create blur pipeline layout: {e:?}"))?
-        };
+        let blur_pipeline_layout =
+            match unsafe { device.create_pipeline_layout(&blur_pipeline_layout_info, None) } {
+                Ok(layout) => layout,
+                Err(e) => {
+                    unsafe { device.destroy_descriptor_set_layout(blur_layout, None) };
+                    return Err(format!("Failed to create blur pipeline layout: {e:?}"));
+                }
+            };
 
-        let shader_source = crate::vulkan::shader_bindings::blur::SOURCE;
-        let blur_shader = crate::vulkan::pipeline::create_compute_shader(device, shader_source)
-            .map_err(|e| format!("Failed to create blur shader: {e}"))?;
+        let shader_source = blur::SOURCE;
+        let blur_shader =
+            match crate::vulkan::pipeline::create_compute_shader(device, shader_source) {
+                Ok(s) => s,
+                Err(e) => {
+                    unsafe {
+                        device.destroy_pipeline_layout(blur_pipeline_layout, None);
+                        device.destroy_descriptor_set_layout(blur_layout, None);
+                    }
+                    return Err(format!("Failed to create blur shader: {e}"));
+                }
+            };
 
         let main_name = c"main";
         let blur_stage = vk::PipelineShaderStageCreateInfo::builder()
@@ -282,14 +345,21 @@ impl VulkanCommon {
         let blur_pipe_info = vk::ComputePipelineCreateInfo::builder()
             .stage(blur_stage.build())
             .layout(blur_pipeline_layout);
-        let blur_pipeline = unsafe {
-            device
-                .create_compute_pipelines(
-                    vk::PipelineCache::null(),
-                    &[blur_pipe_info.build()],
-                    None,
-                )
-                .map_err(|(_, err)| format!("Failed to create blur pipeline: {err:?}"))?[0]
+        let blur_pipeline = match unsafe {
+            device.create_compute_pipelines(
+                vk::PipelineCache::null(),
+                &[blur_pipe_info.build()],
+                None,
+            )
+        } {
+            Ok(pipelines) => pipelines[0],
+            Err((_, err)) => {
+                unsafe {
+                    device.destroy_pipeline_layout(blur_pipeline_layout, None);
+                    device.destroy_descriptor_set_layout(blur_layout, None);
+                }
+                return Err(format!("Failed to create blur pipeline: {err:?}"));
+            }
         };
 
         Ok((blur_layout, blur_pipeline_layout, blur_pipeline))
@@ -308,55 +378,7 @@ impl VulkanCommon {
     ) -> Result<(vk::DescriptorSetLayout, vk::PipelineLayout, vk::Pipeline), String> {
         let device = &self.device;
 
-        let mut main_bindings = vec![
-            vk::DescriptorSetLayoutBinding::builder()
-                .binding(crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_TEX)
-                .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
-                .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
-            vk::DescriptorSetLayoutBinding::builder()
-                .binding(crate::vulkan::shader_bindings::film_grade_image_preview::OUTPUT_TEX)
-                .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
-                .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
-            vk::DescriptorSetLayoutBinding::builder()
-                .binding(crate::vulkan::shader_bindings::film_grade_image_preview::LUT_TEX)
-                .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
-                .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
-            vk::DescriptorSetLayoutBinding::builder()
-                .binding(crate::vulkan::shader_bindings::film_grade_image_preview::LUT_SAMP)
-                .descriptor_type(vk::DescriptorType::SAMPLER)
-                .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
-            vk::DescriptorSetLayoutBinding::builder()
-                .binding(crate::vulkan::shader_bindings::film_grade_image_preview::BLURRED_TEX)
-                .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
-                .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
-            vk::DescriptorSetLayoutBinding::builder()
-                .binding(crate::vulkan::shader_bindings::film_grade_image_preview::FILM_SIM)
-                .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
-                .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
-        ];
-
-        if is_preview {
-            main_bindings.push(
-                vk::DescriptorSetLayoutBinding::builder()
-                    .binding(crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_SAMP)
-                    .descriptor_type(vk::DescriptorType::SAMPLER)
-                    .descriptor_count(1)
-                    .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                    .build(),
-            );
-        }
+        let main_bindings = Self::main_descriptor_bindings(is_preview);
 
         let main_layout_info =
             vk::DescriptorSetLayoutCreateInfo::builder().bindings(&main_bindings);
@@ -369,14 +391,26 @@ impl VulkanCommon {
         let main_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
             .set_layouts(std::slice::from_ref(&main_layout))
             .push_constant_ranges(push_constant_ranges);
-        let main_pipeline_layout = unsafe {
-            device
-                .create_pipeline_layout(&main_pipeline_layout_info, None)
-                .map_err(|e| format!("Failed to create main pipeline layout: {e:?}"))?
-        };
+        let main_pipeline_layout =
+            match unsafe { device.create_pipeline_layout(&main_pipeline_layout_info, None) } {
+                Ok(layout) => layout,
+                Err(e) => {
+                    unsafe { device.destroy_descriptor_set_layout(main_layout, None) };
+                    return Err(format!("Failed to create main pipeline layout: {e:?}"));
+                }
+            };
 
-        let main_shader = crate::vulkan::pipeline::create_compute_shader(device, shader_source)
-            .map_err(|e| format!("Failed to create main shader: {e}"))?;
+        let main_shader =
+            match crate::vulkan::pipeline::create_compute_shader(device, shader_source) {
+                Ok(s) => s,
+                Err(e) => {
+                    unsafe {
+                        device.destroy_pipeline_layout(main_pipeline_layout, None);
+                        device.destroy_descriptor_set_layout(main_layout, None);
+                    }
+                    return Err(format!("Failed to create main shader: {e}"));
+                }
+            };
 
         let main_name = c"main";
         let main_stage = vk::PipelineShaderStageCreateInfo::builder()
@@ -386,16 +420,80 @@ impl VulkanCommon {
         let main_pipe_info = vk::ComputePipelineCreateInfo::builder()
             .stage(main_stage.build())
             .layout(main_pipeline_layout);
-        let main_pipeline = unsafe {
-            device
-                .create_compute_pipelines(
-                    vk::PipelineCache::null(),
-                    &[main_pipe_info.build()],
-                    None,
-                )
-                .map_err(|(_, err)| format!("Failed to create main pipeline: {err:?}"))?[0]
+        let main_pipeline = match unsafe {
+            device.create_compute_pipelines(
+                vk::PipelineCache::null(),
+                &[main_pipe_info.build()],
+                None,
+            )
+        } {
+            Ok(pipelines) => pipelines[0],
+            Err((_, err)) => {
+                unsafe {
+                    device.destroy_pipeline_layout(main_pipeline_layout, None);
+                    device.destroy_descriptor_set_layout(main_layout, None);
+                }
+                return Err(format!("Failed to create main pipeline: {err:?}"));
+            }
         };
 
         Ok((main_layout, main_pipeline_layout, main_pipeline))
+    }
+
+    /// Creates the descriptor set layout bindings for the main film-grade pipeline.
+    fn main_descriptor_bindings(is_preview: bool) -> Vec<vk::DescriptorSetLayoutBinding> {
+        use crate::vulkan::shader_bindings::film_grade_image_preview as bindings;
+
+        let mut bindings_list = vec![
+            vk::DescriptorSetLayoutBinding::builder()
+                .binding(bindings::INPUT_TEX)
+                .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE)
+                .build(),
+            vk::DescriptorSetLayoutBinding::builder()
+                .binding(bindings::OUTPUT_TEX)
+                .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE)
+                .build(),
+            vk::DescriptorSetLayoutBinding::builder()
+                .binding(bindings::LUT_TEX)
+                .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE)
+                .build(),
+            vk::DescriptorSetLayoutBinding::builder()
+                .binding(bindings::LUT_SAMP)
+                .descriptor_type(vk::DescriptorType::SAMPLER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE)
+                .build(),
+            vk::DescriptorSetLayoutBinding::builder()
+                .binding(bindings::BLURRED_TEX)
+                .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE)
+                .build(),
+            vk::DescriptorSetLayoutBinding::builder()
+                .binding(bindings::FILM_SIM)
+                .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE)
+                .build(),
+        ];
+
+        if is_preview {
+            bindings_list.push(
+                vk::DescriptorSetLayoutBinding::builder()
+                    .binding(bindings::INPUT_SAMP)
+                    .descriptor_type(vk::DescriptorType::SAMPLER)
+                    .descriptor_count(1)
+                    .stage_flags(vk::ShaderStageFlags::COMPUTE)
+                    .build(),
+            );
+        }
+
+        bindings_list
     }
 }

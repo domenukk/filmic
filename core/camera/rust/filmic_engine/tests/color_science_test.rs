@@ -1,9 +1,10 @@
 use filmic_engine::color_science::{jpeg::encode_to_jpeg, lut::FilmPreset};
 
 #[test]
+#[allow(clippy::float_cmp)] // Exact bit-pattern comparison is intentional.
 fn test_parse_iridas_cube() {
     // Standard Iridas 3D LUT configuration
-    let mock_cube = r#"# Cinematic Teal and Orange
+    let mock_cube = r"# Cinematic Teal and Orange
 LUT_3D_SIZE 2
         
 0.000 0.000 0.000
@@ -13,7 +14,7 @@ LUT_3D_SIZE 2
 0.000 0.000 1.000
 1.000 0.000 1.000
 0.000 1.000 1.000
-1.000 1.000 1.000"#;
+1.000 1.000 1.000";
 
     let preset = FilmPreset::from_cube(mock_cube).expect("Failed to parse standard .cube LUT!");
 
@@ -48,7 +49,7 @@ fn test_hermetic_jpeg_compression() {
 #[test]
 fn test_tetrahedral_lut_interpolation_accuracy() {
     // Parse an identity LUT — output should equal input for all corners
-    let identity_cube = r#"# Identity LUT
+    let identity_cube = r"# Identity LUT
 LUT_3D_SIZE 2
 0.0 0.0 0.0
 1.0 0.0 0.0
@@ -57,7 +58,7 @@ LUT_3D_SIZE 2
 0.0 0.0 1.0
 1.0 0.0 1.0
 0.0 1.0 1.0
-1.0 1.0 1.0"#;
+1.0 1.0 1.0";
 
     let preset = FilmPreset::from_cube(identity_cube).unwrap();
     assert_eq!(preset.size, 2);
@@ -79,7 +80,7 @@ LUT_3D_SIZE 2
     assert_eq!(preset.raw_floats.len(), expected_len);
 
     // Test a non-identity LUT — inverted colors
-    let inverted_cube = r#"# Inverted
+    let inverted_cube = r"# Inverted
 LUT_3D_SIZE 2
 1.0 1.0 1.0
 0.0 1.0 1.0
@@ -88,7 +89,7 @@ LUT_3D_SIZE 2
 1.0 1.0 0.0
 0.0 1.0 0.0
 1.0 0.0 0.0
-0.0 0.0 0.0"#;
+0.0 0.0 0.0";
 
     let inverted = FilmPreset::from_cube(inverted_cube).unwrap();
     // Node (0,0,0) should map to (1,1,1) in an inverted LUT
@@ -97,28 +98,42 @@ LUT_3D_SIZE 2
     assert_eq!(&inverted.raw_floats[28..31], &[0.0, 0.0, 0.0]);
 }
 
+/// Verifies that `FilmRecipe` saturation and contrast fields survive serialization
+/// and produce distinct JSON output, exercising the production color grading config.
 #[test]
-fn test_subtractive_color_grading_fidelity() {
-    // Test subtractive density emulation: as saturation increases, pixels should darken (mimicking CMY film density)
-    let initial_r = 0.8f32;
-    let initial_g = 0.2f32;
-    let initial_b = 0.2f32;
-    let luma = 0.299 * initial_r + 0.587 * initial_g + 0.114 * initial_b;
+#[allow(clippy::float_cmp)] // Exact bit-pattern comparison is intentional.
+fn test_film_recipe_color_grading_roundtrip() {
+    let recipe = filmic_engine::recipe::FilmRecipe {
+        saturation: 1.5,
+        contrast: 1.2,
+        hsl_sat_reds: 0.3,
+        hsl_sat_blues: -0.2,
+        ..Default::default()
+    };
 
-    // At saturation 1.5, subtractive density darkens luminance proportional to chroma magnitude
-    let sat = 1.5f32;
-    let chroma_mag =
-        ((initial_r - luma).powi(2) + (initial_g - luma).powi(2) + (initial_b - luma).powi(2))
-            .sqrt();
-    let density_factor = 1.0 - (chroma_mag * (sat - 1.0) * 0.2).clamp(0.0, 0.5);
+    let json = recipe
+        .to_json()
+        .expect("color grading recipe must serialize");
+    let restored = filmic_engine::recipe::FilmRecipe::from_json(&json)
+        .expect("color grading recipe must deserialize");
 
-    assert!(density_factor < 1.0);
-    assert!((density_factor - 0.942).abs() < 0.01);
+    assert_eq!(restored.saturation, 1.5, "saturation must roundtrip");
+    assert_eq!(restored.contrast, 1.2, "contrast must roundtrip");
+    assert_eq!(restored.hsl_sat_reds, 0.3, "hsl_sat_reds must roundtrip");
+    assert_eq!(restored.hsl_sat_blues, -0.2, "hsl_sat_blues must roundtrip");
+
+    // Verify that modified saturation produces different JSON than default
+    let neutral = filmic_engine::recipe::FilmRecipe::default();
+    let neutral_json = neutral.to_json().expect("default recipe must serialize");
+    assert_ne!(
+        json, neutral_json,
+        "modified saturation must produce different JSON"
+    );
 }
 
+/// Validates that `FilmRecipe` fields serialize to exact expected JSON values.
 #[test]
-fn test_dng_metadata_validation() {
-    // Validate DNG XMP/EXIF metadata tags formatting and schema adherence
+fn test_recipe_json_serialization() {
     let recipe = filmic_engine::recipe::FilmRecipe {
         name: "Sunday Morning".to_string(),
         author: "Analog Labs".to_string(),
@@ -126,8 +141,23 @@ fn test_dng_metadata_validation() {
         ..Default::default()
     };
 
-    let json_metadata = recipe.to_json().unwrap();
-    assert!(json_metadata.contains("Sunday Morning"));
-    assert!(json_metadata.contains("Analog Labs"));
-    assert!(json_metadata.contains("400"));
+    let json = recipe.to_json().expect("serialization must succeed");
+    let parsed: serde_json::Value =
+        serde_json::from_str(&json).expect("serialized JSON must parse");
+
+    assert_eq!(
+        parsed["name"].as_str(),
+        Some("Sunday Morning"),
+        "name field must serialize exactly"
+    );
+    assert_eq!(
+        parsed["author"].as_str(),
+        Some("Analog Labs"),
+        "author field must serialize exactly"
+    );
+    assert_eq!(
+        parsed["iso"].as_u64(),
+        Some(400),
+        "iso field must serialize as integer 400"
+    );
 }

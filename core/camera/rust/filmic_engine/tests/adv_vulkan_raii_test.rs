@@ -41,12 +41,10 @@ fn setup_vulkan() -> Option<(VulkanEngine, ash::Device, vk::PhysicalDevice)> {
 fn vulkan_engine_drop_does_not_panic() {
     // Verifies that VulkanEngine's Drop impl (which calls destroy_instance)
     // executes cleanly without double-free or segfault.
-    let engine = match VulkanEngine::new() {
-        Ok(e) => e,
-        Err(_) => {
-            println!("Skipping: Vulkan not available");
-            return;
-        }
+    let Ok(engine) = VulkanEngine::new() else {
+        // NOTE: silently skips without GPU
+        eprintln!("SKIPPED: Vulkan not available");
+        return;
     };
 
     let (_, device_name) = engine
@@ -60,12 +58,10 @@ fn vulkan_engine_drop_does_not_panic() {
 
 #[test]
 fn gpu_buffer_create_and_destroy_no_crash() {
-    let (engine, device, p_device) = match setup_vulkan() {
-        Some(ctx) => ctx,
-        None => {
-            println!("Skipping: Vulkan not available");
-            return;
-        }
+    let Some((engine, device, p_device)) = setup_vulkan() else {
+        // NOTE: silently skips without GPU
+        eprintln!("SKIPPED: Vulkan not available");
+        return;
     };
 
     let gpu_buffer = GpuBuffer::new(
@@ -88,12 +84,10 @@ fn gpu_buffer_create_and_destroy_no_crash() {
 
 #[test]
 fn gpu_image_3d_create_and_destroy_no_crash() {
-    let (engine, device, p_device) = match setup_vulkan() {
-        Some(ctx) => ctx,
-        None => {
-            println!("Skipping: Vulkan not available");
-            return;
-        }
+    let Some((engine, device, p_device)) = setup_vulkan() else {
+        // NOTE: silently skips without GPU
+        eprintln!("SKIPPED: Vulkan not available");
+        return;
     };
 
     let image = GpuImage3D::new(&engine.instance, p_device, &device, IMAGE_3D_SIZE)
@@ -120,16 +114,14 @@ fn gpu_image_3d_create_and_destroy_no_crash() {
 
 #[test]
 fn gpu_buffer_write_then_read_roundtrip() {
-    let (engine, device, p_device) = match setup_vulkan() {
-        Some(ctx) => ctx,
-        None => {
-            println!("Skipping: Vulkan not available");
-            return;
-        }
+    let Some((engine, device, p_device)) = setup_vulkan() else {
+        // NOTE: silently skips without GPU
+        eprintln!("SKIPPED: Vulkan not available");
+        return;
     };
 
     let test_data: [f32; 4] = [1.0, 2.5, -3.0, 0.0];
-    let size_bytes = (test_data.len() * std::mem::size_of::<f32>()) as u64;
+    let size_bytes = (test_data.len() * size_of::<f32>()) as u64;
 
     let gpu_buffer = GpuBuffer::new(
         &engine.instance,

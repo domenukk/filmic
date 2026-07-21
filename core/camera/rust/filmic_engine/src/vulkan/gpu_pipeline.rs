@@ -1,10 +1,12 @@
+use std::{collections::HashMap, sync::Mutex};
+
 use ash::{Device, Instance, vk};
 
 use crate::{
     recipe::FilmRecipe,
     vulkan::{
         memory::{GpuImage3D, UploadContext},
-        pipeline::{PushConstants, GPU_FENCE_TIMEOUT_NS},
+        pipeline::{GPU_FENCE_TIMEOUT_NS, PushConstants},
         process_resources::ProcessResources,
     },
 };
@@ -13,7 +15,6 @@ pub(crate) const WORKGROUP_SIZE_DEMOSAIC_X: u32 = 16;
 pub(crate) const WORKGROUP_SIZE_DEMOSAIC_Y: u32 = 8;
 pub(crate) const WORKGROUP_SIZE_MAIN_X: u32 = 16;
 pub(crate) const WORKGROUP_SIZE_MAIN_Y: u32 = 8;
-
 
 pub const BINDING_INPUT: u32 = 0;
 pub const BINDING_OUTPUT: u32 = 1;
@@ -66,11 +67,12 @@ pub struct GpuPipeline {
     pub(crate) passthrough_layout: vk::DescriptorSetLayout,
     pub(crate) passthrough_pipeline_layout: vk::PipelineLayout,
     pub(crate) passthrough_pipeline: vk::Pipeline,
-    pub(crate) main_pipeline_cache: std::sync::Mutex<std::collections::HashMap<PipelineKey, vk::Pipeline>>,
+    pub(crate) main_pipeline_cache: Mutex<HashMap<PipelineKey, vk::Pipeline>>,
 }
 
 impl std::fmt::Debug for GpuPipeline {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // std::fmt qualification is required here by the Debug trait signature
         f.debug_struct("GpuPipeline")
             .field("common", &self.common)
             .field("demosaic_layout", &self.demosaic_layout)
@@ -84,6 +86,12 @@ impl std::fmt::Debug for GpuPipeline {
 }
 
 impl GpuPipeline {
+    /// Creates a new GPU pipeline with all shader stages and descriptor layouts.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if Vulkan pipeline creation, shader compilation,
+    /// or descriptor layout setup fails.
     pub fn new(
         instance: &Instance,
         pdevice: vk::PhysicalDevice,
@@ -91,16 +99,22 @@ impl GpuPipeline {
     ) -> Result<Self, String> {
         let common = crate::vulkan::common::VulkanCommon::new(instance, pdevice, device)?;
 
+        // Push constants structs are well under u32::MAX bytes
+        #[allow(clippy::cast_possible_truncation)]
+        let pc_size = size_of::<PushConstants>() as u32;
+        #[allow(clippy::cast_possible_truncation)]
+        let blur_pc_size = size_of::<BlurPushConstants>() as u32;
+
         let push_constant_ranges = [vk::PushConstantRange::builder()
             .stage_flags(vk::ShaderStageFlags::COMPUTE)
             .offset(0)
-            .size(std::mem::size_of::<PushConstants>() as u32)
+            .size(pc_size)
             .build()];
 
         let blur_push_constant_ranges = [vk::PushConstantRange::builder()
             .stage_flags(vk::ShaderStageFlags::COMPUTE)
             .offset(0)
-            .size(std::mem::size_of::<BlurPushConstants>() as u32)
+            .size(blur_pc_size)
             .build()];
 
         let (demosaic_layout, demosaic_pipeline_layout, demosaic_pipeline) =
@@ -131,10 +145,11 @@ impl GpuPipeline {
             passthrough_layout,
             passthrough_pipeline_layout,
             passthrough_pipeline,
-            main_pipeline_cache: std::sync::Mutex::new(std::collections::HashMap::new()),
+            main_pipeline_cache: Mutex::new(HashMap::new()),
         })
     }
 
+    #[must_use]
     pub fn create_push_constants(
         width: u32,
         height: u32,
@@ -142,6 +157,11 @@ impl GpuPipeline {
         time: f32,
         lut_enabled: bool,
     ) -> PushConstants {
+        // Image dimensions are well below 2^23, so f32 is exact
+        #[allow(clippy::cast_precision_loss)]
+        let width_f32 = width as f32;
+        #[allow(clippy::cast_precision_loss)]
+        let height_f32 = height as f32;
         PushConstants {
             curves_midpoint: recipe.curves_midpoint,
             vignette_amount: recipe.vignette_amount,
@@ -150,11 +170,11 @@ impl GpuPipeline {
             hdr_intensity: recipe.hdr_intensity,
             shadow_lift: recipe.shadow_lift,
             highlight_rolloff: recipe.highlight_rolloff,
-            width: width as f32,
-            height: height as f32,
+            width: width_f32,
+            height: height_f32,
             peaking_sensitivity: recipe.peaking_sensitivity,
             peaking_color: recipe.peaking_color,
-            zebra_stripes_enabled: if recipe.zebra_stripes_enabled { 1 } else { 0 },
+            zebra_stripes_enabled: i32::from(recipe.zebra_stripes_enabled),
             time,
             exposure_compensation: recipe.exposure_compensation,
             temperature: recipe.temperature,
@@ -171,12 +191,12 @@ impl GpuPipeline {
             chromatic_aberration_amount: recipe.chromatic_aberration_amount,
             lens_distortion_amount: recipe.lens_distortion_amount,
             log_mode: recipe.log_mode,
-            lut_enabled: if lut_enabled { 1 } else { 0 },
+            lut_enabled: i32::from(lut_enabled),
             tonemap_mode: recipe.tonemap_mode,
             is_raw: recipe.is_raw,
             black_level: recipe.black_level,
-            false_color_enabled: if recipe.false_color_enabled { 1 } else { 0 },
-            waveform_enabled: if recipe.waveform_enabled { 1 } else { 0 },
+            false_color_enabled: i32::from(recipe.false_color_enabled),
+            waveform_enabled: i32::from(recipe.waveform_enabled),
 
             curves_toe_r: recipe.curves_toe_r,
             curves_toe_g: recipe.curves_toe_g,
@@ -218,11 +238,14 @@ impl GpuPipeline {
         }
     }
 
-
     /// Allocates a command buffer, begins recording, copies the staging buffer to the input
     /// buffer, inserts a transfer→compute barrier, and computes push constants.
     ///
     /// Returns `(command_buffer, pc)` ready for the initial pass (demosaic or passthrough).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if command buffer allocation, recording, or system time retrieval fails.
     ///
     /// # Safety
     /// Caller must ensure `ctx` and `resources` are valid and the staging buffer has been written.
@@ -242,13 +265,13 @@ impl GpuPipeline {
                 .common
                 .device
                 .allocate_command_buffers(&alloc_info)
-                .map_err(|e| format!("Failed to allocate command buffers: {:?}", e))?[0];
+                .map_err(|e| format!("Failed to allocate command buffers: {e:?}"))?[0];
             let begin_info = vk::CommandBufferBeginInfo::builder()
                 .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
             self.common
                 .device
                 .begin_command_buffer(command_buffer, &begin_info)
-                .map_err(|e| format!("Failed to begin command buffer: {:?}", e))?;
+                .map_err(|e| format!("Failed to begin command buffer: {e:?}"))?;
 
             // Copy staging buffer to input buffer
             let copy_region = vk::BufferCopy::builder().src_offset(0).dst_offset(0).size(
@@ -277,29 +300,318 @@ impl GpuPipeline {
                 &[],
             );
 
-            let time = if params.recipe.time != 0.0 {
-                params.recipe.time
-            } else {
+            let time = if params.recipe.time == 0.0 {
                 std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
-                    .map_err(|e| format!("Failed to get system time: {}", e))?
+                    .map_err(|e| format!("Failed to get system time: {e}"))?
                     .as_secs_f32()
                     % 1000.0
+            } else {
+                params.recipe.time
             };
-            let pc =
-                Self::create_push_constants(params.width, params.height, params.recipe, time % 1000.0, params.lut.is_some());
+            let pc = Self::create_push_constants(
+                params.width,
+                params.height,
+                params.recipe,
+                time % 1000.0,
+                params.lut.is_some(),
+            );
 
             Ok((command_buffer, pc))
         }
     }
 
+    /// Records both horizontal and vertical blur passes with the required inter-pass
+    /// barriers onto `command_buffer`.
+    ///
+    /// Returns the two blur descriptor sets so the caller can free them later.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if descriptor allocation or blur pass recording fails.
+    ///
+    /// # Safety
+    ///
+    /// `command_buffer` must be in a recording state. The `intermediate_rgb_image` must
+    /// be in `SHADER_READ_ONLY_OPTIMAL` layout and `blurred_rgb_image` / `temp_blur_image`
+    /// must be in a layout compatible with storage writes.
+    unsafe fn record_blur_passes(
+        &self,
+        command_buffer: vk::CommandBuffer,
+        resources: &ProcessResources,
+        width: u32,
+        height: u32,
+    ) -> Result<[vk::DescriptorSet; 2], String> {
+        unsafe {
+            // Horizontal blur
+            let blur_set_h = self.record_blur_pass(
+                command_buffer,
+                resources.intermediate_rgb_image.view,
+                resources.temp_blur_image.view,
+                width,
+                height,
+                [1, 0],
+            )?;
+
+            // Memory barrier between blur passes
+            self.common.device.cmd_pipeline_barrier(
+                command_buffer,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::DependencyFlags::empty(),
+                &[vk::MemoryBarrier::builder()
+                    .src_access_mask(vk::AccessFlags::SHADER_WRITE)
+                    .dst_access_mask(vk::AccessFlags::SHADER_READ)
+                    .build()],
+                &[],
+                &[],
+            );
+
+            // Vertical blur
+            let blur_set_v = self.record_blur_pass(
+                command_buffer,
+                resources.temp_blur_image.view,
+                resources.blurred_rgb_image.view,
+                width,
+                height,
+                [0, 1],
+            )?;
+
+            // Transition blurred output → SHADER_READ_ONLY_OPTIMAL for the main pass
+            let barrier = vk::ImageMemoryBarrier::builder()
+                .old_layout(vk::ImageLayout::GENERAL)
+                .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .image(resources.blurred_rgb_image.image)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                })
+                .src_access_mask(vk::AccessFlags::SHADER_WRITE)
+                .dst_access_mask(vk::AccessFlags::SHADER_READ);
+
+            self.common.device.cmd_pipeline_barrier(
+                command_buffer,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::DependencyFlags::empty(),
+                &[],
+                &[],
+                std::slice::from_ref(&barrier),
+            );
+
+            Ok([blur_set_h, blur_set_v])
+        }
+    }
+
+    /// Transitions the output image, uploads uniforms, records the main colour-grading
+    /// pass, inserts the post-main barrier, and copies the result to the readback buffer.
+    ///
+    /// Returns the main-pass descriptor set so the caller can free it later.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if uniform upload, descriptor allocation, or pass recording fails.
+    ///
+    /// # Safety
+    ///
+    /// `command_buffer` must be in a recording state. Blur passes must have completed
+    /// (barriers already recorded). `output_rgb_image` layout is transitioned internally.
+    unsafe fn record_output_pass(
+        &self,
+        command_buffer: vk::CommandBuffer,
+        resources: &ProcessResources,
+        params: &ProcessingParams<'_>,
+        pc_slice: &[u8],
+    ) -> Result<vk::DescriptorSet, String> {
+        unsafe {
+            // Transition output_rgb_image: UNDEFINED → GENERAL
+            let out_image_barrier = vk::ImageMemoryBarrier::builder()
+                .old_layout(vk::ImageLayout::UNDEFINED)
+                .new_layout(vk::ImageLayout::GENERAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .image(resources.output_rgb_image.image)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                })
+                .src_access_mask(vk::AccessFlags::empty())
+                .dst_access_mask(vk::AccessFlags::SHADER_WRITE);
+
+            self.common.device.cmd_pipeline_barrier(
+                command_buffer,
+                vk::PipelineStageFlags::TOP_OF_PIPE,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::DependencyFlags::empty(),
+                &[],
+                &[],
+                std::slice::from_ref(&out_image_barrier),
+            );
+
+            // Update FilmSimUniforms buffer
+            let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
+                matrix: params.recipe.color_matrix,
+                saturation: params.recipe.saturation,
+                padding: [0.0; 3],
+            };
+            resources
+                .film_sim_buffer
+                .write_data(&self.common.device, &[uniforms])
+                .map_err(|e| format!("Failed to write film sim uniforms: {e:?}"))?;
+
+            let main_set = self.record_main_pass(
+                command_buffer,
+                resources,
+                params.recipe,
+                params.lut,
+                pc_slice,
+                [params.width, params.height],
+            )?;
+
+            // Transition output: GENERAL → TRANSFER_SRC_OPTIMAL
+            let barrier = vk::ImageMemoryBarrier::builder()
+                .old_layout(vk::ImageLayout::GENERAL)
+                .new_layout(vk::ImageLayout::TRANSFER_SRC_OPTIMAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .image(resources.output_rgb_image.image)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                })
+                .src_access_mask(vk::AccessFlags::SHADER_WRITE)
+                .dst_access_mask(vk::AccessFlags::TRANSFER_READ);
+
+            self.common.device.cmd_pipeline_barrier(
+                command_buffer,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::PipelineStageFlags::TRANSFER,
+                vk::DependencyFlags::empty(),
+                &[],
+                &[],
+                std::slice::from_ref(&barrier),
+            );
+
+            // Copy output_rgb_image → output_rgb_buffer
+            let copy_region = vk::BufferImageCopy::builder()
+                .buffer_offset(0)
+                .buffer_row_length(0)
+                .buffer_image_height(0)
+                .image_subresource(vk::ImageSubresourceLayers {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    mip_level: 0,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                })
+                .image_offset(vk::Offset3D { x: 0, y: 0, z: 0 })
+                .image_extent(vk::Extent3D {
+                    width: params.width,
+                    height: params.height,
+                    depth: 1,
+                })
+                .build();
+
+            self.common.device.cmd_copy_image_to_buffer(
+                command_buffer,
+                resources.output_rgb_image.image,
+                vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
+                resources.output_rgb_buffer.buffer,
+                std::slice::from_ref(&copy_region),
+            );
+
+            Ok(main_set)
+        }
+    }
+
+    /// Ends command buffer recording, submits to the queue with a fence, waits for
+    /// completion, and frees the descriptor sets and command buffer.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if command buffer finalisation, fence creation, queue
+    /// submission, fence wait, or descriptor set cleanup fails.
+    ///
+    /// # Safety
+    ///
+    /// `command_buffer` must be in a recording state ready to end.
+    /// All `descriptor_sets` must belong to `self.common.descriptor_pool`.
+    unsafe fn submit_and_wait(
+        &self,
+        ctx: &UploadContext,
+        command_buffer: vk::CommandBuffer,
+        descriptor_sets: &[vk::DescriptorSet],
+    ) -> Result<(), String> {
+        unsafe {
+            self.common
+                .device
+                .end_command_buffer(command_buffer)
+                .map_err(|e| format!("Failed to end command buffer: {e:?}"))?;
+
+            let submit_info =
+                vk::SubmitInfo::builder().command_buffers(std::slice::from_ref(&command_buffer));
+            let fence = self
+                .common
+                .device
+                .create_fence(&vk::FenceCreateInfo::default(), None)
+                .map_err(|e| format!("Failed to create fence: {e:?}"))?;
+            self.common
+                .device
+                .queue_submit(ctx.queue, std::slice::from_ref(&submit_info), fence)
+                .map_err(|e| format!("Failed to submit queue: {e:?}"))?;
+
+            match self
+                .common
+                .device
+                .wait_for_fences(&[fence], true, GPU_FENCE_TIMEOUT_NS)
+            {
+                Ok(()) => {}
+                Err(vk::Result::TIMEOUT) => {
+                    log::error!("GPU fence timeout after 5s — possible GPU hang");
+                    self.common.device.destroy_fence(fence, None);
+                    return Err("GPU processing timed out".into());
+                }
+                Err(e) => {
+                    self.common.device.destroy_fence(fence, None);
+                    return Err(format!("GPU fence wait failed: {e:?}"));
+                }
+            }
+
+            self.common.device.destroy_fence(fence, None);
+            self.common
+                .device
+                .free_descriptor_sets(self.common.descriptor_pool, descriptor_sets)
+                .map_err(|e| format!("Failed to free descriptor sets: {e:?}"))?;
+            self.common
+                .device
+                .free_command_buffers(ctx.command_pool, std::slice::from_ref(&command_buffer));
+        }
+
+        Ok(())
+    }
+
     /// Executes the shared pipeline stages: blur passes, main pass, fence management,
     /// and output readback. Called by both `process()` and `process_rgb()` after their
-    /// respective initial pass (demosaic or passthrough) has written to intermediate_rgb_image.
+    /// respective initial pass (demosaic or passthrough) has written to `intermediate_rgb_image`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if command buffer submission, fence wait, descriptor
+    /// allocation, or output memory mapping fails.
     ///
     /// # Safety
     /// The caller must ensure the command buffer is in a recording state and the initial
-    /// descriptor set has been recorded. The intermediate_rgb_image must be in GENERAL layout
+    /// descriptor set has been recorded. The `intermediate_rgb_image` must be in GENERAL layout
     /// after the initial pass write.
     unsafe fn execute_pipeline(
         &self,
@@ -338,227 +650,56 @@ impl GpuPipeline {
                 std::slice::from_ref(&barrier),
             );
 
-            // Blur Pass 1: Horizontal
-            let blur_set1 = self.record_blur_pass(
+            let [blur_set1, blur_set2] =
+                self.record_blur_passes(command_buffer, resources, params.width, params.height)?;
+
+            let main_set = self.record_output_pass(command_buffer, resources, params, pc_slice)?;
+
+            self.submit_and_wait(
+                ctx,
                 command_buffer,
-                resources.intermediate_rgb_image.view,
-                resources.temp_blur_image.view,
-                params.width,
-                params.height,
-                [1, 0],
+                &[initial_descriptor_set, main_set, blur_set1, blur_set2],
             )?;
-
-            // Memory barrier between blur passes
-            self.common.device.cmd_pipeline_barrier(
-                command_buffer,
-                vk::PipelineStageFlags::COMPUTE_SHADER,
-                vk::PipelineStageFlags::COMPUTE_SHADER,
-                vk::DependencyFlags::empty(),
-                &[vk::MemoryBarrier::builder()
-                    .src_access_mask(vk::AccessFlags::SHADER_WRITE)
-                    .dst_access_mask(vk::AccessFlags::SHADER_READ)
-                    .build()],
-                &[],
-                &[],
-            );
-
-            // Blur Pass 2: Vertical
-            let blur_set2 = self.record_blur_pass(
-                command_buffer,
-                resources.temp_blur_image.view,
-                resources.blurred_rgb_image.view,
-                params.width,
-                params.height,
-                [0, 1],
-            )?;
-
-            // Memory barrier to ensure blur completes before main pass
-            let barrier = vk::ImageMemoryBarrier::builder()
-                .old_layout(vk::ImageLayout::GENERAL)
-                .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
-                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                .image(resources.blurred_rgb_image.image)
-                .subresource_range(vk::ImageSubresourceRange {
-                    aspect_mask: vk::ImageAspectFlags::COLOR,
-                    base_mip_level: 0,
-                    level_count: 1,
-                    base_array_layer: 0,
-                    layer_count: 1,
-                })
-                .src_access_mask(vk::AccessFlags::SHADER_WRITE)
-                .dst_access_mask(vk::AccessFlags::SHADER_READ);
-
-            self.common.device.cmd_pipeline_barrier(
-                command_buffer,
-                vk::PipelineStageFlags::COMPUTE_SHADER,
-                vk::PipelineStageFlags::COMPUTE_SHADER,
-                vk::DependencyFlags::empty(),
-                &[],
-                &[],
-                std::slice::from_ref(&barrier),
-            );
-
-            // Transition output_rgb_image to GENERAL layout before Main Pass
-            let out_image_barrier = vk::ImageMemoryBarrier::builder()
-                .old_layout(vk::ImageLayout::UNDEFINED)
-                .new_layout(vk::ImageLayout::GENERAL)
-                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                .image(resources.output_rgb_image.image)
-                .subresource_range(vk::ImageSubresourceRange {
-                    aspect_mask: vk::ImageAspectFlags::COLOR,
-                    base_mip_level: 0,
-                    level_count: 1,
-                    base_array_layer: 0,
-                    layer_count: 1,
-                })
-                .src_access_mask(vk::AccessFlags::empty())
-                .dst_access_mask(vk::AccessFlags::SHADER_WRITE);
-
-            self.common.device.cmd_pipeline_barrier(
-                command_buffer,
-                vk::PipelineStageFlags::TOP_OF_PIPE,
-                vk::PipelineStageFlags::COMPUTE_SHADER,
-                vk::DependencyFlags::empty(),
-                &[],
-                &[],
-                std::slice::from_ref(&out_image_barrier),
-            );
-
-            // Update FilmSimUniforms buffer
-            let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
-                matrix: params.recipe.color_matrix,
-                saturation: params.recipe.saturation,
-                padding: [0.0; 3],
-            };
-            resources
-                .film_sim_buffer
-                .write_data(&self.common.device, &[uniforms])
-                .map_err(|e| format!("Failed to write film sim uniforms: {:?}", e))?;
-
-            let main_set = self.record_main_pass(
-                command_buffer,
-                resources,
-                params.recipe,
-                params.lut,
-                pc_slice,
-                [params.width, params.height],
-            )?;
-
-            // Memory barrier to ensure main pass writes are visible to transfer
-            let barrier = vk::ImageMemoryBarrier::builder()
-                .old_layout(vk::ImageLayout::GENERAL)
-                .new_layout(vk::ImageLayout::TRANSFER_SRC_OPTIMAL)
-                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                .image(resources.output_rgb_image.image)
-                .subresource_range(vk::ImageSubresourceRange {
-                    aspect_mask: vk::ImageAspectFlags::COLOR,
-                    base_mip_level: 0,
-                    level_count: 1,
-                    base_array_layer: 0,
-                    layer_count: 1,
-                })
-                .src_access_mask(vk::AccessFlags::SHADER_WRITE)
-                .dst_access_mask(vk::AccessFlags::TRANSFER_READ);
-
-            self.common.device.cmd_pipeline_barrier(
-                command_buffer,
-                vk::PipelineStageFlags::COMPUTE_SHADER,
-                vk::PipelineStageFlags::TRANSFER,
-                vk::DependencyFlags::empty(),
-                &[],
-                &[],
-                std::slice::from_ref(&barrier),
-            );
-
-            // Copy output_rgb_image to output_rgb_buffer
-            let copy_region = vk::BufferImageCopy::builder()
-                .buffer_offset(0)
-                .buffer_row_length(0)
-                .buffer_image_height(0)
-                .image_subresource(vk::ImageSubresourceLayers {
-                    aspect_mask: vk::ImageAspectFlags::COLOR,
-                    mip_level: 0,
-                    base_array_layer: 0,
-                    layer_count: 1,
-                })
-                .image_offset(vk::Offset3D { x: 0, y: 0, z: 0 })
-                .image_extent(vk::Extent3D {
-                    width: params.width,
-                    height: params.height,
-                    depth: 1,
-                })
-                .build();
-
-            self.common.device.cmd_copy_image_to_buffer(
-                command_buffer,
-                resources.output_rgb_image.image,
-                vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
-                resources.output_rgb_buffer.buffer,
-                std::slice::from_ref(&copy_region),
-            );
-
-            self.common
-                .device
-                .end_command_buffer(command_buffer)
-                .map_err(|e| format!("Failed to end command buffer: {:?}", e))?;
-
-            let submit_info =
-                vk::SubmitInfo::builder().command_buffers(std::slice::from_ref(&command_buffer));
-            let fence = self
-                .common
-                .device
-                .create_fence(&vk::FenceCreateInfo::default(), None)
-                .map_err(|e| format!("Failed to create fence: {:?}", e))?;
-            self.common
-                .device
-                .queue_submit(ctx.queue, std::slice::from_ref(&submit_info), fence)
-                .map_err(|e| format!("Failed to submit queue: {:?}", e))?;
-            match self
-                .common
-                .device
-                .wait_for_fences(&[fence], true, GPU_FENCE_TIMEOUT_NS)
-            {
-                Ok(()) => {}
-                Err(vk::Result::TIMEOUT) => {
-                    log::error!("GPU fence timeout after 5s — possible GPU hang");
-                    self.common.device.destroy_fence(fence, None);
-                    return Err("GPU processing timed out".into());
-                }
-                Err(e) => {
-                    self.common.device.destroy_fence(fence, None);
-                    return Err(format!("GPU fence wait failed: {:?}", e));
-                }
-            }
-
-            self.common.device.destroy_fence(fence, None);
-            self.common
-                .device
-                .free_descriptor_sets(
-                    self.common.descriptor_pool,
-                    &[initial_descriptor_set, main_set, blur_set1, blur_set2],
-                )
-                .map_err(|e| format!("Failed to free descriptor sets: {:?}", e))?;
-            self.common
-                .device
-                .free_command_buffers(ctx.command_pool, std::slice::from_ref(&command_buffer));
         }
 
-        let out_data_len = (params.width as usize)
-            .checked_mul(params.height as usize)
+        // SAFETY: GPU work has completed (fence waited above), so buffer memory is safe to read.
+        unsafe { self.readback_output(resources, params.width, params.height) }
+    }
+
+    /// Reads back processed output from GPU memory into a `Vec<u8>` of sRGB pixels.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if buffer size overflows or GPU memory mapping fails.
+    ///
+    /// # Safety
+    ///
+    /// Caller must ensure GPU work writing to the output buffer has completed.
+    unsafe fn readback_output(
+        &self,
+        resources: &ProcessResources,
+        width: u32,
+        height: u32,
+    ) -> Result<Vec<u8>, String> {
+        // Image dimensions fit in usize on all supported platforms
+        #[allow(clippy::cast_possible_truncation)]
+        let width_usize = width as usize;
+        #[allow(clippy::cast_possible_truncation)]
+        let height_usize = height as usize;
+
+        let out_data_len = width_usize
+            .checked_mul(height_usize)
             .and_then(|n| n.checked_mul(4))
             .ok_or_else(|| "Buffer size overflow".to_string())?;
         let mut out_data = vec![0u8; out_data_len];
 
-        let map_size = (params.width as u64)
-            .checked_mul(params.height as u64)
+        let map_size = u64::from(width)
+            .checked_mul(u64::from(height))
             .and_then(|n| n.checked_mul(16))
             .ok_or_else(|| "Buffer size overflow".to_string())?;
 
-        let slice_len = (params.width as usize)
-            .checked_mul(params.height as usize)
+        let slice_len = width_usize
+            .checked_mul(height_usize)
             .and_then(|n| n.checked_mul(4))
             .ok_or_else(|| "Buffer size overflow".to_string())?;
 
@@ -572,12 +713,16 @@ impl GpuPipeline {
                     map_size,
                     vk::MemoryMapFlags::empty(),
                 )
-                .map_err(|e| format!("Failed to map memory: {:?}", e))?
+                .map_err(|e| format!("Failed to map memory: {e:?}"))?
                 as *const f32;
 
             let slice = std::slice::from_raw_parts(data_ptr, slice_len);
             for (i, &f) in slice.iter().enumerate() {
-                out_data[i] = (f.clamp(0.0, 1.0) * 255.0) as u8;
+                // Quantising to 8-bit sRGB: truncation to u8 is intentional
+                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                {
+                    out_data[i] = (f.clamp(0.0, 1.0) * 255.0) as u8;
+                }
             }
             self.common
                 .device
@@ -587,6 +732,11 @@ impl GpuPipeline {
         Ok(out_data)
     }
 
+    /// Processes raw Bayer image data through the full GPU pipeline.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if resource allocation, GPU execution, or readback fails.
     pub fn process(
         &self,
         ctx: &UploadContext,
@@ -596,6 +746,8 @@ impl GpuPipeline {
         recipe: &FilmRecipe,
         lut: Option<&GpuImage3D>,
     ) -> Result<Vec<u8>, String> {
+        // Image dimensions fit in usize on all supported 64-bit platforms
+        #[allow(clippy::cast_possible_truncation)]
         let expected_size = (width as usize)
             .checked_mul(height as usize)
             .and_then(|n| n.checked_mul(2))
@@ -624,14 +776,15 @@ impl GpuPipeline {
             .write_data(&self.common.device, &raw_floats)
             .map_err(|e| e.to_string())?;
 
-        let params = ProcessingParams { width, height, recipe, lut };
+        let params = ProcessingParams {
+            width,
+            height,
+            recipe,
+            lut,
+        };
         unsafe {
-            let (command_buffer, pc) = self.begin_recording(
-                ctx,
-                &resources,
-                raw_floats.len() as u64,
-                &params,
-            )?;
+            let (command_buffer, pc) =
+                self.begin_recording(ctx, &resources, raw_floats.len() as u64, &params)?;
             let pc_slice = bytemuck::bytes_of(&pc);
 
             // Transition intermediate_rgb_image to GENERAL layout before Demosaic
@@ -681,6 +834,11 @@ impl GpuPipeline {
         }
     }
 
+    /// Processes pre-demosaiced RGB image data through the GPU pipeline.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if resource allocation, GPU execution, or readback fails.
     pub fn process_rgb(
         &self,
         ctx: &UploadContext,
@@ -690,6 +848,8 @@ impl GpuPipeline {
         recipe: &FilmRecipe,
         lut: Option<&GpuImage3D>,
     ) -> Result<Vec<u8>, String> {
+        // Image dimensions fit in usize on all supported 64-bit platforms
+        #[allow(clippy::cast_possible_truncation)]
         let capacity = (width as usize)
             .checked_mul(height as usize)
             .and_then(|n| n.checked_mul(4))
@@ -716,15 +876,43 @@ impl GpuPipeline {
             .write_data(&self.common.device, &rgb_floats)
             .map_err(|e| e.to_string())?;
 
-        let params = ProcessingParams { width, height, recipe, lut };
+        let params = ProcessingParams {
+            width,
+            height,
+            recipe,
+            lut,
+        };
         unsafe {
-            let (command_buffer, pc) = self.begin_recording(
-                ctx,
-                &resources,
-                rgb_floats.len() as u64,
-                &params,
-            )?;
+            let (command_buffer, pc) =
+                self.begin_recording(ctx, &resources, rgb_floats.len() as u64, &params)?;
             let pc_slice = bytemuck::bytes_of(&pc);
+
+            // Transition intermediate_rgb_image to GENERAL layout before Passthrough
+            let in_image_barrier = vk::ImageMemoryBarrier::builder()
+                .old_layout(vk::ImageLayout::UNDEFINED)
+                .new_layout(vk::ImageLayout::GENERAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .image(resources.intermediate_rgb_image.image)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                })
+                .src_access_mask(vk::AccessFlags::empty())
+                .dst_access_mask(vk::AccessFlags::SHADER_WRITE);
+
+            self.common.device.cmd_pipeline_barrier(
+                command_buffer,
+                vk::PipelineStageFlags::TOP_OF_PIPE,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::DependencyFlags::empty(),
+                &[],
+                &[],
+                std::slice::from_ref(&in_image_barrier),
+            );
 
             let passthrough_set = self.record_passthrough_pass(
                 command_buffer,
@@ -746,6 +934,16 @@ impl GpuPipeline {
         }
     }
 
+    /// Retrieves a cached specialized pipeline or compiles and caches a new one.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the pipeline cache lock is poisoned, shader compilation
+    /// fails, or Vulkan pipeline creation fails.
+    ///
+    /// # Safety
+    ///
+    /// Caller must ensure the device is valid.
     pub(crate) unsafe fn get_or_create_specialized_pipeline(
         &self,
         log_mode: i32,
@@ -759,14 +957,12 @@ impl GpuPipeline {
             tonemap_mode,
             is_raw,
         };
-        {
-            let cache = self
-                .main_pipeline_cache
-                .lock()
-                .map_err(|e| format!("Failed to lock pipeline cache: {:?}", e))?;
-            if let Some(&pipeline) = cache.get(&key) {
-                return Ok(pipeline);
-            }
+        let mut cache = self
+            .main_pipeline_cache
+            .lock()
+            .map_err(|e| format!("Failed to lock pipeline cache: {e:?}"))?;
+        if let Some(&pipeline) = cache.get(&key) {
+            return Ok(pipeline);
         }
 
         let spec_source = crate::vulkan::pipeline::get_specialized_shader_source(
@@ -779,7 +975,7 @@ impl GpuPipeline {
 
         let shader_module =
             crate::vulkan::pipeline::create_compute_shader(&self.common.device, &spec_source)
-                .map_err(|e| format!("Failed to compile specialized capture shader: {:?}", e))?;
+                .map_err(|e| format!("Failed to compile specialized capture shader: {e:?}"))?;
 
         let main_name = c"main";
         let shader_stage_info = vk::PipelineShaderStageCreateInfo::builder()
@@ -796,17 +992,11 @@ impl GpuPipeline {
                 .device
                 .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info.build()], None)
                 .map_err(|e| {
-                    format!(
-                        "Failed to create specialized capture compute pipeline: {:?}",
-                        e
-                    )
+                    format!("Failed to create specialized capture compute pipeline: {e:?}")
                 })?[0]
         };
 
-        self.main_pipeline_cache
-            .lock()
-            .map_err(|e| format!("Failed to lock pipeline cache for insert: {:?}", e))?
-            .insert(key, pipeline);
+        cache.insert(key, pipeline);
 
         Ok(pipeline)
     }
@@ -847,7 +1037,7 @@ impl GpuPipeline {
             for (_, pipe) in self
                 .main_pipeline_cache
                 .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .drain()
             {
                 self.common.device.destroy_pipeline(pipe, None);
@@ -884,12 +1074,16 @@ mod tests {
             ..FilmRecipe::default()
         };
         let pc = GpuPipeline::create_push_constants(1920, 1080, &recipe, 123.45, false);
-        assert_eq!(pc.width, 1920.0);
-        assert_eq!(pc.height, 1080.0);
-        assert_eq!(pc.time, 123.45);
-        assert_eq!(pc.curves_midpoint, 0.5);
-        assert_eq!(pc.vignette_amount, 0.2);
-        assert_eq!(pc.grain_amount, 0.1);
+        // Values are direct assignments with no arithmetic — exact comparison is correct.
+        #[allow(clippy::float_cmp)]
+        {
+            assert_eq!(pc.width, 1920.0);
+            assert_eq!(pc.height, 1080.0);
+            assert_eq!(pc.time, 123.45);
+            assert_eq!(pc.curves_midpoint, 0.5);
+            assert_eq!(pc.vignette_amount, 0.2);
+            assert_eq!(pc.grain_amount, 0.1);
+        }
     }
 
     #[test]

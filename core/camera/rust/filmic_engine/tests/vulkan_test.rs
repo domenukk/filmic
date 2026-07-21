@@ -12,7 +12,7 @@ fn test_headless_vulkan_init() {
         .expect("Failed to locate any valid Vulkan Rendering Device!");
 
     println!("Successfully Bootstrapped Headless Vulkan Context!");
-    println!("Selected Render Device: {:?}", name);
+    println!("Selected Render Device: {name:?}");
 
     // As long as this executes without panicking, the core `ash` boundary is completely safe!
 }

@@ -1,11 +1,17 @@
+/// Pixel offset between two aligned frames.
 #[derive(Debug)]
 pub struct AlignmentOffset {
+    /// Horizontal shift in pixels.
     pub dx: i32,
+    /// Vertical shift in pixels.
     pub dy: i32,
 }
 
 /// Simple block-matching alignment for RAW Bayer frames.
 /// For performance, we downsample the structural green channel to find the best match.
+///
+/// Returns `(0, 0)` when the image is too small for the search window, or when
+/// frames are identical.
 #[must_use]
 pub fn calculate_alignment(
     base_frame: &[u8],
@@ -13,37 +19,55 @@ pub fn calculate_alignment(
     width: u32,
     height: u32,
 ) -> AlignmentOffset {
+    // Bytes per pixel (RGBA)
+    const BPP: usize = 4;
+    // Green channel offset within each pixel
+    const GREEN: usize = 1;
+
     // Search window size (pixels)
-    let search_range = 16;
-    let block_size = 64;
+    let search_range: i32 = 16;
+    let block_size: usize = 64;
+
+    // Minimum dimensions: the central block plus the search range on both sides.
+    #[allow(clippy::cast_sign_loss)] // search_range is a positive constant
+    let min_extent = block_size + search_range as usize;
+    let min_dim = min_extent * 2;
+    if (width as usize) < min_dim || (height as usize) < min_dim {
+        return AlignmentOffset { dx: 0, dy: 0 };
+    }
 
     // Pick a central block for matching
-    let cx = (width / 2) as usize;
-    let cy = (height / 2) as usize;
+    let cx = (width as usize) / 2;
+    let cy = (height as usize) / 2;
+    let w = width as usize;
+    #[allow(clippy::cast_possible_wrap)] // image dimensions are always < i32::MAX
+    let (width_i32, height_i32) = (width as i32, height as i32);
 
-    let mut best_dx = 0;
-    let mut best_dy = 0;
+    let (mut match_x, mut match_y) = (0_i32, 0_i32);
     let mut min_sad = u64::MAX;
 
     // 1. Calculate SAD at (0,0) first to set a baseline
-    let mut sad0: u64 = 0;
-    let mut valid0 = 0;
+    let mut baseline_sad: u64 = 0;
+    let mut best_valid: u64 = 0;
     for by in 0..block_size {
         for bx in 0..block_size {
             let y = cy + by;
             let x = cx + bx;
-            let base_idx = (y * width as usize + x) * 4;
-            if base_idx + 1 < base_frame.len() && base_idx + 1 < target_frame.len() {
-                let diff = (i16::from(base_frame[base_idx + 1])
-                    - i16::from(target_frame[base_idx + 1]))
-                .abs();
-                sad0 += diff as u64;
-                valid0 += 1;
+            let base_idx = (y * w + x) * BPP + GREEN;
+            if base_idx < base_frame.len() && base_idx < target_frame.len() {
+                let diff =
+                    (i16::from(base_frame[base_idx]) - i16::from(target_frame[base_idx])).abs();
+                // diff.abs() is in [0, 255], always fits in u64
+                #[allow(clippy::cast_sign_loss)] // abs() guarantees non-negative
+                {
+                    baseline_sad += diff as u64;
+                }
+                best_valid += 1;
             }
         }
     }
-    if valid0 > 0 {
-        min_sad = sad0; // Use raw SAD for baseline
+    if best_valid > 0 {
+        min_sad = baseline_sad; // Use raw SAD for baseline
         if min_sad == 0 {
             return AlignmentOffset { dx: 0, dy: 0 };
         }
@@ -57,30 +81,38 @@ pub fn calculate_alignment(
             }
 
             let mut sad: u64 = 0;
-            let mut valid_pixels = 0;
+            let mut valid_pixels: u64 = 0;
 
             for by in 0..block_size {
                 for bx in 0..block_size {
                     let y = cy + by;
                     let x = cx + bx;
 
+                    // target_y/target_x are i32; checked above that cx/cy are large enough.
+                    #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
+                    // y, x are bounded by image dimensions (< i32::MAX)
                     let target_y = y as i32 + dy;
+                    #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
                     let target_x = x as i32 + dx;
 
                     if target_y >= 0
-                        && target_y < height as i32
+                        && target_y < height_i32
                         && target_x >= 0
-                        && target_x < width as i32
+                        && target_x < width_i32
                     {
-                        let base_idx = (y * width as usize + x) * 4;
-                        let target_idx =
-                            (target_y as usize * width as usize + target_x as usize) * 4;
+                        let base_idx = (y * w + x) * BPP + GREEN;
+                        // target_y/target_x are non-negative per the guard above
+                        #[allow(clippy::cast_sign_loss)]
+                        let target_idx = (target_y as usize * w + target_x as usize) * BPP + GREEN;
 
-                        if target_idx + 1 < target_frame.len() && base_idx + 1 < base_frame.len() {
-                            let diff = (i16::from(base_frame[base_idx + 1])
-                                - i16::from(target_frame[target_idx + 1]))
+                        if target_idx < target_frame.len() && base_idx < base_frame.len() {
+                            let diff = (i16::from(base_frame[base_idx])
+                                - i16::from(target_frame[target_idx]))
                             .abs();
-                            sad += diff as u64;
+                            #[allow(clippy::cast_sign_loss)] // abs() guarantees non-negative
+                            {
+                                sad += diff as u64;
+                            }
                             valid_pixels += 1;
                         }
                     }
@@ -89,17 +121,17 @@ pub fn calculate_alignment(
 
             if valid_pixels > 0 {
                 // If block sizes differ (at edges), we must normalize.
-                // To avoid precision loss, we compare sad * valid0 < sad0 * valid_pixels
-                if sad * (valid0 as u64) < min_sad * (valid_pixels as u64) {
+                // To avoid precision loss, we compare sad * best_valid < min_sad * valid_pixels
+                if sad * best_valid < min_sad * valid_pixels {
                     min_sad = sad;
-                    valid0 = valid_pixels; // Update baseline valid count
-                    best_dx = dx;
-                    best_dy = dy;
+                    best_valid = valid_pixels; // Update baseline valid count
+                    match_x = dx;
+                    match_y = dy;
                 }
                 if min_sad == 0 {
                     return AlignmentOffset {
-                        dx: best_dx,
-                        dy: best_dy,
+                        dx: match_x,
+                        dy: match_y,
                     };
                 }
             }
@@ -107,8 +139,8 @@ pub fn calculate_alignment(
     }
 
     AlignmentOffset {
-        dx: best_dx,
-        dy: best_dy,
+        dx: match_x,
+        dy: match_y,
     }
 }
 
@@ -138,7 +170,10 @@ mod tests {
                     .wrapping_mul(137)
                     .wrapping_add(y.wrapping_mul(97))
                     .wrapping_add(x.wrapping_mul(y).wrapping_mul(13));
-                frame[idx + 1] = (hash % 256) as u8;
+                #[allow(clippy::cast_possible_truncation)] // % 256 guarantees value fits in u8
+                {
+                    frame[idx + 1] = (hash % 256) as u8;
+                }
             }
         }
         frame
@@ -159,19 +194,19 @@ mod tests {
         // Shift the target frame by (dx=3, dy=2): for each pixel at (x,y) in target,
         // copy from (x-3, y-2) in base. This means the alignment should detect
         // offset = (3, 2) (target is shifted right and down relative to base).
-        let shift_dx: i32 = 3;
-        let shift_dy: i32 = 2;
+        let (expected_x, expected_y) = (3_i32, 2_i32);
+        #[allow(clippy::cast_possible_wrap)] // test constants fit in i32
+        let (test_w, test_h) = (TEST_WIDTH as i32, TEST_HEIGHT as i32);
         let mut target = vec![0u8; base.len()];
-        for y in 0..TEST_HEIGHT as i32 {
-            for x in 0..TEST_WIDTH as i32 {
-                let src_x = x - shift_dx;
-                let src_y = y - shift_dy;
-                if src_x >= 0
-                    && src_x < TEST_WIDTH as i32
-                    && src_y >= 0
-                    && src_y < TEST_HEIGHT as i32
-                {
+        for y in 0..test_h {
+            for x in 0..test_w {
+                let src_x = x - expected_x;
+                let src_y = y - expected_y;
+                if src_x >= 0 && src_x < test_w && src_y >= 0 && src_y < test_h {
+                    // All values are non-negative per the loop range and if condition
+                    #[allow(clippy::cast_sign_loss)]
                     let dst_idx = (y as usize * TEST_WIDTH as usize + x as usize) * BPP;
+                    #[allow(clippy::cast_sign_loss)]
                     let src_idx = (src_y as usize * TEST_WIDTH as usize + src_x as usize) * BPP;
                     target[dst_idx + 1] = base[src_idx + 1];
                 }
@@ -180,14 +215,25 @@ mod tests {
 
         let offset = calculate_alignment(&base, &target, TEST_WIDTH, TEST_HEIGHT);
         assert_eq!(
-            offset.dx, shift_dx,
-            "expected dx={shift_dx}, got dx={}",
-            offset.dx
+            offset.dx,
+            expected_x,
+            "expected dx={expected_x}, got dx={actual}",
+            actual = offset.dx
         );
         assert_eq!(
-            offset.dy, shift_dy,
-            "expected dy={shift_dy}, got dy={}",
-            offset.dy
+            offset.dy,
+            expected_y,
+            "expected dy={expected_y}, got dy={actual}",
+            actual = offset.dy
         );
+    }
+
+    #[test]
+    fn test_calculate_alignment_too_small() {
+        // Image smaller than block_size*2 + search_range*2 = 160
+        let tiny = vec![0u8; 32 * 32 * 4];
+        let offset = calculate_alignment(&tiny, &tiny, 32, 32);
+        assert_eq!(offset.dx, 0, "too-small image must return zero dx");
+        assert_eq!(offset.dy, 0, "too-small image must return zero dy");
     }
 }

@@ -33,15 +33,13 @@ fn setup_vulkan() -> Option<(VulkanEngine, ash::Device, vk::PhysicalDevice)> {
 
 #[test]
 fn test_vulkan_buffer_allocation_and_mapping() {
-    let (engine, device, p_device) = match setup_vulkan() {
-        Some(x) => x,
-        None => {
-            println!("Skipping test: Vulkan not available");
-            return;
-        }
+    let Some((engine, device, p_device)) = setup_vulkan() else {
+        // NOTE: silently skips without GPU
+        eprintln!("SKIPPED: Vulkan not available");
+        return;
     };
     let test_data: Vec<f32> = vec![0.5, 1.0, 1.5, 2.0, 2.5, 3.0];
-    let size_in_bytes = (test_data.len() * std::mem::size_of::<f32>()) as u64;
+    let size_in_bytes = (test_data.len() * size_of::<f32>()) as u64;
 
     let gpu_buffer = GpuBuffer::new(
         &engine.instance,
@@ -65,16 +63,14 @@ fn test_vulkan_buffer_allocation_and_mapping() {
 #[test]
 
 fn test_memory_out_of_bounds_write_protection() {
-    let (engine, device, p_device) = match setup_vulkan() {
-        Some(x) => x,
-        None => {
-            println!("Skipping test: Vulkan not available");
-            return;
-        }
+    let Some((engine, device, p_device)) = setup_vulkan() else {
+        // NOTE: silently skips without GPU
+        eprintln!("SKIPPED: Vulkan not available");
+        return;
     };
 
     // Allocate exactly enough space for 2 floats
-    let size_in_bytes = (2 * std::mem::size_of::<f32>()) as u64;
+    let size_in_bytes = (2 * size_of::<f32>()) as u64;
     let gpu_buffer = GpuBuffer::new(
         &engine.instance,
         p_device,
@@ -112,15 +108,13 @@ fn test_memory_out_of_bounds_write_protection() {
 #[test]
 
 fn test_memory_out_of_bounds_read_protection() {
-    let (engine, device, p_device) = match setup_vulkan() {
-        Some(x) => x,
-        None => {
-            println!("Skipping test: Vulkan not available");
-            return;
-        }
+    let Some((engine, device, p_device)) = setup_vulkan() else {
+        // NOTE: silently skips without GPU
+        eprintln!("SKIPPED: Vulkan not available");
+        return;
     };
 
-    let size_in_bytes = (2 * std::mem::size_of::<f32>()) as u64;
+    let size_in_bytes = (2 * size_of::<f32>()) as u64;
     let gpu_buffer = GpuBuffer::new(
         &engine.instance,
         p_device,
@@ -135,7 +129,7 @@ fn test_memory_out_of_bounds_read_protection() {
 
     {
         let err = result.as_ref().unwrap_err();
-        log::debug!("Expected error: {:?}", err);
+        log::debug!("Expected error: {err:?}");
     }
     assert_eq!(
         result.unwrap_err().to_string(),
@@ -149,14 +143,13 @@ fn test_memory_out_of_bounds_read_protection() {
 }
 
 #[test]
-
+// Exact bit-pattern comparison is intentional.
+#[allow(clippy::cast_precision_loss, clippy::float_cmp)]
 fn test_concurrent_buffer_lifecycles() {
-    let (engine, device, p_device) = match setup_vulkan() {
-        Some(x) => x,
-        None => {
-            println!("Skipping test: Vulkan not available");
-            return;
-        }
+    let Some((engine, device, p_device)) = setup_vulkan() else {
+        // NOTE: silently skips without GPU
+        eprintln!("SKIPPED: Vulkan not available");
+        return;
     };
     let size_in_bytes = 1024; // 1 KB
 
@@ -195,14 +188,13 @@ fn test_concurrent_buffer_lifecycles() {
 }
 
 #[test]
-
+// Exact bit-pattern comparison is intentional.
+#[allow(clippy::float_cmp)]
 fn test_extreme_floating_point_preservation() {
-    let (engine, device, p_device) = match setup_vulkan() {
-        Some(x) => x,
-        None => {
-            println!("Skipping test: Vulkan not available");
-            return;
-        }
+    let Some((engine, device, p_device)) = setup_vulkan() else {
+        // NOTE: silently skips without GPU
+        eprintln!("SKIPPED: Vulkan not available");
+        return;
     };
 
     let extreme_data: Vec<f32> = vec![
@@ -213,7 +205,7 @@ fn test_extreme_floating_point_preservation() {
         0.0,
         -0.0,
     ];
-    let size_in_bytes = (extreme_data.len() * std::mem::size_of::<f32>()) as u64;
+    let size_in_bytes = (extreme_data.len() * size_of::<f32>()) as u64;
 
     let gpu_buffer = GpuBuffer::new(
         &engine.instance,
@@ -227,10 +219,63 @@ fn test_extreme_floating_point_preservation() {
 
     let downloaded: Vec<f32> = gpu_buffer.read_data(&device, extreme_data.len()).unwrap();
 
-    assert_eq!(extreme_data[0].is_infinite(), downloaded[0].is_infinite());
-    assert_eq!(extreme_data[1].is_infinite(), downloaded[1].is_infinite());
-    assert_eq!(extreme_data[2], downloaded[2]);
-    assert_eq!(extreme_data[3], downloaded[3]);
+    // Verify +infinity preserved with correct sign
+    assert!(
+        downloaded[0].is_infinite() && downloaded[0].is_sign_positive(),
+        "index 0 must be +infinity, got {}",
+        downloaded[0]
+    );
+    // Verify -infinity preserved with correct sign
+    assert!(
+        downloaded[1].is_infinite() && downloaded[1].is_sign_negative(),
+        "index 1 must be -infinity, got {}",
+        downloaded[1]
+    );
+    // f32::MAX and MIN_POSITIVE exact match
+    assert_eq!(extreme_data[2], downloaded[2], "f32::MAX must roundtrip");
+    assert_eq!(
+        extreme_data[3], downloaded[3],
+        "f32::MIN_POSITIVE must roundtrip"
+    );
+    // Zero values
+    assert_eq!(downloaded[4], 0.0, "0.0 must roundtrip");
+    assert_eq!(downloaded[5], 0.0, "-0.0 must roundtrip as 0.0");
+
+    gpu_buffer.destroy(&device);
+    unsafe {
+        device.destroy_device(None);
+    }
+}
+
+#[test]
+fn test_nan_gpu_roundtrip() {
+    let Some((engine, device, p_device)) = setup_vulkan() else {
+        // NOTE: silently skips without GPU
+        eprintln!("SKIPPED: Vulkan not available");
+        return;
+    };
+
+    let nan_data: Vec<f32> = vec![f32::NAN];
+    let size_in_bytes = size_of::<f32>() as u64;
+
+    let gpu_buffer = GpuBuffer::new(
+        &engine.instance,
+        p_device,
+        &device,
+        size_in_bytes,
+        vk::BufferUsageFlags::STORAGE_BUFFER,
+    )
+    .expect("NaN buffer allocation");
+    gpu_buffer
+        .write_data(&device, &nan_data)
+        .expect("write NaN");
+
+    let downloaded: Vec<f32> = gpu_buffer.read_data(&device, 1).expect("read NaN");
+    assert!(
+        downloaded[0].is_nan(),
+        "NaN must survive GPU roundtrip, got {}",
+        downloaded[0]
+    );
 
     gpu_buffer.destroy(&device);
     unsafe {

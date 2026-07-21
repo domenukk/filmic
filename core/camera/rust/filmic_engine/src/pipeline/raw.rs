@@ -11,7 +11,6 @@ pub const RGBA_CHANNELS: usize = 4;
 pub const SINGLE_FRAME: usize = 1;
 
 const JPEG_SOI_MARKER: &[u8] = &[0xFF, 0xD8];
-const CFA_NAME_RGGB_STR: &str = "RGGB";
 const CFA_NAME_BGGR_STR: &str = "BGGR";
 const CFA_NAME_GRBG_STR: &str = "GRBG";
 const CFA_NAME_GBRG_STR: &str = "GBRG";
@@ -33,6 +32,14 @@ const MAX_PIXEL_VALUE_F32: f32 = 255.0;
 const MIN_PIXEL_VALUE_U16: u16 = 0;
 
 /// Decodes RAW Bayer bytes into RGB pixels.
+///
+/// # Errors
+///
+/// Returns an error if the input format is unrecognized or the buffer dimensions
+/// don't match the expected Bayer layout.
+// Multi-format RAW decoding (DNG/TIFF, JPEG, 8-bit/16-bit Bayer) requires
+// handling each variant inline to avoid unnecessary allocations.
+#[allow(clippy::too_many_lines)]
 pub fn demosaic_raw<'a>(
     file_bytes: &'a [u8],
     width: u32,
@@ -51,18 +58,19 @@ pub fn demosaic_raw<'a>(
 
     let mut cursor = std::io::Cursor::new(file_bytes);
     if let Ok(mut image) = rawloader::decode(&mut cursor) {
+        #[allow(clippy::cast_possible_truncation)] // rawloader image dimensions are bounded
         let w = image.width as u32;
+        #[allow(clippy::cast_possible_truncation)]
         let h = image.height as u32;
 
         // Resize the output buffer to match the actual decoded image dimensions
-        *buffer = RgbBuffer::try_new_rgb(w, h)
-            .map_err(|e| -> Box<dyn std::error::Error> { format!("{e}").into() })?;
+        *buffer = RgbBuffer::try_new_rgb(w, h)?;
 
         let bayer_cfa = match image.cfa.name.as_str() {
-            CFA_NAME_RGGB_STR => bayer::CFA::RGGB,
             CFA_NAME_BGGR_STR => bayer::CFA::BGGR,
             CFA_NAME_GRBG_STR => bayer::CFA::GRBG,
             CFA_NAME_GBRG_STR => bayer::CFA::GBRG,
+            // RGGB is the most common Bayer pattern; use it as the default.
             _ => bayer::CFA::RGGB,
         };
 
@@ -103,8 +111,12 @@ pub fn demosaic_raw<'a>(
 
                 // Convert 16-bit to 8-bit by taking high byte
                 for (i, chunk) in u16_pixels.chunks_exact(BYTES_PER_U16_USIZE).enumerate() {
-                    let val = u16::from_ne_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]);
-                    buffer.pixels[i] = (val >> BITS_PER_BYTE) as u8;
+                    let val = u16::from_le_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]);
+                    // Right-shift by 8 always produces a value in [0, 255]
+                    #[allow(clippy::cast_possible_truncation)]
+                    {
+                        buffer.pixels[i] = (val >> BITS_PER_BYTE) as u8;
+                    }
                 }
 
                 return Ok(Cow::Owned(buffer.pixels.clone()));
@@ -146,15 +158,19 @@ pub fn demosaic_raw<'a>(
             &mut raster,
         )?;
         for (i, chunk) in u16_pixels.chunks_exact(BYTES_PER_U16_USIZE).enumerate() {
-            let val = u16::from_ne_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]);
-            buffer.pixels[i] = (val >> BITS_PER_BYTE) as u8;
+            let val = u16::from_le_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]);
+            // Right-shift by 8 always produces a value in [0, 255]
+            #[allow(clippy::cast_possible_truncation)]
+            {
+                buffer.pixels[i] = (val >> BITS_PER_BYTE) as u8;
+            }
         }
         return Ok(Cow::Owned(buffer.pixels.clone()));
     } else if file_bytes.len() == expected_8bit {
         // 8-bit Bayer: upscale to 16-bit and demosaic
         let data_16: Vec<u16> = file_bytes
             .iter()
-            .map(|&b| (b as u16) << BITS_PER_BYTE)
+            .map(|&b| u16::from(b) << BITS_PER_BYTE)
             .collect();
         let bytes_16: &[u8] = bytemuck::cast_slice(&data_16);
         let u16_pixels_size = (width as usize)
@@ -178,20 +194,35 @@ pub fn demosaic_raw<'a>(
             &mut raster,
         )?;
         for (i, chunk) in u16_pixels.chunks_exact(BYTES_PER_U16_USIZE).enumerate() {
-            let val = u16::from_ne_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]);
-            buffer.pixels[i] = (val >> BITS_PER_BYTE) as u8;
+            let val = u16::from_le_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]);
+            // Right-shift by 8 always produces a value in [0, 255]
+            #[allow(clippy::cast_possible_truncation)]
+            {
+                buffer.pixels[i] = (val >> BITS_PER_BYTE) as u8;
+            }
         }
         return Ok(Cow::Owned(buffer.pixels.clone()));
     }
 
+    let input_len = file_bytes.len();
     Err(format!(
-        "Unrecognized raw format: {} bytes (expected DNG/TIFF header, JPEG SOI, or {}×{}={} Bayer bytes)",
-        file_bytes.len(), width, height, expected_8bit
+        "Unrecognized raw format: {input_len} bytes (expected DNG/TIFF header, JPEG SOI, or {width}×{height}={expected_8bit} Bayer bytes)"
     )
     .into())
 }
 
-/// Merges multiple Bayer RAW frames into a single high-SNR frame.
+/// Merges multiple RGBA frames into a single high-SNR frame via temporal averaging.
+///
+/// # Input Format
+///
+/// Each frame in `burst` must contain RGBA data (4 bytes per pixel) as produced by
+/// the camera hardware buffer. Raw Bayer data must be demosaiced to RGBA before
+/// calling this function.
+///
+/// # Errors
+///
+/// Returns an error if any frame is shorter than the expected dimensions.
+#[allow(clippy::needless_pass_by_value)] // JNI caller constructs Vec at the boundary
 pub fn merge_burst_frames(
     burst: Vec<&[u8]>,
     width: u32,
@@ -213,11 +244,9 @@ pub fn merge_burst_frames(
 
     for (idx, frame) in burst.iter().enumerate() {
         if frame.len() < expected_len {
+            let frame_len = frame.len();
             return Err(format!(
-                "Burst frame at index {} length {} is shorter than expected bounds {}",
-                idx,
-                frame.len(),
-                expected_len
+                "Burst frame at index {idx} length {frame_len} is shorter than expected bounds {expected_len}"
             )
             .into());
         }
@@ -241,12 +270,20 @@ pub fn merge_burst_frames(
             .par_chunks_exact_mut(chunk_size)
             .enumerate()
             .for_each(|(y, row)| {
+                // Image dimensions are bounded by u32, so y fits in i32
+                #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
                 let ty = y as i32 + offset.dy;
+                // ty was just checked >= 0
+                #[allow(clippy::cast_sign_loss)]
                 if ty >= 0 && (ty as usize) < height as usize {
                     for x in 0..width as usize {
+                        #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
                         let tx = x as i32 + offset.dx;
+                        #[allow(clippy::cast_sign_loss)]
                         if tx >= 0 && (tx as usize) < width as usize {
                             let idx = x * RGBA_CHANNELS;
+                            // ty and tx verified non-negative above
+                            #[allow(clippy::cast_sign_loss)]
                             let target_idx =
                                 (ty as usize * width as usize + tx as usize) * RGBA_CHANNELS;
 
@@ -264,10 +301,17 @@ pub fn merge_burst_frames(
     }
 
     // Normalize and convert back to u8
+    #[allow(clippy::cast_precision_loss)] // burst count is always small (< 20 frames)
     let count = burst.len() as f32;
     let merged: Vec<u8> = accumulator
         .into_par_iter()
-        .map(|sum| (f32::from(sum) / count).clamp(MIN_PIXEL_VALUE_F32, MAX_PIXEL_VALUE_F32) as u8)
+        .map(|sum| {
+            // clamp guarantees value is in [0.0, 255.0]
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            {
+                (f32::from(sum) / count).clamp(MIN_PIXEL_VALUE_F32, MAX_PIXEL_VALUE_F32) as u8
+            }
+        })
         .collect();
     Ok(Cow::Owned(merged))
 }
@@ -282,6 +326,11 @@ const WHITE_LEVEL_16BIT: u32 = 65535;
 const WHITE_LEVEL_8BIT: u32 = 255;
 
 /// Exports raw Bayer data as a DNG file.
+///
+/// # Errors
+///
+/// Returns an error if the raw data length doesn't match the expected dimensions
+/// or if TIFF encoding fails.
 pub fn export_dng<W: std::io::Write + std::io::Seek>(
     writer: W,
     raw_data: &[u8],
@@ -316,7 +365,7 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
 
         let u16_data: Vec<u16> = raw_data
             .chunks_exact(BYTES_PER_U16_USIZE)
-            .map(|chunk| u16::from_ne_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]))
+            .map(|chunk| u16::from_le_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]))
             .collect();
         image.write_data(&u16_data)?;
     } else {
@@ -334,6 +383,15 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
             CFA_PHOTOMETRIC_INTERPRETATION,
         )?;
 
+        let expected_8bit_len = (width as usize)
+            .checked_mul(height as usize)
+            .ok_or("Buffer size overflow")?;
+        if raw_data.len() != expected_8bit_len {
+            let data_len = raw_data.len();
+            return Err(format!(
+                "8-bit raw data length {data_len} does not match expected {width}×{height}={expected_8bit_len}"
+            ).into());
+        }
         image.write_data(raw_data)?;
     }
 
@@ -355,6 +413,9 @@ pub fn normalize_raw_image(
             if idx < data.len() {
                 let val = u32::from(data[idx]);
                 let color = cfa.color_at(y, x);
+                if color >= CFA_CHANNELS {
+                    continue;
+                }
                 let black = u32::from(blacklevels[color]);
                 let white = u32::from(whitelevels[color]);
 
@@ -365,7 +426,11 @@ pub fn normalize_raw_image(
                 } else {
                     let range = white - black;
                     if range > ZERO_U32 {
-                        ((val - black) * u32::from(u16::MAX) / range) as u16
+                        // Normalized value is in [0, u16::MAX] by construction
+                        #[allow(clippy::cast_possible_truncation)]
+                        {
+                            ((val - black) * u32::from(u16::MAX) / range) as u16
+                        }
                     } else {
                         MIN_PIXEL_VALUE_U16
                     }

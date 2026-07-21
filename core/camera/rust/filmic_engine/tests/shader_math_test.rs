@@ -16,7 +16,11 @@ fn gaussian_half_kernel(sigma: f32, radius: usize) -> Vec<f32> {
     let two_sigma_sq = 2.0 * sigma * sigma;
 
     let mut weights: Vec<f32> = (0..=radius)
-        .map(|i| (-((i * i) as f32) / two_sigma_sq).exp())
+        .map(|i| {
+            #[allow(clippy::cast_precision_loss)]
+            let dist_sq = (i * i) as f32;
+            (-dist_sq / two_sigma_sq).exp()
+        })
         .collect();
 
     // Normalize so the full (symmetric) kernel sums to 1.0.

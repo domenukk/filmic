@@ -10,7 +10,7 @@ const CFA_CHANNELS: usize = 4;
 const RGBA_CHANNELS: usize = 4;
 
 /// Build a trivial RGGB CFA for `normalize_raw_image`.
-/// rawloader::CFA with a 2×2 RGGB pattern.
+/// `rawloader::CFA` with a 2×2 RGGB pattern.
 fn make_rggb_cfa() -> rawloader::CFA {
     rawloader::CFA::new("RGGB")
 }
@@ -22,12 +22,12 @@ fn normalize_zero_black_white_levels_does_not_divide_by_zero() {
     let whitelevels: [u16; CFA_CHANNELS] = [0, 0, 0, 0]; // range = 0
 
     let mut data = vec![1000u16; PIXEL_COUNT];
-    // Should not panic — when range == 0 the code returns 0
+    // val(1000) >= white(0) → hits the `val >= white` branch, clamping to u16::MAX.
     normalize_raw_image(TILE_W, TILE_H, &cfa, &blacklevels, &whitelevels, &mut data);
 
-    // With black == white == 0, any val >= white should map to u16::MAX
-    // but when range == 0, the code uses the `range > 0` guard and falls back to 0.
-    // Actually: val(1000) >= white(0) → clamps to u16::MAX.
+    // With black=0, white=0: val(1000) >= white(0) → clamps to u16::MAX.
+    // Note: despite zero range, the range==0 fallback is never reached
+    // because val >= white fires first.
     for &v in &data {
         assert_eq!(
             v,
@@ -115,7 +115,7 @@ fn normalize_midrange_values_scale_proportionally() {
 
     for &v in &data {
         // (32768 * 65535) / 65535 ≈ 32768
-        let diff = (v as i32 - midpoint as i32).unsigned_abs();
+        let diff = (i32::from(v) - i32::from(midpoint)).unsigned_abs();
         assert!(
             diff < 2,
             "full-range normalization should preserve midpoint: got {v}, expected ≈{midpoint}"
@@ -152,6 +152,7 @@ fn demosaic_16bit_data_correct_length() {
     let height: u32 = 4;
     let bayer_16: Vec<u8> = (0..width * height)
         .flat_map(|i| {
+            #[allow(clippy::cast_possible_truncation)] // Masked to u16 range by % 65536.
             let val = ((i * 257) % 65536) as u16;
             val.to_le_bytes().to_vec()
         })
@@ -169,4 +170,58 @@ fn demosaic_16bit_data_correct_length() {
 
     let rgb = result.unwrap();
     assert_eq!(rgb.len(), width as usize * height as usize * 3);
+}
+
+/// Documents that the `range == 0` fallback in `normalize_raw_image` is dead code.
+///
+/// When `black == white`, the preceding guards cover all cases:
+/// - `val <= black` → 0  (handles val <= black, including val == black == white)
+/// - `val >= white` → `u16::MAX`  (handles val >= white)
+///
+/// The `else` branch (which contains the `range == 0` check) requires
+/// `val > black AND val < white`, which is impossible when `black == white`.
+#[test]
+fn normalize_range_zero_branch_is_dead_code() {
+    let cfa = make_rggb_cfa();
+    let level: u16 = 500;
+    let blacklevels: [u16; CFA_CHANNELS] = [level; CFA_CHANNELS];
+    let whitelevels: [u16; CFA_CHANNELS] = [level; CFA_CHANNELS];
+
+    // Every possible u16 value falls into one of the two preceding guards:
+    // - val <= 500 → 0
+    // - val >= 500 → u16::MAX
+    // This covers all of u16, leaving no value that could reach the `else` branch.
+    let mut below = vec![499u16; PIXEL_COUNT];
+    normalize_raw_image(TILE_W, TILE_H, &cfa, &blacklevels, &whitelevels, &mut below);
+    for &v in &below {
+        assert_eq!(v, 0, "val < black=white must map to 0");
+    }
+
+    let mut at_level = vec![level; PIXEL_COUNT];
+    normalize_raw_image(
+        TILE_W,
+        TILE_H,
+        &cfa,
+        &blacklevels,
+        &whitelevels,
+        &mut at_level,
+    );
+    for &v in &at_level {
+        // val(500) <= black(500) is true, so this hits the first guard
+        assert_eq!(
+            v, 0,
+            "val == black == white must map to 0 (hits val<=black guard)"
+        );
+    }
+
+    let mut above = vec![501u16; PIXEL_COUNT];
+    normalize_raw_image(TILE_W, TILE_H, &cfa, &blacklevels, &whitelevels, &mut above);
+    for &v in &above {
+        // val(501) >= white(500) is true, so this hits the second guard
+        assert_eq!(
+            v,
+            u16::MAX,
+            "val > black=white must map to u16::MAX (hits val>=white guard)"
+        );
+    }
 }

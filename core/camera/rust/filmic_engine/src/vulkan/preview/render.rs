@@ -1,7 +1,9 @@
 use ash::vk;
 
-use super::guards::{AhbResourceGuard, DescriptorSetGuard, FrameData};
-use super::{PreviewPipeline, MAX_FRAMES_IN_FLIGHT};
+use super::{
+    MAX_FRAMES_IN_FLIGHT, PreviewPipeline,
+    guards::{AhbResourceGuard, DescriptorSetGuard, FrameData},
+};
 use crate::vulkan::pipeline::PushConstants;
 
 impl PreviewPipeline {
@@ -357,26 +359,24 @@ impl PreviewPipeline {
                     .build(),
             ];
 
-            {
-                let input_sampler = if self.current_external_format != 0 {
-                    self.ycbcr_sampler
-                } else {
-                    self.common.lut_sampler
-                };
-                let input_samp_info = [vk::DescriptorImageInfo::builder()
-                    .sampler(input_sampler)
-                    .build()];
-                writes.push(
-                    vk::WriteDescriptorSet::builder()
-                        .dst_set(descriptor_guard.descriptor_set())
-                        .dst_binding(
-                            crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_SAMP,
-                        )
-                        .descriptor_type(vk::DescriptorType::SAMPLER)
-                        .image_info(&input_samp_info)
-                        .build(),
-                );
-            }
+            let input_sampler = if self.current_external_format != 0 {
+                self.ycbcr_sampler
+            } else {
+                self.common.lut_sampler
+            };
+            let input_samp_info = [vk::DescriptorImageInfo::builder()
+                .sampler(input_sampler)
+                .build()];
+            writes.push(
+                vk::WriteDescriptorSet::builder()
+                    .dst_set(descriptor_guard.descriptor_set())
+                    .dst_binding(
+                        crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_SAMP,
+                    )
+                    .descriptor_type(vk::DescriptorType::SAMPLER)
+                    .image_info(&input_samp_info)
+                    .build(),
+            );
 
             // Create FilmSimUniforms buffer for this frame (the old one was freed with frame_data above)
             let film_sim_buffer = crate::vulkan::memory::GpuBuffer::new(
@@ -428,6 +428,8 @@ impl PreviewPipeline {
                 .dst_access_mask(vk::AccessFlags::SHADER_READ)
                 .old_layout(vk::ImageLayout::UNDEFINED)
                 .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
                 .image(ahb_image)
                 .subresource_range(vk::ImageSubresourceRange {
                     aspect_mask: vk::ImageAspectFlags::COLOR,
@@ -454,6 +456,8 @@ impl PreviewPipeline {
                     .dst_access_mask(vk::AccessFlags::SHADER_WRITE)
                     .old_layout(vk::ImageLayout::UNDEFINED)
                     .new_layout(vk::ImageLayout::GENERAL)
+                    .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                    .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
                     .image(self.ycbcr_rgba_image.image)
                     .subresource_range(vk::ImageSubresourceRange {
                         aspect_mask: vk::ImageAspectFlags::COLOR,
@@ -513,6 +517,8 @@ impl PreviewPipeline {
                     .dst_access_mask(vk::AccessFlags::SHADER_READ)
                     .old_layout(vk::ImageLayout::GENERAL)
                     .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+                    .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                    .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
                     .image(self.ycbcr_rgba_image.image)
                     .subresource_range(vk::ImageSubresourceRange {
                         aspect_mask: vk::ImageAspectFlags::COLOR,
@@ -591,6 +597,32 @@ impl PreviewPipeline {
                 pc_slice,
             );
 
+            // Transition intermediate_image to GENERAL for film grade storage write
+            let intermediate_barrier = vk::ImageMemoryBarrier::builder()
+                .old_layout(vk::ImageLayout::UNDEFINED)
+                .new_layout(vk::ImageLayout::GENERAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .image(self.intermediate_image.image)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                })
+                .src_access_mask(vk::AccessFlags::empty())
+                .dst_access_mask(vk::AccessFlags::SHADER_WRITE);
+            self.common.device.cmd_pipeline_barrier(
+                cmdbuf,
+                vk::PipelineStageFlags::TOP_OF_PIPE,
+                vk::PipelineStageFlags::COMPUTE_SHADER,
+                vk::DependencyFlags::empty(),
+                &[],
+                &[],
+                std::slice::from_ref(&intermediate_barrier),
+            );
+
             self.common.device.cmd_dispatch(
                 cmdbuf,
                 desc.width.div_ceil(8),
@@ -603,6 +635,8 @@ impl PreviewPipeline {
                 .dst_access_mask(vk::AccessFlags::TRANSFER_READ)
                 .old_layout(vk::ImageLayout::GENERAL)
                 .new_layout(vk::ImageLayout::TRANSFER_SRC_OPTIMAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
                 .image(self.intermediate_image.image)
                 .subresource_range(vk::ImageSubresourceRange {
                     aspect_mask: vk::ImageAspectFlags::COLOR,
@@ -617,6 +651,8 @@ impl PreviewPipeline {
                 .dst_access_mask(vk::AccessFlags::TRANSFER_WRITE)
                 .old_layout(vk::ImageLayout::UNDEFINED)
                 .new_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
                 .image(self.swapchain_images[image_index as usize])
                 .subresource_range(vk::ImageSubresourceRange {
                     aspect_mask: vk::ImageAspectFlags::COLOR,
@@ -669,6 +705,8 @@ impl PreviewPipeline {
                 .dst_access_mask(vk::AccessFlags::MEMORY_READ)
                 .old_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
                 .new_layout(vk::ImageLayout::PRESENT_SRC_KHR)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
                 .image(self.swapchain_images[image_index as usize])
                 .subresource_range(vk::ImageSubresourceRange {
                     aspect_mask: vk::ImageAspectFlags::COLOR,
@@ -683,6 +721,8 @@ impl PreviewPipeline {
                 .dst_access_mask(vk::AccessFlags::empty())
                 .old_layout(vk::ImageLayout::TRANSFER_SRC_OPTIMAL)
                 .new_layout(vk::ImageLayout::GENERAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
                 .image(self.intermediate_image.image)
                 .subresource_range(vk::ImageSubresourceRange {
                     aspect_mask: vk::ImageAspectFlags::COLOR,
@@ -708,7 +748,7 @@ impl PreviewPipeline {
                 .map_err(|e| format!("Failed to end command buffer: {:?}", e))?;
 
             let wait_semaphores = [self.image_available_semaphores[self.current_frame]];
-            let wait_stages = [vk::PipelineStageFlags::COMPUTE_SHADER];
+            let wait_stages = [vk::PipelineStageFlags::TRANSFER];
             let signal_semaphores = [self.render_finished_semaphores[self.current_frame]];
 
             let cmdbufs = [cmdbuf];

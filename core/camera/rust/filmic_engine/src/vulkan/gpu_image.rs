@@ -72,14 +72,21 @@ impl GpuImage2D {
             .memory_type_index(memory_type_index);
 
         // SAFETY: The parameters are valid and we handle the error returned by Vulkan.
-        let memory = unsafe { device.allocate_memory(&alloc_info, None) }
-            .map_err(|e| format!("Failed to allocate GPU memory for 2D image: {e:?}"))?;
+        let memory = match unsafe { device.allocate_memory(&alloc_info, None) } {
+            Ok(mem) => mem,
+            Err(e) => {
+                unsafe { device.destroy_image(image, None) };
+                return Err(format!("Failed to allocate GPU memory for 2D image: {e:?}"));
+            }
+        };
 
         // SAFETY: The image and memory were just created and are valid.
-        unsafe {
-            device
-                .bind_image_memory(image, memory, 0)
-                .map_err(|e| format!("Failed to bind 2D image memory: {e:?}"))?;
+        if let Err(e) = unsafe { device.bind_image_memory(image, memory, 0) } {
+            unsafe {
+                device.free_memory(memory, None);
+                device.destroy_image(image, None);
+            }
+            return Err(format!("Failed to bind 2D image memory: {e:?}"));
         }
 
         let view_info = vk::ImageViewCreateInfo::builder()
@@ -95,8 +102,16 @@ impl GpuImage2D {
             });
 
         // SAFETY: The parameters are valid and we handle the error returned by Vulkan.
-        let view = unsafe { device.create_image_view(&view_info, None) }
-            .map_err(|e| format!("Failed to create Vulkan 2D Image View: {e:?}"))?;
+        let view = match unsafe { device.create_image_view(&view_info, None) } {
+            Ok(v) => v,
+            Err(e) => {
+                unsafe {
+                    device.destroy_image(image, None);
+                    device.free_memory(memory, None);
+                }
+                return Err(format!("Failed to create Vulkan 2D Image View: {e:?}"));
+            }
+        };
 
         Ok(Self {
             image,

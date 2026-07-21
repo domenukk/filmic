@@ -20,14 +20,10 @@ impl FilmPreset {
         let parsed_lut = Lut::parse(&mut reader)?;
         let cube = parsed_lut.cube();
 
-        let title = parsed_lut
-            .comments()
-            .lines()
-            .next()
-            .map_or_else(
-                || "Untitled".to_string(),
-                |l| l.trim_start_matches('#').trim().to_string(),
-            );
+        let title = parsed_lut.comments().lines().next().map_or_else(
+            || "Untitled".to_string(),
+            |l| l.trim_start_matches('#').trim().to_string(),
+        );
 
         // Vulkan Images strictly prefer RGBA32 format (4-channels) instead of RGB32 for alignment!
         // We unpack the flat RGB f32 array and interpolate Alpha chunks mapping to 1.0.
@@ -85,7 +81,7 @@ mod tests {
         let result = FilmPreset::from_cube(invalid_cube);
         {
             let err = result.as_ref().unwrap_err();
-            log::debug!("Expected error: {:?}", err);
+            log::debug!("Expected error: {err:?}");
         }
     }
 }

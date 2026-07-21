@@ -1,4 +1,3 @@
-#![allow(clippy::field_reassign_with_default)]
 use filmic_engine::{pipeline::formats::OutputFormat, recipe::FilmRecipe};
 
 const DEFAULT_QUALITY: u8 = 95;

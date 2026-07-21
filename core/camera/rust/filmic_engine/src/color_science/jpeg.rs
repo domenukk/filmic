@@ -2,13 +2,19 @@ use image::{ColorType, codecs::jpeg::JpegEncoder};
 
 /// Encodes raw RGBA 8-bit pixels from the Vulkan buffer into a standardized JPEG binary blob.
 /// Relies on pure-Rust compilation to maintain strict hermetic Android builds without depending on NASM/CMake.
+///
+/// # Errors
+///
+/// Returns an error if dimensions overflow, the pixel buffer length mismatches,
+/// or JPEG encoding fails.
 pub fn encode_to_jpeg(
     width: u32,
     height: u32,
     rgba_pixels: &[u8],
     quality: u8,
 ) -> Result<Vec<u8>, String> {
-    // Validate bounds
+    // Validate bounds — image dimensions fit in usize on 64-bit platforms
+    #[allow(clippy::cast_possible_truncation)]
     let pixel_count = (width as usize)
         .checked_mul(height as usize)
         .ok_or("Buffer size overflow".to_string())?;
@@ -62,6 +68,8 @@ mod tests {
         let pixel_count = (width as usize) * (height as usize);
         let mut pixels = Vec::with_capacity(pixel_count * 4);
         for i in 0..pixel_count {
+            // Modulo 256 guarantees the value fits in u8
+            #[allow(clippy::cast_possible_truncation)]
             let v = ((i * 17) % 256) as u8;
             pixels.extend_from_slice(&[v, v / 2, 255 - v, 255]);
         }

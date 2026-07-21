@@ -1,10 +1,9 @@
 use ash::vk;
 
 #[cfg(target_os = "android")]
-use crate::vulkan::pipeline::GPU_FENCE_TIMEOUT_NS;
-
-#[cfg(target_os = "android")]
 use crate::vulkan::engine::VulkanEngine;
+#[cfg(target_os = "android")]
+use crate::vulkan::pipeline::GPU_FENCE_TIMEOUT_NS;
 #[cfg(target_os = "android")]
 use crate::vulkan::preview::PreviewPipeline;
 
@@ -100,11 +99,17 @@ impl EncoderSurface {
             .unwrap_or(swapchain_support.formats[0]);
         let extent = swapchain_support.capabilities.current_extent;
 
+        let caps = &swapchain_support.capabilities;
+        let mut image_count = caps.min_image_count + 1;
+        if caps.max_image_count > 0 {
+            image_count = image_count.min(caps.max_image_count);
+        }
+
         let swapchain_loader = ash::extensions::khr::Swapchain::new(instance, device);
 
         let swapchain_create_info = vk::SwapchainCreateInfoKHR::builder()
             .surface(surface)
-            .min_image_count(swapchain_support.capabilities.min_image_count + 1)
+            .min_image_count(image_count)
             .image_format(surface_format.format)
             .image_color_space(surface_format.color_space)
             .image_extent(extent)
@@ -491,7 +496,8 @@ impl VulkanContext {
 
         let (physical_device, _) = engine.pick_physical_device()?;
 
-        let queue_family_index = 0;
+        let queue_family_index =
+            find_compute_graphics_queue_family(&engine.instance, physical_device)?;
         let queue_priorities = [1.0];
         let queue_create_info = vk::DeviceQueueCreateInfo::builder()
             .queue_family_index(queue_family_index)
@@ -644,8 +650,8 @@ impl VulkanContext {
     pub unsafe fn render_preview_frame(
         &mut self,
         ahb_ptr: *mut ndk_sys::AHardwareBuffer,
-        width: u32,
-        height: u32,
+        _width: u32,
+        _height: u32,
     ) -> Result<(), String> {
         self.render_count += 1;
 
@@ -664,11 +670,7 @@ impl VulkanContext {
         if let Some(pipeline) = &mut self.preview_pipeline {
             // SAFETY: The caller guarantees that `ahb_ptr` is valid.
             unsafe {
-                pipeline.render(
-                    ahb_ptr,
-                    self.lut_image.as_ref(),
-                    self.thermal_throttled,
-                )?;
+                pipeline.render(ahb_ptr, self.lut_image.as_ref(), self.thermal_throttled)?;
             }
 
             // If an encoder surface is bound, also blit the intermediate image to it.
@@ -849,4 +851,25 @@ impl Drop for VulkanContext {
             surface_loader.destroy_surface(self.surface, None);
         }
     }
+}
+
+/// Finds a queue family index that supports both COMPUTE and GRAPHICS operations.
+///
+/// # Errors
+///
+/// Returns an error if no suitable queue family is found on the physical device.
+#[cfg(target_os = "android")]
+fn find_compute_graphics_queue_family(
+    instance: &ash::Instance,
+    pdevice: vk::PhysicalDevice,
+) -> Result<u32, Box<dyn std::error::Error>> {
+    let required = vk::QueueFlags::COMPUTE | vk::QueueFlags::GRAPHICS;
+    // SAFETY: The physical device handle is valid.
+    let families = unsafe { instance.get_physical_device_queue_family_properties(pdevice) };
+    for (index, props) in families.iter().enumerate() {
+        if props.queue_flags.contains(required) {
+            return Ok(u32::try_from(index)?);
+        }
+    }
+    Err("No queue family with COMPUTE + GRAPHICS support found".into())
 }

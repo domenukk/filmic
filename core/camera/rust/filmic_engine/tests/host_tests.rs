@@ -1,7 +1,7 @@
 //! Host-side (CPU-only) pipeline tests.
 //!
 //! Validates JPEG encoding with ICC profile embedding, DNG export for
-//! both 8-bit and 16-bit data, FilmRecipe serialization roundtrip,
+//! both 8-bit and 16-bit data, `FilmRecipe` serialization roundtrip,
 //! and host-safe operations that must not depend on Android/Vulkan.
 
 use filmic_engine::{
@@ -17,7 +17,7 @@ const ICC_PROFILE_SIGNATURE: &[u8] = b"ICC_PROFILE\0";
 // TIFF little-endian header: "II" + magic 42
 const TIFF_LE_HEADER: &[u8; 4] = b"II\x2A\x00";
 
-/// encode_jpeg must embed an sRGB ICC profile in APP2 segments
+/// `encode_jpeg` must embed an sRGB ICC profile in APP2 segments
 /// immediately after the SOI marker.
 #[test]
 fn test_encode_jpeg_embeds_icc_profile() {
@@ -26,7 +26,7 @@ fn test_encode_jpeg_embeds_icc_profile() {
     const QUALITY: u8 = 95;
 
     let mut buffer = RgbBuffer::try_new_rgb(WIDTH, HEIGHT).expect("allocation must succeed");
-    for byte in buffer.pixels.iter_mut() {
+    for byte in &mut buffer.pixels {
         *byte = 180;
     }
 
@@ -57,6 +57,7 @@ fn test_encode_jpeg_embeds_icc_profile() {
 /// Different quality values must produce different-sized JPEG outputs —
 /// lower quality = smaller file, higher quality = larger file.
 #[test]
+#[allow(clippy::cast_possible_truncation)] // (i * 37 + 73) % 256 always fits in u8.
 fn test_encode_jpeg_quality_affects_output_size() {
     const WIDTH: u32 = 32;
     const HEIGHT: u32 = 32;
@@ -95,7 +96,7 @@ fn test_export_dng_8bit() {
     assert!(dng.len() > 100, "DNG file must contain IFD and image data");
 }
 
-/// 16-bit DNG export (raw_data.len() == width * height * 2) must also produce
+/// 16-bit DNG export (`raw_data.len()` == width * height * 2) must also produce
 /// a valid TIFF file.
 #[test]
 fn test_export_dng_16bit() {
@@ -115,9 +116,11 @@ fn test_export_dng_16bit() {
     );
 }
 
-/// FilmRecipe must survive a full JSON serialization roundtrip with all
+/// `FilmRecipe` must survive a full JSON serialization roundtrip with all
 /// fields preserved exactly, including strings, integers, and floats.
 #[test]
+// Exact bit-pattern comparison is intentional.
+#[allow(clippy::float_cmp)]
 fn test_film_recipe_json_roundtrip() {
     let original = FilmRecipe {
         name: "Sunday Morning".to_string(),
@@ -167,6 +170,8 @@ fn test_film_recipe_from_invalid_json_returns_error() {
 /// with arbitrary data.
 #[test]
 fn test_load_lut_noop_on_host() {
+    // Smoke test: on non-Android hosts, load_lut is a no-op.
+    // The test passes if none of these calls panic.
     filmic_engine::load_lut(vec![0u8; 2048]);
     filmic_engine::load_lut(vec![]);
     filmic_engine::load_lut(vec![0xFF; 1]);

@@ -1,7 +1,10 @@
-use ash::{Device, vk};
+use ash::{Device, Instance, vk};
 
 const DESCRIPTOR_POOL_STORAGE_BUFFER_COUNT: u32 = 1;
 const DESCRIPTOR_POOL_MAX_SETS: u32 = 1;
+// Push constants size is well under u32::MAX
+#[allow(clippy::cast_possible_truncation)]
+const PUSH_CONSTANTS_SIZE: u32 = size_of::<PushConstants>() as u32;
 
 /// 5-second timeout for GPU fence waits to detect GPU hangs instead of stalling indefinitely.
 pub(crate) const GPU_FENCE_TIMEOUT_NS: u64 = 5_000_000_000;
@@ -11,7 +14,7 @@ pub struct ShaderModuleWrapper<'a> {
     module: vk::ShaderModule,
 }
 
-impl<'a> std::fmt::Debug for ShaderModuleWrapper<'a> {
+impl std::fmt::Debug for ShaderModuleWrapper<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ShaderModuleWrapper")
             .field("module", &self.module)
@@ -20,16 +23,18 @@ impl<'a> std::fmt::Debug for ShaderModuleWrapper<'a> {
 }
 
 impl<'a> ShaderModuleWrapper<'a> {
+    #[must_use]
     pub fn new(device: &'a Device, module: vk::ShaderModule) -> Self {
         Self { device, module }
     }
 
+    #[must_use]
     pub fn module(&self) -> vk::ShaderModule {
         self.module
     }
 }
 
-impl<'a> Drop for ShaderModuleWrapper<'a> {
+impl Drop for ShaderModuleWrapper<'_> {
     fn drop(&mut self) {
         // SAFETY: The shader module is owned by this wrapper and is destroyed when the wrapper goes out of scope.
         unsafe {
@@ -39,6 +44,11 @@ impl<'a> Drop for ShaderModuleWrapper<'a> {
 }
 
 /// Transpiles our WGSL string into SPIR-V bytes on the fly and creates a Vulkan Shader Module.
+///
+/// # Errors
+///
+/// Returns an error if WGSL parsing, validation, SPIR-V generation,
+/// or Vulkan shader module creation fails.
 pub fn create_compute_shader<'a>(
     device: &'a Device,
     wgsl_source: &str,
@@ -53,7 +63,7 @@ pub fn create_compute_shader<'a>(
     let spirv_options = naga::back::spv::Options {
         lang_version: (1, 0),
         flags: naga::back::spv::WriterFlags::empty(),
-        binding_map: Default::default(),
+        binding_map: std::collections::BTreeMap::default(),
         capabilities: None,
         bounds_check_policies: naga::proc::BoundsCheckPolicies::default(),
         zero_initialize_workgroup_memory: naga::back::spv::ZeroInitializeWorkgroupMemoryMode::None,
@@ -67,6 +77,7 @@ pub fn create_compute_shader<'a>(
     Ok(ShaderModuleWrapper::new(device, shader_module))
 }
 
+#[must_use]
 pub fn get_specialized_shader_source(
     base_source: &str,
     log_mode: i32,
@@ -321,7 +332,7 @@ impl ComputeDispatcher {
         let push_constant_ranges = [vk::PushConstantRange::builder()
             .stage_flags(vk::ShaderStageFlags::COMPUTE)
             .offset(0)
-            .size(std::mem::size_of::<PushConstants>() as u32)
+            .size(PUSH_CONSTANTS_SIZE)
             .build()];
 
         let pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
@@ -351,19 +362,49 @@ impl ComputeDispatcher {
         unsafe {
             let pipelines = device
                 .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info.build()], None)
-                .map_err(|(_, err)| format!("Failed to create Compute Pipeline: {:?}", err))?;
+                .map_err(|(_, err)| format!("Failed to create Compute Pipeline: {err:?}"))?;
             Ok(pipelines[0])
         }
     }
 
+    /// Validates that `PushConstants` fits within the device's reported
+    /// `maxPushConstantsSize` limit.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the struct exceeds the device limit.
+    pub fn validate_push_constants_size(
+        instance: &Instance,
+        pdevice: vk::PhysicalDevice,
+    ) -> Result<(), String> {
+        // SAFETY: The physical device handle is valid.
+        let props = unsafe { instance.get_physical_device_properties(pdevice) };
+        let max_size = props.limits.max_push_constants_size;
+        if PUSH_CONSTANTS_SIZE > max_size {
+            return Err(format!(
+                "PushConstants size ({PUSH_CONSTANTS_SIZE} bytes) exceeds device \
+                 maxPushConstantsSize ({max_size} bytes)"
+            ));
+        }
+        Ok(())
+    }
+
     /// Bootstraps a single-buffer compute pipeline.
     /// Expects exactly ONE storage buffer bound at @group(0) @binding(0).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if push constants exceed device limits, or if descriptor
+    /// pool/set/layout/pipeline creation fails.
     pub fn new(
+        instance: &Instance,
+        pdevice: vk::PhysicalDevice,
         device: &Device,
-        shader_module: ShaderModuleWrapper,
+        shader_module: &ShaderModuleWrapper,
         buffer: vk::Buffer,
         buffer_size: u64,
     ) -> Result<Self, Box<dyn std::error::Error>> {
+        Self::validate_push_constants_size(instance, pdevice)?;
         let descriptor_pool = Self::create_descriptor_pool(device)?;
         let descriptor_set_layout = Self::create_descriptor_set_layout(device)?;
 
@@ -409,12 +450,17 @@ impl ComputeDispatcher {
     }
 
     /// Dispatches the pipeline to the queue and hard-blocks the CPU until done.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if command pool/buffer creation, recording,
+    /// submission, or fence wait fails.
     pub fn dispatch(
         &self,
         device: &Device,
         queue: vk::Queue,
         queue_family: u32,
-        workgroups: DispatchWorkgroups,
+        workgroups: &DispatchWorkgroups,
         push_constants: &PushConstants,
     ) -> Result<(), Box<dyn std::error::Error>> {
         let pool_info = vk::CommandPoolCreateInfo::builder()
@@ -488,7 +534,7 @@ impl ComputeDispatcher {
                 Err(e) => {
                     device.destroy_fence(fence, None);
                     device.destroy_command_pool(command_pool, None);
-                    return Err(format!("GPU fence wait failed: {:?}", e).into());
+                    return Err(format!("GPU fence wait failed: {e:?}").into());
                 }
             }
 

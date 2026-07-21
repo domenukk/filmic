@@ -95,7 +95,7 @@ fn test_merge_burst_frames_short_frame_error() {
     );
 }
 
-/// A single-frame burst is a zero-copy fast path (returns Cow::Borrowed).
+/// A single-frame burst is a zero-copy fast path (returns `Cow::Borrowed`).
 /// Verify it produces the exact same bytes.
 #[test]
 fn test_merge_burst_single_frame_passthrough() {

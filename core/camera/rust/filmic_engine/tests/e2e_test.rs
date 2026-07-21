@@ -28,15 +28,17 @@ fn is_software_vulkan() -> bool {
 /// Synthetic 8-bit Bayer → JPEG: the output must be a valid JPEG stream
 /// starting with the SOI marker (0xFF 0xD8).
 #[test]
+#[allow(clippy::cast_possible_truncation)]
 fn test_synthetic_bayer_produces_valid_jpeg() {
-    if is_software_vulkan() {
-        println!("Skipping test: software Vulkan not supported");
-        return;
-    }
-
     const WIDTH: u32 = 8;
     const HEIGHT: u32 = 8;
     const QUALITY: u8 = 95;
+
+    if is_software_vulkan() {
+        // NOTE: silently skips without GPU
+        eprintln!("SKIPPED: software Vulkan not supported");
+        return;
+    }
     let bayer_len = (WIDTH * HEIGHT) as usize;
 
     // Gradient Bayer pattern
@@ -81,13 +83,14 @@ fn test_zero_dimensions_returns_error() {
 /// A buffer too small for the declared dimensions must be rejected gracefully.
 #[test]
 fn test_undersized_buffer_returns_error() {
-    if is_software_vulkan() {
-        println!("Skipping test: software Vulkan not supported");
-        return;
-    }
-
     const WIDTH: u32 = 64;
     const HEIGHT: u32 = 64;
+
+    if is_software_vulkan() {
+        // NOTE: silently skips without GPU
+        eprintln!("SKIPPED: software Vulkan not supported");
+        return;
+    }
     // Expected minimum: 64*64 = 4096 bytes for 8-bit Bayer
     let tiny_buffer = vec![0u8; 10];
 
@@ -108,16 +111,17 @@ fn test_undersized_buffer_returns_error() {
     );
 }
 
-/// JpegXl format is explicitly unsupported and must return an error.
+/// `JpegXl` format is explicitly unsupported and must return an error.
 #[test]
 fn test_jpegxl_format_returns_unsupported_error() {
-    if is_software_vulkan() {
-        println!("Skipping test: software Vulkan not supported");
-        return;
-    }
-
     const WIDTH: u32 = 4;
     const HEIGHT: u32 = 4;
+
+    if is_software_vulkan() {
+        // NOTE: silently skips without GPU
+        eprintln!("SKIPPED: software Vulkan not supported");
+        return;
+    }
     let bayer = vec![128u8; (WIDTH * HEIGHT) as usize];
 
     let result = process_external_raw_bytes(
@@ -137,16 +141,17 @@ fn test_jpegxl_format_returns_unsupported_error() {
     );
 }
 
-/// JpegPlusRaw format must include both JPEG and raw data in the output.
+/// `JpegPlusRaw` format must include both JPEG and raw data in the output.
 #[test]
 fn test_jpeg_plus_raw_includes_raw_attachment() {
-    if is_software_vulkan() {
-        println!("Skipping test: software Vulkan not supported");
-        return;
-    }
-
     const WIDTH: u32 = 8;
     const HEIGHT: u32 = 8;
+
+    if is_software_vulkan() {
+        // NOTE: silently skips without GPU
+        eprintln!("SKIPPED: software Vulkan not supported");
+        return;
+    }
     let bayer_len = (WIDTH * HEIGHT) as usize;
     let raw_bytes: Vec<u8> = vec![100u8; bayer_len];
 

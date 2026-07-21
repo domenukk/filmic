@@ -13,7 +13,7 @@ fn stress_test_rgb_buffer_overflow() {
     let result = RgbBuffer::try_new_rgb(width, height);
     {
         let err = result.as_ref().unwrap_err();
-        log::debug!("Expected error: {:?}", err);
+        log::debug!("Expected error: {err:?}");
     }
     assert_eq!(
         result.unwrap_err().to_string(),
@@ -32,7 +32,7 @@ fn stress_test_merge_burst_frames_overflow() {
     let result = raw::merge_burst_frames(vec![frame1, frame2], width, height);
     {
         let err = result.as_ref().unwrap_err();
-        log::debug!("Expected error: {:?}", err);
+        log::debug!("Expected error: {err:?}");
     }
     assert_eq!(result.unwrap_err().to_string(), "Buffer size overflow");
 }
@@ -47,7 +47,7 @@ fn stress_test_jpeg_encode_overflow() {
     let result = jpeg::encode_to_jpeg(width, height, dummy_rgba, 100);
     {
         let err = result.as_ref().unwrap_err();
-        log::debug!("Expected error: {:?}", err);
+        log::debug!("Expected error: {err:?}");
     }
     assert_eq!(result.unwrap_err(), "Buffer size overflow");
 }

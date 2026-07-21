@@ -1,11 +1,8 @@
-#![deny(warnings)]
 uniffi::setup_scaffolding!("filmic_engine");
 use std::{
     collections::VecDeque,
-    sync::{Mutex, OnceLock, atomic::AtomicUsize},
+    sync::{Mutex, OnceLock},
 };
-
-pub static FRAME_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 #[derive(Debug)]
 pub struct ZslFrame {
@@ -30,10 +27,15 @@ pub enum EngineError {
     ProcessingError,
 }
 
+/// Returns the global ZSL (Zero-Shutter-Lag) frame ring buffer, initializing it on first access.
+#[must_use]
 pub fn get_zsl_buffer() -> &'static Mutex<VecDeque<ZslFrame>> {
     ZSL_BUFFER.get_or_init(|| Mutex::new(VecDeque::with_capacity(10)))
 }
 
+/// Pops up to `count` frames from the back of the ZSL ring buffer.
+///
+/// Returns fewer frames than requested when the buffer contains insufficient entries.
 #[must_use]
 pub fn pop_burst_frames(count: usize) -> Vec<ZslFrame> {
     let mut buffer = match get_zsl_buffer().lock() {
@@ -58,6 +60,9 @@ pub mod vulkan;
 
 pub mod shaders;
 
+/// Uploads a 3D LUT (Look-Up Table) to the Vulkan rendering context.
+///
+/// On non-Android targets this is a no-op.
 pub fn load_lut(data: Vec<u8>) {
     #[cfg(target_os = "android")]
     {
@@ -78,7 +83,7 @@ pub fn load_lut(data: Vec<u8>) {
     }
     #[cfg(not(target_os = "android"))]
     {
-        std::mem::drop(data);
+        drop(data);
     }
 }
 

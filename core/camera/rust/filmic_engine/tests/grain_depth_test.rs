@@ -9,6 +9,8 @@ use filmic_engine::recipe::FilmRecipe;
 /// The default recipe must start with grain disabled (amount = 0) and
 /// neutral roughness / correlation at their documented defaults.
 #[test]
+// Exact bit-pattern comparison is intentional.
+#[allow(clippy::float_cmp)]
 fn test_default_recipe_grain_parameters() {
     let recipe = FilmRecipe::default();
 
@@ -29,6 +31,8 @@ fn test_default_recipe_grain_parameters() {
 /// Grain parameters must survive JSON roundtrip with exact floating-point
 /// preservation — the GPU shader reads these values directly.
 #[test]
+// Exact bit-pattern comparison is intentional.
+#[allow(clippy::float_cmp)]
 fn test_grain_parameters_json_roundtrip() {
     let recipe = FilmRecipe {
         grain_amount: 0.73,
@@ -48,6 +52,8 @@ fn test_grain_parameters_json_roundtrip() {
 /// Extreme grain parameter values (0.0 and very high) must roundtrip
 /// cleanly through serialization without clamping or loss.
 #[test]
+// Exact bit-pattern comparison is intentional.
+#[allow(clippy::float_cmp)]
 fn test_extreme_grain_values_roundtrip() {
     let recipe = FilmRecipe {
         grain_amount: 100.0,

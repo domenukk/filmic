@@ -3,6 +3,15 @@ use ash::vk;
 use super::{RgbBuffer, encode_jpeg};
 use crate::recipe::FilmRecipe;
 
+/// Creates a Vulkan logical device from the given physical device.
+///
+/// # Errors
+///
+/// Returns an error if Vulkan device creation fails.
+///
+/// # Safety
+///
+/// The caller must ensure the instance, physical device, and create info are valid.
 fn create_vulkan_device(
     instance: &ash::Instance,
     pdevice: vk::PhysicalDevice,
@@ -12,6 +21,11 @@ fn create_vulkan_device(
     unsafe { Ok(instance.create_device(pdevice, create_info, None)?) }
 }
 
+/// Creates a transient Vulkan command pool for the given queue family.
+///
+/// # Errors
+///
+/// Returns an error if command pool creation fails.
 fn create_vulkan_command_pool(
     device: &ash::Device,
     queue_family_index: u32,
@@ -40,6 +54,35 @@ impl Drop for StandaloneGpuGuard {
     }
 }
 
+/// Finds a queue family index that supports compute operations.
+///
+/// # Errors
+///
+/// Returns an error if no compute-capable queue family is found.
+fn find_compute_queue_family(
+    instance: &ash::Instance,
+    pdevice: vk::PhysicalDevice,
+) -> Result<u32, String> {
+    // SAFETY: `instance` and `pdevice` are valid Vulkan handles.
+    let queue_families = unsafe { instance.get_physical_device_queue_family_properties(pdevice) };
+    for (index, family) in queue_families.iter().enumerate() {
+        if family.queue_flags.contains(vk::QueueFlags::COMPUTE) {
+            #[allow(clippy::cast_possible_truncation)] // Queue family indices fit in u32
+            return Ok(index as u32);
+        }
+    }
+    Err("No compute-capable queue family found".to_string())
+}
+
+/// Runs the full GPU processing pipeline: demosaic → grade → JPEG encode.
+///
+/// # Errors
+///
+/// Returns a `String` description if Vulkan initialization, GPU processing,
+/// or JPEG encoding fails.
+// Vulkan device creation, pipeline setup, dispatch, and teardown are
+// inherently sequential steps that don't benefit from splitting.
+#[allow(clippy::too_many_lines)]
 pub fn gpu_processing(
     file_bytes: &[u8],
     recipe: &FilmRecipe,
@@ -48,13 +91,13 @@ pub fn gpu_processing(
     quality: u8,
 ) -> Result<Vec<u8>, String> {
     let engine = crate::vulkan::engine::VulkanEngine::new()
-        .map_err(|e| format!("VulkanEngine init failed: {:?}", e))?;
+        .map_err(|e| format!("VulkanEngine init failed: {e:?}"))?;
 
     let (pdevice, _) = engine
         .pick_physical_device()
-        .map_err(|e| format!("No suitable GPU device: {:?}", e))?;
+        .map_err(|e| format!("No suitable GPU device: {e:?}"))?;
 
-    let queue_family_index = 0;
+    let queue_family_index = find_compute_queue_family(&engine.instance, pdevice)?;
     let queue_priorities = [1.0];
     let queue_create_info = vk::DeviceQueueCreateInfo::builder()
         .queue_family_index(queue_family_index)
@@ -66,10 +109,7 @@ pub fn gpu_processing(
         engine
             .instance
             .enumerate_device_extension_properties(pdevice)
-            .unwrap_or_else(|e| {
-                log::error!("Failed: {:?}", e);
-                Default::default()
-            })
+            .map_err(|e| format!("Failed to enumerate device extensions: {e:?}"))?
     };
     let has_ext = |name: &std::ffi::CStr| -> bool {
         available_extensions.iter().any(|e| {
@@ -93,9 +133,9 @@ pub fn gpu_processing(
         .enabled_extension_names(&device_extension_ptrs);
 
     let device = create_vulkan_device(&engine.instance, pdevice, &device_create_info)
-        .map_err(|e| format!("Vulkan device creation failed: {:?}", e))?;
+        .map_err(|e| format!("Vulkan device creation failed: {e:?}"))?;
 
-    // SAFETY: Queue family index 0 was requested during device creation and is valid.
+    // SAFETY: The queue family index was verified to support compute operations.
     let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
 
     let command_pool = create_vulkan_command_pool(&device, queue_family_index).map_err(|e| {
@@ -103,7 +143,7 @@ pub fn gpu_processing(
         unsafe {
             device.destroy_device(None);
         }
-        format!("Command pool creation failed: {:?}", e)
+        format!("Command pool creation failed: {e:?}")
     })?;
 
     // RAII guard ensures command_pool + device are destroyed on any exit path
@@ -114,7 +154,7 @@ pub fn gpu_processing(
 
     let pipeline =
         crate::vulkan::gpu_pipeline::GpuPipeline::new(&engine.instance, pdevice, &device)
-            .map_err(|e| format!("GPU pipeline creation failed: {:?}", e))?;
+            .map_err(|e| format!("GPU pipeline creation failed: {e:?}"))?;
 
     let ctx = crate::vulkan::memory::UploadContext {
         instance: &engine.instance,
@@ -124,17 +164,22 @@ pub fn gpu_processing(
         command_pool,
     };
 
+    let mut actual_width = width;
+    let mut actual_height = height;
+
     let result = if file_bytes.starts_with(&[0xFF, 0xD8]) {
         // Decode JPEG on CPU
         let img = image::load_from_memory(file_bytes)
-            .map_err(|e| format!("Failed to decode input JPEG: {}", e))?;
+            .map_err(|e| format!("Failed to decode input JPEG: {e}"))?;
         let rgb = img.to_rgb8();
+        actual_width = rgb.width();
+        actual_height = rgb.height();
 
         pipeline
             .process_rgb(&ctx, &rgb, rgb.width(), rgb.height(), recipe, None)
             .map_err(|e| {
                 pipeline.destroy();
-                format!("GPU RGB processing failed: {:?}", e)
+                format!("GPU RGB processing failed: {e:?}")
             })?
     } else {
         // RAW Bayer input
@@ -156,15 +201,15 @@ pub fn gpu_processing(
             .process(&ctx, file_bytes, width, height, recipe, None)
             .map_err(|e| {
                 pipeline.destroy();
-                format!("GPU RAW processing failed: {:?}", e)
+                format!("GPU RAW processing failed: {e:?}")
             })?
     };
 
     pipeline.destroy();
 
     // GPU pipeline outputs RGBA (4 bytes/pixel) — strip alpha for RGB JPEG encoding
-    let pixel_count = (width as usize)
-        .checked_mul(height as usize)
+    let pixel_count = (actual_width as usize)
+        .checked_mul(actual_height as usize)
         .ok_or("Buffer size overflow")?;
     let capacity = pixel_count.checked_mul(3).ok_or("Buffer size overflow")?;
     let mut rgb_pixels = Vec::with_capacity(capacity);
@@ -174,8 +219,8 @@ pub fn gpu_processing(
     drop(result); // Free RGBA buffer immediately
 
     let buffer = RgbBuffer {
-        width,
-        height,
+        width: actual_width,
+        height: actual_height,
         pixels: rgb_pixels,
     };
 

@@ -62,7 +62,10 @@ fn different_quality_levels_produce_different_sizes() {
     let mut buffer = RgbBuffer::try_new_rgb(WIDTH, HEIGHT).expect("buffer allocation");
     // Fill with non-uniform data so compression actually varies with quality
     for (i, pixel) in buffer.pixels.iter_mut().enumerate() {
-        *pixel = (i % 256) as u8;
+        #[allow(clippy::cast_possible_truncation)] // Masked to u8 range by % 256.
+        {
+            *pixel = (i % 256) as u8;
+        }
     }
 
     let low_quality_jpeg = encode_jpeg(&buffer, LOW_QUALITY).expect("low quality encode");
@@ -99,6 +102,7 @@ fn export_dng_roundtrip_16bit() {
     // Build 16-bit raw data (2 bytes per pixel, native endian)
     let mut raw_data = Vec::with_capacity(pixel_count * 2);
     for i in 0..pixel_count {
+        #[allow(clippy::cast_possible_truncation)] // Intentional truncation to u16.
         let val = (i as u16).wrapping_mul(257); // spread across range
         raw_data.extend_from_slice(&val.to_ne_bytes());
     }
@@ -112,8 +116,8 @@ fn export_dng_roundtrip_16bit() {
     );
 
     // 16-bit DNG should be larger than the 8-bit version for the same dimensions
-    let dng_8bit = filmic_engine::pipeline::export_dng(vec![128u8; pixel_count], WIDTH, HEIGHT)
-        .expect("8-bit DNG for comparison");
+    let dng_8bit =
+        export_dng(vec![128u8; pixel_count], WIDTH, HEIGHT).expect("8-bit DNG for comparison");
     assert!(
         dng.len() > dng_8bit.len(),
         "16-bit DNG ({} B) should be larger than 8-bit DNG ({} B)",

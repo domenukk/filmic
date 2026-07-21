@@ -18,7 +18,6 @@ package co.dmnk.filmic.ui.controller.impl
 import android.content.ContentResolver
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.google.common.truth.Truth.assertThat
 import co.dmnk.filmic.core.camera.CameraSystem
 import co.dmnk.filmic.core.camera.testing.FakeCameraSystem
 import co.dmnk.filmic.model.FlashMode
@@ -27,6 +26,7 @@ import co.dmnk.filmic.model.SaveLocation
 import co.dmnk.filmic.settings.model.DEFAULT_CAMERA_APP_SETTINGS
 import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
 import co.dmnk.filmic.ui.uistate.capture.TrackedCaptureUiState
+import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

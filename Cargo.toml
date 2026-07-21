@@ -21,6 +21,15 @@ unused_allocation = "deny"
 unused_comparisons = "deny"
 unused_parens = "deny"
 deprecated = "deny"
+unexpected_cfgs = "forbid"
+unused_must_use = "deny"
+unused_extern_crates = "deny"
+unused_import_braces = "deny"
+unused_qualifications = "deny"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
 
 [workspace.lints.clippy]
 all = "deny"
+pedantic = "deny"

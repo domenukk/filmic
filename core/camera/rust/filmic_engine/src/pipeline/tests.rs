@@ -27,11 +27,12 @@ fn test_process_burst_internal() {
     let height = 4;
     let slice1 = vec![100u8; 32];
     let slice2 = vec![200u8; 32];
-    let slices = vec![slice1.as_slice(), slice2.as_slice()];
+    let burst_slices = vec![slice1.as_slice(), slice2.as_slice()];
     let recipe = FilmRecipe::default();
 
     let result =
-        process_burst_internal(slices, &recipe, width, height, 95, OutputFormat::Jpeg).unwrap();
+        process_burst_internal(burst_slices, &recipe, width, height, 95, OutputFormat::Jpeg)
+            .unwrap();
     let jpeg_bytes = result.jpeg.unwrap();
 
     assert!(!jpeg_bytes.is_empty());
@@ -87,7 +88,11 @@ fn test_pixel_outputs_and_color_science() {
     let expected_bayer8_len = (width * height) as usize;
     let mut raw_bytes = vec![0u8; expected_bayer8_len];
     for (i, pixel) in raw_bytes.iter_mut().enumerate().take(expected_bayer8_len) {
-        *pixel = ((i * 13) % 255) as u8;
+        // % 255 guarantees value fits in u8
+        #[allow(clippy::cast_possible_truncation)]
+        {
+            *pixel = ((i * 13) % 255) as u8;
+        }
     }
 
     let recipe1 = FilmRecipe {
@@ -123,9 +128,9 @@ fn test_export_dng_produces_valid_file() {
     let width = 4;
     let height = 4;
     let raw_data = vec![100u8; (width * height) as usize]; // 8-bit data
-    let mut output = std::io::Cursor::new(Vec::new());
+    let mut output = Cursor::new(Vec::new());
 
-    let result = super::raw::export_dng(&mut output, &raw_data, width, height);
+    let result = raw::export_dng(&mut output, &raw_data, width, height);
     result.as_ref().unwrap();
 
     let written_bytes = output.into_inner();
@@ -139,9 +144,9 @@ fn test_export_dng_16bit() {
     let width = 4;
     let height = 4;
     let raw_data = vec![100u8; (width * height * 2) as usize]; // 16-bit data
-    let mut output = std::io::Cursor::new(Vec::new());
+    let mut output = Cursor::new(Vec::new());
 
-    let result = super::raw::export_dng(&mut output, &raw_data, width, height);
+    let result = raw::export_dng(&mut output, &raw_data, width, height);
     result.as_ref().unwrap();
 
     let written_bytes = output.into_inner();
@@ -164,7 +169,11 @@ fn test_tonemap_mode_processing() {
     let mut raw_bytes = vec![128u8; expected_bayer8_len];
     // Add some gradients
     for (i, pixel) in raw_bytes.iter_mut().enumerate() {
-        *pixel = ((i * 7) % 255) as u8;
+        // % 255 guarantees value fits in u8
+        #[allow(clippy::cast_possible_truncation)]
+        {
+            *pixel = ((i * 7) % 255) as u8;
+        }
     }
 
     // AgX tonemap
@@ -246,7 +255,11 @@ fn test_preview_pipeline_skips_raw_grading() {
     let rgb_size = (width * height * 3) as usize;
     let mut rgb_bytes = vec![100u8; rgb_size];
     for (i, pixel) in rgb_bytes.iter_mut().enumerate() {
-        *pixel = ((i * 3) % 255) as u8;
+        // % 255 guarantees value fits in u8
+        #[allow(clippy::cast_possible_truncation)]
+        {
+            *pixel = ((i * 3) % 255) as u8;
+        }
     }
 
     // Case 1: Preview with no raw processing (is_raw = 0). High black level set in recipe.
@@ -333,6 +346,8 @@ fn test_pre_demosaic_corrections_and_mhc() {
 
 #[test]
 fn test_log_encode_decode_roundtrip() {
+    const MAX_AVG_DIFF: u64 = 40;
+
     if is_software_vulkan() {
         println!(
             "cargo:warning=Skipping Vulkan LOG roundtrip test: running on software Vulkan lvp/llvmpipe"
@@ -347,7 +362,11 @@ fn test_log_encode_decode_roundtrip() {
     let mut rgba_bytes = vec![128u8; rgba_size];
     // Create a simple gradient so we have non-trivial pixel values.
     for (i, pixel) in rgba_bytes.iter_mut().enumerate() {
-        *pixel = ((i * 5 + 50) % 256) as u8;
+        // % 256 guarantees value fits in u8
+        #[allow(clippy::cast_possible_truncation)]
+        {
+            *pixel = ((i * 5 + 50) % 256) as u8;
+        }
     }
 
     // Step 1: Process with log_mode=1 (encode) — applies LOG curve to output
@@ -425,15 +444,14 @@ fn test_log_encode_decode_roundtrip() {
         .as_raw()
         .iter()
         .zip(baseline_rgb.as_raw().iter())
-        .map(|(&a, &b)| (i16::from(a) - i16::from(b)).unsigned_abs() as u64)
+        .map(|(&a, &b)| u64::from((i16::from(a) - i16::from(b)).unsigned_abs()))
         .sum();
 
-    let pixel_count = (width * height * 3) as u64;
+    let pixel_count = u64::from(width) * u64::from(height) * 3;
     let avg_diff = total_diff / pixel_count;
 
     // Allow generous tolerance: JPEG compression + float precision + tone curves
     // mean the roundtrip won't be exact, but should be reasonably close.
-    const MAX_AVG_DIFF: u64 = 40;
     assert!(
         avg_diff < MAX_AVG_DIFF,
         "LOG encode→decode roundtrip average pixel difference ({avg_diff}) exceeds threshold ({MAX_AVG_DIFF})"

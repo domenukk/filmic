@@ -31,7 +31,7 @@ fn make_rggb_bayer_16bit(width: u32, height: u32) -> Vec<u8> {
     let bayer_8 = make_rggb_bayer_8bit(width, height);
     let mut data = Vec::with_capacity(bayer_8.len() * 2);
     for &b in &bayer_8 {
-        let val = (b as u16) << 8;
+        let val = u16::from(b) << 8;
         data.extend_from_slice(&val.to_le_bytes());
     }
     data
@@ -53,9 +53,7 @@ fn demosaic_8bit_bayer_produces_rgb_output() {
     assert_eq!(
         rgb.len(),
         expected_len,
-        "demosaiced output should have {expected_len} bytes ({}×{}×3)",
-        BAYER_DIM,
-        BAYER_DIM
+        "demosaiced output should have {expected_len} bytes ({BAYER_DIM}×{BAYER_DIM}×3)",
     );
 
     // Verify not all zeros — the Bayer pattern had non-zero values

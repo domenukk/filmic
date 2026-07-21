@@ -1,5 +1,5 @@
 #![cfg(target_os = "android")]
-#![warn(clippy::undocumented_unsafe_blocks)]
+#![deny(clippy::undocumented_unsafe_blocks)]
 
 use std::sync::{Mutex, OnceLock};
 
@@ -32,6 +32,12 @@ macro_rules! throw_jni_exception {
 
 macro_rules! jni_boundary {
     ($env:expr, $default:expr, $block:block) => {
+        // SAFETY: `AssertUnwindSafe` is used here because the JNI boundary
+        // catches panics to prevent unwinding across the FFI boundary (which is UB).
+        // While the $block captures mutable references (e.g. JNIEnv) that are not
+        // explicitly `UnwindSafe`, we never resume normal execution after a panic
+        // — we throw a Java exception and return the $default sentinel,
+        // ensuring no stale or inconsistent state is observed.
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $block)).unwrap_or_else(|e| {
             log::error!("Fallback used due to: {:?}", e);
             throw_jni_exception!(
@@ -44,19 +50,19 @@ macro_rules! jni_boundary {
     };
 }
 
-fn bytes_per_pixel(format: u32) -> usize {
+fn bytes_per_pixel(format: u32) -> Result<usize, String> {
     use ndk_sys::AHardwareBuffer_Format;
     match format {
         f if f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM.0
             || f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM.0 =>
         {
-            4
+            Ok(4)
         }
-        f if f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R8G8B8_UNORM.0 => 3,
-        f if f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R5G6B5_UNORM.0 => 2,
-        f if f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R16G16B16A16_FLOAT.0 => 8,
-        f if f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_BLOB.0 => 1,
-        _ => 4, // Default fallback
+        f if f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R8G8B8_UNORM.0 => Ok(3),
+        f if f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R5G6B5_UNORM.0 => Ok(2),
+        f if f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_R16G16B16A16_FLOAT.0 => Ok(8),
+        f if f == AHardwareBuffer_Format::AHARDWAREBUFFER_FORMAT_BLOB.0 => Ok(1),
+        _ => Err(format!("Unknown AHardwareBuffer format: {format}")),
     }
 }
 const AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN: u64 =
@@ -164,7 +170,6 @@ pub extern "system" fn java_bind_surface<'local>(
                 return;
             }
         }
-
 
         // SAFETY: `surface` is checked for null, and JNI guarantees valid references.
         let win_ptr = unsafe {
@@ -371,7 +376,7 @@ pub extern "system" fn java_dispatch_raw_frame<'local>(
         let guard = unsafe { HardwareBufferGuard::acquire(ahb_ptr) };
 
         let timestamp = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
-            Ok(d) => d.as_nanos() as u64,
+            Ok(d) => d.as_secs() * 1_000_000_000 + u64::from(d.subsec_nanos()),
             Err(e) => {
                 throw_jni_exception!(
                     env,
@@ -432,6 +437,15 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
             }
         }
 
+        if width <= 0 || height <= 0 {
+            throw_jni_exception!(
+                env,
+                ILLEGAL_ARGUMENT_EXCEPTION,
+                "Width and height must be strictly positive"
+            );
+            return;
+        }
+
         // SAFETY: `buffer` is a valid HardwareBuffer object from Java.
         let ahb_ptr = unsafe {
             ndk_sys::AHardwareBuffer_fromHardwareBuffer(env.get_native_interface(), buffer.as_raw())
@@ -471,7 +485,7 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
         }
 
         let timestamp = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
-            Ok(d) => d.as_nanos() as u64,
+            Ok(d) => d.as_secs() * 1_000_000_000 + u64::from(d.subsec_nanos()),
             Err(e) => {
                 log::error!("Timestamp error: {:?}", e);
                 0
@@ -946,6 +960,15 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
     timestamp_ns: jni::sys::jlong,
 ) -> jni::sys::jbyteArray {
     jni_boundary!(env, std::ptr::null_mut(), {
+        if timestamp_ns < 0 {
+            throw_jni_exception!(
+                env,
+                ILLEGAL_ARGUMENT_EXCEPTION,
+                "timestamp_ns must not be negative"
+            );
+            return std::ptr::null_mut();
+        }
+
         let frame = match crate::get_zsl_buffer().lock() {
             Ok(mut buffer) => {
                 if buffer.is_empty() {
@@ -998,7 +1021,17 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
                         ndk_sys::AHardwareBuffer_describe(zsl_frame.guard.ptr, &mut description);
                     }
 
-                    let bpp = bytes_per_pixel(description.format);
+                    let bpp = match bytes_per_pixel(description.format) {
+                        Ok(b) => b,
+                        Err(e) => {
+                            throw_jni_exception!(
+                                env,
+                                RUNTIME_EXCEPTION,
+                                format!("Unsupported pixel format: {}", e)
+                            );
+                            return std::ptr::null_mut();
+                        }
+                    };
                     let size = match description
                         .stride
                         .checked_mul(description.height)
@@ -1165,7 +1198,17 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
                     width = description.width;
                     height = description.height;
 
-                    let bpp = bytes_per_pixel(description.format);
+                    let bpp = match bytes_per_pixel(description.format) {
+                        Ok(b) => b,
+                        Err(e) => {
+                            throw_jni_exception!(
+                                env,
+                                RUNTIME_EXCEPTION,
+                                format!("Unsupported pixel format: {}", e)
+                            );
+                            return std::ptr::null_mut();
+                        }
+                    };
                     let size = match description
                         .stride
                         .checked_mul(description.height)

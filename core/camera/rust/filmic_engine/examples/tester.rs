@@ -2,19 +2,29 @@ use std::fs;
 
 use filmic_engine::{FilmRecipe, pipeline::formats::OutputFormat, process_external_raw_bytes};
 
-fn main() {
-    let mut width = 1012;
-    let mut height = 759;
+struct DecodedRaw {
+    width: u32,
+    height: u32,
+    bytes: Vec<u8>,
+}
 
-    // Read raw RGBA buffer
-    let file_bytes = fs::read("test_data/dngs/sample1.dng").expect("Failed to read dng file");
+fn decode_dng(file_bytes: &[u8]) -> DecodedRaw {
+    let mut width: u32 = 1012;
+    let mut height: u32 = 759;
+    let mut raw_bytes = file_bytes.to_vec();
 
-    let mut raw_bytes = file_bytes.clone();
-    let mut cursor = std::io::Cursor::new(&file_bytes);
+    let mut cursor = std::io::Cursor::new(file_bytes);
     match rawloader::decode(&mut cursor) {
         Ok(mut raw) => {
-            width = raw.width as u32;
-            height = raw.height as u32;
+            // Raw image dimensions from rawloader are always small enough for u32
+            #[allow(clippy::cast_possible_truncation)]
+            {
+                width = raw.width as u32;
+            }
+            #[allow(clippy::cast_possible_truncation)]
+            {
+                height = raw.height as u32;
+            }
             match &mut raw.data {
                 rawloader::RawImageData::Integer(data) => {
                     filmic_engine::pipeline::raw::normalize_raw_image(
@@ -25,20 +35,32 @@ fn main() {
                         &raw.whitelevels,
                         data,
                     );
-                    let byte_slice = unsafe {
-                        std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2)
-                    };
-                    raw_bytes = byte_slice.to_vec();
+                    raw_bytes = bytemuck::cast_slice::<u16, u8>(data).to_vec();
                 }
-                other => {
-                    eprintln!("Warning: Expected Integer raw image data, got {:?}", other);
+                other @ rawloader::RawImageData::Float(_) => {
+                    eprintln!("Warning: Expected Integer raw image data, got {other:?}");
                 }
             }
         }
         Err(e) => {
-            eprintln!("Warning: Failed to decode DNG with rawloader: {:?}", e);
+            eprintln!("Warning: Failed to decode DNG with rawloader: {e:?}");
         }
     }
+
+    DecodedRaw {
+        width,
+        height,
+        bytes: raw_bytes,
+    }
+}
+
+fn main() {
+    // Read raw RGBA buffer
+    let file_bytes = fs::read("test_data/dngs/sample1.dng").expect("Failed to read dng file");
+    let decoded = decode_dng(&file_bytes);
+    let raw_bytes = decoded.bytes;
+    let width = decoded.width;
+    let height = decoded.height;
 
     println!("Testing Default Recipe...");
     let default_recipe = FilmRecipe::default();
@@ -50,10 +72,11 @@ fn main() {
         95,
         OutputFormat::Jpeg,
     )
-    .unwrap()
+    .expect("default recipe processing failed")
     .jpeg
-    .unwrap();
-    fs::write("test_data/dngs/out_default.jpg", default_jpg).unwrap();
+    .expect("default recipe JPEG output missing");
+    fs::write("test_data/dngs/out_default.jpg", default_jpg)
+        .expect("failed to write default output");
 
     println!("Testing Cinematic Halation...");
     let halation_recipe = FilmRecipe {
@@ -69,10 +92,11 @@ fn main() {
         95,
         OutputFormat::Jpeg,
     )
-    .unwrap()
+    .expect("halation recipe processing failed")
     .jpeg
-    .unwrap();
-    fs::write("test_data/dngs/out_halation.jpg", halation_jpg).unwrap();
+    .expect("halation recipe JPEG output missing");
+    fs::write("test_data/dngs/out_halation.jpg", halation_jpg)
+        .expect("failed to write halation output");
 
     println!("Testing Clarity & Grain (B&W Analog style)...");
     let clarity_recipe = FilmRecipe {
@@ -90,10 +114,11 @@ fn main() {
         95,
         OutputFormat::Jpeg,
     )
-    .unwrap()
+    .expect("clarity recipe processing failed")
     .jpeg
-    .unwrap();
-    fs::write("test_data/dngs/out_clarity.jpg", clarity_jpg).unwrap();
+    .expect("clarity recipe JPEG output missing");
+    fs::write("test_data/dngs/out_clarity.jpg", clarity_jpg)
+        .expect("failed to write clarity output");
 
     println!("Testing Light Leaks & Warm Tone...");
     let vintage_recipe = FilmRecipe {
@@ -110,10 +135,11 @@ fn main() {
         95,
         OutputFormat::Jpeg,
     )
-    .unwrap()
+    .expect("vintage recipe processing failed")
     .jpeg
-    .unwrap();
-    fs::write("test_data/dngs/out_vintage.jpg", vintage_jpg).unwrap();
+    .expect("vintage recipe JPEG output missing");
+    fs::write("test_data/dngs/out_vintage.jpg", vintage_jpg)
+        .expect("failed to write vintage output");
 
     println!("Tests Generated! Outputs are in test_data/dngs/");
 }

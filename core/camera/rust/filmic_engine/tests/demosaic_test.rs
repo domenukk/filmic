@@ -52,11 +52,16 @@ fn test_demosaic_reference_oracle() {
     let g = dst_rgb[px_0_0_idx + 1];
     let b = dst_rgb[px_0_0_idx + 2];
 
-    println!(
-        "Top Left Pixel (0,0) Interpolated: R:{}, G:{}, B:{}",
-        r, g, b
-    );
+    println!("Top Left Pixel (0,0) Interpolated: R:{r}, G:{g}, B:{b}");
 
     // We expect absolute Red (255) to be preserved.
     assert_eq!(r, 255);
+
+    // Green at a Red site (0,0): interpolated from adjacent G pixels.
+    // With bilinear on a 4×4 border pixel, expect ≈100.
+    assert_eq!(g, 100, "interpolated G at Red site (0,0) should be 100");
+
+    // Blue at a Red site (0,0): interpolated from diagonal B pixel.
+    // Nearest B is at (1,1)=50, so expect ≈50.
+    assert_eq!(b, 50, "interpolated B at Red site (0,0) should be 50");
 }

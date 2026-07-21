@@ -9,13 +9,12 @@ use crate::{
     recipe::FilmRecipe,
     vulkan::{
         gpu_pipeline::{
-            BlurPushConstants, GpuPipeline,
-            WORKGROUP_SIZE_DEMOSAIC_X, WORKGROUP_SIZE_DEMOSAIC_Y,
+            BlurPushConstants, GpuPipeline, WORKGROUP_SIZE_DEMOSAIC_X, WORKGROUP_SIZE_DEMOSAIC_Y,
             WORKGROUP_SIZE_MAIN_X, WORKGROUP_SIZE_MAIN_Y,
         },
         memory::GpuImage3D,
         process_resources::ProcessResources,
-        shader_bindings::{blur, demosaic, passthrough},
+        shader_bindings::{blur, demosaic, film_grade_image_capture as fgic, passthrough},
     },
 };
 
@@ -23,6 +22,15 @@ use crate::{
 const WORKGROUP_SIZE_GENERIC: u32 = 16;
 
 impl GpuPipeline {
+    /// Records the demosaic compute pass into the command buffer.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if descriptor set allocation fails.
+    ///
+    /// # Safety
+    ///
+    /// Caller must ensure all Vulkan handles are valid and the command buffer is recording.
     pub(super) unsafe fn record_demosaic_pass(
         &self,
         command_buffer: vk::CommandBuffer,
@@ -101,6 +109,15 @@ impl GpuPipeline {
         }
     }
 
+    /// Records the passthrough (non-Bayer) compute pass into the command buffer.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if descriptor set allocation fails.
+    ///
+    /// # Safety
+    ///
+    /// Caller must ensure all Vulkan handles are valid and the command buffer is recording.
     pub(super) unsafe fn record_passthrough_pass(
         &self,
         command_buffer: vk::CommandBuffer,
@@ -179,6 +196,15 @@ impl GpuPipeline {
         }
     }
 
+    /// Records a single blur compute pass (horizontal or vertical) into the command buffer.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if descriptor set allocation fails.
+    ///
+    /// # Safety
+    ///
+    /// Caller must ensure all Vulkan handles are valid and the command buffer is recording.
     pub(super) unsafe fn record_blur_pass(
         &self,
         command_buffer: vk::CommandBuffer,
@@ -237,9 +263,11 @@ impl GpuPipeline {
                 &[],
             );
 
+            // Image dimensions are well below 2^23, so f32 is exact
+            #[allow(clippy::cast_precision_loss)]
             let pc = BlurPushConstants {
-                width: f32::from(width as u16),
-                height: f32::from(height as u16),
+                width: width as f32,
+                height: height as f32,
                 direction_x: direction[0],
                 direction_y: direction[1],
             };
@@ -264,6 +292,16 @@ impl GpuPipeline {
         }
     }
 
+    /// Records the main film-grade compute pass into the command buffer.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if descriptor set allocation or specialized pipeline
+    /// compilation fails.
+    ///
+    /// # Safety
+    ///
+    /// Caller must ensure all Vulkan handles are valid and the command buffer is recording.
     pub(super) unsafe fn record_main_pass(
         &self,
         command_buffer: vk::CommandBuffer,
@@ -283,81 +321,10 @@ impl GpuPipeline {
                 .allocate_descriptor_sets(&alloc_info)
                 .map_err(|e| format!("Failed to allocate descriptor sets: {e:?}"))?[0];
 
-            let in_image_info2 = [vk::DescriptorImageInfo::builder()
-                .image_view(resources.intermediate_rgb_image.view)
-                .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
-                .build()];
-
-            let lut_view = lut.map_or(self.common.fallback_lut.view, |l| l.view);
-            let lut_info = [vk::DescriptorImageInfo::builder()
-                .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
-                .image_view(lut_view)
-                .build()];
-            let samp_info = [vk::DescriptorImageInfo::builder()
-                .sampler(self.common.lut_sampler)
-                .build()];
-
-            let blurred_image_info = [vk::DescriptorImageInfo::builder()
-                .image_view(resources.blurred_rgb_image.view)
-                .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
-                .build()];
-
-            let out_image_info2 = [vk::DescriptorImageInfo::builder()
-                .image_view(resources.output_rgb_image.view)
-                .image_layout(vk::ImageLayout::GENERAL)
-                .build()];
-
-            let film_sim_buffer_info = [vk::DescriptorBufferInfo::builder()
-                .buffer(resources.film_sim_buffer.buffer)
-                .offset(0)
-                .range(vk::WHOLE_SIZE)
-                .build()];
-
-            let writes2 = [
-                vk::WriteDescriptorSet::builder()
-                    .dst_set(main_set)
-                    .dst_binding(
-                        crate::vulkan::shader_bindings::film_grade_image_capture::INPUT_TEX,
-                    )
-                    .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
-                    .image_info(&in_image_info2)
-                    .build(),
-                vk::WriteDescriptorSet::builder()
-                    .dst_set(main_set)
-                    .dst_binding(
-                        crate::vulkan::shader_bindings::film_grade_image_capture::OUTPUT_TEX,
-                    )
-                    .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
-                    .image_info(&out_image_info2)
-                    .build(),
-                vk::WriteDescriptorSet::builder()
-                    .dst_set(main_set)
-                    .dst_binding(crate::vulkan::shader_bindings::film_grade_image_capture::LUT_TEX)
-                    .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
-                    .image_info(&lut_info)
-                    .build(),
-                vk::WriteDescriptorSet::builder()
-                    .dst_set(main_set)
-                    .dst_binding(crate::vulkan::shader_bindings::film_grade_image_capture::LUT_SAMP)
-                    .descriptor_type(vk::DescriptorType::SAMPLER)
-                    .image_info(&samp_info)
-                    .build(),
-                vk::WriteDescriptorSet::builder()
-                    .dst_set(main_set)
-                    .dst_binding(
-                        crate::vulkan::shader_bindings::film_grade_image_capture::BLURRED_TEX,
-                    )
-                    .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
-                    .image_info(&blurred_image_info)
-                    .build(),
-                vk::WriteDescriptorSet::builder()
-                    .dst_set(main_set)
-                    .dst_binding(crate::vulkan::shader_bindings::film_grade_image_capture::FILM_SIM)
-                    .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
-                    .buffer_info(&film_sim_buffer_info)
-                    .build(),
-            ];
-            self.common.device.update_descriptor_sets(&writes2, &[]);
+            // SAFETY: all image/buffer handles originate from `resources` which
+            // the caller guarantees are valid for the lifetime of this command
+            // buffer submission.
+            self.write_main_pass_descriptors(main_set, resources, lut);
 
             let spec_pipeline = self.get_or_create_specialized_pipeline(
                 recipe.log_mode,
@@ -393,6 +360,94 @@ impl GpuPipeline {
             );
 
             Ok(main_set)
+        }
+    }
+
+    /// Populates the main-pass descriptor set with all required image, sampler,
+    /// and buffer bindings.
+    ///
+    /// # Safety
+    ///
+    /// Caller must ensure all Vulkan handles in `resources` and `lut` are valid.
+    unsafe fn write_main_pass_descriptors(
+        &self,
+        main_set: vk::DescriptorSet,
+        resources: &ProcessResources,
+        lut: Option<&GpuImage3D>,
+    ) {
+        let in_image_info = [vk::DescriptorImageInfo::builder()
+            .image_view(resources.intermediate_rgb_image.view)
+            .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+            .build()];
+
+        let lut_view = lut.map_or(self.common.fallback_lut.view, |l| l.view);
+        let lut_info = [vk::DescriptorImageInfo::builder()
+            .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+            .image_view(lut_view)
+            .build()];
+        let samp_info = [vk::DescriptorImageInfo::builder()
+            .sampler(self.common.lut_sampler)
+            .build()];
+
+        let blurred_image_info = [vk::DescriptorImageInfo::builder()
+            .image_view(resources.blurred_rgb_image.view)
+            .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+            .build()];
+
+        let out_image_info = [vk::DescriptorImageInfo::builder()
+            .image_view(resources.output_rgb_image.view)
+            .image_layout(vk::ImageLayout::GENERAL)
+            .build()];
+
+        let film_sim_buffer_info = [vk::DescriptorBufferInfo::builder()
+            .buffer(resources.film_sim_buffer.buffer)
+            .offset(0)
+            .range(vk::WHOLE_SIZE)
+            .build()];
+
+        let writes = [
+            vk::WriteDescriptorSet::builder()
+                .dst_set(main_set)
+                .dst_binding(fgic::INPUT_TEX)
+                .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
+                .image_info(&in_image_info)
+                .build(),
+            vk::WriteDescriptorSet::builder()
+                .dst_set(main_set)
+                .dst_binding(fgic::OUTPUT_TEX)
+                .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
+                .image_info(&out_image_info)
+                .build(),
+            vk::WriteDescriptorSet::builder()
+                .dst_set(main_set)
+                .dst_binding(fgic::LUT_TEX)
+                .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
+                .image_info(&lut_info)
+                .build(),
+            vk::WriteDescriptorSet::builder()
+                .dst_set(main_set)
+                .dst_binding(fgic::LUT_SAMP)
+                .descriptor_type(vk::DescriptorType::SAMPLER)
+                .image_info(&samp_info)
+                .build(),
+            vk::WriteDescriptorSet::builder()
+                .dst_set(main_set)
+                .dst_binding(fgic::BLURRED_TEX)
+                .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
+                .image_info(&blurred_image_info)
+                .build(),
+            vk::WriteDescriptorSet::builder()
+                .dst_set(main_set)
+                .dst_binding(fgic::FILM_SIM)
+                .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
+                .buffer_info(&film_sim_buffer_info)
+                .build(),
+        ];
+
+        // SAFETY: descriptor set and all referenced handles are valid per the
+        // caller's contract.
+        unsafe {
+            self.common.device.update_descriptor_sets(&writes, &[]);
         }
     }
 }

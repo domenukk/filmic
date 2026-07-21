@@ -81,15 +81,15 @@ fn test_uniform_color_jpeg_roundtrip_fidelity() {
     for (x, y, pixel) in rgb.enumerate_pixels() {
         let [r, g, b] = pixel.0;
         assert!(
-            (r as i16 - EXPECTED_R as i16).abs() <= TOLERANCE,
+            (i16::from(r) - i16::from(EXPECTED_R)).abs() <= TOLERANCE,
             "pixel ({x},{y}) R={r}, expected {EXPECTED_R}±{TOLERANCE}"
         );
         assert!(
-            (g as i16 - EXPECTED_G as i16).abs() <= TOLERANCE,
+            (i16::from(g) - i16::from(EXPECTED_G)).abs() <= TOLERANCE,
             "pixel ({x},{y}) G={g}, expected {EXPECTED_G}±{TOLERANCE}"
         );
         assert!(
-            (b as i16 - EXPECTED_B as i16).abs() <= TOLERANCE,
+            (i16::from(b) - i16::from(EXPECTED_B)).abs() <= TOLERANCE,
             "pixel ({x},{y}) B={b}, expected {EXPECTED_B}±{TOLERANCE}"
         );
     }
@@ -98,6 +98,7 @@ fn test_uniform_color_jpeg_roundtrip_fidelity() {
 /// Gradient images should encode to larger JPEG files than uniform images
 /// because there is more high-frequency content for the DCT to preserve.
 #[test]
+#[allow(clippy::cast_possible_truncation)] // i % 256 always fits in u8.
 fn test_gradient_image_produces_larger_jpeg_than_uniform() {
     const WIDTH: u32 = 64;
     const HEIGHT: u32 = 64;
@@ -105,7 +106,7 @@ fn test_gradient_image_produces_larger_jpeg_than_uniform() {
 
     // Uniform image
     let mut uniform_buf = RgbBuffer::try_new_rgb(WIDTH, HEIGHT).expect("alloc");
-    for byte in uniform_buf.pixels.iter_mut() {
+    for byte in &mut uniform_buf.pixels {
         *byte = 128;
     }
     let uniform_jpeg = encode_jpeg(&uniform_buf, QUALITY).expect("encode uniform");

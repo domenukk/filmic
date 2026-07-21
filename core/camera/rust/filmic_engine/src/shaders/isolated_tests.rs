@@ -1,8 +1,14 @@
 #[cfg(test)]
 mod tests {
-    use ash::vk;
+    use ash::{Instance, vk};
 
     use crate::vulkan::engine::VulkanEngine;
+
+    /// Returns `true` if the device supports our `PushConstants` struct size.
+    fn device_supports_push_constants(instance: &Instance, pdevice: vk::PhysicalDevice) -> bool {
+        crate::vulkan::pipeline::ComputeDispatcher::validate_push_constants_size(instance, pdevice)
+            .is_ok()
+    }
 
     #[test]
     fn test_vulkan_initialization() {
@@ -11,7 +17,7 @@ mod tests {
         let pdevice = engine.pick_physical_device();
 
         let (pdevice, name) = pdevice.expect("Failed to pick physical device");
-        println!("Picked physical device: {}", name);
+        println!("Picked physical device: {name}");
 
         let queue_priorities = [1.0];
         let queue_create_info = vk::DeviceQueueCreateInfo::builder()
@@ -61,7 +67,9 @@ mod tests {
         let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
 
         let original_pixels: Vec<f32> = vec![0.2, 0.5, 0.8, 1.0];
-        let size_in_bytes = (original_pixels.len() * std::mem::size_of::<f32>()) as u64;
+        // Test buffers are a handful of floats — always fits in u64.
+        #[allow(clippy::cast_possible_truncation)]
+        let size_in_bytes = (original_pixels.len() * size_of::<f32>()) as u64;
 
         let gpu_buffer = crate::vulkan::memory::GpuBuffer::new(
             &engine.instance,
@@ -73,7 +81,7 @@ mod tests {
         .unwrap();
         gpu_buffer.write_data(&device, &original_pixels).unwrap();
 
-        let wgsl_code = r#"
+        let wgsl_code = r"
 @group(0) @binding(0) var<storage, read_write> data: array<f32>;
 
 fn srgb_to_linear(c: f32) -> f32 {
@@ -90,13 +98,25 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     if (idx >= 4u) { return; }
     data[idx] = srgb_to_linear(data[idx]);
 }
-"#;
+";
         let shader_module = crate::vulkan::pipeline::create_compute_shader(&device, wgsl_code)
             .expect("Failed to create shader");
 
+        if !device_supports_push_constants(&engine.instance, p_device) {
+            eprintln!("SKIPPED: device push constants limit too small for PushConstants struct");
+            gpu_buffer.destroy(&device);
+            // SAFETY: No GPU work was submitted, safe to destroy.
+            unsafe {
+                device.destroy_device(None);
+            }
+            return;
+        }
+
         let compute_dispatcher = crate::vulkan::pipeline::ComputeDispatcher::new(
+            &engine.instance,
+            p_device,
             &device,
-            shader_module,
+            &shader_module,
             gpu_buffer.buffer,
             size_in_bytes,
         )
@@ -109,7 +129,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
                 &device,
                 queue,
                 queue_family_index,
-                crate::vulkan::pipeline::DispatchWorkgroups { x: 4, y: 1, z: 1 },
+                &crate::vulkan::pipeline::DispatchWorkgroups { x: 4, y: 1, z: 1 },
                 &push_constants,
             )
             .expect("Failed to dispatch compute workload!");
@@ -159,7 +179,9 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
 
         // Test a highlight pixel (0.9, 0.9, 0.9) where luma > 0.6
         let original_pixels: Vec<f32> = vec![0.9, 0.9, 0.9, 1.0];
-        let size_in_bytes = (original_pixels.len() * std::mem::size_of::<f32>()) as u64;
+        // Test buffers are a handful of floats — always fits in u64.
+        #[allow(clippy::cast_possible_truncation)]
+        let size_in_bytes = (original_pixels.len() * size_of::<f32>()) as u64;
 
         let gpu_buffer = crate::vulkan::memory::GpuBuffer::new(
             &engine.instance,
@@ -171,7 +193,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         .unwrap();
         gpu_buffer.write_data(&device, &original_pixels).unwrap();
 
-        let wgsl_code = r#"
+        let wgsl_code = r"
 @group(0) @binding(0) var<storage, read_write> data: array<f32>;
 
 fn apply_halation(color: vec3<f32>, blurred_luma: f32, amount: f32) -> vec3<f32> {
@@ -194,13 +216,25 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     data[1] = halation.g;
     data[2] = halation.b;
 }
-"#;
+";
         let shader_module = crate::vulkan::pipeline::create_compute_shader(&device, wgsl_code)
             .expect("Failed to create shader");
 
+        if !device_supports_push_constants(&engine.instance, p_device) {
+            eprintln!("SKIPPED: device push constants limit too small for PushConstants struct");
+            gpu_buffer.destroy(&device);
+            // SAFETY: No GPU work was submitted, safe to destroy.
+            unsafe {
+                device.destroy_device(None);
+            }
+            return;
+        }
+
         let compute_dispatcher = crate::vulkan::pipeline::ComputeDispatcher::new(
+            &engine.instance,
+            p_device,
             &device,
-            shader_module,
+            &shader_module,
             gpu_buffer.buffer,
             size_in_bytes,
         )
@@ -213,7 +247,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
                 &device,
                 queue,
                 queue_family_index,
-                crate::vulkan::pipeline::DispatchWorkgroups { x: 1, y: 1, z: 1 },
+                &crate::vulkan::pipeline::DispatchWorkgroups { x: 1, y: 1, z: 1 },
                 &push_constants,
             )
             .expect("Failed to dispatch compute workload!");
@@ -266,7 +300,9 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
 
         let original_pixels: Vec<f32> = vec![0.2, 0.4, 0.6, 1.0];
-        let size_in_bytes = (original_pixels.len() * std::mem::size_of::<f32>()) as u64;
+        // Test buffers are a handful of floats — always fits in u64.
+        #[allow(clippy::cast_possible_truncation)]
+        let size_in_bytes = (original_pixels.len() * size_of::<f32>()) as u64;
 
         let gpu_buffer = crate::vulkan::memory::GpuBuffer::new(
             &engine.instance,
@@ -278,7 +314,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         .unwrap();
         gpu_buffer.write_data(&device, &original_pixels).unwrap();
 
-        let wgsl_code = r#"
+        let wgsl_code = r"
 @group(0) @binding(0) var<storage, read_write> data: array<f32>;
 
 fn apply_saturation(color: vec3<f32>, saturation: f32) -> vec3<f32> {
@@ -295,13 +331,25 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     data[1] = sat.g;
     data[2] = sat.b;
 }
-"#;
+";
         let shader_module = crate::vulkan::pipeline::create_compute_shader(&device, wgsl_code)
             .expect("Failed to create shader");
 
+        if !device_supports_push_constants(&engine.instance, p_device) {
+            eprintln!("SKIPPED: device push constants limit too small for PushConstants struct");
+            gpu_buffer.destroy(&device);
+            // SAFETY: No GPU work was submitted, safe to destroy.
+            unsafe {
+                device.destroy_device(None);
+            }
+            return;
+        }
+
         let compute_dispatcher = crate::vulkan::pipeline::ComputeDispatcher::new(
+            &engine.instance,
+            p_device,
             &device,
-            shader_module,
+            &shader_module,
             gpu_buffer.buffer,
             size_in_bytes,
         )
@@ -314,7 +362,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
                 &device,
                 queue,
                 queue_family_index,
-                crate::vulkan::pipeline::DispatchWorkgroups { x: 1, y: 1, z: 1 },
+                &crate::vulkan::pipeline::DispatchWorkgroups { x: 1, y: 1, z: 1 },
                 &push_constants,
             )
             .expect("Failed to dispatch compute workload!");

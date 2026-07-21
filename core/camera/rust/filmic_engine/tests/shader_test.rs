@@ -57,8 +57,7 @@ fn test_wgsl_shader_compilation() {
             pipeline::create_compute_shader(&device, source).expect("Failed to create shader");
         assert!(
             shader_module.module() != vk::ShaderModule::null(),
-            "Shader {} failed to compile",
-            name
+            "Shader {name} failed to compile",
         );
         // Shader module is automatically destroyed when shader_module goes out of scope.
     }

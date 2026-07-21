@@ -30,7 +30,7 @@ pub enum EngineError {
 impl std::fmt::Display for EngineError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            EngineError::ProcessingError(msg) => write!(f, "Processing error: {}", msg),
+            EngineError::ProcessingError(msg) => write!(f, "Processing error: {msg}"),
         }
     }
 }
@@ -45,6 +45,12 @@ pub struct RgbBuffer {
 }
 
 impl RgbBuffer {
+    /// Allocates an RGB pixel buffer of the given dimensions.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`EngineError`] if the allocation would exceed the maximum buffer size
+    /// or if the dimensions overflow on multiplication.
     pub fn try_new_rgb(width: u32, height: u32) -> Result<Self, EngineError> {
         let size = (width as usize)
             .checked_mul(height as usize)
@@ -75,26 +81,47 @@ fn srgb_icc_profile() -> &'static [u8] {
 /// Wraps raw ICC profile bytes into one or more JPEG APP2 marker segments
 /// following the ICC specification for JPEG embedding.
 fn build_icc_app2_segments(profile: &[u8]) -> Vec<u8> {
-    // ICC spec: each APP2 chunk payload max is 65533 - 14 (header) = 65519
+    // ICC spec: each APP2 chunk payload max is 65533 - 16 (header) = 65517
     const ICC_HEADER: &[u8] = b"ICC_PROFILE\0";
-    const MAX_CHUNK_DATA: usize = 65519;
+    const MAX_CHUNK_DATA: usize = 65517;
 
     let num_chunks = profile.len().div_ceil(MAX_CHUNK_DATA);
+    assert!(
+        u8::try_from(num_chunks).is_ok(),
+        "ICC profile too large: {num_chunks} chunks exceeds the 255-chunk APP2 limit"
+    );
     let mut segments = Vec::with_capacity(profile.len() + num_chunks * 18);
 
     for (i, chunk) in profile.chunks(MAX_CHUNK_DATA).enumerate() {
+        // Segment length is bounded: 2 + 14 + 2 + 65517 = 65535 = u16::MAX
+        #[allow(clippy::cast_possible_truncation)]
         let segment_len = (2 + ICC_HEADER.len() + 2 + chunk.len()) as u16;
         segments.extend_from_slice(&[0xFF, 0xE2]); // APP2 marker
         segments.extend_from_slice(&segment_len.to_be_bytes());
         segments.extend_from_slice(ICC_HEADER);
-        segments.push((i + 1) as u8); // chunk number (1-based)
-        segments.push(num_chunks as u8); // total chunks
+        // num_chunks asserted <= 255 above
+        #[allow(clippy::cast_possible_truncation)]
+        let chunk_num = (i + 1) as u8;
+        segments.push(chunk_num);
+        #[allow(clippy::cast_possible_truncation)]
+        let total_chunks = num_chunks as u8;
+        segments.push(total_chunks);
         segments.extend_from_slice(chunk);
     }
     segments
 }
 
+/// Encodes an [`RgbBuffer`] as a JPEG with an embedded sRGB ICC profile.
+///
+/// # Errors
+///
+/// Returns a `String` description if JPEG encoding fails.
 pub fn encode_jpeg(buffer: &RgbBuffer, quality: u8) -> Result<Vec<u8>, String> {
+    debug_assert_eq!(
+        buffer.pixels.len(),
+        (buffer.width as usize) * (buffer.height as usize) * 3,
+        "RgbBuffer pixel count does not match width × height × 3"
+    );
     let mut jpeg_bytes = Vec::new();
     let mut cursor = Cursor::new(&mut jpeg_bytes);
     let mut encoder = JpegEncoder::new_with_quality(&mut cursor, quality);
@@ -120,7 +147,12 @@ pub fn encode_jpeg(buffer: &RgbBuffer, quality: u8) -> Result<Vec<u8>, String> {
 
 /// Processes raw bytes into a graded JPEG. Takes ownership of `file_bytes` to
 /// enable zero-copy raw attachment for `JpegPlusRaw` format.
-/// Takes `recipe` by value for UniFFI compatibility — borrows internally.
+/// Takes `recipe` by value for `UniFFI` compatibility — borrows internally.
+///
+/// # Errors
+///
+/// Returns an [`EngineError`] if GPU processing or JPEG encoding fails.
+#[allow(clippy::needless_pass_by_value)] // UniFFI requires owned values at the FFI boundary
 pub fn process_external_raw_bytes(
     file_bytes: Vec<u8>,
     recipe: crate::recipe::FilmRecipe,
@@ -140,7 +172,12 @@ pub fn process_external_raw_bytes(
     Ok(output)
 }
 
-/// GPU-only processing pipeline. Returns an error if Vulkan is unavailable.
+/// Processes raw bytes through the GPU pipeline.
+///
+/// # Errors
+///
+/// Returns an error if image dimensions are invalid, the input buffer is too
+/// small, or GPU processing fails.
 pub fn process_external_raw_bytes_slice(
     file_bytes: &[u8],
     recipe: &crate::recipe::FilmRecipe,
@@ -149,28 +186,24 @@ pub fn process_external_raw_bytes_slice(
     quality: u8,
     format: OutputFormat,
 ) -> Result<PipelineOutput, Box<dyn std::error::Error>> {
+    const JPEG_SOI: [u8; 2] = [0xFF, 0xD8];
+
     if width == 0 || height == 0 {
-        return Err(format!(
-            "Invalid image dimensions: {}×{} (must be non-zero)",
-            width, height
-        )
-        .into());
+        return Err(
+            format!("Invalid image dimensions: {width}×{height} (must be non-zero)").into(),
+        );
     }
 
     // JPEG inputs are compressed and self-describing — skip the raw buffer
     // size check for them.  The JPEG decoder validates internally.
-    const JPEG_SOI: [u8; 2] = [0xFF, 0xD8];
     let is_jpeg = file_bytes.starts_with(&JPEG_SOI);
 
     if !is_jpeg {
-        let pixel_count = (width as u64) * (height as u64);
+        let pixel_count = u64::from(width) * u64::from(height);
         if (file_bytes.len() as u64) < pixel_count {
+            let input_len = file_bytes.len();
             return Err(format!(
-                "Input buffer too small: {} bytes for {}×{} image (need at least {} bytes)",
-                file_bytes.len(),
-                width,
-                height,
-                pixel_count,
+                "Input buffer too small: {input_len} bytes for {width}×{height} image (need at least {pixel_count} bytes)",
             )
             .into());
         }
@@ -180,8 +213,7 @@ pub fn process_external_raw_bytes_slice(
         return Err("JPEG XL not supported yet".into());
     }
 
-    let jpeg = gpu::gpu_processing(file_bytes, recipe, width, height, quality)
-        .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+    let jpeg = gpu::gpu_processing(file_bytes, recipe, width, height, quality)?;
 
     Ok(PipelineOutput {
         jpeg: Some(jpeg),
@@ -190,6 +222,11 @@ pub fn process_external_raw_bytes_slice(
     })
 }
 
+/// Processes a burst of aligned frames into a single graded output.
+///
+/// # Errors
+///
+/// Returns an error if burst merging, GPU processing, or encoding fails.
 pub fn process_burst_internal(
     slices: Vec<&[u8]>,
     recipe: &crate::recipe::FilmRecipe,
@@ -215,14 +252,20 @@ pub fn process_burst_internal(
     Ok(output)
 }
 
+/// Exports raw image data as a DNG container.
+///
+/// # Errors
+///
+/// Returns an [`EngineError`](crate::EngineError) if DNG encoding fails.
+#[allow(clippy::needless_pass_by_value)] // UniFFI requires owned `bytes` at the FFI boundary
 pub fn export_dng(
     raw_data: Vec<u8>,
     width: u32,
     height: u32,
 ) -> Result<Vec<u8>, crate::EngineError> {
-    let mut out_buffer = std::io::Cursor::new(Vec::new());
+    let mut out_buffer = Cursor::new(Vec::new());
     raw::export_dng(&mut out_buffer, &raw_data, width, height).map_err(|e| {
-        log::error!("Processing error: {:?}", e);
+        log::error!("Processing error: {e:?}");
         crate::EngineError::ProcessingError
     })?;
     Ok(out_buffer.into_inner())

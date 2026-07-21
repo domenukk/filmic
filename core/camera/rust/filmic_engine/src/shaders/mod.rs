@@ -60,10 +60,9 @@ mod tests {
             );
             match compile_wgsl_to_spirv(&processed_source) {
                 Ok(_) => println!(
-                    "Shader {} statically validated and compiled to SPIR-V successfully.",
-                    name
+                    "Shader {name} statically validated and compiled to SPIR-V successfully."
                 ),
-                Err(e) => panic!("Static validation failed for shader {}: {}", name, e),
+                Err(e) => panic!("Static validation failed for shader {name}: {e}"),
             }
         }
     }

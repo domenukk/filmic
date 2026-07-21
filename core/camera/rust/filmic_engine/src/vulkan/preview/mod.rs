@@ -2,7 +2,6 @@ mod guards;
 mod render;
 
 use ash::{Device, vk};
-
 use guards::FrameData;
 
 const MAX_FRAMES_IN_FLIGHT: usize = 2;
@@ -121,7 +120,11 @@ impl PreviewPipeline {
 
         let swapchain_create_info = vk::SwapchainCreateInfoKHR::builder()
             .surface(surface)
-            .min_image_count(swapchain_support.capabilities.min_image_count + 1)
+            .min_image_count({
+                let desired = swapchain_support.capabilities.min_image_count + 1;
+                let max = swapchain_support.capabilities.max_image_count;
+                if max > 0 { desired.min(max) } else { desired }
+            })
             .image_format(surface_format.format)
             .image_color_space(surface_format.color_space)
             .image_extent(extent)
@@ -737,14 +740,12 @@ impl PreviewPipeline {
         is_raw: i32,
     ) -> Result<vk::Pipeline, String> {
         let key = (log_mode, lut_enabled, tonemap_mode, is_raw);
-        {
-            let cache = self
-                .pipeline_cache
-                .lock()
-                .map_err(|e| format!("Failed to lock pipeline cache: {:?}", e))?;
-            if let Some(&pipeline) = cache.get(&key) {
-                return Ok(pipeline);
-            }
+        let mut cache = self
+            .pipeline_cache
+            .lock()
+            .map_err(|e| format!("Failed to lock pipeline cache: {:?}", e))?;
+        if let Some(&pipeline) = cache.get(&key) {
+            return Ok(pipeline);
         }
 
         let spec_source = crate::vulkan::pipeline::get_specialized_shader_source(
@@ -781,10 +782,7 @@ impl PreviewPipeline {
                 })?[0]
         };
 
-        self.pipeline_cache
-            .lock()
-            .map_err(|e| format!("Failed to lock pipeline cache for insert: {:?}", e))?
-            .insert(key, pipeline);
+        cache.insert(key, pipeline);
 
         Ok(pipeline)
     }

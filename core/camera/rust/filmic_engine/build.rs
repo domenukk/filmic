@@ -5,7 +5,8 @@ fn main() {
         );
     }
 
-    uniffi::generate_scaffolding("src/filmic_engine.udl").unwrap();
+    uniffi::generate_scaffolding("src/filmic_engine.udl")
+        .expect("uniffi scaffolding generation failed");
 
     // Generate shader bindings
     generate_bindings();
@@ -47,16 +48,23 @@ fn process_wgsl_shaders(
     global_bindings: &mut std::collections::HashMap<String, u32>,
     counter: &mut u32,
 ) {
-
     let mut shader_paths: Vec<String> = std::fs::read_dir("src/shaders")
-        .unwrap()
+        .expect("failed to read src/shaders directory")
         .filter_map(|entry| {
-            let entry = entry.unwrap();
+            let entry = entry.expect("failed to read shader directory entry");
             let path = entry.path();
             if path.extension().and_then(|s| s.to_str()) == Some("wgsl") {
-                let name = path.file_stem().unwrap().to_str().unwrap();
+                let name = path
+                    .file_stem()
+                    .expect("shader file must have a stem")
+                    .to_str()
+                    .expect("shader filename must be valid UTF-8");
                 if !name.ends_with("_common") && name != "blur_common" {
-                    Some(path.to_str().unwrap().to_string())
+                    Some(
+                        path.to_str()
+                            .expect("shader path must be valid UTF-8")
+                            .to_string(),
+                    )
                 } else {
                     None
                 }
@@ -71,7 +79,11 @@ fn process_wgsl_shaders(
 
     for path in &shader_paths {
         let p = std::path::Path::new(path);
-        let name = p.file_stem().unwrap().to_str().unwrap();
+        let name = p
+            .file_stem()
+            .expect("shader file must have a stem")
+            .to_str()
+            .expect("shader filename must be valid UTF-8");
         println!("cargo:rerun-if-changed={path}");
         let source = std::fs::read_to_string(path)
             .unwrap_or_else(|e| panic!("Failed to read {path}: {e:?}"));
@@ -145,7 +157,7 @@ fn process_film_grade_variants(
     generated_code.push_str("    pub mod film_grade_image_preview_specialized {\n");
     writeln!(
         generated_code,
-        "        pub const SOURCE: &str = r##\"{processed_preview_spec}\"##;"
+        "        pub const SOURCE: &str = r\"{processed_preview_spec}\";"
     )
     .expect("write to String cannot fail");
     generated_code.push_str("    }\n");
@@ -161,7 +173,7 @@ fn process_film_grade_variants(
     generated_code.push_str("    pub mod film_grade_image_capture_specialized {\n");
     writeln!(
         generated_code,
-        "        pub const SOURCE: &str = r##\"{processed_capture_spec}\"##;"
+        "        pub const SOURCE: &str = r\"{processed_capture_spec}\";"
     )
     .expect("write to String cannot fail");
     generated_code.push_str("    }\n");
@@ -301,11 +313,18 @@ fn generate_binding_replacements(
 ) {
     use std::fmt::Write;
 
-    generated_code.push_str("\npub fn preprocess_shader(source: &str) -> String {\n");
+    generated_code.push_str("\n#[must_use]\npub fn preprocess_shader(source: &str) -> String {\n");
     generated_code.push_str("    let mut result = source.to_string();\n");
-    for (ph, val) in global_bindings {
-        writeln!(generated_code, "    result = result.replace(\"{ph}\", \"{val}\");")
-            .expect("write to String cannot fail");
+
+    // Sort by key for deterministic codegen output
+    let mut sorted_bindings: Vec<_> = global_bindings.iter().collect();
+    sorted_bindings.sort_by_key(|(a, _)| *a);
+    for (ph, val) in sorted_bindings {
+        writeln!(
+            generated_code,
+            "    result = result.replace(\"{ph}\", \"{val}\");"
+        )
+        .expect("write to String cannot fail");
     }
     generated_code.push_str("    result\n");
     generated_code.push_str("}\n");
@@ -345,11 +364,10 @@ fn generate_module(generated_code: &mut String, name: &str, processed_source: &s
         }
     };
 
-    writeln!(generated_code, "    pub mod {name} {{")
-        .expect("write to String cannot fail");
+    writeln!(generated_code, "    pub mod {name} {{").expect("write to String cannot fail");
     writeln!(
         generated_code,
-        "        pub const SOURCE: &str = r##\"{processed_source}\"##;\n"
+        "        pub const SOURCE: &str = r\"{processed_source}\";\n"
     )
     .expect("write to String cannot fail");
 
@@ -358,8 +376,12 @@ fn generate_module(generated_code: &mut String, name: &str, processed_source: &s
     for (_handle, var) in module.global_variables.iter() {
         if let (Some(binding), Some(var_name)) = (var.binding.as_ref(), var.name.as_ref()) {
             let const_name = var_name.to_uppercase();
-            writeln!(generated_code, "        pub const {const_name}: u32 = {};", binding.binding)
-                .expect("write to String cannot fail");
+            writeln!(
+                generated_code,
+                "        pub const {const_name}: u32 = {};",
+                binding.binding
+            )
+            .expect("write to String cannot fail");
 
             let ty = &module.types[var.ty];
             let rust_type = match ty.inner {

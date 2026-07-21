@@ -1,4 +1,4 @@
-//! Additional edge-case coverage tests for the filmic_engine.
+//! Additional edge-case coverage tests for the `filmic_engine`.
 //!
 //! Covers boundary dimensions, pipeline parameter extremes, AWB on degenerate
 //! inputs, and JPEG encoding of minimal buffers.
@@ -32,13 +32,13 @@ fn test_1x1_image_produces_valid_jpeg() {
 fn test_rgb_buffer_rejects_oversized_allocation() {
     // 20000×20000×3 = 1.2 GB → exceeds the 1 GiB MAX_BUFFER_BYTES guard
     let result = RgbBuffer::try_new_rgb(20_000, 20_000);
-    {
-        let err = result.as_ref().unwrap_err();
-        println!(
-            "Err 20000×20000 exceeds the 1 GiB limit and must be rejected: {:?}",
-            err
-        );
-    }
+    let err_msg = result
+        .expect_err("20000×20000 buffer must be rejected")
+        .to_string();
+    assert!(
+        err_msg.contains("exceeds") || err_msg.contains("too large") || err_msg.contains("Buffer"),
+        "error should mention buffer size limit, got: {err_msg}"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -48,6 +48,8 @@ fn test_rgb_buffer_rejects_oversized_allocation() {
 /// A recipe with extreme exposure compensation values must still serialize
 /// and deserialize without loss, proving the pipeline accepts boundary values.
 #[test]
+// Exact bit-pattern comparison is intentional.
+#[allow(clippy::float_cmp)]
 fn test_recipe_extreme_exposure_compensation_roundtrips() {
     let recipe = FilmRecipe {
         exposure_compensation: f32::MAX,
@@ -63,9 +65,11 @@ fn test_recipe_extreme_exposure_compensation_roundtrips() {
     );
 }
 
-/// Negative exposure_compensation must survive a roundtrip — the pipeline uses
+/// Negative `exposure_compensation` must survive a roundtrip — the pipeline uses
 /// negative values for underexposure.
 #[test]
+// Exact bit-pattern comparison is intentional.
+#[allow(clippy::float_cmp)]
 fn test_recipe_negative_exposure_compensation_roundtrips() {
     let recipe = FilmRecipe {
         exposure_compensation: -100.0,
@@ -84,6 +88,8 @@ fn test_recipe_negative_exposure_compensation_roundtrips() {
 
 /// A recipe with all parameters at their maximum sane values must roundtrip.
 #[test]
+// Exact bit-pattern comparison is intentional.
+#[allow(clippy::float_cmp)]
 fn test_recipe_max_sane_parameters_roundtrip() {
     let recipe = FilmRecipe {
         grain_amount: 1.0,
@@ -107,6 +113,8 @@ fn test_recipe_max_sane_parameters_roundtrip() {
 
 /// Zero temperature and zero grain parameters must roundtrip without issue.
 #[test]
+// Exact bit-pattern comparison is intentional.
+#[allow(clippy::float_cmp)]
 fn test_recipe_zero_parameters_roundtrip() {
     let recipe = FilmRecipe {
         temperature: 0.0,
@@ -132,8 +140,10 @@ fn test_recipe_zero_parameters_roundtrip() {
 // ---------------------------------------------------------------------------
 
 /// AWB on an empty buffer (zero pixels) must not panic.
-/// WeightedGrayWorld returns unity gains when total_weight < 1.0.
+/// `WeightedGrayWorld` returns unity gains when `total_weight` < 1.0.
 #[test]
+// Exact bit-pattern comparison is intentional.
+#[allow(clippy::float_cmp)]
 fn test_awb_weighted_gray_world_empty_buffer() {
     use filmic_engine::color_science::awb::{AwbMethod, calculate_awb_gains};
 
@@ -153,19 +163,17 @@ fn test_encode_jpeg_zero_dimensions_returns_error() {
         pixels: vec![],
     };
     let result = encode_jpeg(&buffer, 95);
-    {
-        let err = result.as_ref().unwrap_err();
-        println!(
-            "Err JPEG encoding a 0×0 image must return an error: {:?}",
-            err
-        );
-    }
+    let err_msg = result.expect_err("JPEG encoding a 0×0 image must return an error");
+    assert!(
+        !err_msg.is_empty(),
+        "error message for 0×0 JPEG encoding must be non-empty"
+    );
 }
 
 /// JPEG encoding with mismatched pixel count vs dimensions panics in the image
 /// crate's internal assertion. This test documents that behavior.
 #[test]
-#[should_panic(expected = "assertion")]
+#[should_panic(expected = "RgbBuffer pixel count does not match")]
 fn test_encode_jpeg_mismatched_dimensions_panics() {
     let buffer = RgbBuffer {
         width: 100,

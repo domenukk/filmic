@@ -2,7 +2,12 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Serialize, Deserialize, Debug)]
+/// Complete set of user-adjustable parameters for the filmic image processing pipeline.
+///
+/// Each field maps 1:1 to a UI control and is serialized as flat JSON for `UniFFI` bindings.
+#[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
+// Recipe fields map directly to UI toggles.
+#[allow(clippy::struct_excessive_bools)]
 pub struct FilmRecipe {
     // NOTE: This struct intentionally has many boolean fields because each one
     // maps to an independent user-facing toggle in the camera recipe UI.
@@ -235,211 +240,31 @@ impl FilmRecipe {
 
 static ACTIVE_RECIPE: OnceLock<Mutex<FilmRecipe>> = OnceLock::new();
 
+/// Returns a lock guard to the global active recipe, initializing it with defaults on first access.
+///
+/// If the mutex is poisoned (a thread panicked while holding it), the lock is recovered and a
+/// warning is logged.
+#[must_use = "dropping the guard immediately releases the lock"]
 pub fn get_active_recipe() -> MutexGuard<'static, FilmRecipe> {
     ACTIVE_RECIPE
         .get_or_init(|| Mutex::new(FilmRecipe::default()))
         .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .unwrap_or_else(|poisoned| {
+            log::warn!("Active recipe mutex was poisoned, recovering");
+            poisoned.into_inner()
+        })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// Asserts every field of two recipes matches, providing clear diagnostics.
+    /// Asserts two recipes are identical (including exact f32 bit patterns).
+    ///
+    /// Exact equality is correct here because tests compare values that roundtrip
+    /// through JSON serialization without any floating-point arithmetic.
     fn assert_recipes_equal(a: &FilmRecipe, b: &FilmRecipe) {
-        assert_eq!(a.smart_awb, b.smart_awb, "smart_awb mismatch");
-        assert_eq!(a.temperature, b.temperature, "temperature mismatch");
-        assert_eq!(a.tint, b.tint, "tint mismatch");
-        assert_eq!(
-            a.smart_exposure, b.smart_exposure,
-            "smart_exposure mismatch"
-        );
-        assert_eq!(a.shadow_lift, b.shadow_lift, "shadow_lift mismatch");
-        assert_eq!(
-            a.highlight_rolloff, b.highlight_rolloff,
-            "highlight_rolloff mismatch"
-        );
-        assert_eq!(a.saturation, b.saturation, "saturation mismatch");
-        assert_eq!(a.contrast, b.contrast, "contrast mismatch");
-        assert_eq!(a.clarity, b.clarity, "clarity mismatch");
-        assert_eq!(a.sharpening, b.sharpening, "sharpening mismatch");
-        assert_eq!(
-            a.denoise_chroma, b.denoise_chroma,
-            "denoise_chroma mismatch"
-        );
-        assert_eq!(a.denoise_luma, b.denoise_luma, "denoise_luma mismatch");
-        assert_eq!(
-            a.face_priority_weight, b.face_priority_weight,
-            "face_priority_weight mismatch"
-        );
-        assert_eq!(
-            a.vignette_amount, b.vignette_amount,
-            "vignette_amount mismatch"
-        );
-        assert_eq!(a.hdr_intensity, b.hdr_intensity, "hdr_intensity mismatch");
-        assert_eq!(
-            a.curves_midpoint, b.curves_midpoint,
-            "curves_midpoint mismatch"
-        );
-        assert_eq!(
-            a.light_leak_intensity, b.light_leak_intensity,
-            "light_leak_intensity mismatch"
-        );
-        assert_eq!(
-            a.halation_amount, b.halation_amount,
-            "halation_amount mismatch"
-        );
-        assert_eq!(a.grain_amount, b.grain_amount, "grain_amount mismatch");
-        assert_eq!(
-            a.grain_roughness, b.grain_roughness,
-            "grain_roughness mismatch"
-        );
-        assert_eq!(
-            a.grain_color_correlation, b.grain_color_correlation,
-            "grain_color_correlation mismatch"
-        );
-        assert_eq!(
-            a.chromatic_aberration_amount, b.chromatic_aberration_amount,
-            "chromatic_aberration_amount mismatch"
-        );
-        assert_eq!(
-            a.lens_distortion_amount, b.lens_distortion_amount,
-            "lens_distortion_amount mismatch"
-        );
-        assert_eq!(a.iso, b.iso, "iso mismatch");
-        assert_eq!(
-            a.exposure_time_ns, b.exposure_time_ns,
-            "exposure_time_ns mismatch"
-        );
-        assert_eq!(
-            a.exposure_compensation, b.exposure_compensation,
-            "exposure_compensation mismatch"
-        );
-        assert_eq!(a.film_stock, b.film_stock, "film_stock mismatch");
-        assert_eq!(a.color_matrix, b.color_matrix, "color_matrix mismatch");
-        assert_eq!(a.name, b.name, "name mismatch");
-        assert_eq!(a.author, b.author, "author mismatch");
-        assert_eq!(a.description, b.description, "description mismatch");
-        assert_eq!(
-            a.peaking_sensitivity, b.peaking_sensitivity,
-            "peaking_sensitivity mismatch"
-        );
-        assert_eq!(a.peaking_color, b.peaking_color, "peaking_color mismatch");
-        assert_eq!(
-            a.zebra_stripes_enabled, b.zebra_stripes_enabled,
-            "zebra_stripes_enabled mismatch"
-        );
-        assert_eq!(
-            a.false_color_enabled, b.false_color_enabled,
-            "false_color_enabled mismatch"
-        );
-        assert_eq!(
-            a.waveform_enabled, b.waveform_enabled,
-            "waveform_enabled mismatch"
-        );
-        assert_eq!(a.curves_toe_r, b.curves_toe_r, "curves_toe_r mismatch");
-        assert_eq!(a.curves_toe_g, b.curves_toe_g, "curves_toe_g mismatch");
-        assert_eq!(a.curves_toe_b, b.curves_toe_b, "curves_toe_b mismatch");
-        assert_eq!(
-            a.curves_shoulder_r, b.curves_shoulder_r,
-            "curves_shoulder_r mismatch"
-        );
-        assert_eq!(
-            a.curves_shoulder_g, b.curves_shoulder_g,
-            "curves_shoulder_g mismatch"
-        );
-        assert_eq!(
-            a.curves_shoulder_b, b.curves_shoulder_b,
-            "curves_shoulder_b mismatch"
-        );
-        assert_eq!(a.hsl_sat_reds, b.hsl_sat_reds, "hsl_sat_reds mismatch");
-        assert_eq!(
-            a.hsl_sat_oranges, b.hsl_sat_oranges,
-            "hsl_sat_oranges mismatch"
-        );
-        assert_eq!(
-            a.hsl_sat_yellows, b.hsl_sat_yellows,
-            "hsl_sat_yellows mismatch"
-        );
-        assert_eq!(
-            a.hsl_sat_greens, b.hsl_sat_greens,
-            "hsl_sat_greens mismatch"
-        );
-        assert_eq!(a.hsl_sat_cyans, b.hsl_sat_cyans, "hsl_sat_cyans mismatch");
-        assert_eq!(a.hsl_sat_blues, b.hsl_sat_blues, "hsl_sat_blues mismatch");
-        assert_eq!(
-            a.hsl_sat_purples, b.hsl_sat_purples,
-            "hsl_sat_purples mismatch"
-        );
-        assert_eq!(
-            a.hsl_sat_magentas, b.hsl_sat_magentas,
-            "hsl_sat_magentas mismatch"
-        );
-        assert_eq!(a.hsl_lum_reds, b.hsl_lum_reds, "hsl_lum_reds mismatch");
-        assert_eq!(
-            a.hsl_lum_oranges, b.hsl_lum_oranges,
-            "hsl_lum_oranges mismatch"
-        );
-        assert_eq!(
-            a.hsl_lum_yellows, b.hsl_lum_yellows,
-            "hsl_lum_yellows mismatch"
-        );
-        assert_eq!(
-            a.hsl_lum_greens, b.hsl_lum_greens,
-            "hsl_lum_greens mismatch"
-        );
-        assert_eq!(a.hsl_lum_cyans, b.hsl_lum_cyans, "hsl_lum_cyans mismatch");
-        assert_eq!(a.hsl_lum_blues, b.hsl_lum_blues, "hsl_lum_blues mismatch");
-        assert_eq!(
-            a.hsl_lum_purples, b.hsl_lum_purples,
-            "hsl_lum_purples mismatch"
-        );
-        assert_eq!(
-            a.hsl_lum_magentas, b.hsl_lum_magentas,
-            "hsl_lum_magentas mismatch"
-        );
-        assert_eq!(
-            a.split_shadow_hue, b.split_shadow_hue,
-            "split_shadow_hue mismatch"
-        );
-        assert_eq!(
-            a.split_shadow_saturation, b.split_shadow_saturation,
-            "split_shadow_saturation mismatch"
-        );
-        assert_eq!(
-            a.split_highlight_hue, b.split_highlight_hue,
-            "split_highlight_hue mismatch"
-        );
-        assert_eq!(
-            a.split_highlight_saturation, b.split_highlight_saturation,
-            "split_highlight_saturation mismatch"
-        );
-        assert_eq!(a.split_balance, b.split_balance, "split_balance mismatch");
-        assert_eq!(a.time, b.time, "time mismatch");
-        assert_eq!(a.log_mode, b.log_mode, "log_mode mismatch");
-        assert_eq!(a.tonemap_mode, b.tonemap_mode, "tonemap_mode mismatch");
-        assert_eq!(a.black_level, b.black_level, "black_level mismatch");
-        assert_eq!(a.is_raw, b.is_raw, "is_raw mismatch");
-        assert_eq!(a.color_space, b.color_space, "color_space mismatch");
-        assert_eq!(a.dpc_threshold, b.dpc_threshold, "dpc_threshold mismatch");
-        assert_eq!(a.gic_threshold, b.gic_threshold, "gic_threshold mismatch");
-        assert_eq!(
-            a.lens_shading_r, b.lens_shading_r,
-            "lens_shading_r mismatch"
-        );
-        assert_eq!(
-            a.lens_shading_g, b.lens_shading_g,
-            "lens_shading_g mismatch"
-        );
-        assert_eq!(
-            a.lens_shading_b, b.lens_shading_b,
-            "lens_shading_b mismatch"
-        );
-        assert_eq!(
-            a.local_tonemap_strength, b.local_tonemap_strength,
-            "local_tonemap_strength mismatch"
-        );
+        assert_eq!(a, b, "recipes are not equal");
     }
 
     #[test]

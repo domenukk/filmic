@@ -8,6 +8,11 @@ pub struct GpuBuffer {
 }
 
 impl GpuBuffer {
+    /// Allocates a GPU buffer with the given size and usage flags.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if Vulkan buffer creation, memory allocation, or binding fails.
     pub fn new(
         instance: &Instance,
         p_device: vk::PhysicalDevice,
@@ -28,21 +33,33 @@ impl GpuBuffer {
         let required_properties =
             vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT;
 
-        let memory_type_index = Self::find_memory_type(
+        let Some(memory_type_index) = Self::find_memory_type(
             mem_requirements.memory_type_bits,
             required_properties,
             &mem_properties,
-        )
-        .ok_or("Failed to find suitable GPU memory type")?;
+        ) else {
+            unsafe { device.destroy_buffer(buffer, None) };
+            return Err("Failed to find suitable GPU memory type".into());
+        };
 
         let alloc_info = vk::MemoryAllocateInfo::builder()
             .allocation_size(mem_requirements.size)
             .memory_type_index(memory_type_index);
 
-        let memory = unsafe { device.allocate_memory(&alloc_info, None) }?;
+        let memory = match unsafe { device.allocate_memory(&alloc_info, None) } {
+            Ok(mem) => mem,
+            Err(e) => {
+                unsafe { device.destroy_buffer(buffer, None) };
+                return Err(e.into());
+            }
+        };
 
-        unsafe {
-            device.bind_buffer_memory(buffer, memory, 0)?;
+        if let Err(e) = unsafe { device.bind_buffer_memory(buffer, memory, 0) } {
+            unsafe {
+                device.free_memory(memory, None);
+                device.destroy_buffer(buffer, None);
+            }
+            return Err(e.into());
         }
 
         Ok(Self {
@@ -65,12 +82,17 @@ impl GpuBuffer {
         })
     }
 
+    /// Copies `data` into the GPU buffer via a host-visible memory mapping.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the data exceeds buffer capacity or memory mapping fails.
     pub fn write_data<T: Copy>(
         &self,
         device: &Device,
         data: &[T],
     ) -> Result<(), Box<dyn std::error::Error>> {
-        let data_size = std::mem::size_of_val(data) as u64;
+        let data_size = size_of_val(data) as u64;
         if data_size > self.size {
             return Err("Input data exceeds capacity of GPU buffer!".into());
         }
@@ -79,8 +101,7 @@ impl GpuBuffer {
             let data_ptr =
                 device.map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())?;
 
-            let mut align =
-                ash::util::Align::new(data_ptr, std::mem::align_of::<T>() as u64, data_size);
+            let mut align = ash::util::Align::new(data_ptr, align_of::<T>() as u64, data_size);
             align.copy_from_slice(data);
 
             device.unmap_memory(self.memory);
@@ -89,13 +110,17 @@ impl GpuBuffer {
     }
 
     /// Safely pulls array structs back from the Graphics Card to System RAM.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if size overflows, data exceeds capacity, or memory mapping fails.
     pub fn read_data<T: Copy + Default>(
         &self,
         device: &Device,
         count: usize,
     ) -> Result<Vec<T>, Box<dyn std::error::Error>> {
         let data_size = count
-            .checked_mul(std::mem::size_of::<T>())
+            .checked_mul(size_of::<T>())
             .ok_or("Integer overflow calculating read data size")? as u64;
         if data_size > self.size {
             return Err("Read request exceeds GPU buffer capacity.".into());
@@ -107,7 +132,7 @@ impl GpuBuffer {
             let data_ptr =
                 device.map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())?;
 
-            let align = std::mem::align_of::<T>();
+            let align = align_of::<T>();
             if !(data_ptr as usize).is_multiple_of(align) {
                 device.unmap_memory(self.memory);
                 return Err("Mapped memory is not properly aligned for type T".into());
@@ -143,7 +168,7 @@ pub struct UploadContext<'a> {
     pub command_pool: vk::CommandPool,
 }
 
-impl<'a> std::fmt::Debug for UploadContext<'a> {
+impl std::fmt::Debug for UploadContext<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("UploadContext")
             .field("p_device", &self.p_device)
@@ -154,6 +179,11 @@ impl<'a> std::fmt::Debug for UploadContext<'a> {
 }
 
 impl GpuImage3D {
+    /// Creates a 3D GPU image with the given dimensions and tiling mode.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if Vulkan image/memory/view creation fails.
     pub fn new(
         instance: &Instance,
         p_device: vk::PhysicalDevice,
@@ -164,6 +194,14 @@ impl GpuImage3D {
             vk::ImageTiling::OPTIMAL
         } else {
             vk::ImageTiling::LINEAR
+        };
+
+        // Use PREINITIALIZED for LINEAR-tiled images so write_data() can safely
+        // map memory without requiring a layout transition first.
+        let initial_layout = if tiling == vk::ImageTiling::LINEAR {
+            vk::ImageLayout::PREINITIALIZED
+        } else {
+            vk::ImageLayout::UNDEFINED
         };
 
         let image_info = vk::ImageCreateInfo::builder()
@@ -180,7 +218,7 @@ impl GpuImage3D {
             .tiling(tiling)
             .usage(vk::ImageUsageFlags::SAMPLED | vk::ImageUsageFlags::TRANSFER_DST)
             .sharing_mode(vk::SharingMode::EXCLUSIVE)
-            .initial_layout(vk::ImageLayout::UNDEFINED);
+            .initial_layout(initial_layout);
 
         let image = unsafe { device.create_image(&image_info, None) }?;
 
@@ -204,17 +242,29 @@ impl GpuImage3D {
                 break;
             }
         }
-        let memory_type_index =
-            memory_type_index.ok_or("Failed to find suitable GPU memory type")?;
+        let Some(memory_type_index) = memory_type_index else {
+            unsafe { device.destroy_image(image, None) };
+            return Err("Failed to find suitable GPU memory type".into());
+        };
 
         let alloc_info = vk::MemoryAllocateInfo::builder()
             .allocation_size(mem_requirements.size)
             .memory_type_index(memory_type_index);
 
-        let memory = unsafe { device.allocate_memory(&alloc_info, None) }?;
+        let memory = match unsafe { device.allocate_memory(&alloc_info, None) } {
+            Ok(mem) => mem,
+            Err(e) => {
+                unsafe { device.destroy_image(image, None) };
+                return Err(e.into());
+            }
+        };
 
-        unsafe {
-            device.bind_image_memory(image, memory, 0)?;
+        if let Err(e) = unsafe { device.bind_image_memory(image, memory, 0) } {
+            unsafe {
+                device.free_memory(memory, None);
+                device.destroy_image(image, None);
+            }
+            return Err(e.into());
         }
 
         let view_info = vk::ImageViewCreateInfo::builder()
@@ -229,7 +279,16 @@ impl GpuImage3D {
                 layer_count: 1,
             });
 
-        let view = unsafe { device.create_image_view(&view_info, None) }?;
+        let view = match unsafe { device.create_image_view(&view_info, None) } {
+            Ok(v) => v,
+            Err(e) => {
+                unsafe {
+                    device.destroy_image(image, None);
+                    device.free_memory(memory, None);
+                }
+                return Err(e.into());
+            }
+        };
 
         Ok(Self {
             image,
@@ -238,13 +297,18 @@ impl GpuImage3D {
         })
     }
 
+    /// Writes float data directly into the image's host-visible memory.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the data exceeds the mapping size or memory mapping fails.
     pub fn write_data(
         &self,
         device: &Device,
         data: &[f32],
         data_size: u64,
     ) -> Result<(), Box<dyn std::error::Error>> {
-        let actual_data_size = std::mem::size_of_val(data) as u64;
+        let actual_data_size = size_of_val(data) as u64;
         if actual_data_size > data_size {
             return Err("Input data exceeds specified mapping size for GpuImage3D".into());
         }
@@ -253,8 +317,7 @@ impl GpuImage3D {
             let data_ptr =
                 device.map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())?;
 
-            let mut align =
-                ash::util::Align::new(data_ptr, std::mem::align_of::<f32>() as u64, data_size);
+            let mut align = ash::util::Align::new(data_ptr, align_of::<f32>() as u64, data_size);
             align.copy_from_slice(data);
 
             device.unmap_memory(self.memory);
@@ -262,13 +325,18 @@ impl GpuImage3D {
         Ok(())
     }
 
+    /// Writes data to the image via a staging buffer and GPU-side copy.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if staging buffer creation, data upload, or GPU copy fails.
     pub fn write_data_staged(
         &self,
         ctx: &UploadContext,
         data: &[f32],
         size: u32,
     ) -> Result<(), Box<dyn std::error::Error>> {
-        let data_size = std::mem::size_of_val(data) as u64;
+        let data_size = size_of_val(data) as u64;
         let staging_buffer = GpuBuffer::new(
             ctx.instance,
             ctx.p_device,
@@ -290,34 +358,79 @@ impl GpuImage3D {
         let begin_info = vk::CommandBufferBeginInfo::builder()
             .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
 
+        // SAFETY: Records Vulkan barriers and buffer-to-image copy into command_buffer.
+        // All handles are valid for the duration of this recording.
         unsafe {
             ctx.device
                 .begin_command_buffer(command_buffer, &begin_info)?;
+            self.record_staged_copy_commands(ctx.device, command_buffer, &staging_buffer, size);
+            ctx.device.end_command_buffer(command_buffer)?;
+        }
 
-            let barrier1 = vk::ImageMemoryBarrier::builder()
+        let submit_info =
+            vk::SubmitInfo::builder().command_buffers(std::slice::from_ref(&command_buffer));
+
+        // SAFETY: Submits the recorded command buffer, waits for completion, then frees it.
+        // The fence-less submit is safe because we immediately wait for the queue to drain.
+        unsafe {
+            ctx.device.queue_submit(
+                ctx.queue,
+                std::slice::from_ref(&submit_info),
+                vk::Fence::null(),
+            )?;
+            ctx.device.queue_wait_idle(ctx.queue)?;
+
+            ctx.device
+                .free_command_buffers(ctx.command_pool, std::slice::from_ref(&command_buffer));
+        }
+
+        staging_buffer.destroy(ctx.device);
+
+        Ok(())
+    }
+
+    /// Records pipeline barriers and a buffer-to-image copy into `cmd`.
+    ///
+    /// Transitions the image from `UNDEFINED` → `TRANSFER_DST_OPTIMAL`, copies
+    /// from `staging`, then transitions to `SHADER_READ_ONLY_OPTIMAL`.
+    ///
+    /// # Safety
+    ///
+    /// `cmd` must be in the recording state. All Vulkan handles must be valid.
+    unsafe fn record_staged_copy_commands(
+        &self,
+        device: &Device,
+        cmd: vk::CommandBuffer,
+        staging: &GpuBuffer,
+        size: u32,
+    ) {
+        unsafe {
+            let color_subresource = vk::ImageSubresourceRange {
+                aspect_mask: vk::ImageAspectFlags::COLOR,
+                base_mip_level: 0,
+                level_count: 1,
+                base_array_layer: 0,
+                layer_count: 1,
+            };
+
+            let barrier_to_dst = vk::ImageMemoryBarrier::builder()
                 .old_layout(vk::ImageLayout::UNDEFINED)
                 .new_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
                 .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
                 .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
                 .image(self.image)
-                .subresource_range(vk::ImageSubresourceRange {
-                    aspect_mask: vk::ImageAspectFlags::COLOR,
-                    base_mip_level: 0,
-                    level_count: 1,
-                    base_array_layer: 0,
-                    layer_count: 1,
-                })
+                .subresource_range(color_subresource)
                 .src_access_mask(vk::AccessFlags::empty())
                 .dst_access_mask(vk::AccessFlags::TRANSFER_WRITE);
 
-            ctx.device.cmd_pipeline_barrier(
-                command_buffer,
+            device.cmd_pipeline_barrier(
+                cmd,
                 vk::PipelineStageFlags::TOP_OF_PIPE,
                 vk::PipelineStageFlags::TRANSFER,
                 vk::DependencyFlags::empty(),
                 &[],
                 &[],
-                std::slice::from_ref(&barrier1),
+                std::slice::from_ref(&barrier_to_dst),
             );
 
             let copy_region = vk::BufferImageCopy::builder()
@@ -337,61 +450,34 @@ impl GpuImage3D {
                     depth: size,
                 });
 
-            ctx.device.cmd_copy_buffer_to_image(
-                command_buffer,
-                staging_buffer.buffer,
+            device.cmd_copy_buffer_to_image(
+                cmd,
+                staging.buffer,
                 self.image,
                 vk::ImageLayout::TRANSFER_DST_OPTIMAL,
                 std::slice::from_ref(&copy_region),
             );
 
-            let barrier2 = vk::ImageMemoryBarrier::builder()
+            let barrier_to_shader = vk::ImageMemoryBarrier::builder()
                 .old_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
                 .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
                 .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
                 .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
                 .image(self.image)
-                .subresource_range(vk::ImageSubresourceRange {
-                    aspect_mask: vk::ImageAspectFlags::COLOR,
-                    base_mip_level: 0,
-                    level_count: 1,
-                    base_array_layer: 0,
-                    layer_count: 1,
-                })
+                .subresource_range(color_subresource)
                 .src_access_mask(vk::AccessFlags::TRANSFER_WRITE)
                 .dst_access_mask(vk::AccessFlags::SHADER_READ);
 
-            ctx.device.cmd_pipeline_barrier(
-                command_buffer,
+            device.cmd_pipeline_barrier(
+                cmd,
                 vk::PipelineStageFlags::TRANSFER,
                 vk::PipelineStageFlags::COMPUTE_SHADER,
                 vk::DependencyFlags::empty(),
                 &[],
                 &[],
-                std::slice::from_ref(&barrier2),
+                std::slice::from_ref(&barrier_to_shader),
             );
-
-            ctx.device.end_command_buffer(command_buffer)?;
         }
-
-        let submit_info =
-            vk::SubmitInfo::builder().command_buffers(std::slice::from_ref(&command_buffer));
-
-        unsafe {
-            ctx.device.queue_submit(
-                ctx.queue,
-                std::slice::from_ref(&submit_info),
-                vk::Fence::null(),
-            )?;
-            ctx.device.queue_wait_idle(ctx.queue)?;
-
-            ctx.device
-                .free_command_buffers(ctx.command_pool, std::slice::from_ref(&command_buffer));
-        }
-
-        staging_buffer.destroy(ctx.device);
-
-        Ok(())
     }
 
     pub fn destroy(&self, device: &Device) {
