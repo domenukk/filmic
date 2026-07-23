@@ -69,6 +69,29 @@ fn gray_world_gains(
     has_face: bool,
     face_weight: f32,
 ) -> AwbGains {
+    if !has_face {
+        // Fast path: uniform weight — skip x/y coordinate computation entirely.
+        let pixel_count = raw_buffer.len() / 3;
+        if pixel_count == 0 {
+            return UNITY_GAINS;
+        }
+        let (sum_r, sum_g, sum_b) =
+            raw_buffer
+                .chunks_exact(3)
+                .fold((0.0_f64, 0.0_f64, 0.0_f64), |(r, g, b), chunk| {
+                    (
+                        r + f64::from(chunk[0]),
+                        g + f64::from(chunk[1]),
+                        b + f64::from(chunk[2]),
+                    )
+                });
+        // Pixel count is always well within f64 precision for any real image.
+        #[allow(clippy::cast_precision_loss)]
+        let count = pixel_count as f64;
+        return gains_from_averages(sum_r / count, sum_g / count, sum_b / count);
+    }
+
+    // Face-weighted path: need x/y to determine face region membership.
     let (sum_r, sum_g, sum_b, total_weight) = raw_buffer
         .par_chunks_exact(3)
         .enumerate()
@@ -79,12 +102,7 @@ fn gray_world_gains(
             #[allow(clippy::cast_possible_truncation)]
             let y = (idx as u32) / width;
 
-            let w = if has_face {
-                pixel_face_weight(x, y, bbox, face_weight)
-            } else {
-                1.0
-            };
-
+            let w = pixel_face_weight(x, y, bbox, face_weight);
             (
                 f64::from(pixel[0]) * w,
                 f64::from(pixel[1]) * w,
@@ -151,13 +169,12 @@ fn weighted_gray_world_gains(
             // Down-weight highly saturated pixels (gradual falloff)
             let chroma_w = 1.0 - sat;
 
-            // Pixel index fits in u32 for any practical image
-            #[allow(clippy::cast_possible_truncation)]
-            let px = (idx as u32) % width;
-            #[allow(clippy::cast_possible_truncation)]
-            let py = (idx as u32) / width;
-
             let face_w = if has_face {
+                // Pixel index fits in u32 for any practical image
+                #[allow(clippy::cast_possible_truncation)]
+                let px = (idx as u32) % width;
+                #[allow(clippy::cast_possible_truncation)]
+                let py = (idx as u32) / width;
                 pixel_face_weight(px, py, bbox, face_weight)
             } else {
                 1.0
@@ -215,6 +232,10 @@ fn white_patch_gains(raw_buffer: &[u8]) -> AwbGains {
     }
 }
 
+/// Computes per-channel auto white balance gains for an RGB image buffer.
+///
+/// Supports multiple algorithms via `method` and optionally boosts the
+/// contribution of pixels inside `face_bounds` by `face_weight`.
 #[must_use]
 pub fn calculate_awb_gains(
     raw_buffer: &[u8],

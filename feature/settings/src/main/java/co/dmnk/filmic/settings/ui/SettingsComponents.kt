@@ -58,7 +58,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.intl.Locale
@@ -67,7 +66,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.dmnk.filmic.settings.DisabledRationale
-import co.dmnk.filmic.settings.DynamicColorUiState
 import co.dmnk.filmic.settings.R
 import co.dmnk.filmic.settings.SingleSelectableState
 import co.dmnk.filmic.settings.ui.theme.SettingsPreviewTheme
@@ -113,42 +111,6 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) {
         text = title,
         color = MaterialTheme.colorScheme.primary,
         fontSize = 18.sp
-    )
-}
-
-@Composable
-fun DynamicColorSetting(
-    dynamicColorUiState: DynamicColorUiState,
-    setDynamicColor: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val description = stringResource(
-        when (dynamicColorUiState) {
-            is DynamicColorUiState.Enabled -> {
-                if (dynamicColorUiState.isDynamicColorEnabled) {
-                    R.string.dynamic_color_description_on
-                } else {
-                    R.string.dynamic_color_description_off
-                }
-            }
-        }
-    )
-    SwitchSettingUI(
-        modifier = modifier
-            .testTag("BTN_SWITCH_SETTING_DYNAMIC_COLOR")
-            .semantics {
-                stateDescription = description
-            },
-        title = stringResource(id = R.string.dynamic_color_title),
-        description = null,
-        leadingIcon = null,
-        onSwitchChanged = { on ->
-            setDynamicColor(on)
-        },
-        settingValue = when (dynamicColorUiState) {
-            is DynamicColorUiState.Enabled -> dynamicColorUiState.isDynamicColorEnabled
-        },
-        enabled = dynamicColorUiState is DynamicColorUiState.Enabled
     )
 }
 

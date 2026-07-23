@@ -16,6 +16,8 @@
 package co.dmnk.filmic.settings.testing
 
 import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CameraEffectId
+import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DarkMode
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.FlashMode
@@ -178,5 +180,15 @@ object FakeSettingsRepository : SettingsRepository {
 
     override suspend fun updateBurstCount(burstCount: Int) {
         currentCameraSettings = currentCameraSettings.copy(burstCount = burstCount)
+    }
+
+    override suspend fun updateConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode) {
+        currentCameraSettings =
+            currentCameraSettings.copy(concurrentCameraMode = concurrentCameraMode)
+    }
+
+    override suspend fun updateSelectedCameraEffect(selectedCameraEffect: CameraEffectId) {
+        currentCameraSettings =
+            currentCameraSettings.copy(selectedCameraEffect = selectedCameraEffect)
     }
 }

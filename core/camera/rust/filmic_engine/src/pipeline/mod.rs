@@ -1,4 +1,4 @@
-use std::io::Cursor;
+use std::{io::Cursor, sync::LazyLock};
 
 use image::{ColorType, codecs::jpeg::JpegEncoder};
 
@@ -136,14 +136,19 @@ pub fn encode_jpeg(buffer: &RgbBuffer, quality: u8) -> Result<Vec<u8>, String> {
         .map_err(|e| e.to_string())?;
 
     // Embed sRGB ICC profile: insert APP2 segment right after SOI (0xFF 0xD8)
-    let icc_segment = build_icc_app2_segments(srgb_icc_profile());
+    let icc_segment = &*ICC_SEGMENTS;
     let mut tagged = Vec::with_capacity(jpeg_bytes.len() + icc_segment.len());
     tagged.extend_from_slice(&jpeg_bytes[..2]); // SOI
-    tagged.extend_from_slice(&icc_segment);
+    tagged.extend_from_slice(icc_segment);
     tagged.extend_from_slice(&jpeg_bytes[2..]); // rest of JPEG
 
     Ok(tagged)
 }
+
+/// Pre-computed ICC APP2 segments for the embedded sRGB profile.
+/// Built once on first access; subsequent JPEG encodes reuse the cached result.
+static ICC_SEGMENTS: LazyLock<Vec<u8>> =
+    LazyLock::new(|| build_icc_app2_segments(srgb_icc_profile()));
 
 /// Processes raw bytes into a graded JPEG. Takes ownership of `file_bytes` to
 /// enable zero-copy raw attachment for `JpegPlusRaw` format.
@@ -257,6 +262,7 @@ pub fn process_burst_internal(
 /// # Errors
 ///
 /// Returns an [`EngineError`](crate::EngineError) if DNG encoding fails.
+#[uniffi::export]
 #[allow(clippy::needless_pass_by_value)] // UniFFI requires owned `bytes` at the FFI boundary
 pub fn export_dng(
     raw_data: Vec<u8>,

@@ -47,7 +47,7 @@ sealed interface SingleSelectableUiState<T> {
 
 /**
  * Defines the reason why a [SingleSelectableUiState.Disabled] item is not available.
- * Provides a way to get a human-readable message and a test tag for UI testing.
+ * Provides a way to get a human-readable message explaining the reason.
  */
 interface DisableRationale {
     val reasonTextResId: Int

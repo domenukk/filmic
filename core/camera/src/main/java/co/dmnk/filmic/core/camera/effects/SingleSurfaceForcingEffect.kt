@@ -33,7 +33,7 @@ private const val TARGETS =
  * Used as a workaround to force the above 3 use cases to use a single camera stream.
  */
 @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.Q)
-internal class SingleSurfaceForcingEffect(
+class SingleSurfaceForcingEffect(
     coroutineScope: CoroutineScope,
     targets: Int = TARGETS,
     cameraInfo: CameraInfo? = null,
@@ -44,7 +44,11 @@ internal class SingleSurfaceForcingEffect(
     processor,
     {}
 ) {
-    fun setFilmRecipe(recipe: FilmRecipe) {
-        // FilmRecipe is passed to FilmicEngine instead of processor directly
-    }
+    /**
+     * Intentional no-op: the recipe is applied globally via [co.dmnk.filmic.core.camera.FilmicEngine]
+     * rather than per-effect, because the Vulkan pipeline reads the active recipe directly from
+     * Rust's global state. This method exists to satisfy the [CameraSystem] contract.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun setFilmRecipe(recipe: FilmRecipe) = Unit
 }

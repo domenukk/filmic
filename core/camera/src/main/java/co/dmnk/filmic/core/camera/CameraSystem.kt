@@ -16,9 +16,11 @@
 package co.dmnk.filmic.core.camera
 
 import android.content.ContentResolver
+import android.net.Uri
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.SurfaceRequest
 import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CameraEffectId
 import co.dmnk.filmic.model.CameraZoomRatio
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.ConcurrentCameraMode
@@ -37,7 +39,6 @@ import co.dmnk.filmic.settings.model.CameraAppSettings
 import co.dmnk.filmic.settings.model.CameraSystemConstraints
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.StateFlow
-import uniffi.filmic_engine.FilmRecipe
 
 /**
  * Data layer for camera.
@@ -71,11 +72,6 @@ interface CameraSystem {
     suspend fun takePicture(onCaptureStarted: (() -> Unit) = {})
 
     /**
-     * Takes a picture using the Zero Shutter Lag (ZSL) retroactive buffer.
-     */
-    suspend fun takeZslPicture(timestampNs: Long, onCaptureStarted: (() -> Unit) = {})
-
-    /**
      * Takes a picture with the camera and saves it to a specified [SaveLocation].
      *
      * @param contentResolver The [ContentResolver] to use for saving the image.
@@ -88,6 +84,19 @@ interface CameraSystem {
         saveLocation: SaveLocation,
         onCaptureStarted: (() -> Unit) = {}
     ): ImageCapture.OutputFileResults
+
+    /**
+     * Captures a retroactive zero-shutter-lag (ZSL) frame for the given timestamp.
+     *
+     * The frame is pulled from the native engine's ring buffer, encoded as JPEG and saved to the
+     * default gallery location. Persistence is handled internally because no [SaveLocation] is
+     * threaded through the ZSL path.
+     *
+     * @param timestampNs The timestamp (in nanoseconds) of the frame to retrieve.
+     * @param onCaptureStarted A callback that is invoked when the capture starts.
+     * @return The content [Uri] of the saved image.
+     */
+    suspend fun takeZslPicture(timestampNs: Long, onCaptureStarted: (() -> Unit) = {}): Uri
 
     /**
      * Starts video recording.
@@ -128,6 +137,20 @@ interface CameraSystem {
      * @param newTestPattern The new test pattern to apply.
      */
     fun setTestPattern(newTestPattern: TestPattern)
+
+    /**
+     * Toggles whether the histogram overlay is shown.
+     *
+     * @param showHistogram Whether the histogram overlay should be visible.
+     */
+    fun setShowHistogram(showHistogram: Boolean)
+
+    /**
+     * Toggles whether the level (horizon) overlay is shown.
+     *
+     * @param showLevel Whether the level overlay should be visible.
+     */
+    fun setShowLevel(showLevel: Boolean)
 
     /**
      * Returns a [StateFlow] of the current [CameraState].
@@ -202,20 +225,19 @@ interface CameraSystem {
      */
     suspend fun tapToFocus(x: Float, y: Float)
 
-    suspend fun setManualFocus(focusDistance: Float?)
-
-    fun setShowHistogram(showHistogram: Boolean)
-
-    fun setShowLevel(showLevel: Boolean)
-
-    fun getHistogramData(): StateFlow<FloatArray?>
+    /**
+     * Sets a manual focus distance, or clears manual focus to return to auto focus.
+     *
+     * @param focusDistance The manual focus distance, or `null` to re-enable auto focus.
+     */
+    fun setManualFocus(focusDistance: Float?)
 
     /**
-     * Sets the stream configuration for the camera.
+     * Sets the camera effect.
      *
-     * @param streamConfig The [StreamConfig] to set.
+     * @param cameraEffect The ID of the camera effect to set.
      */
-    suspend fun setStreamConfig(streamConfig: StreamConfig)
+    suspend fun setCameraEffect(cameraEffect: CameraEffectId)
 
     /**
      * Sets the dynamic range for the camera.
@@ -232,11 +254,26 @@ interface CameraSystem {
     fun setDeviceRotation(deviceRotation: DeviceRotation)
 
     /**
+     * Sets the active film grading recipe applied by the native engine to the
+     * live preview and capture pipeline.
+     *
+     * @param recipe The [uniffi.filmic_engine.FilmRecipe] to apply.
+     */
+    fun setFilmRecipe(recipe: uniffi.filmic_engine.FilmRecipe)
+
+    /**
      * Sets the concurrent camera mode.
      *
      * @param concurrentCameraMode The [ConcurrentCameraMode] to set.
      */
     suspend fun setConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode)
+
+    /**
+     * Sets the stream configuration (e.g., single- or multi-stream).
+     *
+     * @param streamConfig The [StreamConfig] to set.
+     */
+    suspend fun setStreamConfig(streamConfig: StreamConfig)
 
     /**
      * Sets the image output format.
@@ -280,8 +317,6 @@ interface CameraSystem {
      */
     suspend fun setCaptureMode(captureMode: CaptureMode)
 
-    fun setFilmRecipe(recipe: FilmRecipe)
-
     /**
      * Represents the events required for screen flash.
      */
@@ -319,7 +354,7 @@ interface CameraSystem {
         ) {
             applyDiff(new, CameraAppSettings::cameraLensFacing, cameraSystem::setLensFacing)
             applyDiff(new, CameraAppSettings::flashMode, cameraSystem::setFlashMode)
-            applyDiff(new, CameraAppSettings::streamConfig, cameraSystem::setStreamConfig)
+            applyDiff(new, CameraAppSettings::selectedCameraEffect, cameraSystem::setCameraEffect)
             applyDiff(new, CameraAppSettings::aspectRatio, cameraSystem::setAspectRatio)
             applyDiff(new, CameraAppSettings::stabilizationMode, cameraSystem::setStabilizationMode)
             applyDiff(new, CameraAppSettings::targetFrameRate, cameraSystem::setTargetFrameRate)
@@ -335,13 +370,12 @@ interface CameraSystem {
                 CameraAppSettings::lowLightBoostPriority,
                 cameraSystem::setLowLightBoostPriority
             )
-            applyDiff(new, CameraAppSettings::showLevel, cameraSystem::setShowLevel)
-            applyDiff(new, CameraAppSettings::showHistogram, cameraSystem::setShowHistogram)
             applyDiff(
                 new,
                 CameraAppSettings::concurrentCameraMode,
                 cameraSystem::setConcurrentCameraMode
             )
+            applyDiff(new, CameraAppSettings::streamConfig, cameraSystem::setStreamConfig)
         }
     }
 }

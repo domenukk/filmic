@@ -23,6 +23,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,6 +64,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.dmnk.filmic.model.TestPattern
+import co.dmnk.filmic.ui.controller.debug.DebugController
 import kotlin.math.abs
 
 private const val TAG = "DebugOverlayComponents"
@@ -459,7 +461,7 @@ private fun SetTestPatternDialog(
 
 @Composable
 private fun Modifier.noIndicationClickable(onClick: () -> Unit): Modifier = this.clickable(
-    interactionSource = null,
+    interactionSource = remember { MutableInteractionSource() },
     indication = null,
     onClick = onClick
 )

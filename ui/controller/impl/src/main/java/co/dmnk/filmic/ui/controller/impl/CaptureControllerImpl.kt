@@ -59,8 +59,7 @@ private const val IMAGE_CAPTURE_TRACE = "JCA Image Capture"
  * @param externalCaptureMode Mode for external capture requests.
  * @param externalCapturesCallback Callback for getting external capture information.
  * @property captureEvents Channel for sending capture-related events.
- * @param captureScreenController Controller for UI-related capture screen actions.
- * @param snackBarController Controller for showing snackbars.
+ * @param imageWellController Controller for updating the last-captured media thumbnail.
  * @param coroutineContext The [CoroutineContext] for launching coroutines.
  */
 class CaptureControllerImpl(
@@ -169,14 +168,14 @@ class CaptureControllerImpl(
                         }
                     }
                 },
-                onSuccess = {
+                onSuccess = { savedUri ->
                     val event = if (progress != null) {
-                        ImageCaptureEvent.SequentialImageSaved(android.net.Uri.EMPTY, progress)
+                        ImageCaptureEvent.SequentialImageSaved(savedUri, progress)
                     } else {
                         if (saveLocation is SaveLocation.Cache) {
-                            ImageCaptureEvent.SingleImageCached(android.net.Uri.EMPTY)
+                            ImageCaptureEvent.SingleImageCached(savedUri)
                         } else {
-                            ImageCaptureEvent.SingleImageSaved(android.net.Uri.EMPTY)
+                            ImageCaptureEvent.SingleImageSaved(savedUri)
                         }
                     }
                     captureEvents.trySend(event)

@@ -78,15 +78,16 @@ class Camera2OptionsBuilderTest {
             testPattern = TestPattern.Off
         )
 
-        updateCamera2RequestOptions(
-            ctx = mockContext,
-            camera = mockCamera,
-            cameraConstraints = null,
-            prevTransientSettings = null,
-            newTransientSettings = transientSettings,
-            sessionSettings = null,
-            optionsBuilder = optionsBuilder
-        )
+        with(mockContext) {
+            updateCamera2RequestOptions(
+                camera = mockCamera,
+                cameraConstraints = null,
+                prevTransientSettings = null,
+                newTransientSettings = transientSettings,
+                sessionSettings = null,
+                optionsBuilder = optionsBuilder
+            )
+        }
 
         val options = optionsBuilder.build()
         assertEquals(
@@ -113,45 +114,6 @@ class Camera2OptionsBuilderTest {
         verify { mockControl.setCaptureRequestOptions(any()) }
     }
 
-    @Test
-    fun verify_updateCamera2RequestOptions_manualFocusDistance() = runBlocking {
-        val mockCamera = mockk<Camera>(relaxed = true)
-        val mockControl = mockk<Camera2CameraControl>(relaxed = true)
-        every { Camera2CameraControl.from(any()) } returns mockControl
-
-        val mockContext = mockk<CameraSessionContext>(relaxed = true)
-        val optionsBuilder = CaptureRequestOptions.Builder()
-
-        val transientSettings = TransientSessionSettings(
-            isAudioEnabled = true,
-            deviceRotation = DeviceRotation.Natural,
-            flashMode = FlashMode.OFF,
-            primaryLensFacing = LensFacing.BACK,
-            zoomRatios = emptyMap(),
-            testPattern = TestPattern.Off,
-            manualFocusDistance = 50f
-        )
-
-        updateCamera2RequestOptions(
-            ctx = mockContext,
-            camera = mockCamera,
-            cameraConstraints = null,
-            prevTransientSettings = null,
-            newTransientSettings = transientSettings,
-            sessionSettings = null,
-            optionsBuilder = optionsBuilder
-        )
-
-        val options = optionsBuilder.build()
-        assertEquals(
-            CameraMetadata.CONTROL_AF_MODE_OFF,
-            options.getCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE)
-        )
-        assertEquals(
-            5.0f,
-            options.getCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE)
-        )
-    }
 
     @Test
     fun verify_updateCamera2RequestOptions_testPattern() = runBlocking {
@@ -171,15 +133,16 @@ class Camera2OptionsBuilderTest {
             testPattern = TestPattern.ColorBars
         )
 
-        updateCamera2RequestOptions(
-            ctx = mockContext,
-            camera = mockCamera,
-            cameraConstraints = null,
-            prevTransientSettings = null,
-            newTransientSettings = transientSettings,
-            sessionSettings = null,
-            optionsBuilder = optionsBuilder
-        )
+        with(mockContext) {
+            updateCamera2RequestOptions(
+                camera = mockCamera,
+                cameraConstraints = null,
+                prevTransientSettings = null,
+                newTransientSettings = transientSettings,
+                sessionSettings = null,
+                optionsBuilder = optionsBuilder
+            )
+        }
 
         val options = optionsBuilder.build()
         assertEquals(

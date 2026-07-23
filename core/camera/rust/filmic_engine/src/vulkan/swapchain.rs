@@ -17,12 +17,14 @@ pub fn query_swapchain_support(
     surface: vk::SurfaceKHR,
     device: vk::PhysicalDevice,
 ) -> Result<SwapchainSupport, String> {
+    // SAFETY: Surface loader, device, and surface handles are valid.
     let capabilities = unsafe {
         surface_loader
             .get_physical_device_surface_capabilities(device, surface)
             .map_err(|e| format!("Failed to query surface capabilities: {e:?}"))?
     };
 
+    // SAFETY: Surface loader, device, and surface handles are valid.
     let formats = unsafe {
         surface_loader
             .get_physical_device_surface_formats(device, surface)
@@ -33,6 +35,7 @@ pub fn query_swapchain_support(
         return Err("No surface formats available".to_string());
     }
 
+    // SAFETY: Surface loader, device, and surface handles are valid.
     let present_modes = unsafe {
         surface_loader
             .get_physical_device_surface_present_modes(device, surface)

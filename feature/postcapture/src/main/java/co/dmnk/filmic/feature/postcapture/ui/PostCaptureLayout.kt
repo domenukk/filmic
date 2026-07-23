@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -29,7 +30,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
+import co.dmnk.filmic.ui.components.capture.SNACKBAR_NODE_TAG
 
 @Composable
 fun PostCaptureLayout(
@@ -46,7 +48,12 @@ fun PostCaptureLayout(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.testTag(SNACKBAR_NODE_TAG)
+            )
+        }
     ) { paddingValues ->
         Box(
             modifier = modifier
@@ -66,7 +73,7 @@ fun PostCaptureLayout(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(16.dp),
+                    .safeContentPadding(),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 // Top Bar Area
@@ -78,27 +85,26 @@ fun PostCaptureLayout(
                 }
 
                 // Bottom Bar Area
-                // Using a Row with SpaceBetween to separate negative (left) from positive
-                // (right) actions
+                // Using a Row with SpaceBetween to separate negative (left) from positive (right) actions
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Negative/Edit actions on the left
+                    // Negative actions on the left
                     Row(
                         modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.Start)
+                        horizontalArrangement = Arrangement.Start
                     ) {
                         deleteButton(Modifier)
-                        editButton(Modifier)
                     }
 
                     // Positive actions on the right
                     Row(
                         modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End)
+                        horizontalArrangement = Arrangement.End
                     ) {
+                        editButton(Modifier)
                         saveButton(Modifier)
                         shareButton(Modifier)
                     }

@@ -16,6 +16,7 @@
 package co.dmnk.filmic.settings.model
 
 import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CameraEffectId
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DarkMode
@@ -28,6 +29,7 @@ import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
 import co.dmnk.filmic.model.LowLightBoostPriority
+import co.dmnk.filmic.model.NONE_EFFECT_ID
 import co.dmnk.filmic.model.StabilizationMode
 import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.model.TARGET_FPS_AUTO
@@ -42,6 +44,7 @@ data class CameraAppSettings(
     val cameraLensFacing: LensFacing = LensFacing.BACK,
     val darkMode: DarkMode = DarkMode.DARK,
     val flashMode: FlashMode = FlashMode.OFF,
+    val selectedCameraEffect: CameraEffectId = NONE_EFFECT_ID,
     val streamConfig: StreamConfig = StreamConfig.MULTI_STREAM,
     val aspectRatio: AspectRatio = AspectRatio.NINE_SIXTEEN,
     val stabilizationMode: StabilizationMode = StabilizationMode.AUTO,

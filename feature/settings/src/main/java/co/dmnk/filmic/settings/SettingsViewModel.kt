@@ -19,7 +19,11 @@ import android.Manifest
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.MultiplePermissionsState
+import com.google.accompanist.permissions.isGranted
 import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CameraEffectId
 import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DarkMode
 import co.dmnk.filmic.model.DynamicRange
@@ -47,9 +51,6 @@ import co.dmnk.filmic.settings.ui.FIXED_FPS_ACTIVE_TAG
 import co.dmnk.filmic.settings.ui.FLASH_LLB_ACTIVE_TAG
 import co.dmnk.filmic.settings.ui.HDR_ACTIVE_TAG
 import co.dmnk.filmic.settings.ui.STABILIZATION_ACTIVE_TAG
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.MultiplePermissionsState
-import com.google.accompanist.permissions.isGranted
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -83,13 +84,12 @@ class SettingsViewModel @Inject constructor(
             updatedSettings.videoQuality
             SettingsUiState.Enabled(
                 aspectRatioUiState = AspectRatioUiState.Enabled(updatedSettings.aspectRatio),
-                streamConfigUiState = getStreamConfigUiState(updatedSettings),
+                cameraEffectUiState = getCameraEffectUiState(updatedSettings, constraints),
                 maxVideoDurationUiState = MaxVideoDurationUiState.Enabled(
                     updatedSettings.maxVideoDurationMillis
                 ),
                 flashUiState = getFlashUiState(updatedSettings, constraints),
                 darkModeUiState = DarkModeUiState.Enabled(updatedSettings.darkMode),
-                dynamicColorUiState = DynamicColorUiState.Enabled(updatedSettings.dynamicColor),
                 audioUiState = getAudioUiState(
                     updatedSettings.audioEnabled,
                     grantedPerms.contains(Manifest.permission.RECORD_AUDIO)
@@ -101,18 +101,13 @@ class SettingsViewModel @Inject constructor(
                 lowLightBoostPriorityUiState = LowLightBoostPriorityUiState.Enabled(
                     updatedSettings.lowLightBoostPriority
                 ),
+                concurrentCameraUiState = getConcurrentCameraUiState(constraints, updatedSettings),
                 zebraStripesUiState = ZebraStripesUiState.Enabled(
                     updatedSettings.zebraStripesEnabled
                 ),
-                peakingSensitivityUiState = PeakingSensitivityUiState.Enabled(
-                    updatedSettings.peakingSensitivity
-                ),
-                peakingColorUiState = PeakingColorUiState.Enabled(updatedSettings.peakingColor),
                 gridLinesUiState = GridLinesUiState.Enabled(updatedSettings.gridLinesEnabled),
                 zslUiState = ZslUiState.Enabled(updatedSettings.zslEnabled),
-                hiResUiState = HiResUiState.Enabled(updatedSettings.hiResEnabled),
-                burstCountUiState = BurstCountUiState.Enabled(updatedSettings.burstCount),
-                concurrentCameraUiState = getConcurrentCameraUiState(constraints, updatedSettings)
+                hiResUiState = HiResUiState.Enabled(updatedSettings.hiResEnabled)
             )
         }.stateIn(
             scope = viewModelScope,
@@ -219,9 +214,15 @@ class SettingsViewModel @Inject constructor(
         )
     }
 
-    private fun getStreamConfigUiState(cameraAppSettings: CameraAppSettings): StreamConfigUiState {
+    private fun getCameraEffectUiState(
+        cameraAppSettings: CameraAppSettings,
+        constraints: CameraSystemConstraints
+    ): CameraEffectUiState {
+        val perLensConstraints = constraints.perLensConstraints[cameraAppSettings.cameraLensFacing]
+        var supportedEffects = perLensConstraints?.supportedEffects ?: emptySet()
+
         if (cameraAppSettings.concurrentCameraMode == ConcurrentCameraMode.DUAL) {
-            return StreamConfigUiState.Disabled(
+            return CameraEffectUiState.Disabled(
                 DisabledRationale.ConcurrentCameraActiveRationale(
                     R.string.stream_config_rationale_prefix
                 )
@@ -229,14 +230,25 @@ class SettingsViewModel @Inject constructor(
         }
 
         if (cameraAppSettings.imageFormat == ImageOutputFormat.JPEG_ULTRA_HDR) {
-            return StreamConfigUiState.Disabled(
-                DisabledRationale.UltraHdrUnsupportedRationale(
-                    R.string.stream_config_rationale_prefix
+            val effectTargetsMap = perLensConstraints?.effectTargetsMap ?: emptyMap()
+            supportedEffects = supportedEffects.filter { effectId ->
+                val targets = effectTargetsMap[effectId] ?: emptySet()
+                !targets.contains(co.dmnk.filmic.model.CameraEffectTarget.IMAGE_CAPTURE)
+            }.toSet()
+
+            if (supportedEffects.isEmpty()) {
+                return CameraEffectUiState.Disabled(
+                    DisabledRationale.UltraHdrUnsupportedRationale(
+                        R.string.stream_config_rationale_prefix
+                    )
                 )
-            )
+            }
         }
 
-        return StreamConfigUiState.Enabled(cameraAppSettings.streamConfig)
+        return CameraEffectUiState.Enabled(
+            currentCameraEffect = cameraAppSettings.selectedCameraEffect,
+            supportedEffects = supportedEffects
+        )
     }
 
     private fun getAudioUiState(isAudioEnabled: Boolean, permissionGranted: Boolean): AudioUiState =
@@ -509,7 +521,7 @@ class SettingsViewModel @Inject constructor(
         } else {
             LensFacing.FRONT
         }
-        val newLensConstraints = systemConstraints.perLensConstraints.getValue(newLensFacing)
+        val newLensConstraints = systemConstraints.perLensConstraints[newLensFacing]!!
         // make sure all current settings wont break constraint when changing new default lens
 
         // if new lens won't support current fps
@@ -618,9 +630,9 @@ class SettingsViewModel @Inject constructor(
         return FpsUiState.Enabled(
             currentSelection = cameraAppSettings.targetFrameRate,
             fpsAutoState = SingleSelectableState.Selectable,
-            fpsFifteenState = optionConstraintRationale.getValue(TARGET_FPS_15),
-            fpsThirtyState = optionConstraintRationale.getValue(TARGET_FPS_30),
-            fpsSixtyState = optionConstraintRationale.getValue(TARGET_FPS_60)
+            fpsFifteenState = optionConstraintRationale[TARGET_FPS_15]!!,
+            fpsThirtyState = optionConstraintRationale[TARGET_FPS_30]!!,
+            fpsSixtyState = optionConstraintRationale[TARGET_FPS_60]!!
         )
     }
 
@@ -682,13 +694,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun setDynamicColor(isDynamicColorEnabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.updateDynamicColorStatus(isDynamicColorEnabled)
-            Log.d(TAG, "set dynamic color: $isDynamicColorEnabled")
-        }
-    }
-
     fun setFlashMode(flashMode: FlashMode) {
         viewModelScope.launch {
             settingsRepository.updateFlashModeStatus(flashMode)
@@ -710,10 +715,10 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun setStreamConfig(streamConfig: StreamConfig) {
+    fun setCameraEffect(cameraEffect: CameraEffectId) {
         viewModelScope.launch {
-            settingsRepository.updateStreamConfig(streamConfig)
-            Log.d(TAG, "set default capture mode: $streamConfig")
+            settingsRepository.updateSelectedCameraEffect(cameraEffect)
+            Log.d(TAG, "set camera effect: ${cameraEffect.value}")
         }
     }
 
@@ -752,69 +757,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun setShowHistogram(showHistogram: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.updateShowHistogram(showHistogram)
-            Log.d(TAG, "set show histogram: $showHistogram")
-        }
-    }
-
-    fun setShowLevel(showLevel: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.updateShowLevel(showLevel)
-            Log.d(TAG, "set show level: $showLevel")
-        }
-    }
-
-    fun setZebraStripesEnabled(zebraStripesEnabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.updateZebraStripesEnabled(zebraStripesEnabled)
-            Log.d(TAG, "set zebra stripes enabled: $zebraStripesEnabled")
-        }
-    }
-
-    fun setPeakingSensitivity(peakingSensitivity: Float) {
-        viewModelScope.launch {
-            settingsRepository.updatePeakingSensitivity(peakingSensitivity)
-            Log.d(TAG, "set peaking sensitivity: $peakingSensitivity")
-        }
-    }
-
-    fun setPeakingColor(peakingColor: Int) {
-        viewModelScope.launch {
-            settingsRepository.updatePeakingColor(peakingColor)
-            Log.d(TAG, "set peaking color: $peakingColor")
-        }
-    }
-
-    fun setGridLinesEnabled(gridLinesEnabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.updateGridLinesEnabled(gridLinesEnabled)
-            Log.d(TAG, "set grid lines enabled: $gridLinesEnabled")
-        }
-    }
-
-    fun setZslEnabled(zslEnabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.updateZslEnabled(zslEnabled)
-            Log.d(TAG, "set zsl enabled: $zslEnabled")
-        }
-    }
-
-    fun setHiResEnabled(hiResEnabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.updateHiResEnabled(hiResEnabled)
-            Log.d(TAG, "set hi-res enabled: $hiResEnabled")
-        }
-    }
-
-    fun setBurstCount(burstCount: Int) {
-        viewModelScope.launch {
-            settingsRepository.updateBurstCount(burstCount)
-            Log.d(TAG, "set burst count: $burstCount")
-        }
-    }
-
     /**
      * Updates the concurrent camera mode setting in the repository.
      *
@@ -826,12 +768,70 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Updates the stream configuration setting in the repository.
+     *
+     * @param streamConfig the new stream configuration to set.
+     */
+    internal fun setStreamConfig(streamConfig: StreamConfig) {
+        viewModelScope.launch {
+            settingsRepository.updateStreamConfig(streamConfig)
+        }
+    }
+
+    /**
+     * Updates the zebra stripes monitoring overlay setting in the repository.
+     *
+     * @param enabled whether zebra stripes should be enabled.
+     */
+    fun setZebraStripesEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateZebraStripesEnabled(enabled)
+        }
+    }
+
+    /**
+     * Updates the composition grid lines overlay setting in the repository.
+     *
+     * @param enabled whether grid lines should be enabled.
+     */
+    fun setGridLinesEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateGridLinesEnabled(enabled)
+        }
+    }
+
+    /**
+     * Updates the Zero Shutter Lag (ZSL) setting in the repository.
+     *
+     * @param enabled whether ZSL should be enabled.
+     */
+    fun setZslEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateZslEnabled(enabled)
+        }
+    }
+
+    /**
+     * Updates the high-resolution capture setting in the repository.
+     *
+     * @param enabled whether high-resolution capture should be enabled.
+     */
+    fun setHiResEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateHiResEnabled(enabled)
+        }
+    }
+
     private fun getConcurrentCameraUiState(
         constraints: CameraSystemConstraints,
         settings: CameraAppSettings
     ): ConcurrentCameraUiState {
         val isHdrOn = settings.dynamicRange == DynamicRange.HLG10 ||
             settings.imageFormat == ImageOutputFormat.JPEG_ULTRA_HDR
+
+        val supportedEffects = constraints.forCurrentLens(settings)?.supportedEffects ?: emptySet()
+        val isEffectActive = supportedEffects.contains(settings.selectedCameraEffect)
 
         return if (!constraints.concurrentCamerasSupported) {
             ConcurrentCameraUiState.Disabled(
@@ -844,7 +844,7 @@ class SettingsViewModel @Inject constructor(
                     HDR_ACTIVE_TAG
                 )
             )
-        } else if (settings.streamConfig == StreamConfig.SINGLE_STREAM) {
+        } else if (isEffectActive) {
             ConcurrentCameraUiState.Disabled(
                 DisabledRationale.ConcurrentCameraDisabledRationale(
                     R.string.concurrent_camera_stream_config_unsupported,

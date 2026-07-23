@@ -16,6 +16,7 @@
 package co.dmnk.filmic.ui.debug
 
 import co.dmnk.filmic.model.TestPattern
+import co.dmnk.filmic.ui.controller.debug.DebugController
 
 /**
  * A fake implementation of [DebugController] that allows for configuring actions for its methods.

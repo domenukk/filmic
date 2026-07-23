@@ -23,7 +23,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import co.dmnk.filmic.feature.postcapture.PostCaptureViewModel.PostCaptureEvent
@@ -35,7 +34,6 @@ import co.dmnk.filmic.feature.postcapture.ui.PostCaptureLayout
 import co.dmnk.filmic.feature.postcapture.ui.SaveCurrentMediaButton
 import co.dmnk.filmic.feature.postcapture.ui.ShareCurrentMediaButton
 import co.dmnk.filmic.feature.postcapture.utils.MediaSharing
-import co.dmnk.filmic.ui.components.capture.SNACKBAR_NODE_TAG
 import co.dmnk.filmic.ui.components.capture.TestableSnackbar
 import co.dmnk.filmic.ui.controller.SnackBarController
 import co.dmnk.filmic.ui.uistate.SnackBarUiState
@@ -77,7 +75,6 @@ fun PostCaptureScreen(
         onShareCurrentMedia = viewModel::onShareCurrentMedia,
         onLoadVideo = viewModel::loadCurrentVideo,
         onEditMedia = viewModel::onEditCurrentMedia,
-
         snackBarUiState = snackBarUiState,
         snackBarController = viewModel.snackBarController
     )
@@ -92,9 +89,9 @@ fun PostCaptureComponent(
     onShareCurrentMedia: () -> Unit,
     onDeleteMedia: (onSuccessCallback: () -> Unit) -> Unit,
     onLoadVideo: () -> Unit,
+    onEditMedia: () -> Unit,
     snackBarUiState: SnackBarUiState = SnackBarUiState.Disabled,
-    snackBarController: SnackBarController? = null,
-    onEditMedia: () -> Unit = {}
+    snackBarController: SnackBarController? = null
 ) {
     when (uiState) {
         PostCaptureUiState.Loading -> {
@@ -131,6 +128,12 @@ fun PostCaptureComponent(
                         )
                     }
                 },
+                editButton = {
+                    EditCurrentMediaButton(
+                        modifier = it,
+                        onClick = onEditMedia
+                    )
+                },
                 deleteButton = {
                     if (uiState.deleteButtonUiState is DeleteButtonUiState.Ready) {
                         DeleteCurrentMediaButton(
@@ -141,16 +144,13 @@ fun PostCaptureComponent(
                         )
                     }
                 },
-                editButton = {
-                    EditCurrentMediaButton(modifier = it, onClick = onEditMedia)
-                },
                 snackBar = { modifier, snackbarHostState ->
                     if (snackBarUiState is SnackBarUiState.Enabled) {
                         val snackBarData = snackBarUiState.snackBarQueue.peek()
                         if (snackBarData != null) {
                             snackBarController?.let {
                                 TestableSnackbar(
-                                    modifier = modifier.testTag(SNACKBAR_NODE_TAG),
+                                    modifier = modifier,
                                     snackbarToShow = snackBarData,
                                     snackbarHostState = snackbarHostState,
                                     snackBarController = snackBarController

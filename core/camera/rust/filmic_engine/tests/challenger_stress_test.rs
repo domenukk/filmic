@@ -6,7 +6,7 @@ const DEFAULT_QUALITY: u8 = 95;
 fn test_overflow_dimensions() {
     let recipe = FilmRecipe::default();
 
-    let result = filmic_engine::process_external_raw_bytes(
+    let result = filmic_engine::pipeline::process_external_raw_bytes(
         vec![0; 4],
         recipe.clone(),
         u32::MAX,
@@ -25,7 +25,7 @@ fn test_overflow_dimensions() {
         );
     }
 
-    let result2 = filmic_engine::process_external_raw_bytes(
+    let result2 = filmic_engine::pipeline::process_external_raw_bytes(
         vec![0; 4],
         recipe.clone(),
         40000,

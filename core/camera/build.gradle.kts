@@ -103,6 +103,9 @@ android {
     }
     kotlin {
         jvmToolchain(21)
+        compilerOptions {
+            freeCompilerArgs.add("-Xcontext-receivers")
+        }
     }
 }
 
@@ -170,7 +173,6 @@ dependencies {
 // Rust Bridge: Cargo NDK & UniFFI Kotlin Code Generation
 // ---------------------------------------------------------
 val cargoBuild = tasks.register<Exec>("cargoBuild") {
-    dependsOn("generateUniffiBindings")
     // Navigate into the Rust workspace
     workingDir = file("rust/filmic_engine")
     // Use cargo-ndk to build the native libraries dynamically into the standard jniLibs directory
@@ -211,15 +213,21 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
     )
 }
 
+// UniFFI proc-macro mode: bindings are generated from the compiled cdylib's
+// embedded metadata (`--library`), NOT from a UDL file. This requires the native
+// library to be built first, so this task depends on `cargoBuild`.
 val generateUniffiBindings = tasks.register<Exec>("generateUniffiBindings") {
+    dependsOn(cargoBuild)
     workingDir = file("rust/filmic_engine")
+    val libraryPath = file("src/main/jniLibs/arm64-v8a/libfilmic_engine.so").absolutePath
     commandLine(listOf(
         "cargo",
         "run",
         "--bin",
         "uniffi-bindgen",
         "generate",
-        "src/filmic_engine.udl",
+        "--library",
+        libraryPath,
         "--language",
         "kotlin",
         "--out-dir",
@@ -228,7 +236,6 @@ val generateUniffiBindings = tasks.register<Exec>("generateUniffiBindings") {
 }
 
 tasks.named("preBuild") {
-    dependsOn(cargoBuild)
     dependsOn(generateUniffiBindings)
 }
 

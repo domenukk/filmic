@@ -178,6 +178,7 @@ dependencies {
     // Access settings & model data
     implementation(project(":data:settings"))
     implementation(project(":core:model"))
+    implementation(libs.androidx.datastore.preferences)
 
     // Camera Preview
     implementation(project(":feature:preview"))
@@ -198,8 +199,8 @@ dependencies {
     implementation(project(":ui:components:capture"))
     implementation(project(":ui:debug"))
 
-    // Low Light implementations
     implementation(project(":core:camera:low-light-playservices"))
+    implementation(project(":core:camera:effects:single-stream"))
 
     // UniFFI requirements
     implementation("net.java.dev.jna:jna:5.13.0@aar")

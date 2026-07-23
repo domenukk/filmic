@@ -50,6 +50,7 @@ android {
 
 dependencies {
     implementation(project(":ui:debug"))
+    api(project(":ui:controller"))
     implementation(project(":core:model"))
 
     // Testing

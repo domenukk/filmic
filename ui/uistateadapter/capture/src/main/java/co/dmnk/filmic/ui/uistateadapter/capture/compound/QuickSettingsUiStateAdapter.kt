@@ -39,6 +39,8 @@ import co.dmnk.filmic.ui.uistateadapter.capture.from
  * @param hdrUiState The UI state for the HDR setting.
  * @param quickSettingsIsOpen Indicates whether the quick settings panel is open.
  * @param focusedQuickSetting The currently focused quick setting, if any.
+ * @param showHistogram Whether the histogram monitoring overlay is enabled.
+ * @param showLevel Whether the level (horizon) monitoring overlay is enabled.
  * @param externalCaptureMode The external capture mode, if any.
  * @return A [QuickSettingsUiState.Available] instance containing the consolidated states.
  */
@@ -49,7 +51,9 @@ fun QuickSettingsUiState.Companion.from(
     aspectRatioUiState: AspectRatioUiState,
     hdrUiState: HdrUiState,
     quickSettingsIsOpen: Boolean,
-    focusedQuickSetting: FocusedQuickSetting
+    focusedQuickSetting: FocusedQuickSetting,
+    showHistogram: Boolean,
+    showLevel: Boolean
 ): QuickSettingsUiState {
     return QuickSettingsUiState.Available(
         aspectRatioUiState = aspectRatioUiState,
@@ -58,7 +62,9 @@ fun QuickSettingsUiState.Companion.from(
         flipLensUiState = flipLensUiState,
         hdrUiState = hdrUiState,
         quickSettingsIsOpen = quickSettingsIsOpen,
-        focusedQuickSetting = focusedQuickSetting
+        focusedQuickSetting = focusedQuickSetting,
+        showHistogram = showHistogram,
+        showLevel = showLevel
     )
 }
 
@@ -69,7 +75,9 @@ fun QuickSettingsUiState.updateFrom(
     aspectRatioUiState: AspectRatioUiState,
     hdrUiState: HdrUiState,
     quickSettingsIsOpen: Boolean,
-    focusedQuickSetting: FocusedQuickSetting
+    focusedQuickSetting: FocusedQuickSetting,
+    showHistogram: Boolean,
+    showLevel: Boolean
 ): QuickSettingsUiState {
     val newState = QuickSettingsUiState.from(
         captureModeUiState = captureModeUiState,
@@ -78,7 +86,9 @@ fun QuickSettingsUiState.updateFrom(
         aspectRatioUiState = aspectRatioUiState,
         hdrUiState = hdrUiState,
         quickSettingsIsOpen = quickSettingsIsOpen,
-        focusedQuickSetting = focusedQuickSetting
+        focusedQuickSetting = focusedQuickSetting,
+        showHistogram = showHistogram,
+        showLevel = showLevel
     )
     return if (this == newState) this else newState
 }

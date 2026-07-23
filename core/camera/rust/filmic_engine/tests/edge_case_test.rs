@@ -12,7 +12,7 @@ const DEFAULT_QUALITY: u8 = 95;
 #[test]
 fn test_zero_size_image_does_not_panic() {
     let recipe = FilmRecipe::default();
-    let result = filmic_engine::process_external_raw_bytes(
+    let result = filmic_engine::pipeline::process_external_raw_bytes(
         vec![],
         recipe,
         0,
@@ -35,7 +35,7 @@ fn test_zero_size_image_does_not_panic() {
 #[test]
 fn test_zero_width_returns_error() {
     let recipe = FilmRecipe::default();
-    let result = filmic_engine::process_external_raw_bytes(
+    let result = filmic_engine::pipeline::process_external_raw_bytes(
         vec![128; NORMAL_HEIGHT as usize],
         recipe,
         0,
@@ -58,7 +58,7 @@ fn test_zero_width_returns_error() {
 #[test]
 fn test_zero_height_returns_error() {
     let recipe = FilmRecipe::default();
-    let result = filmic_engine::process_external_raw_bytes(
+    let result = filmic_engine::pipeline::process_external_raw_bytes(
         vec![128; NORMAL_WIDTH as usize],
         recipe,
         NORMAL_WIDTH,
@@ -82,7 +82,7 @@ fn test_zero_height_returns_error() {
 fn test_corrupt_raw_input_returns_error() {
     let recipe = FilmRecipe::default();
     let garbage = vec![0xDE, 0xAD, 0xBE, 0xEF, 0x00, 0x01, 0x02, 0x03];
-    let result = filmic_engine::process_external_raw_bytes(
+    let result = filmic_engine::pipeline::process_external_raw_bytes(
         garbage,
         recipe,
         NORMAL_WIDTH,
@@ -107,7 +107,7 @@ fn test_truncated_raw_input_returns_error() {
     let recipe = FilmRecipe::default();
     // Provide exactly one pixel's worth of data for a much larger image.
     let truncated = vec![0u8; 4];
-    let result = filmic_engine::process_external_raw_bytes(
+    let result = filmic_engine::pipeline::process_external_raw_bytes(
         truncated,
         recipe,
         NORMAL_WIDTH,

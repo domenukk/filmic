@@ -73,24 +73,24 @@ class CaptureModeUiStateAdapterTest {
     }
 
     @Test
-    fun captureModeUiState_updateFrom_sameState_returnsSameInstance() {
+    fun captureModeUiState_from_identicalInputs_producesEqualState() {
         val initialUiState = CaptureModeUiState.from(
             defaultSystemConstraints,
             defaultAppSettings,
             ExternalCaptureMode.Standard
         )
 
-        val updatedUiState = initialUiState.updateFrom(
+        val rebuiltUiState = CaptureModeUiState.from(
             defaultSystemConstraints,
             defaultAppSettings,
             ExternalCaptureMode.Standard
         )
 
-        assertThat(updatedUiState).isSameInstanceAs(initialUiState)
+        assertThat(rebuiltUiState).isEqualTo(initialUiState)
     }
 
     @Test
-    fun captureModeUiState_updateFrom_differentState_returnsNewInstance() {
+    fun captureModeUiState_from_changedCaptureMode_producesUpdatedState() {
         val initialUiState = CaptureModeUiState.from(
             defaultSystemConstraints,
             defaultAppSettings,
@@ -98,13 +98,13 @@ class CaptureModeUiStateAdapterTest {
         )
 
         val newAppSettings = defaultAppSettings.copy(captureMode = CaptureMode.VIDEO_ONLY)
-        val updatedUiState = initialUiState.updateFrom(
+        val updatedUiState = CaptureModeUiState.from(
             defaultSystemConstraints,
             newAppSettings,
             ExternalCaptureMode.Standard
         )
 
-        assertThat(updatedUiState).isNotSameInstanceAs(initialUiState)
+        assertThat(updatedUiState).isNotEqualTo(initialUiState)
         assertThat((updatedUiState as CaptureModeUiState.Available).selectedCaptureMode)
             .isEqualTo(CaptureMode.VIDEO_ONLY)
     }
@@ -158,7 +158,7 @@ class CaptureModeUiStateAdapterTest {
     }
 
     @Test
-    fun captureModeToggleUiState_updateFrom_sameState_returnsSameInstance() {
+    fun captureModeToggleUiState_from_identicalInputs_producesEqualState() {
         val appSettings = defaultAppSettings.copy(captureMode = CaptureMode.IMAGE_ONLY)
         val initialUiState = CaptureModeToggleUiState.from(
             defaultSystemConstraints,
@@ -167,18 +167,18 @@ class CaptureModeUiStateAdapterTest {
             ExternalCaptureMode.Standard
         )
 
-        val updatedUiState = initialUiState.updateFrom(
+        val rebuiltUiState = CaptureModeToggleUiState.from(
             defaultSystemConstraints,
             appSettings,
             defaultCameraState,
             ExternalCaptureMode.Standard
         )
 
-        assertThat(updatedUiState).isSameInstanceAs(initialUiState)
+        assertThat(rebuiltUiState).isEqualTo(initialUiState)
     }
 
     @Test
-    fun captureModeToggleUiState_updateFrom_differentState_returnsNewInstance() {
+    fun captureModeToggleUiState_from_changedCaptureMode_producesUpdatedState() {
         val appSettings = defaultAppSettings.copy(captureMode = CaptureMode.IMAGE_ONLY)
         val initialUiState = CaptureModeToggleUiState.from(
             defaultSystemConstraints,
@@ -188,14 +188,14 @@ class CaptureModeUiStateAdapterTest {
         )
 
         val newAppSettings = defaultAppSettings.copy(captureMode = CaptureMode.VIDEO_ONLY)
-        val updatedUiState = initialUiState.updateFrom(
+        val updatedUiState = CaptureModeToggleUiState.from(
             defaultSystemConstraints,
             newAppSettings,
             defaultCameraState,
             ExternalCaptureMode.Standard
         )
 
-        assertThat(updatedUiState).isNotSameInstanceAs(initialUiState)
+        assertThat(updatedUiState).isNotEqualTo(initialUiState)
         assertThat((updatedUiState as CaptureModeToggleUiState.Available).selectedCaptureMode)
             .isEqualTo(CaptureMode.VIDEO_ONLY)
     }

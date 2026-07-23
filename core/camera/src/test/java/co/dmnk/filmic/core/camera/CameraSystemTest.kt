@@ -17,11 +17,13 @@ package co.dmnk.filmic.core.camera
 
 import co.dmnk.filmic.core.camera.CameraSystem.Companion.applyDiffs
 import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CameraEffectId
+import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.LensFacing
 import co.dmnk.filmic.model.LowLightBoostPriority
+import co.dmnk.filmic.model.NONE_EFFECT_ID
 import co.dmnk.filmic.model.StabilizationMode
-import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.model.VideoQuality
 import co.dmnk.filmic.settings.model.CameraAppSettings
 import io.mockk.coVerify
@@ -36,7 +38,7 @@ class CameraSystemTest {
         val oldSettings = CameraAppSettings(
             cameraLensFacing = LensFacing.BACK,
             flashMode = FlashMode.OFF,
-            streamConfig = StreamConfig.MULTI_STREAM,
+            selectedCameraEffect = NONE_EFFECT_ID,
             aspectRatio = AspectRatio.NINE_SIXTEEN,
             stabilizationMode = StabilizationMode.AUTO,
             targetFrameRate = 0,
@@ -44,14 +46,13 @@ class CameraSystemTest {
             videoQuality = VideoQuality.UNSPECIFIED,
             audioEnabled = true,
             lowLightBoostPriority = LowLightBoostPriority.PRIORITIZE_AE_MODE,
-            showLevel = false,
-            showHistogram = false
+            concurrentCameraMode = ConcurrentCameraMode.OFF
         )
 
         val newSettings = CameraAppSettings(
             cameraLensFacing = LensFacing.FRONT,
             flashMode = FlashMode.ON,
-            streamConfig = StreamConfig.SINGLE_STREAM,
+            selectedCameraEffect = BOKEH_EFFECT_ID,
             aspectRatio = AspectRatio.THREE_FOUR,
             stabilizationMode = StabilizationMode.ON,
             targetFrameRate = 60,
@@ -59,8 +60,7 @@ class CameraSystemTest {
             videoQuality = VideoQuality.FHD,
             audioEnabled = false,
             lowLightBoostPriority = LowLightBoostPriority.PRIORITIZE_GOOGLE_PLAY_SERVICES,
-            showLevel = true,
-            showHistogram = true
+            concurrentCameraMode = ConcurrentCameraMode.DUAL
         )
 
         val cameraSystemMock = mockk<CameraSystem>(relaxed = true)
@@ -69,7 +69,7 @@ class CameraSystemTest {
 
         coVerify(exactly = 1) { cameraSystemMock.setLensFacing(LensFacing.FRONT) }
         coVerify(exactly = 1) { cameraSystemMock.setFlashMode(FlashMode.ON) }
-        coVerify(exactly = 1) { cameraSystemMock.setStreamConfig(StreamConfig.SINGLE_STREAM) }
+        coVerify(exactly = 1) { cameraSystemMock.setCameraEffect(BOKEH_EFFECT_ID) }
         coVerify(exactly = 1) { cameraSystemMock.setAspectRatio(AspectRatio.THREE_FOUR) }
         coVerify(exactly = 1) { cameraSystemMock.setStabilizationMode(StabilizationMode.ON) }
         coVerify(exactly = 1) { cameraSystemMock.setTargetFrameRate(60) }
@@ -81,8 +81,9 @@ class CameraSystemTest {
                 LowLightBoostPriority.PRIORITIZE_GOOGLE_PLAY_SERVICES
             )
         }
-        coVerify(exactly = 1) { cameraSystemMock.setShowLevel(true) }
-        coVerify(exactly = 1) { cameraSystemMock.setShowHistogram(true) }
+        coVerify(exactly = 1) {
+            cameraSystemMock.setConcurrentCameraMode(ConcurrentCameraMode.DUAL)
+        }
     }
 
     @Test
@@ -94,7 +95,7 @@ class CameraSystemTest {
 
         coVerify(exactly = 0) { cameraSystemMock.setLensFacing(any()) }
         coVerify(exactly = 0) { cameraSystemMock.setFlashMode(any()) }
-        coVerify(exactly = 0) { cameraSystemMock.setStreamConfig(any()) }
+        coVerify(exactly = 0) { cameraSystemMock.setCameraEffect(any()) }
         coVerify(exactly = 0) { cameraSystemMock.setAspectRatio(any()) }
         coVerify(exactly = 0) { cameraSystemMock.setStabilizationMode(any()) }
         coVerify(exactly = 0) { cameraSystemMock.setTargetFrameRate(any()) }
@@ -102,7 +103,10 @@ class CameraSystemTest {
         coVerify(exactly = 0) { cameraSystemMock.setVideoQuality(any()) }
         coVerify(exactly = 0) { cameraSystemMock.setAudioEnabled(any()) }
         coVerify(exactly = 0) { cameraSystemMock.setLowLightBoostPriority(any()) }
-        coVerify(exactly = 0) { cameraSystemMock.setShowLevel(any()) }
-        coVerify(exactly = 0) { cameraSystemMock.setShowHistogram(any()) }
+        coVerify(exactly = 0) { cameraSystemMock.setConcurrentCameraMode(any()) }
+    }
+
+    private companion object {
+        val BOKEH_EFFECT_ID = CameraEffectId("bokeh")
     }
 }

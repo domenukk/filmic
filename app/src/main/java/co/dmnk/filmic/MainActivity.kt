@@ -377,7 +377,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 ExternalCaptureMode.Standard,
-                ExternalCaptureMode.EditMedia -> {}
+                ExternalCaptureMode.EditMedia -> { _: CaptureEvent -> }
             }
         }
 

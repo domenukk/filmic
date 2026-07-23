@@ -50,7 +50,9 @@ class QuickSettingsUiStateAdapterTest {
             aspectRatioUiState = aspectRatioUiState,
             hdrUiState = hdrUiState,
             quickSettingsIsOpen = true,
-            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO
+            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO,
+            showHistogram = true,
+            showLevel = false
         )
 
         assertThat(uiState).isInstanceOf(QuickSettingsUiState.Available::class.java)
@@ -62,6 +64,8 @@ class QuickSettingsUiStateAdapterTest {
         assertThat(availableState.flashModeUiState).isEqualTo(flashModeUiState)
         assertThat(availableState.flipLensUiState).isEqualTo(flipLensUiState)
         assertThat(availableState.hdrUiState).isEqualTo(hdrUiState)
+        assertThat(availableState.showHistogram).isTrue()
+        assertThat(availableState.showLevel).isFalse()
     }
 
     @Test
@@ -73,7 +77,9 @@ class QuickSettingsUiStateAdapterTest {
             aspectRatioUiState = aspectRatioUiState,
             hdrUiState = hdrUiState,
             quickSettingsIsOpen = true,
-            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO
+            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO,
+            showHistogram = false,
+            showLevel = false
         )
 
         val updatedUiState = initialUiState.updateFrom(
@@ -83,7 +89,9 @@ class QuickSettingsUiStateAdapterTest {
             aspectRatioUiState = aspectRatioUiState,
             hdrUiState = hdrUiState,
             quickSettingsIsOpen = true,
-            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO
+            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO,
+            showHistogram = false,
+            showLevel = false
         )
 
         assertThat(updatedUiState).isSameInstanceAs(initialUiState)
@@ -98,7 +106,9 @@ class QuickSettingsUiStateAdapterTest {
             aspectRatioUiState = aspectRatioUiState,
             hdrUiState = hdrUiState,
             quickSettingsIsOpen = false,
-            focusedQuickSetting = FocusedQuickSetting.NONE
+            focusedQuickSetting = FocusedQuickSetting.NONE,
+            showHistogram = false,
+            showLevel = false
         )
 
         val updatedUiState = initialUiState.updateFrom(
@@ -108,10 +118,15 @@ class QuickSettingsUiStateAdapterTest {
             aspectRatioUiState = aspectRatioUiState,
             hdrUiState = hdrUiState,
             quickSettingsIsOpen = true,
-            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO
+            focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO,
+            showHistogram = true,
+            showLevel = true
         )
 
         assertThat(updatedUiState).isNotSameInstanceAs(initialUiState)
-        assertThat((updatedUiState as QuickSettingsUiState.Available).quickSettingsIsOpen).isTrue()
+        val updatedAvailable = updatedUiState as QuickSettingsUiState.Available
+        assertThat(updatedAvailable.quickSettingsIsOpen).isTrue()
+        assertThat(updatedAvailable.showHistogram).isTrue()
+        assertThat(updatedAvailable.showLevel).isTrue()
     }
 }

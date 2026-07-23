@@ -61,11 +61,4 @@ class FilmicEngineTest {
         FilmicEngine.setThermalThrottling(true)
         FilmicEngine.setThermalThrottling(false)
     }
-
-    @Test
-    fun loadLutFromAsset_doesNotCrashWithSampleLut() {
-        val context = androidx.test.core.app.ApplicationProvider
-            .getApplicationContext<android.content.Context>()
-        FilmicEngine.loadLutFromAsset(context, "luts/classic_bw.cube")
-    }
 }

@@ -25,12 +25,10 @@ import org.junit.Test
 class SingleSelectableUiStateTest {
 
     private object FakeRationale : DisableRationale {
-        override val testTag = "fake_tag"
         override val reasonTextResId = 12345
     }
 
     private object AnotherFakeRationale : DisableRationale {
-        override val testTag = "another_fake_tag"
         override val reasonTextResId = 67890
     }
 

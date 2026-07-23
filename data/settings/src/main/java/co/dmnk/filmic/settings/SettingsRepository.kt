@@ -16,6 +16,7 @@
 package co.dmnk.filmic.settings
 
 import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CameraEffectId
 import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DarkMode
 import co.dmnk.filmic.model.DynamicRange
@@ -88,4 +89,6 @@ interface SettingsRepository {
     suspend fun updateBurstCount(burstCount: Int)
 
     suspend fun updateConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode)
+
+    suspend fun updateSelectedCameraEffect(selectedCameraEffect: CameraEffectId)
 }

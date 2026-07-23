@@ -76,7 +76,6 @@ class CaptureControllerImplTest {
             },
             captureEvents = captureEvents,
             imageWellController = imageWellController,
-            snackBarController = null,
             coroutineContext = testDispatcher
         )
 
@@ -104,14 +103,15 @@ class CaptureControllerImplTest {
     }
 
     @Test
-    fun captureZslImage_invokesTakeZslPictureWithoutUri_andReturnsEmptyUri() = testScope.runTest {
+    fun captureZslImage_savesRetroactiveFrame_andEmitsSavedUri() = testScope.runTest {
         val cameraSystem: CameraSystem = mockk(relaxed = true)
         val mediaRepository: MediaRepository = mockk(relaxed = true)
         val imageWellController: ImageWellController = mockk(relaxed = true)
         val captureEvents = Channel<CaptureEvent>(Channel.UNLIMITED)
         val contentResolver: ContentResolver = mockk(relaxed = true)
 
-        coEvery { cameraSystem.takeZslPicture(any(), any()) } returns Unit
+        val fakeUri = mockk<Uri>(relaxed = true)
+        coEvery { cameraSystem.takeZslPicture(any(), any()) } returns fakeUri
 
         val controller = CaptureControllerImpl(
             trackedCaptureUiState = MutableStateFlow(TrackedCaptureUiState()),
@@ -127,7 +127,6 @@ class CaptureControllerImplTest {
             },
             captureEvents = captureEvents,
             imageWellController = imageWellController,
-            snackBarController = null,
             coroutineContext = testDispatcher
         )
 
@@ -139,12 +138,12 @@ class CaptureControllerImplTest {
         // Verify cameraSystem.takeZslPicture was called
         coVerify { cameraSystem.takeZslPicture(any(), any()) }
 
-        // Verify that SingleImageSaved event was emitted with Uri.EMPTY
+        // Verify that SingleImageSaved event was emitted with the saved content Uri
         val event = captureEvents.tryReceive().getOrNull()
         assertTrue("Event should be SingleImageSaved", event is ImageCaptureEvent.SingleImageSaved)
         assertEquals(
-            "URI should be EMPTY",
-            Uri.EMPTY,
+            "URI should be the saved retroactive-frame Uri",
+            fakeUri,
             (event as ImageCaptureEvent.SingleImageSaved).capturedUri
         )
     }
@@ -174,7 +173,6 @@ class CaptureControllerImplTest {
             },
             captureEvents = captureEvents,
             imageWellController = imageWellController,
-            snackBarController = null,
             coroutineContext = testDispatcher
         )
 
@@ -218,7 +216,6 @@ class CaptureControllerImplTest {
             externalCapturesCallback = { Pair(SaveLocation.Default, null) },
             captureEvents = captureEvents,
             imageWellController = mockk(relaxed = true),
-            snackBarController = null,
             coroutineContext = testDispatcher
         )
 
@@ -244,7 +241,6 @@ class CaptureControllerImplTest {
             externalCapturesCallback = { Pair(SaveLocation.Default, null) },
             captureEvents = Channel(Channel.UNLIMITED),
             imageWellController = mockk(relaxed = true),
-            snackBarController = null,
             coroutineContext = testDispatcher
         )
 
@@ -267,7 +263,6 @@ class CaptureControllerImplTest {
             externalCapturesCallback = { Pair(SaveLocation.Default, null) },
             captureEvents = Channel(Channel.UNLIMITED),
             imageWellController = mockk(relaxed = true),
-            snackBarController = null,
             coroutineContext = testDispatcher
         )
 
@@ -290,7 +285,6 @@ class CaptureControllerImplTest {
             externalCapturesCallback = { Pair(SaveLocation.Default, null) },
             captureEvents = Channel(Channel.UNLIMITED),
             imageWellController = mockk(relaxed = true),
-            snackBarController = null,
             coroutineContext = testDispatcher
         )
 
@@ -315,7 +309,6 @@ class CaptureControllerImplTest {
             externalCapturesCallback = { Pair(SaveLocation.Default, null) },
             captureEvents = Channel(Channel.UNLIMITED),
             imageWellController = mockk(relaxed = true),
-            snackBarController = null,
             coroutineContext = testDispatcher
         )
 
@@ -339,7 +332,6 @@ class CaptureControllerImplTest {
             externalCapturesCallback = { Pair(SaveLocation.Default, null) },
             captureEvents = Channel(Channel.UNLIMITED),
             imageWellController = mockk(relaxed = true),
-            snackBarController = null,
             coroutineContext = testDispatcher
         )
 

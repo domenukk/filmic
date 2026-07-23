@@ -25,7 +25,6 @@ import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
 import co.dmnk.filmic.model.LowLightBoostPriority
 import co.dmnk.filmic.model.StabilizationMode
-import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.model.TestPattern
 import co.dmnk.filmic.model.VideoQuality
 import io.mockk.mockk
@@ -40,7 +39,7 @@ class CameraSessionSettingsTest {
         val singleCamera = PerpetualSessionSettings.SingleCamera(
             aspectRatio = AspectRatio.NINE_SIXTEEN,
             captureMode = CaptureMode.STANDARD,
-            streamConfig = StreamConfig.MULTI_STREAM,
+            activeCameraEffect = null,
             targetFrameRate = 30,
             stabilizationMode = StabilizationMode.ON,
             dynamicRange = DynamicRange.HLG10,
@@ -51,7 +50,7 @@ class CameraSessionSettingsTest {
 
         assertEquals(AspectRatio.NINE_SIXTEEN, singleCamera.aspectRatio)
         assertEquals(CaptureMode.STANDARD, singleCamera.captureMode)
-        assertEquals(StreamConfig.MULTI_STREAM, singleCamera.streamConfig)
+        assertNull(singleCamera.activeCameraEffect)
         assertEquals(30, singleCamera.targetFrameRate)
         assertEquals(StabilizationMode.ON, singleCamera.stabilizationMode)
         assertEquals(DynamicRange.HLG10, singleCamera.dynamicRange)
@@ -93,8 +92,6 @@ class CameraSessionSettingsTest {
         assertEquals(LensFacing.BACK, transientSettings.primaryLensFacing)
         assertEquals(2.0f, transientSettings.zoomRatios[LensFacing.BACK])
         assertEquals(TestPattern.ColorBars, transientSettings.testPattern)
-        assertEquals(RecipeLibrary.STANDARD, transientSettings.filmRecipe)
-        assertNull(transientSettings.manualFocusDistance)
     }
 
     @Test

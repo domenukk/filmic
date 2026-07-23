@@ -93,9 +93,7 @@ data class DebugSettings(
         /**
          * Encodes the [DebugSettings] data class to a Base64 string.
          */
-        fun DebugSettings.encodeAsString(): String {
-            val protoValue = this.toProto() // Data class -> Proto
-            return Base64.encodeToString(protoValue.toByteArray(), Base64.NO_WRAP)
-        }
+        fun DebugSettings.encodeAsString(): String =
+            Base64.encodeToString(this.encodeAsByteArray(), Base64.NO_WRAP)
     }
 }

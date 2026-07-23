@@ -29,7 +29,6 @@ import org.junit.Test
 class CaptureModeToggleUiStateTest {
 
     private object FakeRationale : DisableRationale {
-        override val testTag = "fake_tag"
         override val reasonTextResId = 123
     }
 

@@ -100,7 +100,7 @@ impl PreviewPipeline {
     fn create_swapchain(
         entry: &ash::Entry,
         instance: &ash::Instance,
-        device: &ash::Device,
+        device: &Device,
         pdevice: vk::PhysicalDevice,
         surface: vk::SurfaceKHR,
     ) -> Result<SwapchainBundle, String> {
@@ -142,8 +142,11 @@ impl PreviewPipeline {
                 .map_err(|e| format!("Failed to create swapchain: {:?}", e))?
         };
 
-        let ahb_fn = vk::AndroidExternalMemoryAndroidHardwareBufferFn::load(|name| unsafe {
-            std::mem::transmute(entry.get_instance_proc_addr(instance.handle(), name.as_ptr()))
+        let ahb_fn = vk::AndroidExternalMemoryAndroidHardwareBufferFn::load(|name| {
+            // SAFETY: Instance handle is valid; transmuting the returned fn pointer to its concrete type.
+            unsafe {
+                std::mem::transmute(entry.get_instance_proc_addr(instance.handle(), name.as_ptr()))
+            }
         });
 
         Ok(SwapchainBundle {
@@ -161,10 +164,13 @@ impl PreviewPipeline {
         swapchain: vk::SwapchainKHR,
         surface_format: vk::SurfaceFormatKHR,
     ) -> Result<(Vec<vk::Image>, Vec<vk::ImageView>), String> {
-        let swapchain_images = unsafe {
-            swapchain_loader
-                .get_swapchain_images(swapchain)
-                .map_err(|e| format!("Failed to get swapchain images: {:?}", e))?
+        let swapchain_images = {
+            // SAFETY: Swapchain was just created successfully.
+            unsafe {
+                swapchain_loader
+                    .get_swapchain_images(swapchain)
+                    .map_err(|e| format!("Failed to get swapchain images: {:?}", e))?
+            }
         };
 
         let swapchain_image_views: Result<Vec<vk::ImageView>, String> = swapchain_images
@@ -191,10 +197,18 @@ impl PreviewPipeline {
         Ok((swapchain_images, swapchain_image_views))
     }
 
+    /// Creates a new preview renderer backed by a Vulkan swapchain.
+    ///
+    /// Initialises the swapchain, compute pipeline, command buffers, and
+    /// synchronisation primitives needed for real-time preview rendering.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if swapchain, pipeline, or resource creation fails.
     pub fn new(
         entry: &ash::Entry,
         instance: &ash::Instance,
-        device: &ash::Device,
+        device: &Device,
         pdevice: vk::PhysicalDevice,
         surface: vk::SurfaceKHR,
     ) -> Result<Self, String> {
@@ -260,6 +274,7 @@ impl PreviewPipeline {
 
         let descriptor_set_layout_info =
             vk::DescriptorSetLayoutCreateInfo::builder().bindings(&descriptor_set_layout_bindings);
+        // SAFETY: Valid device and layout create info.
         let descriptor_set_layout = unsafe {
             device
                 .create_descriptor_set_layout(&descriptor_set_layout_info, None)
@@ -274,13 +289,14 @@ impl PreviewPipeline {
         let push_constant_ranges = [vk::PushConstantRange::builder()
             .stage_flags(vk::ShaderStageFlags::COMPUTE)
             .offset(0)
-            .size(std::mem::size_of::<PushConstants>() as u32)
+            .size(size_of::<PushConstants>() as u32)
             .build()];
 
         let layouts = [descriptor_set_layout];
         let pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
             .set_layouts(&layouts)
             .push_constant_ranges(&push_constant_ranges);
+        // SAFETY: Valid device, descriptor set layout, and push constant ranges.
         let pipeline_layout = unsafe {
             device
                 .create_pipeline_layout(&pipeline_layout_info, None)
@@ -297,6 +313,7 @@ impl PreviewPipeline {
             .stage(shader_stage_info.build())
             .layout(pipeline_layout);
 
+        // SAFETY: Valid device, pipeline layout, and shader module.
         let pipeline = unsafe {
             device
                 .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info.build()], None)
@@ -304,11 +321,13 @@ impl PreviewPipeline {
         };
 
         let queue_family_index = 0;
+        // SAFETY: Queue family and index are within valid ranges.
         let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
 
         let pool_info = vk::CommandPoolCreateInfo::builder()
             .queue_family_index(queue_family_index)
             .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER);
+        // SAFETY: Valid device and queue family index.
         let command_pool = unsafe {
             device
                 .create_command_pool(&pool_info, None)
@@ -319,6 +338,7 @@ impl PreviewPipeline {
             .command_pool(command_pool)
             .level(vk::CommandBufferLevel::PRIMARY)
             .command_buffer_count(MAX_FRAMES_IN_FLIGHT as u32);
+        // SAFETY: Valid device and command pool.
         let command_buffers = unsafe {
             device
                 .allocate_command_buffers(&alloc_info)
@@ -333,16 +353,19 @@ impl PreviewPipeline {
         let fence_info = vk::FenceCreateInfo::builder().flags(vk::FenceCreateFlags::SIGNALED);
 
         for _ in 0..MAX_FRAMES_IN_FLIGHT {
+            // SAFETY: Valid device and semaphore create info.
             image_available_semaphores.push(unsafe {
                 device
                     .create_semaphore(&semaphore_info, None)
                     .map_err(|e| format!("Failed to create semaphore: {:?}", e))?
             });
+            // SAFETY: Valid device and semaphore create info.
             render_finished_semaphores.push(unsafe {
                 device
                     .create_semaphore(&semaphore_info, None)
                     .map_err(|e| format!("Failed to create semaphore: {:?}", e))?
             });
+            // SAFETY: Valid device and fence create info.
             in_flight_fences.push(unsafe {
                 device
                     .create_fence(&fence_info, None)
@@ -393,6 +416,7 @@ impl PreviewPipeline {
         x_chroma_offset: vk::ChromaLocation,
         y_chroma_offset: vk::ChromaLocation,
     ) -> Result<(), String> {
+        // SAFETY: Device is waited idle above. All destroyed handles were created by this device.
         unsafe {
             self.common
                 .device
@@ -457,7 +481,7 @@ impl PreviewPipeline {
                     .device
                     .free_descriptor_sets(self.common.descriptor_pool, &sets_to_free)
                 {
-                    eprintln!(
+                    log::error!(
                         "Vulkan: free_descriptor_sets failed in recreate_pipeline: {:?}",
                         e
                     );
@@ -570,7 +594,7 @@ impl PreviewPipeline {
                 let ycbcr_push_constant_ranges = [vk::PushConstantRange::builder()
                     .stage_flags(vk::ShaderStageFlags::COMPUTE)
                     .offset(0)
-                    .size(std::mem::size_of::<YcbcrPushConstants>() as u32)
+                    .size(size_of::<YcbcrPushConstants>() as u32)
                     .build()];
                 let ycbcr_layouts = [self.ycbcr_descriptor_set_layout];
                 let ycbcr_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
@@ -691,7 +715,7 @@ impl PreviewPipeline {
             let push_constant_ranges = [vk::PushConstantRange::builder()
                 .stage_flags(vk::ShaderStageFlags::COMPUTE)
                 .offset(0)
-                .size(std::mem::size_of::<crate::vulkan::pipeline::PushConstants>() as u32)
+                .size(size_of::<PushConstants>() as u32)
                 .build()];
 
             let layouts = [self.descriptor_set_layout];
@@ -770,6 +794,7 @@ impl PreviewPipeline {
             .stage(shader_stage_info.build())
             .layout(self.pipeline_layout);
 
+        // SAFETY: Valid device, pipeline layout, and shader module.
         let pipeline = unsafe {
             self.common
                 .device
@@ -790,6 +815,7 @@ impl PreviewPipeline {
 
 impl Drop for PreviewPipeline {
     fn drop(&mut self) {
+        // SAFETY: Device is waited idle first. All handles were created by this device.
         unsafe {
             if let Err(e) = self.common.device.device_wait_idle() {
                 let msg = format!("Vulkan: device_wait_idle failed in drop: {:?}", e);

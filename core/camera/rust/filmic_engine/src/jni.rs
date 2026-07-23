@@ -5,7 +5,7 @@ use std::sync::{Mutex, OnceLock};
 
 use jni::{
     JNIEnv,
-    objects::{JByteArray, JClass, JObject},
+    objects::{JClass, JObject},
 };
 
 use crate::{pipeline::formats::OutputFormat, recipe::get_active_recipe, vulkan};
@@ -19,6 +19,7 @@ const RUNTIME_EXCEPTION: &str = "java/lang/RuntimeException";
 macro_rules! throw_jni_exception {
     ($env:expr, $class:expr, $msg:expr) => {
         if let Err(_e) = $env.throw_new($class, $msg) {
+            // SAFETY: Static null-terminated byte string pointers are valid for the NDK log call.
             unsafe {
                 ndk_sys::__android_log_print(
                     ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
@@ -70,6 +71,10 @@ const AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN: u64 =
 
 static VULKAN_CONTEXT: OnceLock<Mutex<Option<vulkan::VulkanContext>>> = OnceLock::new();
 
+/// Returns a reference to the lazily-initialized global [`VulkanContext`](vulkan::VulkanContext) mutex.
+///
+/// The `Mutex<Option<…>>` is created once via [`OnceLock`] and reused for the
+/// lifetime of the process.
 pub fn get_vulkan_context() -> &'static Mutex<Option<vulkan::VulkanContext>> {
     VULKAN_CONTEXT.get_or_init(|| Mutex::new(None))
 }
@@ -175,7 +180,7 @@ pub extern "system" fn java_bind_surface<'local>(
         let win_ptr = unsafe {
             ndk_sys::ANativeWindow_fromSurface(env.get_native_interface(), surface.as_raw())
         };
-        let win_guard = crate::vulkan::context::NativeWindowGuard(win_ptr);
+        let win_guard = vulkan::context::NativeWindowGuard(win_ptr);
         if !win_ptr.is_null() {
             // Prepare Vulkan (Ash) context around the native HardwareBuffer window.
             let old_ctx = match get_vulkan_context().lock() {
@@ -185,7 +190,7 @@ pub extern "system" fn java_bind_surface<'local>(
                     None
                 }
             };
-            std::mem::drop(old_ctx);
+            drop(old_ctx);
 
             match vulkan::VulkanContext::new(&mut env, win_guard) {
                 Ok(context) => match get_vulkan_context().lock() {
@@ -235,7 +240,7 @@ pub extern "system" fn java_unbind_surface<'local>(
                 None
             }
         };
-        std::mem::drop(old_ctx);
+        drop(old_ctx);
     });
 }
 
@@ -273,7 +278,7 @@ pub extern "system" fn java_bind_encoder_surface<'local>(
         let win_ptr = unsafe {
             ndk_sys::ANativeWindow_fromSurface(env.get_native_interface(), surface.as_raw())
         };
-        let win_guard = crate::vulkan::context::NativeWindowGuard(win_ptr);
+        let win_guard = vulkan::context::NativeWindowGuard(win_ptr);
         if win_ptr.is_null() {
             throw_jni_exception!(
                 env,
@@ -511,6 +516,7 @@ pub extern "system" fn java_dispatch_preview_frame_native<'local>(
                         log::error!("Fallback used due to: {:?}", e);
                         c"Failed to lock ZSL buffer".into()
                     });
+                    // SAFETY: CString pointer and static tag are valid for the NDK log call.
                     unsafe {
                         ndk_sys::__android_log_print(
                             ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
@@ -545,260 +551,6 @@ pub extern "system" fn java_set_thermal_throttling_native<'local>(
                 );
             }
         }
-    });
-}
-
-#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_updateRecipeNative")]
-pub extern "system" fn java_update_recipe_native<'local>(
-    mut env: JNIEnv<'local>,
-    _class: JClass<'local>,
-    smart_awb: jni::sys::jboolean,
-    temperature: f32,
-    tint: f32,
-    shadow_lift: f32,
-    highlight_rolloff: f32,
-    saturation: f32,
-    contrast: f32,
-    clarity: f32,
-    sharpening: f32,
-    denoise_chroma: f32,
-    denoise_luma: f32,
-    face_priority_weight: f32,
-    vignette_amount: f32,
-    hdr_intensity: f32,
-    curves_midpoint: f32,
-    light_leak_intensity: f32,
-    halation_amount: f32,
-    grain_amount: f32,
-    grain_roughness: f32,
-    grain_color_correlation: f32,
-    iso: jni::sys::jint,
-    exposure_compensation: f32,
-    peaking_sensitivity: f32,
-    peaking_color: jni::sys::jint,
-    zebra_stripes_enabled: jni::sys::jboolean,
-    false_color_enabled: jni::sys::jboolean,
-    waveform_enabled: jni::sys::jboolean,
-    log_mode: jni::sys::jint,
-    tonemap_mode: jni::sys::jint,
-    black_level: f32,
-    // Per-channel tone curves
-    curves_toe_r: f32,
-    curves_toe_g: f32,
-    curves_toe_b: f32,
-    curves_shoulder_r: f32,
-    curves_shoulder_g: f32,
-    curves_shoulder_b: f32,
-    // HSL selective color — saturation
-    hsl_sat_reds: f32,
-    hsl_sat_oranges: f32,
-    hsl_sat_yellows: f32,
-    hsl_sat_greens: f32,
-    hsl_sat_cyans: f32,
-    hsl_sat_blues: f32,
-    hsl_sat_purples: f32,
-    hsl_sat_magentas: f32,
-    // HSL selective color — luminance
-    hsl_lum_reds: f32,
-    hsl_lum_oranges: f32,
-    hsl_lum_yellows: f32,
-    hsl_lum_greens: f32,
-    hsl_lum_cyans: f32,
-    hsl_lum_blues: f32,
-    hsl_lum_purples: f32,
-    hsl_lum_magentas: f32,
-    // Split toning
-    split_shadow_hue: f32,
-    split_shadow_saturation: f32,
-    split_highlight_hue: f32,
-    split_highlight_saturation: f32,
-    split_balance: f32,
-    color_matrix: JObject<'local>,
-) {
-    jni_boundary!(env, (), {
-        if temperature <= 0.0 {
-            throw_jni_exception!(
-                env,
-                ILLEGAL_ARGUMENT_EXCEPTION,
-                "Temperature must be strictly positive"
-            );
-            return;
-        }
-        if iso <= 0 {
-            throw_jni_exception!(
-                env,
-                ILLEGAL_ARGUMENT_EXCEPTION,
-                "ISO must be strictly positive"
-            );
-            return;
-        }
-        let mut recipe = get_active_recipe();
-        recipe.smart_awb = smart_awb != 0;
-        recipe.temperature = temperature;
-        recipe.tint = tint;
-        recipe.shadow_lift = shadow_lift;
-        recipe.highlight_rolloff = highlight_rolloff;
-        recipe.saturation = saturation;
-        recipe.contrast = contrast;
-        recipe.clarity = clarity;
-        recipe.sharpening = sharpening;
-        recipe.denoise_chroma = denoise_chroma;
-        recipe.denoise_luma = denoise_luma;
-        recipe.face_priority_weight = face_priority_weight;
-        recipe.vignette_amount = vignette_amount;
-        recipe.hdr_intensity = hdr_intensity;
-        recipe.curves_midpoint = curves_midpoint;
-        recipe.light_leak_intensity = light_leak_intensity;
-        recipe.halation_amount = halation_amount;
-        recipe.grain_amount = grain_amount;
-        recipe.grain_roughness = grain_roughness;
-        recipe.grain_color_correlation = grain_color_correlation;
-        recipe.iso = iso as u32;
-        recipe.exposure_compensation = exposure_compensation;
-        recipe.peaking_sensitivity = peaking_sensitivity;
-        recipe.peaking_color = peaking_color;
-        recipe.zebra_stripes_enabled = zebra_stripes_enabled != 0;
-        recipe.false_color_enabled = false_color_enabled != 0;
-        recipe.waveform_enabled = waveform_enabled != 0;
-        recipe.log_mode = log_mode;
-        recipe.tonemap_mode = tonemap_mode;
-        recipe.black_level = black_level;
-
-        recipe.curves_toe_r = curves_toe_r;
-        recipe.curves_toe_g = curves_toe_g;
-        recipe.curves_toe_b = curves_toe_b;
-        recipe.curves_shoulder_r = curves_shoulder_r;
-        recipe.curves_shoulder_g = curves_shoulder_g;
-        recipe.curves_shoulder_b = curves_shoulder_b;
-
-        recipe.hsl_sat_reds = hsl_sat_reds;
-        recipe.hsl_sat_oranges = hsl_sat_oranges;
-        recipe.hsl_sat_yellows = hsl_sat_yellows;
-        recipe.hsl_sat_greens = hsl_sat_greens;
-        recipe.hsl_sat_cyans = hsl_sat_cyans;
-        recipe.hsl_sat_blues = hsl_sat_blues;
-        recipe.hsl_sat_purples = hsl_sat_purples;
-        recipe.hsl_sat_magentas = hsl_sat_magentas;
-
-        recipe.hsl_lum_reds = hsl_lum_reds;
-        recipe.hsl_lum_oranges = hsl_lum_oranges;
-        recipe.hsl_lum_yellows = hsl_lum_yellows;
-        recipe.hsl_lum_greens = hsl_lum_greens;
-        recipe.hsl_lum_cyans = hsl_lum_cyans;
-        recipe.hsl_lum_blues = hsl_lum_blues;
-        recipe.hsl_lum_purples = hsl_lum_purples;
-        recipe.hsl_lum_magentas = hsl_lum_magentas;
-
-        recipe.split_shadow_hue = split_shadow_hue;
-        recipe.split_shadow_saturation = split_shadow_saturation;
-        recipe.split_highlight_hue = split_highlight_hue;
-        recipe.split_highlight_saturation = split_highlight_saturation;
-        recipe.split_balance = split_balance;
-
-        // Parse color matrix from FloatArray
-        if !color_matrix.is_null() {
-            match env.is_instance_of(&color_matrix, "[F") {
-                Ok(true) => {}
-                _ => {
-                    if let Err(e) = env.exception_clear() {
-                        log::warn!("Failed to clear exception: {:?}", e);
-                    }
-                    throw_jni_exception!(
-                        env,
-                        ILLEGAL_ARGUMENT_EXCEPTION,
-                        "color_matrix is not a float array"
-                    );
-                    return;
-                }
-            }
-            let matrix_array = jni::objects::JFloatArray::from(color_matrix);
-            let mut matrix_floats = [0.0f32; 16];
-            if let Err(e) = env.get_float_array_region(&matrix_array, 0, &mut matrix_floats) {
-                throw_jni_exception!(
-                    env,
-                    RUNTIME_EXCEPTION,
-                    format!("Failed to read color matrix: {:?}", e)
-                );
-                return;
-            }
-            recipe.color_matrix = matrix_floats;
-        }
-    });
-}
-
-#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_loadLutNative")]
-pub extern "system" fn java_load_lut_native<'local>(
-    mut env: JNIEnv<'local>,
-    _class: JClass<'local>,
-    j_bytes: JByteArray<'local>,
-) {
-    jni_boundary!(env, (), {
-        if j_bytes.is_null() {
-            throw_jni_exception!(env, ILLEGAL_ARGUMENT_EXCEPTION, "LUT bytes cannot be null");
-            return;
-        }
-
-        match env.convert_byte_array(j_bytes) {
-            Ok(elements) => {
-                crate::load_lut(elements);
-            }
-            Err(e) => {
-                throw_jni_exception!(
-                    env,
-                    RUNTIME_EXCEPTION,
-                    format!("Failed to read LUT bytes: {}", e)
-                );
-            }
-        }
-    });
-}
-
-#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_loadLutDirectNative")]
-pub extern "system" fn java_load_lut_direct_native<'local>(
-    mut env: JNIEnv<'local>,
-    _class: JClass<'local>,
-    j_buffer: JObject<'local>,
-) {
-    jni_boundary!(env, (), {
-        if j_buffer.is_null() {
-            throw_jni_exception!(
-                env,
-                ILLEGAL_ARGUMENT_EXCEPTION,
-                "Direct ByteBuffer cannot be null"
-            );
-            return;
-        }
-
-        let direct_addr = match env.get_direct_buffer_address((&j_buffer).into()) {
-            Ok(addr) => addr,
-            Err(e) => {
-                throw_jni_exception!(
-                    env,
-                    RUNTIME_EXCEPTION,
-                    format!("Failed to get direct buffer address: {}", e)
-                );
-                return;
-            }
-        };
-
-        let capacity = match env.get_direct_buffer_capacity((&j_buffer).into()) {
-            Ok(cap) => cap,
-            Err(e) => {
-                throw_jni_exception!(
-                    env,
-                    RUNTIME_EXCEPTION,
-                    format!("Failed to get direct buffer capacity: {}", e)
-                );
-                return;
-            }
-        };
-
-        // SAFETY: We get the direct buffer address and capacity from JNI.
-        // The caller strictly guarantees there is no concurrent mutation of this Java ByteBuffer
-        // while we process it. Rust's `from_raw_parts` requires exclusive memory access semantics
-        // to avoid UB.
-        let slice = unsafe { std::slice::from_raw_parts(direct_addr, capacity) };
-        crate::load_lut(slice.to_vec());
     });
 }
 
@@ -870,6 +622,7 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
                     log::error!("Fallback: {:?}", e);
                     c"rawloader failed".into()
                 });
+                // SAFETY: CString pointer and static tag are valid for the NDK log call.
                 unsafe {
                     ndk_sys::__android_log_print(
                         ndk_sys::android_LogPriority::ANDROID_LOG_INFO.0 as _,
@@ -902,6 +655,7 @@ pub extern "system" fn java_process_external_raw_bytes_native<'local>(
                         log::error!("Fallback: {:?}", e);
                         c"Float raw data".into()
                     });
+                    // SAFETY: CString pointer and static tag are valid for the NDK log call.
                     unsafe {
                         ndk_sys::__android_log_print(
                             ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _,
@@ -1077,6 +831,7 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
                                         log::error!("Fallback used due to: {:?}", e);
                                         c"Fallback capture".into()
                                     });
+                                    // SAFETY: CString pointer and static tag are valid for the NDK log call.
                                     unsafe {
                                         ndk_sys::__android_log_print(
                                             ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
@@ -1099,7 +854,7 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
                                 description.width,
                                 description.height,
                                 95,
-                                crate::pipeline::formats::OutputFormat::Jpeg,
+                                OutputFormat::Jpeg,
                             ) {
                                 Ok(data) => match data.jpeg {
                                     Some(j) => j,
@@ -1141,6 +896,185 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
                     log::error!("Failed to lock HardwareBuffer: {:?}", e);
                     throw_jni_exception!(env, RUNTIME_EXCEPTION, "Failed to lock HardwareBuffer");
                 }
+            }
+        }
+
+        std::ptr::null_mut()
+    })
+}
+
+#[unsafe(export_name = "Java_co_dmnk_filmic_core_camera_FilmicEngine_processHardwareBufferNative")]
+pub extern "system" fn java_process_hardware_buffer_native<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    buffer: JObject<'local>,
+    width: jni::sys::jint,
+    height: jni::sys::jint,
+) -> jni::sys::jbyteArray {
+    jni_boundary!(env, std::ptr::null_mut(), {
+        if buffer.is_null() {
+            throw_jni_exception!(env, ILLEGAL_ARGUMENT_EXCEPTION, "Buffer cannot be null");
+            return std::ptr::null_mut();
+        }
+        if width <= 0 || height <= 0 {
+            throw_jni_exception!(
+                env,
+                ILLEGAL_ARGUMENT_EXCEPTION,
+                "Width and height must be strictly positive"
+            );
+            return std::ptr::null_mut();
+        }
+        match env.is_instance_of(&buffer, "android/hardware/HardwareBuffer") {
+            Ok(true) => {}
+            _ => {
+                if let Err(e) = env.exception_clear() {
+                    log::warn!("Failed to clear exception: {:?}", e);
+                }
+                throw_jni_exception!(
+                    env,
+                    ILLEGAL_ARGUMENT_EXCEPTION,
+                    "Object is not an android/hardware/HardwareBuffer"
+                );
+                return std::ptr::null_mut();
+            }
+        }
+
+        // SAFETY: `buffer` is a validated, non-null HardwareBuffer JNI object.
+        let ahb_ptr = unsafe {
+            ndk_sys::AHardwareBuffer_fromHardwareBuffer(env.get_native_interface(), buffer.as_raw())
+        };
+        if ahb_ptr.is_null() {
+            throw_jni_exception!(env, ILLEGAL_ARGUMENT_EXCEPTION, "Invalid HardwareBuffer");
+            return std::ptr::null_mut();
+        }
+
+        // SAFETY: We verified `ahb_ptr` is not null and comes from a valid JNI object.
+        let mut guard = unsafe { HardwareBufferGuard::acquire(ahb_ptr) };
+
+        // SAFETY: We pass a null rect to map the entire buffer. Fence -1 means no fence.
+        match unsafe { guard.lock(AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, std::ptr::null()) } {
+            Ok(virtual_address) => {
+                let mut description = ndk_sys::AHardwareBuffer_Desc {
+                    width: 0,
+                    height: 0,
+                    layers: 0,
+                    format: 0,
+                    usage: 0,
+                    stride: 0,
+                    rfu0: 0,
+                    rfu1: 0,
+                };
+                // SAFETY: `guard.ptr` is a valid AHardwareBuffer.
+                unsafe {
+                    ndk_sys::AHardwareBuffer_describe(guard.ptr, &mut description);
+                }
+
+                let bpp = match bytes_per_pixel(description.format) {
+                    Ok(b) => b,
+                    Err(e) => {
+                        throw_jni_exception!(
+                            env,
+                            RUNTIME_EXCEPTION,
+                            format!("Unsupported pixel format: {}", e)
+                        );
+                        return std::ptr::null_mut();
+                    }
+                };
+                let size = match description
+                    .stride
+                    .checked_mul(description.height)
+                    .and_then(|v| v.checked_mul(bpp as u32))
+                {
+                    Some(s) => s as usize,
+                    None => {
+                        throw_jni_exception!(
+                            env,
+                            RUNTIME_EXCEPTION,
+                            "Integer overflow calculating buffer size"
+                        );
+                        return std::ptr::null_mut();
+                    }
+                };
+                // SAFETY: We locked the buffer successfully and computed its size
+                // from the hardware buffer description. The slice is bounded by
+                // `guard`'s lifetime, preventing use-after-unlock.
+                let slice =
+                    unsafe { std::slice::from_raw_parts(virtual_address as *const u8, size) };
+
+                let recipe = get_active_recipe();
+                let recipe_clone = recipe.clone();
+                let w = width as u32;
+                let h = height as u32;
+
+                // Try to reuse the active VulkanContext
+                let mut processed_bytes = None;
+                if let Ok(mut vk_guard) = get_vulkan_context().lock() {
+                    if let Some(ctx) = vk_guard.as_mut() {
+                        match ctx.process_offline_capture(slice, w, h, &recipe_clone, 95) {
+                            Ok(jpeg) => {
+                                processed_bytes = Some(jpeg);
+                            }
+                            Err(e) => {
+                                log::error!(
+                                    "Vulkan offline capture failed: {}. Falling back to CPU.",
+                                    e
+                                );
+                            }
+                        }
+                    }
+                }
+
+                let jpeg_bytes = match processed_bytes {
+                    Some(bytes) => bytes,
+                    None => {
+                        // Fallback to standalone capture pipeline
+                        match crate::pipeline::process_external_raw_bytes_slice(
+                            slice,
+                            &recipe_clone,
+                            w,
+                            h,
+                            95,
+                            OutputFormat::Jpeg,
+                        ) {
+                            Ok(data) => match data.jpeg {
+                                Some(j) => j,
+                                None => {
+                                    throw_jni_exception!(
+                                        env,
+                                        RUNTIME_EXCEPTION,
+                                        "JPEG output missing from pipeline"
+                                    );
+                                    return std::ptr::null_mut();
+                                }
+                            },
+                            Err(e) => {
+                                throw_jni_exception!(
+                                    env,
+                                    RUNTIME_EXCEPTION,
+                                    format!("Failed to process hardware buffer: {}", e)
+                                );
+                                return std::ptr::null_mut();
+                            }
+                        }
+                    }
+                };
+                match env.byte_array_from_slice(&jpeg_bytes) {
+                    Ok(byte_array) => {
+                        return byte_array.into_raw();
+                    }
+                    Err(e) => {
+                        throw_jni_exception!(
+                            env,
+                            RUNTIME_EXCEPTION,
+                            format!("Failed to create byte array: {}", e)
+                        );
+                        return std::ptr::null_mut();
+                    }
+                }
+            }
+            Err(e) => {
+                log::error!("Failed to lock HardwareBuffer: {:?}", e);
+                throw_jni_exception!(env, RUNTIME_EXCEPTION, "Failed to lock HardwareBuffer");
             }
         }
 
@@ -1285,6 +1219,7 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
                                 log::error!("Fallback used due to: {:?}", e);
                                 c"Fallback burst capture".into()
                             });
+                            // SAFETY: CString pointer and static tag are valid for the NDK log call.
                             unsafe {
                                 ndk_sys::__android_log_print(
                                     ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
@@ -1307,7 +1242,7 @@ pub extern "system" fn java_capture_hi_res_burst_native<'local>(
                         width,
                         height,
                         95,
-                        crate::pipeline::formats::OutputFormat::Jpeg,
+                        OutputFormat::Jpeg,
                     ) {
                         Ok(data) => match data.jpeg {
                             Some(j) => j,

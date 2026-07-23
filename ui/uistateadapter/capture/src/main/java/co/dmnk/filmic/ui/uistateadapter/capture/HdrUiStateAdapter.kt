@@ -18,7 +18,6 @@ package co.dmnk.filmic.ui.uistateadapter.capture
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DynamicRange
-import co.dmnk.filmic.model.ExternalCaptureMode
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.settings.model.CameraAppSettings
@@ -28,103 +27,77 @@ import co.dmnk.filmic.settings.model.forCurrentLens
 import co.dmnk.filmic.ui.uistate.capture.HdrUiState
 
 /**
- * Creates an [HdrUiState] based on the current camera settings, system constraints, and capture
- * mode.
+ * Creates an [HdrUiState] based on the current camera settings, system constraints, and capture mode.
  *
  * This function determines whether the High Dynamic Range (HDR) feature is available for the user
  * to interact with. The availability depends on a combination of hardware support for specific
  * HDR formats ([DynamicRange.HLG10] for video, [ImageOutputFormat.JPEG_ULTRA_HDR] for images) and
  * various other settings that may conflict with HDR, such as flash mode or concurrent camera mode.
  *
- * The logic is tailored to the [ExternalCaptureMode]:
- * - **ImageCapture / MultipleImageCapture**: Checks for `JPEG_ULTRA_HDR` support.
- * - **VideoCapture**: Checks for `HLG10` dynamic range support.
- * - **Standard**: Checks for support for either `HLG10` or `JPEG_ULTRA_HDR`.
+ * The logic is tailored to the [CaptureMode]:
+ * - **IMAGE_ONLY**: Checks for `JPEG_ULTRA_HDR` support.
+ * - **VIDEO_ONLY**: Checks for `HLG10` dynamic range support.
+ * - **STANDARD**: HDR is always unavailable.
  *
- * In all cases, HDR is disabled if `LOW_LIGHT_BOOST` flash mode is active. For video and standard
- * modes, it is also disabled if concurrent camera mode is active.
+ * In all cases, HDR is disabled if `LOW_LIGHT_BOOST` flash mode is active. For video mode,
+ * it is also disabled if concurrent camera mode is active.
  *
  * @param cameraAppSettings The current application and camera settings.
  * @param systemConstraints The capabilities and limitations of the device's camera hardware.
- * @param externalCaptureMode The mode indicating how the camera was launched (e.g., via an
- * external intent), which influences which HDR formats are relevant.
  *
  * @return [HdrUiState.Available] if the feature is supported and not blocked by other settings,
  * otherwise returns [HdrUiState.Unavailable].
  */
-fun HdrUiState.Companion.from(
+internal fun HdrUiState.Companion.from(
     cameraAppSettings: CameraAppSettings,
-    systemConstraints: CameraSystemConstraints,
-    externalCaptureMode: ExternalCaptureMode
+    systemConstraints: CameraSystemConstraints
 ): HdrUiState {
     val cameraConstraints: CameraConstraints? = systemConstraints.forCurrentLens(
         cameraAppSettings
     )
-    return when (externalCaptureMode) {
-        ExternalCaptureMode.ImageCapture,
-        ExternalCaptureMode.MultipleImageCapture -> if (
-            cameraConstraints
-                ?.supportedImageFormatsMap?.get(cameraAppSettings.streamConfig)
-                ?.contains(ImageOutputFormat.JPEG_ULTRA_HDR) ?: false &&
-            cameraAppSettings.flashMode != FlashMode.LOW_LIGHT_BOOST
-        ) {
-            HdrUiState.Available(cameraAppSettings.imageFormat, cameraAppSettings.dynamicRange)
-        } else {
-            HdrUiState.Unavailable
-        }
+    val activeEffectTargets = cameraConstraints?.effectTargetsMap?.get(
+        cameraAppSettings.selectedCameraEffect
+    ) ?: emptySet()
+    val affectsImageCapture = activeEffectTargets.contains(
+        co.dmnk.filmic.model.CameraEffectTarget.IMAGE_CAPTURE
+    )
 
-        ExternalCaptureMode.VideoCapture -> if (
-            cameraConstraints?.supportedDynamicRanges?.contains(DynamicRange.HLG10) == true &&
-            cameraAppSettings.concurrentCameraMode != ConcurrentCameraMode.DUAL &&
-            cameraAppSettings.flashMode != FlashMode.LOW_LIGHT_BOOST
-        ) {
-            HdrUiState.Available(
-                cameraAppSettings.imageFormat,
-                cameraAppSettings.dynamicRange
-            )
-        } else {
-            HdrUiState.Unavailable
-        }
+    return when (cameraAppSettings.captureMode) {
+        CaptureMode.IMAGE_ONLY -> {
+            val supportsHdrImage = cameraConstraints
+                ?.supportedImageFormatsMap?.get(affectsImageCapture)
+                ?.contains(ImageOutputFormat.JPEG_ULTRA_HDR) ?: false
+            val isFlashHdrConflict = cameraAppSettings.flashMode == FlashMode.LOW_LIGHT_BOOST
 
-        ExternalCaptureMode.Standard -> {
-            val supportsVideoHdr = cameraAppSettings.captureMode != CaptureMode.IMAGE_ONLY &&
-                cameraConstraints?.supportedDynamicRanges?.contains(DynamicRange.HLG10) == true
-
-            val supportsImageHdr = cameraAppSettings.captureMode != CaptureMode.VIDEO_ONLY &&
-                cameraConstraints?.supportedImageFormatsMap?.get(cameraAppSettings.streamConfig)
-                    ?.contains(ImageOutputFormat.JPEG_ULTRA_HDR) == true
-
-            if ((supportsVideoHdr || supportsImageHdr) &&
-                cameraAppSettings.concurrentCameraMode != ConcurrentCameraMode.DUAL &&
-                cameraAppSettings.flashMode != FlashMode.LOW_LIGHT_BOOST
-            ) {
-                HdrUiState.Available(cameraAppSettings.imageFormat, cameraAppSettings.dynamicRange)
+            if (supportsHdrImage && !isFlashHdrConflict) {
+                HdrUiState.Available(
+                    selectedImageFormat = cameraAppSettings.imageFormat,
+                    // Force video dynamic range to SDR in UI state when in IMAGE_ONLY mode
+                    selectedDynamicRange = DynamicRange.SDR
+                )
             } else {
                 HdrUiState.Unavailable
             }
         }
+        CaptureMode.VIDEO_ONLY -> {
+            val supportsHdrVideo =
+                cameraConstraints?.supportedDynamicRanges?.contains(DynamicRange.HLG10) == true
+            val isFlashHdrConflict = cameraAppSettings.flashMode == FlashMode.LOW_LIGHT_BOOST
+            val isConcurrentConflict =
+                cameraAppSettings.concurrentCameraMode == ConcurrentCameraMode.DUAL
 
-        ExternalCaptureMode.EditMedia -> HdrUiState.Unavailable
+            if (supportsHdrVideo && !isFlashHdrConflict && !isConcurrentConflict) {
+                HdrUiState.Available(
+                    // Force image format to SDR (JPEG) in UI state when in VIDEO_ONLY mode
+                    selectedImageFormat = ImageOutputFormat.JPEG,
+                    selectedDynamicRange = cameraAppSettings.dynamicRange
+                )
+            } else {
+                HdrUiState.Unavailable
+            }
+        }
+        CaptureMode.STANDARD -> {
+            HdrUiState.Unavailable
+        }
     }
-}
-
-/**
- * Updates an existing [HdrUiState] based on new camera settings, system constraints, and capture mode.
- *
- * @param cameraAppSettings The current camera application settings.
- * @param systemConstraints The hardware capabilities of the camera system.
- * @param externalCaptureMode The mode indicating how the camera was launched.
- * @return An updated [HdrUiState].
- */
-fun HdrUiState.updateFrom(
-    cameraAppSettings: CameraAppSettings,
-    systemConstraints: CameraSystemConstraints,
-    externalCaptureMode: ExternalCaptureMode
-): HdrUiState {
-    val newState = HdrUiState.Companion.from(
-        cameraAppSettings,
-        systemConstraints,
-        externalCaptureMode
-    )
-    return if (this == newState) this else newState
 }

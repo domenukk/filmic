@@ -25,9 +25,12 @@ impl GpuBuffer {
             .usage(usage)
             .sharing_mode(vk::SharingMode::EXCLUSIVE);
 
+        // SAFETY: Valid device handle and buffer create info.
         let buffer = unsafe { device.create_buffer(&buffer_info, None) }?;
 
+        // SAFETY: Buffer was just created successfully.
         let mem_requirements = unsafe { device.get_buffer_memory_requirements(buffer) };
+        // SAFETY: Physical device handle is valid.
         let mem_properties = unsafe { instance.get_physical_device_memory_properties(p_device) };
 
         let required_properties =
@@ -38,6 +41,7 @@ impl GpuBuffer {
             required_properties,
             &mem_properties,
         ) else {
+            // SAFETY: Buffer was created above and must be cleaned up; no memory bound yet.
             unsafe { device.destroy_buffer(buffer, None) };
             return Err("Failed to find suitable GPU memory type".into());
         };
@@ -46,15 +50,19 @@ impl GpuBuffer {
             .allocation_size(mem_requirements.size)
             .memory_type_index(memory_type_index);
 
+        // SAFETY: Valid device handle and allocation info with valid memory type.
         let memory = match unsafe { device.allocate_memory(&alloc_info, None) } {
             Ok(mem) => mem,
             Err(e) => {
+                // SAFETY: Buffer must be cleaned up on allocation failure.
                 unsafe { device.destroy_buffer(buffer, None) };
                 return Err(e.into());
             }
         };
 
+        // SAFETY: Buffer and memory were created from this device.
         if let Err(e) = unsafe { device.bind_buffer_memory(buffer, memory, 0) } {
+            // SAFETY: Cleaning up both memory and buffer on bind failure.
             unsafe {
                 device.free_memory(memory, None);
                 device.destroy_buffer(buffer, None);
@@ -97,6 +105,7 @@ impl GpuBuffer {
             return Err("Input data exceeds capacity of GPU buffer!".into());
         }
 
+        // SAFETY: Memory is host-visible, not currently mapped, and data fits within buffer size.
         unsafe {
             let data_ptr =
                 device.map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())?;
@@ -128,6 +137,7 @@ impl GpuBuffer {
 
         let mut output = vec![T::default(); count];
 
+        // SAFETY: Memory is host-visible, not currently mapped, and read size fits within buffer.
         unsafe {
             let data_ptr =
                 device.map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())?;
@@ -145,7 +155,11 @@ impl GpuBuffer {
         Ok(output)
     }
 
+    /// Destroys the Vulkan buffer and frees its backing device memory.
+    ///
+    /// The struct must not be used after calling this method.
     pub fn destroy(&self, device: &Device) {
+        // SAFETY: Buffer and memory were created by this device and are no longer in use.
         unsafe {
             device.destroy_buffer(self.buffer, None);
             device.free_memory(self.memory, None);
@@ -220,9 +234,12 @@ impl GpuImage3D {
             .sharing_mode(vk::SharingMode::EXCLUSIVE)
             .initial_layout(initial_layout);
 
+        // SAFETY: Valid device handle and image create info.
         let image = unsafe { device.create_image(&image_info, None) }?;
 
+        // SAFETY: Image was just created successfully.
         let mem_requirements = unsafe { device.get_image_memory_requirements(image) };
+        // SAFETY: Physical device handle is valid.
         let mem_properties = unsafe { instance.get_physical_device_memory_properties(p_device) };
 
         let required_properties = if cfg!(target_vendor = "apple") {
@@ -243,6 +260,7 @@ impl GpuImage3D {
             }
         }
         let Some(memory_type_index) = memory_type_index else {
+            // SAFETY: Image was created above; no memory bound yet.
             unsafe { device.destroy_image(image, None) };
             return Err("Failed to find suitable GPU memory type".into());
         };
@@ -251,15 +269,19 @@ impl GpuImage3D {
             .allocation_size(mem_requirements.size)
             .memory_type_index(memory_type_index);
 
+        // SAFETY: Valid device handle and allocation info with valid memory type.
         let memory = match unsafe { device.allocate_memory(&alloc_info, None) } {
             Ok(mem) => mem,
             Err(e) => {
+                // SAFETY: Image must be cleaned up on allocation failure.
                 unsafe { device.destroy_image(image, None) };
                 return Err(e.into());
             }
         };
 
+        // SAFETY: Image and memory were created from this device.
         if let Err(e) = unsafe { device.bind_image_memory(image, memory, 0) } {
+            // SAFETY: Cleaning up both memory and image on bind failure.
             unsafe {
                 device.free_memory(memory, None);
                 device.destroy_image(image, None);
@@ -279,9 +301,11 @@ impl GpuImage3D {
                 layer_count: 1,
             });
 
+        // SAFETY: Valid device, image handle, and view create info.
         let view = match unsafe { device.create_image_view(&view_info, None) } {
             Ok(v) => v,
             Err(e) => {
+                // SAFETY: Cleaning up image and memory on view creation failure.
                 unsafe {
                     device.destroy_image(image, None);
                     device.free_memory(memory, None);
@@ -313,6 +337,7 @@ impl GpuImage3D {
             return Err("Input data exceeds specified mapping size for GpuImage3D".into());
         }
 
+        // SAFETY: Memory is host-visible, not currently mapped, and data fits within the specified size.
         unsafe {
             let data_ptr =
                 device.map_memory(self.memory, 0, data_size, vk::MemoryMapFlags::empty())?;
@@ -352,6 +377,7 @@ impl GpuImage3D {
             .level(vk::CommandBufferLevel::PRIMARY)
             .command_buffer_count(1);
 
+        // SAFETY: Valid device and command pool.
         let command_buffers = unsafe { ctx.device.allocate_command_buffers(&alloc_info) }?;
         let command_buffer = command_buffers[0];
 
@@ -404,6 +430,7 @@ impl GpuImage3D {
         staging: &GpuBuffer,
         size: u32,
     ) {
+        // SAFETY: cmd is in recording state. All image and buffer handles are valid for the copy.
         unsafe {
             let color_subresource = vk::ImageSubresourceRange {
                 aspect_mask: vk::ImageAspectFlags::COLOR,
@@ -480,7 +507,11 @@ impl GpuImage3D {
         }
     }
 
+    /// Destroys the Vulkan image view, image, and frees the backing device memory.
+    ///
+    /// The struct must not be used after calling this method.
     pub fn destroy(&self, device: &Device) {
+        // SAFETY: View, image, and memory were created by this device and are no longer in use.
         unsafe {
             device.destroy_image_view(self.view, None);
             device.destroy_image(self.image, None);

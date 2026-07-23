@@ -15,9 +15,7 @@
  */
 package co.dmnk.filmic.core.camera.effects
 
-import android.content.Context
 import android.view.Surface
-import androidx.test.core.app.ApplicationProvider
 import co.dmnk.filmic.core.camera.FilmicEngine
 import co.dmnk.filmic.core.camera.RecipeLibrary
 import io.mockk.mockk
@@ -43,14 +41,6 @@ class ShaderCopyTest {
     }
 
     @Test
-    fun filmicEngine_gracefullyHandlesUnlinkedLutLoad() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        // Should catch UnsatisfiedLinkError and log warning rather than crashing
-        FilmicEngine.loadLutFromAsset(context, "")
-        FilmicEngine.loadLutFromAsset(context, "luts/sunday_morning.cube")
-    }
-
-    @Test
     fun filmicEngine_gracefullyHandlesUnlinkedSurfaceBindings() {
         val surface = mockk<Surface>(relaxed = true)
         val matrix = FloatArray(16)
@@ -64,8 +54,6 @@ class ShaderCopyTest {
     @Test
     fun filmicEngine_gracefullyHandlesUnlinkedRecipeUpdate() {
         val recipe = RecipeLibrary.STANDARD
-        val colorMatrix = FloatArray(16)
-        val blackLevel = 0.05f
-        FilmicEngine.updateRecipe(recipe, colorMatrix, blackLevel)
+        FilmicEngine.setFilmRecipe(recipe)
     }
 }

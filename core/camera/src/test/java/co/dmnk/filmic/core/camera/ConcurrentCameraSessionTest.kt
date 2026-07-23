@@ -39,7 +39,7 @@ class ConcurrentCameraSessionTest {
     @org.junit.Before
     fun setUp() {
         io.mockk.mockkStatic("co.dmnk.filmic.core.camera.CameraExtKt")
-        io.mockk.mockkStatic("co.dmnk.filmic.core.camera.UseCaseGroupBuilderKt")
+        io.mockk.mockkStatic("co.dmnk.filmic.core.camera.CameraSessionKt")
         io.mockk.mockkStatic("co.dmnk.filmic.core.camera.CoroutineCameraProviderKt")
         io.mockk.mockkStatic("androidx.camera.camera2.interop.Camera2CameraInfo")
         io.mockk.mockkStatic("androidx.camera.camera2.interop.Camera2CameraControl")
@@ -100,9 +100,11 @@ class ConcurrentCameraSessionTest {
         } returns mockCamera2CameraControl
 
         every {
-            createUseCaseGroup(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
-            )
+            with(mockCtx) {
+                createUseCaseGroup(
+                    any(), any(), any(), any(), any(), any(), any(), any(), any()
+                )
+            }
         } returns mockk(relaxed = true)
         every {
             createVideoUseCase(any(), any(), any(), any(), any(), any(), any())
@@ -143,7 +145,7 @@ class ConcurrentCameraSessionTest {
             )
         } returns mockk(relaxed = true)
 
-        runConcurrentCameraSession(mockCtx, mockSettings, mockConstraints)
+        with(mockCtx) { runConcurrentCameraSession(mockSettings, mockConstraints) }
 
         // Verify that the provider was used to get camera info for use case creation
         verify { mockProvider.getCameraInfo(any()) }

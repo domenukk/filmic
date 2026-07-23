@@ -26,7 +26,6 @@ import org.junit.Test
 class FlashModeUiStateTest {
 
     private object FakeRationale : DisableRationale {
-        override val testTag = "fake_tag"
         override val reasonTextResId = 123
     }
 

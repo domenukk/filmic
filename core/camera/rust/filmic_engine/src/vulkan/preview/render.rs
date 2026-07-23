@@ -17,6 +17,7 @@ impl PreviewPipeline {
         lut: Option<&crate::vulkan::memory::GpuImage3D>,
         thermal_throttled: bool,
     ) -> Result<(), String> {
+        // SAFETY: Caller guarantees ahb_ptr is valid. All Vulkan handles are owned by this pipeline.
         unsafe {
             ndk_sys::__android_log_print(
                 ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
@@ -383,7 +384,7 @@ impl PreviewPipeline {
                 &self.instance,
                 self.pdevice,
                 &self.common.device,
-                std::mem::size_of::<crate::vulkan::pipeline::FilmSimUniforms>() as u64,
+                size_of::<crate::vulkan::pipeline::FilmSimUniforms>() as u64,
                 vk::BufferUsageFlags::UNIFORM_BUFFER,
             )
             .map_err(|e| format!("Failed to create film_sim_buffer: {:?}", e))?;
@@ -391,7 +392,7 @@ impl PreviewPipeline {
             // Update FilmSimUniforms buffer
             let recipe = crate::recipe::get_active_recipe();
             let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
-                matrix: recipe.color_matrix,
+                matrix: recipe.color_matrix_array(),
                 saturation: recipe.saturation,
                 padding: [0.0; 3],
             };
@@ -585,9 +586,10 @@ impl PreviewPipeline {
                 pc.grain_amount = 0.0;
             }
 
+            // SAFETY: PushConstants is repr(C) + Pod; pointer is valid and properly aligned.
             let pc_slice = std::slice::from_raw_parts(
                 std::ptr::from_ref(&pc).cast::<u8>(),
-                std::mem::size_of::<PushConstants>(),
+                size_of::<PushConstants>(),
             );
             self.common.device.cmd_push_constants(
                 cmdbuf,

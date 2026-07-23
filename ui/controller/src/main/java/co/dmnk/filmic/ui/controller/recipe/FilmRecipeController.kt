@@ -41,6 +41,42 @@ interface FilmRecipeController {
     fun setGrainColorCorrelation(grainColorCorrelation: Float)
     fun setChromaticAberrationAmount(chromaticAberrationAmount: Float)
     fun setLensDistortionAmount(lensDistortionAmount: Float)
+
+    // Per-channel tone curves
+    fun setCurvesToeR(curvesToeR: Float)
+    fun setCurvesToeG(curvesToeG: Float)
+    fun setCurvesToeB(curvesToeB: Float)
+    fun setCurvesShoulderR(curvesShoulderR: Float)
+    fun setCurvesShoulderG(curvesShoulderG: Float)
+    fun setCurvesShoulderB(curvesShoulderB: Float)
+
+    // HSL selective color – saturation
+    fun setHslSatReds(hslSatReds: Float)
+    fun setHslSatOranges(hslSatOranges: Float)
+    fun setHslSatYellows(hslSatYellows: Float)
+    fun setHslSatGreens(hslSatGreens: Float)
+    fun setHslSatCyans(hslSatCyans: Float)
+    fun setHslSatBlues(hslSatBlues: Float)
+    fun setHslSatPurples(hslSatPurples: Float)
+    fun setHslSatMagentas(hslSatMagentas: Float)
+
+    // HSL selective color – luminance
+    fun setHslLumReds(hslLumReds: Float)
+    fun setHslLumOranges(hslLumOranges: Float)
+    fun setHslLumYellows(hslLumYellows: Float)
+    fun setHslLumGreens(hslLumGreens: Float)
+    fun setHslLumCyans(hslLumCyans: Float)
+    fun setHslLumBlues(hslLumBlues: Float)
+    fun setHslLumPurples(hslLumPurples: Float)
+    fun setHslLumMagentas(hslLumMagentas: Float)
+
+    // Split toning
+    fun setSplitShadowHue(splitShadowHue: Float)
+    fun setSplitShadowSaturation(splitShadowSaturation: Float)
+    fun setSplitHighlightHue(splitHighlightHue: Float)
+    fun setSplitHighlightSaturation(splitHighlightSaturation: Float)
+    fun setSplitBalance(splitBalance: Float)
+
     fun setLogMode(logMode: Boolean)
     fun setTonemapMode(tonemapMode: Int)
     fun setSmartAwb(smartAwb: Boolean)

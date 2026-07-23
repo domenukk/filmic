@@ -19,7 +19,6 @@ import com.google.common.truth.Truth.assertThat
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
-import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.settings.model.CameraConstraints
 import co.dmnk.filmic.settings.model.CameraSystemConstraints
 import co.dmnk.filmic.settings.model.getSupportedMimeTypes
@@ -139,7 +138,7 @@ class ConstraintsTest {
             supportedFixedFrameRates = emptySet(),
             supportedDynamicRanges = dynamicRanges,
             supportedVideoQualitiesMap = emptyMap(),
-            supportedImageFormatsMap = mapOf(StreamConfig.SINGLE_STREAM to imageFormats),
+            supportedImageFormatsMap = mapOf(true to imageFormats),
             supportedIlluminants = emptySet(),
             supportedFlashModes = emptySet(),
             supportedZoomRange = null,

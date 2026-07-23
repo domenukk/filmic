@@ -58,7 +58,8 @@ class ConcurrencyAndThermalTest {
             availabilityCheckers = emptyMap(),
             effectProviders = emptyMap(),
             imagePostProcessors = emptyMap(),
-            filePathGenerator = FakeFilePathGenerator()
+            filePathGenerator = FakeFilePathGenerator(),
+            cameraEffectProviders = emptyMap()
         )
 
         val job = launch {

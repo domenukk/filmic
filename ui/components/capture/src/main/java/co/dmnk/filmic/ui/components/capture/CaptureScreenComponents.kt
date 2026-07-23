@@ -30,7 +30,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutExpo
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -86,7 +85,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.input.pointer.pointerInput
@@ -124,36 +122,29 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.launch
 
 private const val TAG = "PreviewScreen"
-private const val SHUTTER_FLASH_DURATION = 150L
+private const val BLINK_TIME = 100L
 private val TAP_TO_FOCUS_INDICATOR_SIZE = 56.dp
-private const val FOCUS_INDICATOR_RESULT_DELAY = 500L
-private const val DISABLED_ALPHA = 0.38f
-private const val SHUTTER_FLASH_ALPHA = 0.7f
-private const val SHUTTER_FLASH_RISE_DURATION_MS = 50
-private const val SCALE_PUNCH_TARGET = 0.97f
-private const val SCALE_PUNCH_DURATION_MS = 60
-private const val FOCUS_PULSE_DURATION_MS = 500
-private const val FOCUS_PULSE_MIN_ALPHA = 0.5f
-private const val FOCUS_SCALE_OVERSHOOT = 1.5f
-private const val FOCUS_SCALE_SUCCESS = 0.5f
-private const val AUDIO_AMPLITUDE_RADIUS_FACTOR = .55f
-private const val FLIP_CAMERA_ROTATION = 180f
+private const val FOCUS_INDICATOR_RESULT_DELAY = 100L
+private const val NANOS_PER_MILLI = 1_000_000L
 
 /**
  * A composable that displays the elapsed time of a video recording in a "MM:SS" format.
  * This text is only visible during an active recording.
  *
- * @param elapsedTimeUiState the [ElapsedTimeUiState] for this component.
+ * @param elapsedTimeUiStateProvider the provider for [ElapsedTimeUiState] for this component.
  */
 @Composable
-fun ElapsedTimeText(modifier: Modifier = Modifier, elapsedTimeUiState: ElapsedTimeUiState) {
-    if (elapsedTimeUiState is ElapsedTimeUiState.Enabled) {
+fun ElapsedTimeText(
+    modifier: Modifier = Modifier,
+    elapsedTimeUiStateProvider: () -> ElapsedTimeUiState
+) {
+    val state = elapsedTimeUiStateProvider()
+    if (state is ElapsedTimeUiState.Enabled) {
         Text(
             modifier = modifier,
-            text = elapsedTimeUiState.elapsedTimeNanos.nanoseconds
+            text = state.elapsedTimeNanos.nanoseconds
                 .toComponents { minutes, seconds, _ -> "%02d:%02d".format(minutes, seconds) },
             textAlign = TextAlign.Center,
             style = LocalTextStyle.current.copy(
@@ -167,14 +158,13 @@ fun ElapsedTimeText(modifier: Modifier = Modifier, elapsedTimeUiState: ElapsedTi
  * A toggle button that allows the user to pause and resume video recording.
  *
  * The button's icon changes to reflect the current recording state: a pause icon is shown when
- * recording is active, and a play icon is shown when the recording is paused. This component is
- * only
+ * recording is active, and a play icon is shown when the recording is paused. This component is only
  * visible when a video recording is in progress.
  *
  * @param modifier the modifier for this component.
  * @param onSetPause the callback invoked when the button is tapped.
  * @param size the size of the button.
- * @param currentRecordingState the current recording state.
+ * @param currentRecordingStateProvider the provider for the current recording state.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -182,8 +172,9 @@ fun PauseResumeToggleButton(
     modifier: Modifier = Modifier,
     onSetPause: (Boolean) -> Unit,
     size: Dp = ButtonDefaults.MediumContainerHeight,
-    currentRecordingState: VideoRecordingState
+    currentRecordingStateProvider: () -> VideoRecordingState
 ) {
+    val currentRecordingState = currentRecordingStateProvider()
     if (currentRecordingState is VideoRecordingState.Active) {
         FilledIconToggleButton(
             checked = currentRecordingState is VideoRecordingState.Active.Recording,
@@ -218,8 +209,7 @@ fun PauseResumeToggleButton(
  *
  * @param modifier the modifier for this component.
  * @param buttonSize the size of the button.
- * @param audioUiState the [AudioUiState] that determines the button's appearance and enabled
- * status.
+ * @param audioUiState the [AudioUiState] that determines the button's appearance and enabled status.
  * @param onToggleAudio the callback invoked when the button is tapped.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -258,7 +248,7 @@ fun AmplitudeToggleButton(
                     if (audioUiState is AudioUiState.Enabled.On) {
                         drawCircle(
                             color = Color.White,
-                            radius = size.width * AUDIO_AMPLITUDE_RADIUS_FACTOR,
+                            radius = size.width * .55f,
                             alpha = animatedAudioAlpha // Animate alpha for a pulsing effect
                         )
                     }
@@ -392,8 +382,10 @@ fun TestableSnackbar(
                         message = message,
                         duration = snackbarToShow.duration,
                         withDismissAction = snackbarToShow.withDismissAction,
-                        actionLabel = snackbarToShow.actionLabelRes?.let {
-                            context.getString(it)
+                        actionLabel = if (snackbarToShow.actionLabelRes == null) {
+                            null
+                        } else {
+                            context.getString(snackbarToShow.actionLabelRes!!)
                         }
                     )
                 when (result) {
@@ -488,16 +480,18 @@ fun PreviewDisplay(
     focusMeteringUiState: FocusMeteringUiState,
     modifier: Modifier = Modifier
 ) {
-    if (previewDisplayUiState.aspectRatioUiState !is AspectRatioUiState.Available) {
+    val aspectRatioUiState = previewDisplayUiState.aspectRatioUiState
+    if (aspectRatioUiState !is AspectRatioUiState.Available) {
         return
     }
+    @Suppress("DEPRECATION")
     val transformableState = rememberTransformableState(
         onTransformation = { pinchZoomChange, _, _ ->
             onScaleZoom(pinchZoomChange)
         }
     )
 
-    surfaceRequest?.let { request ->
+    surfaceRequest?.let {
         BoxWithConstraints(
             modifier
                 .testTag(PREVIEW_DISPLAY)
@@ -505,132 +499,101 @@ fun PreviewDisplay(
                 .background(Color.Black),
             contentAlignment = Alignment.TopCenter
         ) {
-            ScaledPreviewContainer(
-                maxWidth = maxWidth,
-                maxHeight = maxHeight,
-                surfaceRequest = request,
-                previewDisplayUiState = previewDisplayUiState,
-                transformableState = transformableState,
-                onFlipCamera = onFlipCamera,
-                onTapToFocus = onTapToFocus,
-                onRequestWindowColorMode = onRequestWindowColorMode,
-                focusMeteringUiState = focusMeteringUiState
-            )
-        }
-    }
-}
+            val aspectRatio =
+                aspectRatioUiState.selectedAspectRatio
+            val maxAspectRatio: Float = maxWidth / maxHeight
+            val aspectRatioFloat: Float = aspectRatio.toFloat()
+            val shouldUseMaxWidth = maxAspectRatio <= aspectRatioFloat
+            val width = if (shouldUseMaxWidth) maxWidth else maxHeight * aspectRatioFloat
+            val height = if (!shouldUseMaxWidth) maxHeight else maxWidth / aspectRatioFloat
+            var imageVisible by remember { mutableStateOf(true) }
 
-@Composable
-private fun ScaledPreviewContainer(
-    maxWidth: androidx.compose.ui.unit.Dp,
-    maxHeight: androidx.compose.ui.unit.Dp,
-    surfaceRequest: SurfaceRequest,
-    previewDisplayUiState: PreviewDisplayUiState,
-    transformableState: androidx.compose.foundation.gestures.TransformableState,
-    onFlipCamera: () -> Unit,
-    onTapToFocus: (Float, Float) -> Unit,
-    onRequestWindowColorMode: (Int) -> Unit,
-    focusMeteringUiState: FocusMeteringUiState
-) {
-    val aspectRatio = (
-        previewDisplayUiState.aspectRatioUiState as
-            AspectRatioUiState.Available
-        ).selectedAspectRatio
-    val maxAspectRatio: Float = maxWidth / maxHeight
-    val aspectRatioFloat: Float = aspectRatio.toFloat()
-    val shouldUseMaxWidth = maxAspectRatio <= aspectRatioFloat
-    val width = if (shouldUseMaxWidth) maxWidth else maxHeight * aspectRatioFloat
-    val height = if (!shouldUseMaxWidth) maxHeight else maxWidth / aspectRatioFloat
-    // Shutter flash overlay: quick white flash instead of blanking the viewfinder
-    val shutterFlashAlpha = remember { Animatable(0f) }
-
-    // Subtle scale bounce on capture
-    val scaleAnim = remember { Animatable(1f) }
-
-    LaunchedEffect(previewDisplayUiState.lastBlinkTimeStamp) {
-        if (previewDisplayUiState.lastBlinkTimeStamp != 0L) {
-            kotlinx.coroutines.coroutineScope {
-                this.launch {
-                    animateShutterFlash(shutterFlashAlpha)
-                }
-                this.launch {
-                    animateScalePunch(scaleAnim)
-                }
-            }
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .width(width)
-            .height(height)
-            .transformable(state = transformableState)
-            .scale(scaleAnim.value)
-            .clip(RoundedCornerShape(16.dp))
-    ) {
-        val implementationMode = when {
-            Build.VERSION.SDK_INT > 24 -> ImplementationMode.EXTERNAL
-            else -> ImplementationMode.EMBEDDED
-        }
-
-        DetectWindowColorModeChanges(
-            surfaceRequest = surfaceRequest,
-            implementationMode = implementationMode,
-            onRequestWindowColorMode = onRequestWindowColorMode
-        )
-
-        val coordinateTransformer = remember { MutableCoordinateTransformer() }
-        CameraXViewfinder(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(onFlipCamera) {
-                    detectTapGestures(
-                        onDoubleTap = { offset ->
-                            Log.d(TAG, "onDoubleTap $offset")
-                            onFlipCamera()
-                        },
-                        onTap = {
-                            with(coordinateTransformer) {
-                                val surfaceCoords = it.transform()
-                                Log.d(
-                                    "TAG",
-                                    "onTapToFocus: input{$it} -> surface{$surfaceCoords}"
-                                )
-                                onTapToFocus(surfaceCoords.x, surfaceCoords.y)
-                            }
-                        }
+            val disableAnimations = LocalDisableAnimations.current
+            val imageAlpha: Float by animateFloatAsState(
+                targetValue = if (imageVisible) 1f else 0f,
+                animationSpec = if (disableAnimations) {
+                    snap()
+                } else {
+                    tween(
+                        durationMillis = (BLINK_TIME / 2).toInt(),
+                        easing = LinearEasing
                     )
                 },
-            surfaceRequest = surfaceRequest,
-            implementationMode = implementationMode,
-            coordinateTransformer = coordinateTransformer
-        )
+                label = ""
+            )
 
-        // White flash overlay — appears on top of the viewfinder
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .alpha(shutterFlashAlpha.value)
-                .background(Color.White)
-        )
+            LaunchedEffect(previewDisplayUiState.lastBlinkTimeStamp) {
+                if (previewDisplayUiState.lastBlinkTimeStamp != 0L) {
+                    imageVisible = false
+                    delay(BLINK_TIME)
+                    imageVisible = true
+                }
+            }
 
-        FocusMeteringIndicator(
-            focusMeteringUiState = focusMeteringUiState,
-            coordinateTransformer = coordinateTransformer
-        )
+            Box(
+                modifier = Modifier
+                    .width(width)
+                    .height(height)
+                    .transformable(state = transformableState)
+                    .alpha(imageAlpha)
+                    .clip(RoundedCornerShape(16.dp))
+            ) {
+                val implementationMode = when {
+                    Build.VERSION.SDK_INT > 24 -> ImplementationMode.EXTERNAL
+                    else -> ImplementationMode.EMBEDDED
+                }
+
+                DetectWindowColorModeChanges(
+                    surfaceRequest = surfaceRequest,
+                    implementationMode = implementationMode,
+                    onRequestWindowColorMode = onRequestWindowColorMode
+                )
+
+                val coordinateTransformer = remember { MutableCoordinateTransformer() }
+                CameraXViewfinder(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(onFlipCamera) {
+                            detectTapGestures(
+                                onDoubleTap = { offset ->
+                                    // double tap to flip camera
+                                    Log.d(TAG, "onDoubleTap $offset")
+                                    onFlipCamera()
+                                },
+                                onTap = {
+                                    with(coordinateTransformer) {
+                                        val surfaceCoords = it.transform()
+                                        Log.d(
+                                            "TAG",
+                                            "onTapToFocus: " +
+                                                "input{$it} -> surface{$surfaceCoords}"
+                                        )
+                                        onTapToFocus(surfaceCoords.x, surfaceCoords.y)
+                                    }
+                                }
+                            )
+                        },
+                    surfaceRequest = it,
+                    implementationMode = implementationMode,
+                    coordinateTransformer = coordinateTransformer
+                )
+                FocusMeteringIndicator(
+                    focusMeteringUiState = focusMeteringUiState,
+                    coordinateTransformer = coordinateTransformer
+                )
+            }
+        }
     }
 }
 
 /**
  * A wrapper composable for the primary capture button.
  *
- * This component serves as the main user interaction point for capturing photos and recording
- * videos.
+ * This component serves as the main user interaction point for capturing photos and recording videos.
  * It adapts its behavior based on the current [CaptureMode]:
  * - In **Hybrid mode**, a tap takes a picture, and a long press starts a video recording.
  * - In **Image-only mode**, it only responds to taps for image capture.
- * - In **Video-only mode**, a tap starts a video recording that can be locked for hands-free
- * operation.
+ * - In **Video-only mode**, a tap starts a video recording that can be locked for hands-free operation.
  *
  * It also handles gestures for zooming and locking the video recording.
  *
@@ -639,7 +602,8 @@ private fun ScaledPreviewContainer(
  * @param isQuickSettingsOpen true if the quick settings panel is open.
  * @param onToggleQuickSettings callback to open or close the quick settings.
  * @param onIncrementZoom callback to adjust the camera's zoom level.
- * @param onCaptureImage callback to trigger image capture.
+ * @param onCaptureImage callback to trigger image capture, supplying the content resolver and the
+ *   capture-request timestamp in epoch nanoseconds (used to select the retroactive ZSL frame).
  * @param onStartVideoRecording callback to start video recording.
  * @param onStopVideoRecording callback to stop video recording.
  * @param onLockVideoRecording callback to lock the video recording for hands-free operation.
@@ -661,11 +625,11 @@ fun CaptureButton(
     CaptureButton(
         modifier = modifier.testTag(CAPTURE_BUTTON),
         onIncrementZoom = onIncrementZoom,
-        onImageCapture = { timestampNs ->
+        onImageCapture = {
             if (captureButtonUiState is CaptureButtonUiState.Enabled &&
                 captureButtonUiState.isEnabled
             ) {
-                onCaptureImage(context.contentResolver, timestampNs)
+                onCaptureImage(context.contentResolver, System.currentTimeMillis() * NANOS_PER_MILLI)
             }
             if (isQuickSettingsOpen) {
                 quickSettingsController?.toggleQuickSettings()
@@ -701,7 +665,7 @@ fun CaptureButton(
 fun StabilizationIcon(stabilizationUiState: StabilizationUiState, modifier: Modifier = Modifier) {
     if (stabilizationUiState is StabilizationUiState.Enabled) {
         val contentColor = Color.White.let {
-            if (!stabilizationUiState.active) it.copy(alpha = DISABLED_ALPHA) else it
+            if (!stabilizationUiState.active) it.copy(alpha = 0.38f) else it
         }
         CompositionLocalProvider(LocalContentColor provides contentColor) {
             if (stabilizationUiState.stabilizationMode != StabilizationMode.OFF) {
@@ -725,9 +689,11 @@ fun StabilizationIcon(stabilizationUiState: StabilizationUiState, modifier: Modi
                                 StabilizationMode.ON ->
                                     painterResource(R.drawable.ic_video_stable)
 
-                                StabilizationMode.OFF ->
-                                    throw IllegalStateException(
-                                        "OFF stabilization mode should not be reached here"
+                                else ->
+                                    TODO(
+                                        "Cannot retrieve icon for unimplemented " +
+                                            "stabilization mode:" +
+                                            "${stabilizationUiState.stabilizationMode}"
                                     )
                             }
 
@@ -739,11 +705,11 @@ fun StabilizationIcon(stabilizationUiState: StabilizationUiState, modifier: Modi
                                 StabilizationMode.OPTICAL ->
                                     painterResource(R.drawable.video_stable_ois_auto_filled_icon)
 
-                                StabilizationMode.AUTO ->
-                                    painterResource(R.drawable.video_stable_auto_filled_icon)
-                                StabilizationMode.OFF, StabilizationMode.HIGH_QUALITY ->
-                                    throw IllegalStateException(
-                                        "Unexpected stabilization mode in Auto state"
+                                else ->
+                                    TODO(
+                                        "Auto stabilization not yet implemented for " +
+                                            "${stabilizationUiState.stabilizationMode}, " +
+                                            "unable to retrieve icon."
                                     )
                             }
                         }
@@ -801,10 +767,8 @@ fun VideoQualityIcon(videoQuality: VideoQuality, modifier: Modifier = Modifier) 
                     VideoQuality.UHD ->
                         painterResource(R.drawable.video_resolution_uhd_icon)
 
-                    else ->
-                        throw IllegalStateException(
-                            "Illegal video quality state"
-                        )
+                    VideoQuality.UNSPECIFIED ->
+                        throw IllegalStateException("Illegal video quality state")
                 },
                 contentDescription = when (videoQuality) {
                     VideoQuality.SD ->
@@ -819,7 +783,7 @@ fun VideoQualityIcon(videoQuality: VideoQuality, modifier: Modifier = Modifier) 
                     VideoQuality.UHD ->
                         stringResource(R.string.video_quality_description_uhd)
 
-                    else -> null
+                    VideoQuality.UNSPECIFIED -> null
                 }
             )
         }
@@ -854,7 +818,7 @@ fun FlipCameraButton(
         LaunchedEffect(flipLensUiState.selectedLensFacing) {
             if (initialLaunch) {
                 // full 360
-                rotation -= FLIP_CAMERA_ROTATION
+                rotation -= 180f
                 if (disableAnimations) {
                     animatedRotation.snapTo(rotation)
                 } else {
@@ -867,7 +831,7 @@ fun FlipCameraButton(
                     )
                 }
             }
-            // dont rotate on the initial launch
+            // don't rotate on the initial launch
             else {
                 initialLaunch = true
             }
@@ -908,9 +872,9 @@ private fun FocusMeteringIndicator(
             val transition = rememberInfiniteTransition(label = "FocusPulse")
             val a by transition.animateFloat(
                 initialValue = 1f,
-                targetValue = FOCUS_PULSE_MIN_ALPHA,
+                targetValue = 0.5f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(FOCUS_PULSE_DURATION_MS),
+                    animation = tween(500),
                     repeatMode = RepeatMode.Reverse
                 ),
                 label = "FocusPulseAlpha"
@@ -952,15 +916,15 @@ private fun FocusMeteringIndicator(
                 EnterTransition.None
             } else {
                 fadeIn() + scaleIn(
-                    initialScale = FOCUS_SCALE_OVERSHOOT
+                    initialScale = 1.5f
                 )
             },
             exit = if (disableAnimations) {
                 ExitTransition.None
             } else {
                 fadeOut() + when (focusMeteringUiState.status) {
-                    FocusMeteringUiState.Status.SUCCESS -> scaleOut(targetScale = FOCUS_SCALE_SUCCESS)
-                    FocusMeteringUiState.Status.FAILURE -> scaleOut(targetScale = FOCUS_SCALE_OVERSHOOT)
+                    FocusMeteringUiState.Status.SUCCESS -> scaleOut(targetScale = 0.5f)
+                    FocusMeteringUiState.Status.FAILURE -> scaleOut(targetScale = 1.5f)
                     else -> fadeOut()
                 }
             },
@@ -987,44 +951,4 @@ private fun FocusMeteringIndicator(
             )
         }
     }
-}
-
-private suspend fun animateShutterFlash(
-    shutterFlashAlpha: androidx.compose.animation.core.Animatable<Float, *>
-) {
-    shutterFlashAlpha.snapTo(0f)
-    shutterFlashAlpha.animateTo(
-        targetValue = SHUTTER_FLASH_ALPHA,
-        animationSpec = androidx.compose.animation.core.tween(
-            durationMillis = SHUTTER_FLASH_RISE_DURATION_MS,
-            easing = androidx.compose.animation.core.LinearEasing
-        )
-    )
-    shutterFlashAlpha.animateTo(
-        targetValue = 0f,
-        animationSpec = androidx.compose.animation.core.tween(
-            durationMillis = SHUTTER_FLASH_DURATION.toInt(),
-            easing = androidx.compose.animation.core.FastOutSlowInEasing
-        )
-    )
-}
-
-private suspend fun animateScalePunch(
-    scaleAnim: androidx.compose.animation.core.Animatable<Float, *>
-) {
-    scaleAnim.snapTo(1f)
-    scaleAnim.animateTo(
-        targetValue = SCALE_PUNCH_TARGET,
-        animationSpec = androidx.compose.animation.core.tween(
-            durationMillis = SCALE_PUNCH_DURATION_MS,
-            easing = androidx.compose.animation.core.LinearEasing
-        )
-    )
-    scaleAnim.animateTo(
-        targetValue = 1f,
-        animationSpec = androidx.compose.animation.core.spring(
-            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
-            stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
-        )
-    )
 }

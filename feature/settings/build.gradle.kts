@@ -118,13 +118,12 @@ dependencies {
     implementation(libs.dagger.hilt.android)
     kapt(libs.dagger.hilt.compiler)
 
-    // Proto Datastore
-    implementation(libs.androidx.datastore)
-    implementation(libs.protobuf.kotlin.lite)
-
     implementation(project(":data:settings"))
+    androidTestImplementation(project(":data:settings:testing"))
     implementation(project(":core:model"))
     implementation(project(":ui:components:capture"))
+    implementation(project(":core:camera"))
+    implementation(project(":core:camera:effects:single-stream"))
 }
 
 // Allow references to generated code

@@ -23,12 +23,10 @@ import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.ExternalCaptureMode
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
-import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.settings.model.CameraAppSettings
 import co.dmnk.filmic.settings.model.CameraConstraints
 import co.dmnk.filmic.settings.model.CameraSystemConstraints
 import co.dmnk.filmic.settings.model.forCurrentLens
-import co.dmnk.filmic.ui.components.capture.DisabledReason
 import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
 import co.dmnk.filmic.ui.uistate.capture.CaptureModeToggleUiState
 import co.dmnk.filmic.ui.uistate.capture.CaptureModeUiState
@@ -165,10 +163,16 @@ private fun getAvailableCaptureModes(
             true
         }
 
+    val activeEffectTargets = cameraConstraints?.effectTargetsMap?.get(
+        cameraAppSettings.selectedCameraEffect
+    ) ?: emptySet()
+    val affectsImageCapture = activeEffectTargets.contains(
+        co.dmnk.filmic.model.CameraEffectTarget.IMAGE_CAPTURE
+    )
     val currentHdrImageFormatSupported =
         if (isHdrOn) {
             cameraConstraints?.supportedImageFormatsMap?.get(
-                cameraAppSettings.streamConfig
+                affectsImageCapture
             )?.contains(ImageOutputFormat.JPEG_ULTRA_HDR) == true
         } else {
             true
@@ -195,11 +199,11 @@ private fun getAvailableCaptureModes(
             val disabledReason =
                 getCaptureModeDisabledReason(
                     disabledCaptureMode = CaptureMode.VIDEO_ONLY,
-                    hdrDynamicRangeSupported = currentHdrDynamicRangeSupported,
-                    hdrImageFormatSupported = currentHdrImageFormatSupported,
+                    currentHdrDynamicRangeSupported,
+                    currentHdrImageFormatSupported,
                     systemConstraints = systemConstraints,
                     cameraAppSettings.cameraLensFacing,
-                    cameraAppSettings.streamConfig,
+                    affectsImageCapture,
                     cameraAppSettings.concurrentCameraMode,
                     externalCaptureMode = externalCaptureMode
                 )
@@ -222,7 +226,7 @@ private fun getAvailableCaptureModes(
                     currentHdrImageFormatSupported,
                     systemConstraints,
                     cameraAppSettings.cameraLensFacing,
-                    cameraAppSettings.streamConfig,
+                    affectsImageCapture,
                     cameraAppSettings.concurrentCameraMode,
                     externalCaptureMode = externalCaptureMode
                 )
@@ -256,60 +260,68 @@ private fun getCaptureModeDisabledReason(
     hdrImageFormatSupported: Boolean,
     systemConstraints: CameraSystemConstraints,
     currentLensFacing: LensFacing,
-    currentStreamConfig: StreamConfig,
+    affectsImageCapture: Boolean,
     concurrentCameraMode: ConcurrentCameraMode,
     externalCaptureMode: ExternalCaptureMode
 ): DisabledReason {
-    return when (disabledCaptureMode) {
+    when (disabledCaptureMode) {
         CaptureMode.IMAGE_ONLY -> {
             if (externalCaptureMode == ExternalCaptureMode.VideoCapture) {
-                DisabledReason.IMAGE_CAPTURE_EXTERNAL_UNSUPPORTED
-            } else if (concurrentCameraMode == ConcurrentCameraMode.DUAL) {
-                DisabledReason.IMAGE_CAPTURE_UNSUPPORTED_CONCURRENT_CAMERA
-            } else if (!hdrImageFormatSupported) {
+                return DisabledReason
+                    .IMAGE_CAPTURE_EXTERNAL_UNSUPPORTED
+            }
+
+            if (concurrentCameraMode == ConcurrentCameraMode.DUAL) {
+                return DisabledReason
+                    .IMAGE_CAPTURE_UNSUPPORTED_CONCURRENT_CAMERA
+            }
+
+            if (!hdrImageFormatSupported) {
                 // First check if Ultra HDR image is supported on other capture modes
                 if (systemConstraints
                         .perLensConstraints[currentLensFacing]
                         ?.supportedImageFormatsMap
-                        ?.anySupportsUltraHdr { it != currentStreamConfig } == true
+                        ?.anySupportsUltraHdr { it != affectsImageCapture } == true
                 ) {
-                    when (currentStreamConfig) {
-                        StreamConfig.MULTI_STREAM ->
-                            DisabledReason.HDR_IMAGE_UNSUPPORTED_ON_MULTI_STREAM
-
-                        StreamConfig.SINGLE_STREAM ->
-                            DisabledReason.HDR_IMAGE_UNSUPPORTED_ON_SINGLE_STREAM
+                    return if (affectsImageCapture) {
+                        DisabledReason.HDR_IMAGE_UNSUPPORTED_ON_SINGLE_STREAM
+                    } else {
+                        DisabledReason.HDR_IMAGE_UNSUPPORTED_ON_MULTI_STREAM
                     }
-                } else if (systemConstraints.anySupportsUltraHdr { it != currentLensFacing }) {
-                    // Check if any other lens supports HDR image
-                    DisabledReason.HDR_IMAGE_UNSUPPORTED_ON_LENS
-                } else {
-                    // No lenses support HDR image on device
-                    DisabledReason.HDR_IMAGE_UNSUPPORTED_ON_DEVICE
                 }
-            } else {
-                throw RuntimeException("Unknown DisabledReason for capture mode.")
+
+                // Check if any other lens supports HDR image
+                if (systemConstraints.anySupportsUltraHdr { it != currentLensFacing }) {
+                    return DisabledReason.HDR_IMAGE_UNSUPPORTED_ON_LENS
+                }
+
+                // No lenses support HDR image on device
+                return DisabledReason.HDR_IMAGE_UNSUPPORTED_ON_DEVICE
             }
+
+            throw RuntimeException("Unknown DisabledReason for capture mode.")
         }
 
         CaptureMode.VIDEO_ONLY -> {
             if (externalCaptureMode == ExternalCaptureMode.ImageCapture ||
                 externalCaptureMode == ExternalCaptureMode.MultipleImageCapture
             ) {
-                DisabledReason.VIDEO_CAPTURE_EXTERNAL_UNSUPPORTED
-            } else if (!hdrDynamicRangeSupported) {
-                if (systemConstraints.anySupportsHdrDynamicRange { it != currentLensFacing }) {
-                    DisabledReason.HDR_VIDEO_UNSUPPORTED_ON_LENS
-                } else {
-                    DisabledReason.HDR_VIDEO_UNSUPPORTED_ON_DEVICE
-                }
-            } else {
-                throw RuntimeException("Unknown DisabledReason for video mode.")
+                return DisabledReason
+                    .VIDEO_CAPTURE_EXTERNAL_UNSUPPORTED
             }
+
+            if (!hdrDynamicRangeSupported) {
+                if (systemConstraints.anySupportsHdrDynamicRange { it != currentLensFacing }) {
+                    return DisabledReason.HDR_VIDEO_UNSUPPORTED_ON_LENS
+                }
+                return DisabledReason.HDR_VIDEO_UNSUPPORTED_ON_DEVICE
+            }
+
+            throw RuntimeException("Unknown DisabledReason for video mode.")
         }
 
         CaptureMode.STANDARD -> {
-            DisabledReason.HDR_SIMULTANEOUS_IMAGE_VIDEO_UNSUPPORTED
+            TODO()
         }
     }
 }
@@ -320,16 +332,14 @@ private fun CameraSystemConstraints.anySupportsHdrDynamicRange(
     lensFilter(it.key) && it.value.supportedDynamicRanges.size > 1
 } != null
 
-private fun Map<StreamConfig, Set<ImageOutputFormat>>.anySupportsUltraHdr(
-    captureModeFilter: (StreamConfig) -> Boolean
-): Boolean {
-    return asSequence().firstOrNull {
-        captureModeFilter(it.key) && it.value.contains(ImageOutputFormat.JPEG_ULTRA_HDR)
-    } != null
-}
+private fun Map<Boolean, Set<ImageOutputFormat>>.anySupportsUltraHdr(
+    captureModeFilter: (Boolean) -> Boolean
+): Boolean = asSequence().firstOrNull {
+    captureModeFilter(it.key) && it.value.contains(ImageOutputFormat.JPEG_ULTRA_HDR)
+} != null
 
 private fun CameraSystemConstraints.anySupportsUltraHdr(
-    captureModeFilter: (StreamConfig) -> Boolean = { true },
+    captureModeFilter: (Boolean) -> Boolean = { true },
     lensFilter: (LensFacing) -> Boolean
 ): Boolean = perLensConstraints.asSequence().firstOrNull { lensConstraints ->
     lensFilter(lensConstraints.key) &&
@@ -337,22 +347,3 @@ private fun CameraSystemConstraints.anySupportsUltraHdr(
             captureModeFilter(it)
         }
 } != null
-
-fun CaptureModeToggleUiState.updateFrom(
-    systemConstraints: CameraSystemConstraints,
-    cameraAppSettings: CameraAppSettings,
-    cameraState: CameraState,
-    externalCaptureMode: ExternalCaptureMode
-): CaptureModeToggleUiState {
-    val newState = CaptureModeToggleUiState.from(systemConstraints, cameraAppSettings, cameraState, externalCaptureMode)
-    return if (this == newState) this else newState
-}
-
-fun CaptureModeUiState.updateFrom(
-    systemConstraints: CameraSystemConstraints,
-    cameraAppSettings: CameraAppSettings,
-    externalCaptureMode: ExternalCaptureMode
-): CaptureModeUiState {
-    val newState = CaptureModeUiState.from(systemConstraints, cameraAppSettings, externalCaptureMode)
-    return if (this == newState) this else newState
-}

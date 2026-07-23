@@ -1,6 +1,9 @@
 use std::fs;
 
-use filmic_engine::{FilmRecipe, pipeline::formats::OutputFormat, process_external_raw_bytes};
+use filmic_engine::{
+    FilmRecipe,
+    pipeline::{formats::OutputFormat, process_external_raw_bytes},
+};
 
 struct DecodedRaw {
     width: u32,

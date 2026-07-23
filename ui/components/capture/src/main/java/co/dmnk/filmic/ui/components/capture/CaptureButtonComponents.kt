@@ -17,6 +17,7 @@ package co.dmnk.filmic.ui.components.capture
 
 import android.util.Log
 import android.view.KeyEvent
+import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -30,9 +31,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -62,7 +65,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
@@ -99,18 +101,7 @@ private const val MINIMUM_LOCK_THRESHOLD = .65F
 
 private const val LOCK_SWITCH_ALPHA = .37f
 
-private const val DISABLED_ALPHA = 0.38f
-private const val DISABLED_ANIM_DURATION_MS = 1000
-private const val ENABLED_ANIM_DURATION_MS = 300
-private const val NUCLEUS_ANIM_DURATION_MS = 500
-private const val STOP_ICON_SIZE_DIVIDER = 5f
-private const val STOP_ICON_CORNER_RADIUS_FACTOR = .15f
-private const val STOP_ICON_INITIAL_SCALE = .5f
-private const val VISUAL_DISABLE_DELAY_MS = 1000L
-private val LOCK_SWITCH_PREVIEW_WIDTH = 150.dp
-private const val LOCK_ICON_SIZE_FACTOR = .75f
-private const val DRAG_ZOOM_SENSITIVITY = -0.01f
-
+@VisibleForTesting
 internal enum class CaptureSource {
     CAPTURE_BUTTON,
     VOLUME_UP,
@@ -120,6 +111,7 @@ internal enum class CaptureSource {
 /**
  * Handler for using certain key events buttons as capture buttons.
  */
+@VisibleForTesting
 @Composable
 internal fun CaptureKeyHandler(
     onPress: (CaptureSource) -> Unit,
@@ -132,14 +124,11 @@ internal fun CaptureKeyHandler(
     fun keyCodeToCaptureSource(keyCode: Int): CaptureSource = when (keyCode) {
         KeyEvent.KEYCODE_VOLUME_UP -> CaptureSource.VOLUME_UP
         KeyEvent.KEYCODE_VOLUME_DOWN -> CaptureSource.VOLUME_DOWN
-        else -> {
-            Log.e(TAG, "Keycode $keyCode not assigned to CaptureSource")
-            CaptureSource.CAPTURE_BUTTON // Default to capture button or throw safe exception
-        }
+        else -> TODO("Keycode not assigned to CaptureSource")
     }
 
     DisposableEffect(view) {
-        // Only fire onPress once per keydown via keyActionDown guard.
+        // todo call once per keydown
         var keyActionDown: Int? = null
         val keyEventDispatcher = ViewCompat.OnUnhandledKeyEventListenerCompat { _, event ->
             when (event.keyCode) {
@@ -174,44 +163,34 @@ internal fun CaptureKeyHandler(
 }
 
 /**
- * A capture button that can be used for both image and video capture, supporting drag-to-lock for
- * hands-free recording.
+ * A capture button that can be used for both image and video capture, supporting drag-to-lock for hands-free recording.
  *
- * This component handles user interactions such as tap for image capture, long-press for video
- * recording,
+ * This component handles user interactions such as tap for image capture, long-press for video recording,
  * and a drag-to-lock gesture to enable continuous, "hands-free recording." When a video recording
- * is initiated via a long press, the user can drag their finger towards the lock icon to lock the
- * recording,
- * allowing them to lift their finger and continue recording without interruption. Additionally,
- * users can
- * drag vertically *above* the capture button (where Y coordinates are negative relative to the
- * button's top edge)
+ * is initiated via a long press, the user can drag their finger towards the lock icon to lock the recording,
+ * allowing them to lift their finger and continue recording without interruption. Additionally, users can
+ * drag vertically *above* the capture button (where Y coordinates are negative relative to the button's top edge)
  * to zoom in (dragging upwards) or zoom out (dragging downwards).
  *
- * The button supports three distinct capture modes: Hybrid, Image-only, and Video-only, each with
- * its
+ * The button supports three distinct capture modes: Hybrid, Image-only, and Video-only, each with its
  * own UI and behavior:
  * - **Hybrid Mode:** A single tap captures an image, and a long press initiates video recording.
- * - **Image-only Mode:** Only single taps are active for image capture. Long press for video
- * recording is disabled.
- * - **Video-only Mode:** A single tap initiates video recording, and a long press also initiates
- * video recording, with the drag-to-lock feature available.
+ * - **Image-only Mode:** Only single taps are active for image capture. Long press for video recording is disabled.
+ * - **Video-only Mode:** A single tap initiates video recording, and a long press also initiates video recording, with the drag-to-lock feature available.
  *
  * @param modifier the modifier for this component
  * @param onImageCapture the callback for an image capture event
  * @param onStartRecording the callback for a start recording event
  * @param onStopRecording the callback for a stop recording event
- * @param onLockVideoRecording The callback for a lock video recording event. The boolean parameter
- * indicates if the recording should be locked.
- * @param onIncrementZoom The callback for a zoom increment event, providing the zoom increment
- * value.
+ * @param onLockVideoRecording The callback for a lock video recording event. The boolean parameter indicates if the recording should be locked.
+ * @param onIncrementZoom The callback for a zoom increment event, providing the zoom increment value.
  * @param captureButtonUiState the [CaptureButtonUiState] for this component
  * @param captureButtonSize the size of the capture button
  */
 @Composable
 internal fun CaptureButton(
     modifier: Modifier = Modifier,
-    onImageCapture: (Long) -> Unit,
+    onImageCapture: () -> Unit,
     onStartRecording: () -> Unit,
     onStopRecording: () -> Unit,
     onLockVideoRecording: (Boolean) -> Unit,
@@ -219,10 +198,8 @@ internal fun CaptureButton(
     captureButtonUiState: CaptureButtonUiState,
     captureButtonSize: Float = DEFAULT_CAPTURE_BUTTON_SIZE
 ) {
-    val view = LocalView.current
     val currentUiState = rememberUpdatedState(captureButtonUiState)
     val firstKeyPressed = remember { mutableStateOf<CaptureSource?>(null) }
-    val downTimestampNs = remember { androidx.compose.runtime.mutableStateOf(0L) }
     val isLongPressing = remember { mutableStateOf(false) }
     var longPressJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
@@ -247,7 +224,6 @@ internal fun CaptureButton(
                     CaptureMode.VIDEO_ONLY -> {
                         isLongPressing.value = true
                         Log.d(TAG, "Starting recording")
-                        view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
                         onStartRecording()
                     }
 
@@ -265,7 +241,6 @@ internal fun CaptureButton(
         if (!captureButtonUiState.isEnabled) return
         if (firstKeyPressed.value == null) {
             firstKeyPressed.value = captureSource
-            downTimestampNs.value = System.currentTimeMillis() * 1000000L
             longPressJob = scope.launch {
                 delay(longPressTimeout)
                 onLongPress()
@@ -290,7 +265,7 @@ internal fun CaptureButton(
                 when (val current = currentUiState.value) {
                     is CaptureButtonUiState.Enabled.Idle -> when (current.captureMode) {
                         CaptureMode.STANDARD,
-                        CaptureMode.IMAGE_ONLY -> onImageCapture(downTimestampNs.value)
+                        CaptureMode.IMAGE_ONLY -> onImageCapture()
 
                         CaptureMode.VIDEO_ONLY -> {
                             onLockVideoRecording(true)
@@ -342,7 +317,7 @@ internal fun CaptureButton(
 @Composable
 private fun rememberDebouncedVisuallyDisabled(
     captureButtonUiState: CaptureButtonUiState,
-    delayMillis: Long = VISUAL_DISABLE_DELAY_MS
+    delayMillis: Long = 1000L
 ): State<Boolean> {
     val isVisuallyDisabled = remember {
         mutableStateOf(!captureButtonUiState.isEnabled)
@@ -391,7 +366,7 @@ private fun CaptureButton(
 
     val animatedColor by animateColorAsState(
         targetValue = if (isVisuallyDisabled) {
-            LocalContentColor.current.copy(alpha = DISABLED_ALPHA)
+            LocalContentColor.current.copy(alpha = 0.38f)
         } else {
             LocalContentColor.current
         },
@@ -399,7 +374,7 @@ private fun CaptureButton(
             snap()
         } else {
             tween(
-                durationMillis = if (isVisuallyDisabled) DISABLED_ANIM_DURATION_MS else ENABLED_ANIM_DURATION_MS
+                durationMillis = if (isVisuallyDisabled) 1000 else 300
             )
         },
         label = "Capture Button Color"
@@ -435,23 +410,72 @@ private fun CaptureButton(
                 LOCK_SWITCH_POSITION_ON
         }
     }
-    val view = LocalView.current
     val gestureModifier = if (captureButtonUiState.isEnabled) {
-        Modifier.captureButtonGestures(
-            captureButtonUiState = captureButtonUiState,
-            currentUiState = currentUiState,
-            switchWidth = switchWidth,
-            isCaptureButtonPressed = { isTapping },
-            setCaptureButtonPressed = { isTapping = it },
-            shouldBeLocked = { shouldBeLocked() },
-            onLockVideoRecording = onLockVideoRecording,
-            onPress = onPress,
-            onRelease = onRelease,
-            setLockSwitchPosition = { x, offset -> setLockSwitchPosition(x, offset) },
-            onDragZoom = onDragZoom,
-            setSwitchPosition = { switchPosition = it },
-            view = view
-        )
+        Modifier
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    // onLongPress cannot be null, otherwise it won't detect the release if the
+                    // touch is dragged off the component
+                    onLongPress = {},
+                    onPress = {
+                        isTapping = true
+                        try {
+                            onPress()
+                            awaitRelease()
+                        } finally {
+                            isTapping = false
+                        }
+                        if (shouldBeLocked()) {
+                            onLockVideoRecording(true)
+                            onRelease(true)
+                        }
+
+                        switchPosition = LOCK_SWITCH_POSITION_OFF
+                        onRelease(false)
+                    }
+                )
+            }
+            .pointerInput(Unit) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = {},
+                    onDragEnd = {
+                        onRelease(shouldBeLocked())
+                    },
+                    onDragCancel = {
+                        onRelease(false)
+                    },
+                    onDrag = { change, deltaOffset ->
+                        if (currentUiState.value ==
+                            CaptureButtonUiState.Enabled.Recording.PressedRecording
+                        ) {
+                            val newPoint = change.position
+
+                            // update position of lock switch
+                            setLockSwitchPosition(newPoint.x, deltaOffset.x)
+
+                            // update zoom
+                            val previousPoint = change.position - deltaOffset
+                            val positiveDistance =
+                                if (newPoint.y >= 0 && previousPoint.y >= 0) {
+                                    // 0 if both points are within bounds
+                                    0f
+                                } else if (newPoint.y < 0 && previousPoint.y < 0) {
+                                    deltaOffset.y
+                                } else if (newPoint.y <= 0) {
+                                    newPoint.y
+                                } else {
+                                    previousPoint.y
+                                }
+
+                            if (!positiveDistance.isNaN()) {
+                                // todo(kc): should check the tuning of this.
+                                val zoom = positiveDistance * -0.01f // Adjust sensitivity
+                                onDragZoom(zoom)
+                            }
+                        }
+                    }
+                )
+            }
     } else {
         Modifier
     }
@@ -499,17 +523,15 @@ private fun CaptureButtonRing(
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         contents?.invoke()
-        Canvas(
+        // todo(): use a canvas instead of a box.
+        //  the sizing gets funny so the scales need to be completely readjusted
+        Box(
             modifier = Modifier
-                .size(captureButtonSize.dp)
-        ) {
-            val strokeWidth = borderWidth.dp.toPx()
-            drawCircle(
-                color = color,
-                radius = (size.minDimension - strokeWidth) / 2f,
-                style = Stroke(width = strokeWidth)
-            )
-        }
+                .size(
+                    captureButtonSize.dp
+                )
+                .border(borderWidth.dp, color, CircleShape)
+        )
     }
 }
 
@@ -536,12 +558,34 @@ private fun LockSwitchCaptureButtonNucleus(
         contentAlignment = Alignment.Center
 
     ) {
-        LockSwitchBackground(
-            captureButtonUiState = captureButtonUiState,
-            switchWidth = switchWidth,
-            switchHeight = switchHeight,
-            pressedNucleusSize = pressedNucleusSize
-        )
+        Box(
+            contentAlignment = Alignment.CenterStart,
+            modifier = Modifier
+                .width(switchWidth)
+                .height(switchHeight)
+                .offset(x = -(switchWidth - pressedNucleusSize) / 2)
+        ) {
+            // grey cylinder offset to the left and fades in when pressed recording
+            val isVisible =
+                captureButtonUiState == CaptureButtonUiState.Enabled.Recording.PressedRecording
+            AnimatedVisibility(
+                visible = isVisible,
+                enter = if (disableAnimations) EnterTransition.None else fadeIn(),
+                exit = ExitTransition.None
+            ) {
+                // grey cylinder
+                Canvas(
+                    modifier = Modifier
+                        .size(switchWidth, switchHeight)
+                        .alpha(LOCK_SWITCH_ALPHA)
+                ) {
+                    drawRoundRect(
+                        color = Color.Black,
+                        cornerRadius = CornerRadius((switchWidth / 2).toPx())
+                    )
+                }
+            }
+        }
 
         // small moveable Circle remains centered.
         // is behind lock icon but in front of the switch background
@@ -555,30 +599,45 @@ private fun LockSwitchCaptureButtonNucleus(
         )
 
         // locked icon, matches cylinder offset
-        LockIcon(
-            captureButtonUiState = captureButtonUiState,
-            switchHeight = switchHeight,
-            switchWidth = switchWidth,
-            pressedNucleusSize = pressedNucleusSize,
-            shouldBeLocked = shouldBeLocked,
-            onToggleSwitchPosition = onToggleSwitchPosition
-        )
+        AnimatedVisibility(
+            visible = captureButtonUiState ==
+                CaptureButtonUiState.Enabled.Recording.PressedRecording,
+            enter = if (disableAnimations) EnterTransition.None else fadeIn(),
+            exit = ExitTransition.None
+        ) {
+            Icon(
+                modifier = Modifier
+                    .size(switchHeight * .75f)
+                    .align(Alignment.CenterStart)
+                    .padding(start = 8.dp)
+                    .offset(x = -(switchWidth - pressedNucleusSize))
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() }
+                    ) {
+                        onToggleSwitchPosition()
+                    },
+                tint = Color.White,
+                painter = if (shouldBeLocked()) {
+                    painterResource(R.drawable.ic_lock)
+                } else {
+                    painterResource(R.drawable.ic_lock_open)
+                },
+                contentDescription = null
+            )
+        }
     }
 }
 
 /**
- * The animated center of the capture button. It serves as a visual indicator of the current capture
- * and recording states.
+ * The animated center of the capture button. It serves as a visual indicator of the current capture and recording states.
  *
  * @param captureButtonSize diameter of the capture button ring that this is scaled to
  * @param isPressed true if the capture button is physically pressed on
  * @param offsetX the offset of this component. 0 by default
- * @param idleImageCaptureScale the scale factor for the idle size of the image-only nucleus. Must
- * be between 0 and 1.
- * @param idleVideoCaptureScale the scale factor for the idle size of the video-only nucleus. Must
- * be between 0 and 1.
- * @param pressedVideoCaptureScale the scale factor for the pressed size of the video-only nucleus.
- * Must be between 0 and 1.
+ * @param idleImageCaptureScale the scale factor for the idle size of the image-only nucleus. Must be between 0 and 1.
+ * @param idleVideoCaptureScale the scale factor for the idle size of the video-only nucleus. Must be between 0 and 1.
+ * @param pressedVideoCaptureScale the scale factor for the pressed size of the video-only nucleus. Must be between 0 and 1.
  */
 @Composable
 private fun CaptureButtonNucleus(
@@ -628,7 +687,7 @@ private fun CaptureButtonNucleus(
         animationSpec = if (disableAnimations) {
             snap()
         } else {
-            tween(durationMillis = NUCLEUS_ANIM_DURATION_MS, easing = FastOutSlowInEasing)
+            tween(durationMillis = 500, easing = FastOutSlowInEasing)
         }
     )
 
@@ -644,7 +703,7 @@ private fun CaptureButtonNucleus(
             is CaptureButtonUiState.Enabled.Recording -> recordingColor
             is CaptureButtonUiState.Unavailable -> Color.Transparent
         },
-        animationSpec = if (disableAnimations) snap() else tween(durationMillis = NUCLEUS_ANIM_DURATION_MS)
+        animationSpec = if (disableAnimations) snap() else tween(durationMillis = 500)
     )
 
     // this box contains and centers everything
@@ -677,17 +736,17 @@ private fun CaptureButtonNucleus(
             enter = if (disableAnimations) {
                 EnterTransition.None
             } else {
-                scaleIn(initialScale = STOP_ICON_INITIAL_SCALE) + fadeIn()
+                scaleIn(initialScale = .5f) + fadeIn()
             },
             exit = if (disableAnimations) ExitTransition.None else fadeOut()
         ) {
-            val smallBoxSize = (captureButtonSize / STOP_ICON_SIZE_DIVIDER).dp
+            val smallBoxSize = (captureButtonSize / 5f).dp
             Canvas(modifier = Modifier) {
                 drawRoundRect(
                     color = Color.White,
                     topLeft = Offset(-smallBoxSize.toPx() / 2f, -smallBoxSize.toPx() / 2f),
                     size = Size(smallBoxSize.toPx(), smallBoxSize.toPx()),
-                    cornerRadius = CornerRadius(smallBoxSize.toPx() * STOP_ICON_CORNER_RADIUS_FACTOR)
+                    cornerRadius = CornerRadius(smallBoxSize.toPx() * .15f)
                 )
             }
         }
@@ -840,7 +899,7 @@ private fun LockedRecordingPreview() {
 @Composable
 private fun LockSwitchUnlockedPressedRecordingPreview() {
     // box is here to account for the offset lock switch
-    Box(modifier = Modifier.width(LOCK_SWITCH_PREVIEW_WIDTH), contentAlignment = Alignment.CenterEnd) {
+    Box(modifier = Modifier.width(150.dp), contentAlignment = Alignment.CenterEnd) {
         CaptureButtonRing(captureButtonSize = DEFAULT_CAPTURE_BUTTON_SIZE, color = Color.White) {
             LockSwitchCaptureButtonNucleus(
                 captureButtonSize = DEFAULT_CAPTURE_BUTTON_SIZE,
@@ -858,7 +917,7 @@ private fun LockSwitchUnlockedPressedRecordingPreview() {
 @Composable
 private fun LockSwitchLockedAtThresholdPressedRecordingPreview() {
     // box is here to account for the offset lock switch
-    Box(modifier = Modifier.width(LOCK_SWITCH_PREVIEW_WIDTH), contentAlignment = Alignment.CenterEnd) {
+    Box(modifier = Modifier.width(150.dp), contentAlignment = Alignment.CenterEnd) {
         CaptureButtonRing(captureButtonSize = DEFAULT_CAPTURE_BUTTON_SIZE, color = Color.White) {
             LockSwitchCaptureButtonNucleus(
                 captureButtonSize = DEFAULT_CAPTURE_BUTTON_SIZE,
@@ -876,7 +935,7 @@ private fun LockSwitchLockedAtThresholdPressedRecordingPreview() {
 @Composable
 private fun LockSwitchLockedPressedRecordingPreview() {
     // box is here to account for the offset lock switch
-    Box(modifier = Modifier.width(LOCK_SWITCH_PREVIEW_WIDTH), contentAlignment = Alignment.CenterEnd) {
+    Box(modifier = Modifier.width(150.dp), contentAlignment = Alignment.CenterEnd) {
         CaptureButtonRing(captureButtonSize = DEFAULT_CAPTURE_BUTTON_SIZE, color = Color.White) {
             LockSwitchCaptureButtonNucleus(
                 captureButtonSize = DEFAULT_CAPTURE_BUTTON_SIZE,
@@ -889,156 +948,3 @@ private fun LockSwitchLockedPressedRecordingPreview() {
         }
     }
 }
-
-@Composable
-private fun LockSwitchBackground(
-    captureButtonUiState: CaptureButtonUiState,
-    switchWidth: Dp,
-    switchHeight: Dp,
-    pressedNucleusSize: Dp
-) {
-    Box(
-        contentAlignment = Alignment.CenterStart,
-        modifier = Modifier
-            .width(switchWidth)
-            .height(switchHeight)
-            .offset(x = -(switchWidth - pressedNucleusSize) / 2)
-    ) {
-        // grey cylinder offset to the left and fades in when pressed recording
-        AnimatedVisibility(
-            visible = captureButtonUiState ==
-                CaptureButtonUiState.Enabled.Recording.PressedRecording,
-            enter = fadeIn(),
-            exit = ExitTransition.None
-        ) {
-            // grey cylinder
-            Canvas(
-                modifier = Modifier
-                    .size(switchWidth, switchHeight)
-                    .alpha(LOCK_SWITCH_ALPHA)
-            ) {
-                drawRoundRect(
-                    color = Color.Black,
-                    cornerRadius = CornerRadius((switchWidth / 2).toPx())
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun androidx.compose.foundation.layout.BoxScope.LockIcon(
-    captureButtonUiState: CaptureButtonUiState,
-    switchHeight: Dp,
-    switchWidth: Dp,
-    pressedNucleusSize: Dp,
-    shouldBeLocked: () -> Boolean,
-    onToggleSwitchPosition: () -> Unit
-) {
-    AnimatedVisibility(
-        visible = captureButtonUiState ==
-            CaptureButtonUiState.Enabled.Recording.PressedRecording,
-        enter = fadeIn(),
-        exit = ExitTransition.None
-    ) {
-        Icon(
-            modifier = Modifier
-                .size(switchHeight * LOCK_ICON_SIZE_FACTOR)
-                .align(Alignment.CenterStart)
-                .padding(start = 8.dp)
-                .offset(x = -(switchWidth - pressedNucleusSize))
-                .clickable(indication = null, interactionSource = null) {
-                    onToggleSwitchPosition()
-                },
-            tint = Color.White,
-            painter = if (shouldBeLocked()) {
-                painterResource(R.drawable.ic_lock)
-            } else {
-                painterResource(R.drawable.ic_lock_open)
-            },
-            contentDescription = null
-        )
-    }
-}
-
-private fun Modifier.captureButtonGestures(
-    captureButtonUiState: CaptureButtonUiState,
-    currentUiState: State<CaptureButtonUiState>,
-    switchWidth: Float,
-    isCaptureButtonPressed: () -> Boolean,
-    setCaptureButtonPressed: (Boolean) -> Unit,
-    shouldBeLocked: () -> Boolean,
-    onLockVideoRecording: (Boolean) -> Unit,
-    onPress: () -> Unit,
-    onRelease: (Boolean) -> Unit,
-    setLockSwitchPosition: (Float, Float) -> Unit,
-    onDragZoom: (Float) -> Unit,
-    setSwitchPosition: (Float) -> Unit,
-    view: android.view.View
-): Modifier = this
-    .pointerInput(Unit) {
-        detectTapGestures(
-            // onLongPress cannot be null, otherwise it won't detect the release if the
-            // touch is dragged off the component
-            onLongPress = {},
-            onPress = {
-                view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
-                setCaptureButtonPressed(true)
-                onPress()
-                awaitRelease()
-                setCaptureButtonPressed(false)
-                if (shouldBeLocked()) {
-                    onLockVideoRecording(true)
-                    onRelease(true)
-                }
-
-                setSwitchPosition(LOCK_SWITCH_POSITION_OFF)
-                onRelease(false)
-            }
-        )
-    }
-    .pointerInput(Unit) {
-        detectDragGesturesAfterLongPress(
-            onDragStart = {
-                view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-            },
-            onDragEnd = {},
-            onDragCancel = {},
-            onDrag = { change, deltaOffset ->
-                if (currentUiState.value ==
-                    CaptureButtonUiState.Enabled.Recording.PressedRecording
-                ) {
-                    val newPoint = change.position
-
-                    val wasLocked = shouldBeLocked()
-                    // update position of lock switch
-                    setLockSwitchPosition(newPoint.x, deltaOffset.x)
-                    val isLockedNow = shouldBeLocked()
-
-                    if (isLockedNow && !wasLocked) {
-                        view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
-                    }
-
-                    // update zoom
-                    val previousPoint = change.position - deltaOffset
-                    val positiveDistance =
-                        if (newPoint.y >= 0 && previousPoint.y >= 0) {
-                            // 0 if both points are within bounds
-                            0f
-                        } else if (newPoint.y < 0 && previousPoint.y < 0) {
-                            deltaOffset.y
-                        } else if (newPoint.y <= 0) {
-                            newPoint.y
-                        } else {
-                            previousPoint.y
-                        }
-
-                    if (!positiveDistance.isNaN()) {
-                        // todo(kc): should check the tuning of this.
-                        val zoom = positiveDistance * DRAG_ZOOM_SENSITIVITY // Adjust sensitivity
-                        onDragZoom(zoom)
-                    }
-                }
-            }
-        )
-    }

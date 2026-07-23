@@ -22,6 +22,7 @@ import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.ui.controller.quicksettings.QuickSettingsController
 import co.dmnk.filmic.ui.uistate.capture.compound.FocusedQuickSetting
 
@@ -36,6 +37,7 @@ import co.dmnk.filmic.ui.uistate.capture.compound.FocusedQuickSetting
  * @param setAspectRatioAction The action to perform when [setAspectRatio] is called.
  * @param setDynamicRangeAction The action to perform when [setDynamicRange] is called.
  * @param setImageFormatAction The action to perform when [setImageFormat] is called.
+ * @param setStreamConfigAction The action to perform when [setStreamConfig] is called.
  * @param setConcurrentCameraModeAction The action to perform when [setConcurrentCameraMode] is
  * called.
  * @param setCaptureModeAction The action to perform when [setCaptureMode] is called.
@@ -51,6 +53,7 @@ class FakeQuickSettingsController(
     var setAspectRatioAction: (AspectRatio) -> Unit = {},
     var setDynamicRangeAction: (DynamicRange) -> Unit = {},
     var setImageFormatAction: (ImageOutputFormat) -> Unit = {},
+    var setStreamConfigAction: (StreamConfig) -> Unit = {},
     var setConcurrentCameraModeAction: (ConcurrentCameraMode) -> Unit = {},
     var setCaptureModeAction: (CaptureMode) -> Unit = {},
     var setShowHistogramAction: (Boolean) -> Unit = {},
@@ -83,6 +86,14 @@ class FakeQuickSettingsController(
 
     override fun setImageFormat(imageOutputFormat: ImageOutputFormat) {
         setImageFormatAction(imageOutputFormat)
+    }
+
+    override fun setStreamConfig(streamConfig: StreamConfig) {
+        setStreamConfigAction(streamConfig)
+    }
+
+    override fun setConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode) {
+        setConcurrentCameraModeAction(concurrentCameraMode)
     }
 
     override fun setCaptureMode(captureMode: CaptureMode) {

@@ -17,7 +17,9 @@ package co.dmnk.filmic.data.camera
 
 import android.app.Application
 import android.content.Context
+import co.dmnk.filmic.core.camera.CameraEffectProvider
 import co.dmnk.filmic.core.camera.CameraXCameraSystem
+import co.dmnk.filmic.core.camera.effects.CameraEffectFeatureKey
 import co.dmnk.filmic.core.camera.lowlight.LowLightBoostAvailabilityChecker
 import co.dmnk.filmic.core.camera.lowlight.LowLightBoostEffectProvider
 import co.dmnk.filmic.core.camera.lowlight.LowLightBoostFeatureKey
@@ -69,6 +71,10 @@ interface CameraModule {
             imagePostProcessors: Map<
                 ImagePostProcessorFeatureKey,
                 @JvmSuppressWildcards Provider<ImagePostProcessor>
+                >,
+            cameraEffectProviders: Map<
+                CameraEffectFeatureKey,
+                @JvmSuppressWildcards Provider<CameraEffectProvider>
                 >
         ): CameraXCameraSystem {
             return CameraXCameraSystem(
@@ -78,7 +84,8 @@ interface CameraModule {
                 filePathGenerator,
                 availabilityCheckers,
                 effectProviders,
-                imagePostProcessors
+                imagePostProcessors,
+                cameraEffectProviders
             )
         }
     }

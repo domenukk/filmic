@@ -85,6 +85,7 @@ impl<'a> Drop for DescriptorSetGuard<'a> {
                 sets_to_free.push(self.ycbcr_descriptor_set);
             }
             if !sets_to_free.is_empty() {
+                // SAFETY: Descriptor sets were allocated from this pool and are no longer in use.
                 unsafe {
                     if let Err(e) = self.device.free_descriptor_sets(self.pool, &sets_to_free) {
                         let msg = format!(
@@ -146,6 +147,7 @@ impl<'a> AhbResourceGuard<'a> {
 impl<'a> Drop for AhbResourceGuard<'a> {
     fn drop(&mut self) {
         if !self.committed {
+            // SAFETY: All handles were created by this device and are being cleaned up in reverse order.
             unsafe {
                 if self.ahb_view != vk::ImageView::null() {
                     self.device.destroy_image_view(self.ahb_view, None);

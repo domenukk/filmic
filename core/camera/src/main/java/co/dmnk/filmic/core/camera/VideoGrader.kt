@@ -532,7 +532,7 @@ class VideoGrader(
             info.offset = 0
             info.size = sampleSize
             info.presentationTimeUs = extractor.sampleTime
-            info.flags = extractor.sampleFlags
+            info.flags = sampleFlagsToBufferFlags(extractor.sampleFlags)
 
             muxer.writeSampleData(muxerAudioTrackIndex, buffer, info)
             extractor.advance()
@@ -631,3 +631,16 @@ private fun MediaFormat.getIntegerSafe(key: String, default: Int): Int =
 /** Safe long extraction with a default if the key is missing. */
 private fun MediaFormat.getLongSafe(key: String, default: Long): Long =
     if (containsKey(key)) getLong(key) else default
+
+/**
+ * Map [MediaExtractor] sample flags onto the [MediaCodec] buffer-flag domain
+ * expected by [MediaMuxer.writeSampleData]. For passthrough muxing only the
+ * key-frame (sync) bit is meaningful; other sample flags have no muxer
+ * equivalent and are dropped.
+ */
+private fun sampleFlagsToBufferFlags(sampleFlags: Int): Int =
+    if (sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+        MediaCodec.BUFFER_FLAG_KEY_FRAME
+    } else {
+        0
+    }

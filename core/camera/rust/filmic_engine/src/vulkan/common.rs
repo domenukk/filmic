@@ -82,6 +82,7 @@ impl VulkanCommon {
             .max_sets(100)
             .flags(vk::DescriptorPoolCreateFlags::FREE_DESCRIPTOR_SET);
 
+        // SAFETY: Valid device handle and pool create info.
         let descriptor_pool = unsafe {
             device
                 .create_descriptor_pool(&pool_info, None)
@@ -91,6 +92,7 @@ impl VulkanCommon {
         let fallback_lut = match GpuImage3D::new(instance, pdevice, device, 1) {
             Ok(lut) => lut,
             Err(e) => {
+                // SAFETY: Pool was created above and must be cleaned up on LUT creation failure.
                 unsafe { device.destroy_descriptor_pool(descriptor_pool, None) };
                 return Err(format!("Failed to create fallback LUT: {e}"));
             }
@@ -105,10 +107,12 @@ impl VulkanCommon {
             .anisotropy_enable(false)
             .mipmap_mode(vk::SamplerMipmapMode::LINEAR);
 
+        // SAFETY: Valid device handle and sampler create info.
         let lut_sampler = match unsafe { device.create_sampler(&sampler_info, None) } {
             Ok(s) => s,
             Err(e) => {
                 fallback_lut.destroy(device);
+                // SAFETY: Pool must be cleaned up on sampler creation failure.
                 unsafe { device.destroy_descriptor_pool(descriptor_pool, None) };
                 return Err(format!("Failed to create LUT sampler: {e:?}"));
             }
@@ -122,7 +126,11 @@ impl VulkanCommon {
         })
     }
 
+    /// Destroys the shared descriptor pool, fallback LUT image, and LUT sampler.
+    ///
+    /// The struct must not be used after calling this method.
     pub fn destroy(&self) {
+        // SAFETY: All handles were created by this device and are no longer in use.
         unsafe {
             self.device.destroy_sampler(self.lut_sampler, None);
             self.fallback_lut.destroy(&self.device);
@@ -147,6 +155,7 @@ impl VulkanCommon {
         ];
         let demosaic_layout_info =
             vk::DescriptorSetLayoutCreateInfo::builder().bindings(&demosaic_bindings);
+        // SAFETY: Valid device and layout create info.
         let demosaic_layout = unsafe {
             device
                 .create_descriptor_set_layout(&demosaic_layout_info, None)
@@ -156,10 +165,12 @@ impl VulkanCommon {
         let demosaic_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
             .set_layouts(std::slice::from_ref(&demosaic_layout))
             .push_constant_ranges(push_constant_ranges);
+        // SAFETY: Valid device, descriptor set layout, and push constant ranges.
         let demosaic_pipeline_layout =
             match unsafe { device.create_pipeline_layout(&demosaic_pipeline_layout_info, None) } {
                 Ok(layout) => layout,
                 Err(e) => {
+                    // SAFETY: Layout was created above and must be cleaned up on error.
                     unsafe { device.destroy_descriptor_set_layout(demosaic_layout, None) };
                     return Err(format!("Failed to create demosaic pipeline layout: {e:?}"));
                 }
@@ -171,6 +182,7 @@ impl VulkanCommon {
             match crate::vulkan::pipeline::create_compute_shader(device, shader_source) {
                 Ok(s) => s,
                 Err(e) => {
+                    // SAFETY: Cleaning up pipeline layout and descriptor set layout on shader creation failure.
                     unsafe {
                         device.destroy_pipeline_layout(demosaic_pipeline_layout, None);
                         device.destroy_descriptor_set_layout(demosaic_layout, None);
@@ -187,6 +199,7 @@ impl VulkanCommon {
         let demosaic_pipe_info = vk::ComputePipelineCreateInfo::builder()
             .stage(demosaic_stage.build())
             .layout(demosaic_pipeline_layout);
+        // SAFETY: Valid device, pipeline layout, and shader module.
         let demosaic_pipeline = match unsafe {
             device.create_compute_pipelines(
                 vk::PipelineCache::null(),
@@ -196,6 +209,7 @@ impl VulkanCommon {
         } {
             Ok(pipelines) => pipelines[0],
             Err((_, err)) => {
+                // SAFETY: Cleaning up pipeline and descriptor set layouts on pipeline creation failure.
                 unsafe {
                     device.destroy_pipeline_layout(demosaic_pipeline_layout, None);
                     device.destroy_descriptor_set_layout(demosaic_layout, None);
@@ -223,6 +237,7 @@ impl VulkanCommon {
         ];
         let passthrough_layout_info =
             vk::DescriptorSetLayoutCreateInfo::builder().bindings(&passthrough_bindings);
+        // SAFETY: Valid device and layout create info.
         let passthrough_layout = unsafe {
             device
                 .create_descriptor_set_layout(&passthrough_layout_info, None)
@@ -232,11 +247,13 @@ impl VulkanCommon {
         let passthrough_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
             .set_layouts(std::slice::from_ref(&passthrough_layout))
             .push_constant_ranges(push_constant_ranges);
+        // SAFETY: Valid device, descriptor set layout, and push constant ranges.
         let passthrough_pipeline_layout =
             match unsafe { device.create_pipeline_layout(&passthrough_pipeline_layout_info, None) }
             {
                 Ok(layout) => layout,
                 Err(e) => {
+                    // SAFETY: Layout was created above and must be cleaned up on error.
                     unsafe { device.destroy_descriptor_set_layout(passthrough_layout, None) };
                     return Err(format!(
                         "Failed to create passthrough pipeline layout: {e:?}"
@@ -250,6 +267,7 @@ impl VulkanCommon {
             match crate::vulkan::pipeline::create_compute_shader(device, shader_source) {
                 Ok(s) => s,
                 Err(e) => {
+                    // SAFETY: Cleaning up pipeline layout and descriptor set layout on shader creation failure.
                     unsafe {
                         device.destroy_pipeline_layout(passthrough_pipeline_layout, None);
                         device.destroy_descriptor_set_layout(passthrough_layout, None);
@@ -266,6 +284,7 @@ impl VulkanCommon {
         let passthrough_pipe_info = vk::ComputePipelineCreateInfo::builder()
             .stage(passthrough_stage.build())
             .layout(passthrough_pipeline_layout);
+        // SAFETY: Valid device, pipeline layout, and shader module.
         let passthrough_pipeline = match unsafe {
             device.create_compute_pipelines(
                 vk::PipelineCache::null(),
@@ -275,6 +294,7 @@ impl VulkanCommon {
         } {
             Ok(pipelines) => pipelines[0],
             Err((_, err)) => {
+                // SAFETY: Cleaning up pipeline and descriptor set layouts on pipeline creation failure.
                 unsafe {
                     device.destroy_pipeline_layout(passthrough_pipeline_layout, None);
                     device.destroy_descriptor_set_layout(passthrough_layout, None);
@@ -306,6 +326,7 @@ impl VulkanCommon {
         ];
         let blur_layout_info =
             vk::DescriptorSetLayoutCreateInfo::builder().bindings(&blur_bindings);
+        // SAFETY: Valid device and layout create info.
         let blur_layout = unsafe {
             device
                 .create_descriptor_set_layout(&blur_layout_info, None)
@@ -315,10 +336,12 @@ impl VulkanCommon {
         let blur_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
             .set_layouts(std::slice::from_ref(&blur_layout))
             .push_constant_ranges(push_constant_ranges);
+        // SAFETY: Valid device, descriptor set layout, and push constant ranges.
         let blur_pipeline_layout =
             match unsafe { device.create_pipeline_layout(&blur_pipeline_layout_info, None) } {
                 Ok(layout) => layout,
                 Err(e) => {
+                    // SAFETY: Layout was created above and must be cleaned up on error.
                     unsafe { device.destroy_descriptor_set_layout(blur_layout, None) };
                     return Err(format!("Failed to create blur pipeline layout: {e:?}"));
                 }
@@ -329,6 +352,7 @@ impl VulkanCommon {
             match crate::vulkan::pipeline::create_compute_shader(device, shader_source) {
                 Ok(s) => s,
                 Err(e) => {
+                    // SAFETY: Cleaning up pipeline layout and descriptor set layout on shader creation failure.
                     unsafe {
                         device.destroy_pipeline_layout(blur_pipeline_layout, None);
                         device.destroy_descriptor_set_layout(blur_layout, None);
@@ -345,6 +369,7 @@ impl VulkanCommon {
         let blur_pipe_info = vk::ComputePipelineCreateInfo::builder()
             .stage(blur_stage.build())
             .layout(blur_pipeline_layout);
+        // SAFETY: Valid device, pipeline layout, and shader module.
         let blur_pipeline = match unsafe {
             device.create_compute_pipelines(
                 vk::PipelineCache::null(),
@@ -354,6 +379,7 @@ impl VulkanCommon {
         } {
             Ok(pipelines) => pipelines[0],
             Err((_, err)) => {
+                // SAFETY: Cleaning up pipeline and descriptor set layouts on pipeline creation failure.
                 unsafe {
                     device.destroy_pipeline_layout(blur_pipeline_layout, None);
                     device.destroy_descriptor_set_layout(blur_layout, None);
@@ -382,6 +408,7 @@ impl VulkanCommon {
 
         let main_layout_info =
             vk::DescriptorSetLayoutCreateInfo::builder().bindings(&main_bindings);
+        // SAFETY: Valid device and layout create info.
         let main_layout = unsafe {
             device
                 .create_descriptor_set_layout(&main_layout_info, None)
@@ -391,10 +418,12 @@ impl VulkanCommon {
         let main_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
             .set_layouts(std::slice::from_ref(&main_layout))
             .push_constant_ranges(push_constant_ranges);
+        // SAFETY: Valid device, descriptor set layout, and push constant ranges.
         let main_pipeline_layout =
             match unsafe { device.create_pipeline_layout(&main_pipeline_layout_info, None) } {
                 Ok(layout) => layout,
                 Err(e) => {
+                    // SAFETY: Layout was created above and must be cleaned up on error.
                     unsafe { device.destroy_descriptor_set_layout(main_layout, None) };
                     return Err(format!("Failed to create main pipeline layout: {e:?}"));
                 }
@@ -404,6 +433,7 @@ impl VulkanCommon {
             match crate::vulkan::pipeline::create_compute_shader(device, shader_source) {
                 Ok(s) => s,
                 Err(e) => {
+                    // SAFETY: Cleaning up pipeline layout and descriptor set layout on shader creation failure.
                     unsafe {
                         device.destroy_pipeline_layout(main_pipeline_layout, None);
                         device.destroy_descriptor_set_layout(main_layout, None);
@@ -420,6 +450,7 @@ impl VulkanCommon {
         let main_pipe_info = vk::ComputePipelineCreateInfo::builder()
             .stage(main_stage.build())
             .layout(main_pipeline_layout);
+        // SAFETY: Valid device, pipeline layout, and shader module.
         let main_pipeline = match unsafe {
             device.create_compute_pipelines(
                 vk::PipelineCache::null(),
@@ -429,6 +460,7 @@ impl VulkanCommon {
         } {
             Ok(pipelines) => pipelines[0],
             Err((_, err)) => {
+                // SAFETY: Cleaning up pipeline and descriptor set layouts on pipeline creation failure.
                 unsafe {
                     device.destroy_pipeline_layout(main_pipeline_layout, None);
                     device.destroy_descriptor_set_layout(main_layout, None);

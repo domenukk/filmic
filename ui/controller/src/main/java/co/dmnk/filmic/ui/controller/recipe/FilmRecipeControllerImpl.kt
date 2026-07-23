@@ -72,6 +72,69 @@ class FilmRecipeControllerImpl(
         updateRecipe { it.copy(chromaticAberrationAmount = chromaticAberrationAmount) }
     override fun setLensDistortionAmount(lensDistortionAmount: Float) =
         updateRecipe { it.copy(lensDistortionAmount = lensDistortionAmount) }
+
+    // Per-channel tone curves
+    override fun setCurvesToeR(curvesToeR: Float) =
+        updateRecipe { it.copy(curvesToeR = curvesToeR) }
+    override fun setCurvesToeG(curvesToeG: Float) =
+        updateRecipe { it.copy(curvesToeG = curvesToeG) }
+    override fun setCurvesToeB(curvesToeB: Float) =
+        updateRecipe { it.copy(curvesToeB = curvesToeB) }
+    override fun setCurvesShoulderR(curvesShoulderR: Float) =
+        updateRecipe { it.copy(curvesShoulderR = curvesShoulderR) }
+    override fun setCurvesShoulderG(curvesShoulderG: Float) =
+        updateRecipe { it.copy(curvesShoulderG = curvesShoulderG) }
+    override fun setCurvesShoulderB(curvesShoulderB: Float) =
+        updateRecipe { it.copy(curvesShoulderB = curvesShoulderB) }
+
+    // HSL selective color – saturation
+    override fun setHslSatReds(hslSatReds: Float) =
+        updateRecipe { it.copy(hslSatReds = hslSatReds) }
+    override fun setHslSatOranges(hslSatOranges: Float) =
+        updateRecipe { it.copy(hslSatOranges = hslSatOranges) }
+    override fun setHslSatYellows(hslSatYellows: Float) =
+        updateRecipe { it.copy(hslSatYellows = hslSatYellows) }
+    override fun setHslSatGreens(hslSatGreens: Float) =
+        updateRecipe { it.copy(hslSatGreens = hslSatGreens) }
+    override fun setHslSatCyans(hslSatCyans: Float) =
+        updateRecipe { it.copy(hslSatCyans = hslSatCyans) }
+    override fun setHslSatBlues(hslSatBlues: Float) =
+        updateRecipe { it.copy(hslSatBlues = hslSatBlues) }
+    override fun setHslSatPurples(hslSatPurples: Float) =
+        updateRecipe { it.copy(hslSatPurples = hslSatPurples) }
+    override fun setHslSatMagentas(hslSatMagentas: Float) =
+        updateRecipe { it.copy(hslSatMagentas = hslSatMagentas) }
+
+    // HSL selective color – luminance
+    override fun setHslLumReds(hslLumReds: Float) =
+        updateRecipe { it.copy(hslLumReds = hslLumReds) }
+    override fun setHslLumOranges(hslLumOranges: Float) =
+        updateRecipe { it.copy(hslLumOranges = hslLumOranges) }
+    override fun setHslLumYellows(hslLumYellows: Float) =
+        updateRecipe { it.copy(hslLumYellows = hslLumYellows) }
+    override fun setHslLumGreens(hslLumGreens: Float) =
+        updateRecipe { it.copy(hslLumGreens = hslLumGreens) }
+    override fun setHslLumCyans(hslLumCyans: Float) =
+        updateRecipe { it.copy(hslLumCyans = hslLumCyans) }
+    override fun setHslLumBlues(hslLumBlues: Float) =
+        updateRecipe { it.copy(hslLumBlues = hslLumBlues) }
+    override fun setHslLumPurples(hslLumPurples: Float) =
+        updateRecipe { it.copy(hslLumPurples = hslLumPurples) }
+    override fun setHslLumMagentas(hslLumMagentas: Float) =
+        updateRecipe { it.copy(hslLumMagentas = hslLumMagentas) }
+
+    // Split toning
+    override fun setSplitShadowHue(splitShadowHue: Float) =
+        updateRecipe { it.copy(splitShadowHue = splitShadowHue) }
+    override fun setSplitShadowSaturation(splitShadowSaturation: Float) =
+        updateRecipe { it.copy(splitShadowSaturation = splitShadowSaturation) }
+    override fun setSplitHighlightHue(splitHighlightHue: Float) =
+        updateRecipe { it.copy(splitHighlightHue = splitHighlightHue) }
+    override fun setSplitHighlightSaturation(splitHighlightSaturation: Float) =
+        updateRecipe { it.copy(splitHighlightSaturation = splitHighlightSaturation) }
+    override fun setSplitBalance(splitBalance: Float) =
+        updateRecipe { it.copy(splitBalance = splitBalance) }
+
     override fun setLogMode(logMode: Boolean) = updateRecipe { it.copy(logMode = logMode) }
     override fun setTonemapMode(tonemapMode: Int) =
         updateRecipe { it.copy(tonemapMode = tonemapMode) }
@@ -122,7 +185,42 @@ class FilmRecipeControllerImpl(
                 grainRoughness = preset.grainRoughness,
                 grainColorCorrelation = preset.grainColorCorrelation,
                 chromaticAberrationAmount = preset.chromaticAberrationAmount,
-                lensDistortionAmount = preset.lensDistortionAmount
+                lensDistortionAmount = preset.lensDistortionAmount,
+
+                // Per-channel tone curves
+                curvesToeR = preset.curvesToeR,
+                curvesToeG = preset.curvesToeG,
+                curvesToeB = preset.curvesToeB,
+                curvesShoulderR = preset.curvesShoulderR,
+                curvesShoulderG = preset.curvesShoulderG,
+                curvesShoulderB = preset.curvesShoulderB,
+
+                // HSL selective color – saturation
+                hslSatReds = preset.hslSatReds,
+                hslSatOranges = preset.hslSatOranges,
+                hslSatYellows = preset.hslSatYellows,
+                hslSatGreens = preset.hslSatGreens,
+                hslSatCyans = preset.hslSatCyans,
+                hslSatBlues = preset.hslSatBlues,
+                hslSatPurples = preset.hslSatPurples,
+                hslSatMagentas = preset.hslSatMagentas,
+
+                // HSL selective color – luminance
+                hslLumReds = preset.hslLumReds,
+                hslLumOranges = preset.hslLumOranges,
+                hslLumYellows = preset.hslLumYellows,
+                hslLumGreens = preset.hslLumGreens,
+                hslLumCyans = preset.hslLumCyans,
+                hslLumBlues = preset.hslLumBlues,
+                hslLumPurples = preset.hslLumPurples,
+                hslLumMagentas = preset.hslLumMagentas,
+
+                // Split toning
+                splitShadowHue = preset.splitShadowHue,
+                splitShadowSaturation = preset.splitShadowSaturation,
+                splitHighlightHue = preset.splitHighlightHue,
+                splitHighlightSaturation = preset.splitHighlightSaturation,
+                splitBalance = preset.splitBalance
             )
         }
     }

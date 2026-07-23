@@ -23,11 +23,13 @@ impl std::fmt::Debug for ShaderModuleWrapper<'_> {
 }
 
 impl<'a> ShaderModuleWrapper<'a> {
+    /// Creates a new RAII wrapper that will destroy the shader module on drop.
     #[must_use]
     pub fn new(device: &'a Device, module: vk::ShaderModule) -> Self {
         Self { device, module }
     }
 
+    /// Returns the underlying Vulkan shader module handle.
     #[must_use]
     pub fn module(&self) -> vk::ShaderModule {
         self.module
@@ -77,6 +79,8 @@ pub fn create_compute_shader<'a>(
     Ok(ShaderModuleWrapper::new(device, shader_module))
 }
 
+/// Produces a specialised GLSL source string by replacing compile-time
+/// placeholder tokens with the given pipeline configuration values.
 #[must_use]
 pub fn get_specialized_shader_source(
     base_source: &str,
@@ -545,6 +549,10 @@ impl ComputeDispatcher {
         Ok(())
     }
 
+    /// Destroys all Vulkan objects owned by this dispatcher (pipeline, layout,
+    /// descriptor pool, and descriptor set layout).
+    ///
+    /// The struct must not be used after calling this method.
     pub fn destroy(&self, device: &Device) {
         // SAFETY: We ensure that the handles being destroyed are valid and owned by this instance.
         unsafe {

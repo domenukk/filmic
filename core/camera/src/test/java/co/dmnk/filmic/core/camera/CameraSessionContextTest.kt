@@ -32,13 +32,10 @@ class CameraSessionContextTest {
             filePathGenerator = mockk<FilePathGenerator>(),
             focusMeteringEvents = mockk(),
             videoCaptureControlEvents = mockk(),
-            imageCaptureEvents = mockk(),
             currentCameraState = MutableStateFlow(CameraState()),
             surfaceRequests = MutableStateFlow(null),
-            transientSettings = MutableStateFlow(null),
-            histogramData = MutableStateFlow(null)
+            transientSettings = MutableStateFlow(null)
         )
         assertTrue(context.surfaceRequests.value == null)
-        assertTrue(context.histogramData.value == null)
     }
 }

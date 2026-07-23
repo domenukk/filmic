@@ -7,7 +7,7 @@ use std::{
 #[derive(Debug)]
 pub struct ZslFrame {
     #[cfg(target_os = "android")]
-    pub guard: crate::jni::HardwareBufferGuard,
+    pub guard: jni::HardwareBufferGuard,
     #[cfg(not(target_os = "android"))]
     pub ptr: *mut std::ffi::c_void,
     pub timestamp_ns: u64,
@@ -41,7 +41,7 @@ pub fn pop_burst_frames(count: usize) -> Vec<ZslFrame> {
     let mut buffer = match get_zsl_buffer().lock() {
         Ok(guard) => guard,
         Err(poisoned) => {
-            eprintln!("Warning: ZSL buffer mutex was poisoned, recovering");
+            log::warn!("ZSL buffer mutex was poisoned, recovering");
             poisoned.into_inner()
         }
     };
@@ -60,51 +60,54 @@ pub mod vulkan;
 
 pub mod shaders;
 
-/// Uploads a 3D LUT (Look-Up Table) to the Vulkan rendering context.
-///
-/// On non-Android targets this is a no-op.
-pub fn load_lut(data: Vec<u8>) {
-    #[cfg(target_os = "android")]
-    {
-        match crate::jni::get_vulkan_context().lock() {
-            Ok(mut guard) => {
-                if let Some(ctx) = guard.as_mut() {
-                    if let Err(e) = ctx.load_lut(data) {
-                        log::error!("Failed to load LUT: {}", e);
-                    }
-                } else {
-                    log::warn!("Failed to load LUT: VulkanContext is not initialized");
-                }
-            }
-            Err(e) => {
-                log::error!("Failed to lock VulkanContext for loading LUT: {:?}", e);
-            }
-        }
-    }
-    #[cfg(not(target_os = "android"))]
-    {
-        drop(data);
-    }
-}
-
 pub mod alignment;
 pub mod jni;
 pub mod pipeline;
 pub mod recipe;
 
-pub use pipeline::{encode_jpeg, export_dng, process_external_raw_bytes};
+pub use pipeline::{encode_jpeg, export_dng};
 pub use recipe::FilmRecipe;
+
+/// Default JPEG quality (0–100) used by the FFI still-capture entry point.
+const DEFAULT_JPEG_QUALITY: u8 = 95;
+
+/// FFI entry point: decodes and grades external RAW bytes, returning JPEG bytes.
+///
+/// This is a thin, foreign-language-friendly wrapper over
+/// [`pipeline::process_external_raw_bytes`]; it fixes the output to a single
+/// JPEG at [`DEFAULT_JPEG_QUALITY`] and flattens the rich pipeline error into
+/// [`EngineError`].
+///
+/// # Errors
+///
+/// Returns [`EngineError::ProcessingError`] if decoding, GPU processing, or JPEG
+/// encoding fails.
+#[uniffi::export]
+#[allow(clippy::needless_pass_by_value)] // UniFFI requires owned values at the FFI boundary
+pub fn process_external_raw_bytes(
+    file_bytes: Vec<u8>,
+    recipe: FilmRecipe,
+    width: u32,
+    height: u32,
+) -> Result<Vec<u8>, EngineError> {
+    let output = pipeline::process_external_raw_bytes(
+        file_bytes,
+        recipe,
+        width,
+        height,
+        DEFAULT_JPEG_QUALITY,
+        pipeline::formats::OutputFormat::Jpeg,
+    )
+    .map_err(|e| {
+        log::error!("process_external_raw_bytes failed: {e}");
+        EngineError::ProcessingError
+    })?;
+    output.jpeg.ok_or(EngineError::ProcessingError)
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_load_lut_mock() {
-        // Just verify it doesn't panic on host
-        let fallback_lut = vec![0u8; 1024];
-        load_lut(fallback_lut);
-    }
 
     #[test]
     fn test_zsl_buffer_operations() {

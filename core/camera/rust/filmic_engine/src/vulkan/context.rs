@@ -39,6 +39,7 @@ unsafe impl Sync for NativeWindowGuard {}
 impl Drop for NativeWindowGuard {
     fn drop(&mut self) {
         if !self.0.is_null() {
+            // SAFETY: Pointer is non-null (checked above) and was obtained from JNI.
             unsafe {
                 ndk_sys::ANativeWindow_release(self.0);
             }
@@ -79,6 +80,11 @@ impl std::fmt::Debug for EncoderSurface {
 
 #[cfg(target_os = "android")]
 impl EncoderSurface {
+    /// Creates a new encoder surface backed by its own Vulkan swapchain.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if swapchain, fence, or semaphore creation fails.
     pub fn new(
         entry: &ash::Entry,
         instance: &ash::Instance,
@@ -127,6 +133,7 @@ impl EncoderSurface {
                 .map_err(|e| format!("Failed to create encoder swapchain: {:?}", e))?
         };
 
+        // SAFETY: Swapchain was just created successfully above.
         let swapchain_images = unsafe {
             swapchain_loader
                 .get_swapchain_images(swapchain)
@@ -137,18 +144,22 @@ impl EncoderSurface {
         };
 
         let fence_info = vk::FenceCreateInfo::builder().flags(vk::FenceCreateFlags::SIGNALED);
+        // SAFETY: Valid device handle and create info.
         let fence = match unsafe { device.create_fence(&fence_info, None) } {
             Ok(f) => f,
             Err(e) => {
+                // SAFETY: Swapchain was created above and must be cleaned up on error.
                 unsafe { swapchain_loader.destroy_swapchain(swapchain, None) };
                 return Err(format!("Failed to create encoder fence: {:?}", e));
             }
         };
 
         let semaphore_info = vk::SemaphoreCreateInfo::builder();
+        // SAFETY: Valid device handle and create info.
         let acquire_semaphore = match unsafe { device.create_semaphore(&semaphore_info, None) } {
             Ok(s) => s,
             Err(e) => {
+                // SAFETY: Cleaning up previously created resources on error.
                 unsafe {
                     device.destroy_fence(fence, None);
                     swapchain_loader.destroy_swapchain(swapchain, None);
@@ -184,6 +195,7 @@ impl EncoderSurface {
         source_width: u32,
         source_height: u32,
     ) -> Result<(), String> {
+        // SAFETY: Fence handle is valid and was created by this device.
         unsafe {
             device
                 .wait_for_fences(&[self.fence], true, GPU_FENCE_TIMEOUT_NS)
@@ -193,6 +205,7 @@ impl EncoderSurface {
                 .map_err(|e| format!("Failed to reset encoder fence: {:?}", e))?;
         }
 
+        // SAFETY: Swapchain, semaphore, and device handles are valid.
         let (image_index, _) = match unsafe {
             self.swapchain_loader.acquire_next_image(
                 self.swapchain,
@@ -217,6 +230,7 @@ impl EncoderSurface {
             .command_pool(command_pool)
             .level(vk::CommandBufferLevel::PRIMARY)
             .command_buffer_count(1);
+        // SAFETY: Valid device, command pool, and allocation info.
         let cmd = unsafe {
             device
                 .allocate_command_buffers(&alloc_info)
@@ -230,6 +244,7 @@ impl EncoderSurface {
 
         let begin_info = vk::CommandBufferBeginInfo::builder()
             .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
+        // SAFETY: Command buffer was just allocated and is in initial state.
         unsafe {
             device
                 .begin_command_buffer(cmd, &begin_info)
@@ -266,6 +281,7 @@ impl EncoderSurface {
                 layer_count: 1,
             });
 
+        // SAFETY: Command buffer is recording and all image handles are valid.
         unsafe {
             device.cmd_pipeline_barrier(
                 cmd,
@@ -308,6 +324,7 @@ impl EncoderSurface {
                 },
             ]);
 
+        // SAFETY: Command buffer is recording; source and destination images are in the correct layouts.
         unsafe {
             device.cmd_blit_image(
                 cmd,
@@ -349,6 +366,7 @@ impl EncoderSurface {
                 layer_count: 1,
             });
 
+        // SAFETY: Command buffer is recording; all handles are valid. Queue is idle after fence wait.
         unsafe {
             device.cmd_pipeline_barrier(
                 cmd,
@@ -412,6 +430,7 @@ impl EncoderSurface {
         instance: &ash::Instance,
         device: &ash::Device,
     ) {
+        // SAFETY: All handles are valid. device_wait_idle ensures no in-flight work.
         unsafe {
             if let Err(e) = device.device_wait_idle() {
                 ndk_sys::__android_log_print(
@@ -437,7 +456,6 @@ pub struct VulkanContext {
     surface: vk::SurfaceKHR,
     window_guard: NativeWindowGuard,
     device: ash::Device,
-    lut_image: Option<crate::vulkan::memory::GpuImage3D>,
     preview_pipeline: Option<PreviewPipeline>,
     gpu_pipeline: Option<crate::vulkan::gpu_pipeline::GpuPipeline>,
     command_pool: vk::CommandPool,
@@ -464,12 +482,21 @@ impl std::fmt::Debug for VulkanContext {
 
 #[cfg(target_os = "android")]
 impl VulkanContext {
+    /// Creates a new [`VulkanContext`] from an Android native window.
+    ///
+    /// Initialises the Vulkan instance, device, queues, and optionally the
+    /// preview and offline GPU pipelines.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if Vulkan instance/device creation or surface setup fails.
     pub fn new<'local>(
         _env: &mut jni::JNIEnv<'local>,
         window_guard: NativeWindowGuard,
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let window_ptr = window_guard.0;
         let engine = VulkanEngine::new()?;
+        // SAFETY: Tag and format string are valid C string literals.
         unsafe {
             ndk_sys::__android_log_print(
                 ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
@@ -483,9 +510,11 @@ impl VulkanContext {
 
         let android_surface_loader =
             ash::extensions::khr::AndroidSurface::new(&engine.entry, &engine.instance);
+        // SAFETY: Instance and native window pointer are valid.
         let surface = unsafe {
             android_surface_loader.create_android_surface(&android_surface_create_info, None)?
         };
+        // SAFETY: Tag and format string are valid C string literals.
         unsafe {
             ndk_sys::__android_log_print(
                 ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
@@ -505,7 +534,7 @@ impl VulkanContext {
 
         let device_extension_names = [
             ash::extensions::khr::Swapchain::name().as_ptr(),
-            ash::vk::AndroidExternalMemoryAndroidHardwareBufferFn::name().as_ptr(),
+            vk::AndroidExternalMemoryAndroidHardwareBufferFn::name().as_ptr(),
             c"VK_EXT_queue_family_foreign".as_ptr(),
             c"VK_KHR_external_memory".as_ptr(),
             c"VK_KHR_sampler_ycbcr_conversion".as_ptr(),
@@ -519,6 +548,7 @@ impl VulkanContext {
             .enabled_extension_names(&device_extension_names)
             .push_next(&mut features11);
 
+        // SAFETY: Instance, physical device, and create info are valid.
         let device = unsafe {
             engine
                 .instance
@@ -528,7 +558,9 @@ impl VulkanContext {
         let pool_info = vk::CommandPoolCreateInfo::builder()
             .queue_family_index(queue_family_index)
             .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER);
+        // SAFETY: Device and queue family index are valid.
         let command_pool = unsafe { device.create_command_pool(&pool_info, None)? };
+        // SAFETY: Queue family and index are within valid ranges.
         let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
 
         let preview_pipeline = PreviewPipeline::new(
@@ -552,7 +584,6 @@ impl VulkanContext {
             surface,
             window_guard,
             device,
-            lut_image: None,
             preview_pipeline,
             gpu_pipeline,
             command_pool,
@@ -579,6 +610,7 @@ impl VulkanContext {
 
         let android_surface_loader =
             ash::extensions::khr::AndroidSurface::new(&self.engine.entry, &self.engine.instance);
+        // SAFETY: Instance and native window pointer are valid.
         let enc_surface = unsafe {
             android_surface_loader
                 .create_android_surface(&android_surface_create_info, None)
@@ -588,6 +620,7 @@ impl VulkanContext {
         let (pdevice, _) = self.engine.pick_physical_device().map_err(|e| {
             let surface_loader =
                 ash::extensions::khr::Surface::new(&self.engine.entry, &self.engine.instance);
+            // SAFETY: Surface was just created and must be cleaned up on error.
             unsafe { surface_loader.destroy_surface(enc_surface, None) };
             format!("Failed to pick physical device: {:?}", e)
         })?;
@@ -604,11 +637,13 @@ impl VulkanContext {
             Err(err) => {
                 let surface_loader =
                     ash::extensions::khr::Surface::new(&self.engine.entry, &self.engine.instance);
+                // SAFETY: Surface must be cleaned up since EncoderSurface creation failed.
                 unsafe { surface_loader.destroy_surface(enc_surface, None) };
                 return Err(err);
             }
         };
 
+        // SAFETY: Tag and format arguments are valid C strings.
         unsafe {
             ndk_sys::__android_log_print(
                 ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
@@ -633,6 +668,7 @@ impl VulkanContext {
             unsafe {
                 encoder.destroy(&self.engine.entry, &self.engine.instance, &self.device);
             }
+            // SAFETY: Tag and format string are valid C string literals.
             unsafe {
                 ndk_sys::__android_log_print(
                     ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
@@ -657,6 +693,7 @@ impl VulkanContext {
 
         if self.thermal_throttled && self.render_count % 2 == 0 {
             // Skip frame blitting completely under thermal severe to save 50% GPU load
+            // SAFETY: Tag and format string are valid C string literals.
             unsafe {
                 ndk_sys::__android_log_print(
                     ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
@@ -670,7 +707,7 @@ impl VulkanContext {
         if let Some(pipeline) = &mut self.preview_pipeline {
             // SAFETY: The caller guarantees that `ahb_ptr` is valid.
             unsafe {
-                pipeline.render(ahb_ptr, self.lut_image.as_ref(), self.thermal_throttled)?;
+                pipeline.render(ahb_ptr, None, self.thermal_throttled)?;
             }
 
             // If an encoder surface is bound, also blit the intermediate image to it.
@@ -692,6 +729,7 @@ impl VulkanContext {
                         )
                     } {
                         // Log but don't fail the preview render for encoder errors
+                        // SAFETY: Tag and format arguments are valid C strings.
                         unsafe {
                             ndk_sys::__android_log_print(
                                 ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
@@ -708,6 +746,15 @@ impl VulkanContext {
         Ok(())
     }
 
+    /// Processes a raw image offline through the GPU pipeline and returns JPEG bytes.
+    ///
+    /// Unlike the preview path, this allocates transient GPU resources per call
+    /// and is intended for still-capture processing.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the GPU pipeline is uninitialised, processing fails,
+    /// or JPEG encoding fails.
     pub fn process_offline_capture(
         &mut self,
         raw_bytes: &[u8],
@@ -730,14 +777,7 @@ impl VulkanContext {
                 command_pool: self.command_pool,
             };
 
-            let rgba_bytes = pipeline.process(
-                &ctx,
-                raw_bytes,
-                width,
-                height,
-                recipe,
-                self.lut_image.as_ref(),
-            )?;
+            let rgba_bytes = pipeline.process(&ctx, raw_bytes, width, height, recipe, None)?;
 
             // GPU pipeline outputs RGBA (4 bytes/pixel) — strip alpha for RGB JPEG encoding
             let pixel_count = (width as usize)
@@ -764,8 +804,11 @@ impl VulkanContext {
         }
     }
 
+    /// Enables or disables thermal throttling, which drops every other preview
+    /// frame to reduce GPU load under thermal pressure.
     pub fn set_thermal_throttling(&mut self, throttled: bool) {
         self.thermal_throttled = throttled;
+        // SAFETY: Tag and format arguments are valid C strings.
         unsafe {
             ndk_sys::__android_log_print(
                 ndk_sys::android_LogPriority::ANDROID_LOG_INFO.0 as _, // INFO
@@ -775,54 +818,6 @@ impl VulkanContext {
                     .as_ptr(),
             );
         }
-    }
-
-    pub fn load_lut(&mut self, data: Vec<u8>) -> Result<(), String> {
-        let content = std::str::from_utf8(&data)
-            .map_err(|e| format!("Invalid UTF-8 data for LUT: {:?}", e))?;
-        let preset = crate::color_science::lut::FilmPreset::from_cube(content)
-            .map_err(|e| format!("Failed to parse LUT CUBE format: {:?}", e))?;
-        let (p_device, _) = self
-            .engine
-            .pick_physical_device()
-            .map_err(|e| format!("Failed to pick physical device: {:?}", e))?;
-
-        let image_size = preset.size as u32;
-        let num_elements = (image_size as usize)
-            .checked_mul(image_size as usize)
-            .and_then(|n| n.checked_mul(image_size as usize))
-            .and_then(|n| n.checked_mul(4))
-            .ok_or_else(|| "Integer overflow calculating LUT elements".to_string())?;
-
-        if preset.raw_floats.len() != num_elements {
-            return Err(format!(
-                "LUT float data length mismatch: expected {}, got {}",
-                num_elements,
-                preset.raw_floats.len()
-            ));
-        }
-
-        let gpu_image = crate::vulkan::memory::GpuImage3D::new(
-            &self.engine.instance,
-            p_device,
-            &self.device,
-            image_size,
-        )
-        .map_err(|e| format!("Failed to create GPU 3D image for LUT: {:?}", e))?;
-
-        let data_bytes = (num_elements as u64)
-            .checked_mul(4)
-            .ok_or_else(|| "Integer overflow calculating LUT byte size".to_string())?;
-
-        gpu_image
-            .write_data(&self.device, &preset.raw_floats, data_bytes)
-            .map_err(|e| format!("Failed to write LUT data to GPU: {:?}", e))?;
-
-        if let Some(old) = self.lut_image.take() {
-            old.destroy(&self.device);
-        }
-        self.lut_image = Some(gpu_image);
-        Ok(())
     }
 }
 
@@ -836,11 +831,6 @@ impl Drop for VulkanContext {
             pipeline.destroy();
         }
         self.preview_pipeline.take();
-
-        // Destroy the LUT image before the device
-        if let Some(lut) = self.lut_image.take() {
-            lut.destroy(&self.device);
-        }
 
         // SAFETY: The handles are valid and owned by this context.
         unsafe {

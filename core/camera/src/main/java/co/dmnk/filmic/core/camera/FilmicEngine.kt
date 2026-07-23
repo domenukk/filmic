@@ -15,7 +15,6 @@
  */
 package co.dmnk.filmic.core.camera
 
-import android.content.Context
 import android.util.Log
 import android.view.Surface
 import uniffi.filmic_engine.FilmRecipe
@@ -30,39 +29,6 @@ object FilmicEngine {
             } catch (e: UnsatisfiedLinkError) {
                 Log.e("FilmicEngine", "Failed to load filmic_engine library", e)
             }
-        }
-    }
-
-    fun loadLutFromAsset(context: Context, assetPath: String) {
-        if (System.getProperty("skip_native_lib_load") == "true") return
-        if (assetPath.isEmpty()) return
-        try {
-            val afd = context.assets.openFd(assetPath)
-            val channel = java.io.FileInputStream(afd.fileDescriptor).channel
-            val byteBuffer = channel.map(
-                java.nio.channels.FileChannel.MapMode.READ_ONLY,
-                afd.startOffset,
-                afd.length
-            )
-            try {
-                loadLutDirectNative(byteBuffer)
-            } catch (e: UnsatisfiedLinkError) {
-                Log.w(
-                    "FilmicEngine",
-                    "loadLutDirectNative not linked, falling back to loadLutNative"
-                )
-                // Fallback to legacy byte array copy
-                val inputStream = context.assets.open(assetPath)
-                val bytes = inputStream.readBytes()
-                inputStream.close()
-                loadLutNative(bytes)
-            } catch (e: Exception) {
-                Log.e("FilmicEngine", "loadLut failed", e)
-            } finally {
-                afd.close()
-            }
-        } catch (e: Exception) {
-            Log.e("FilmicEngine", "Failed to memory map LUT asset: $assetPath", e)
         }
     }
 
@@ -123,131 +89,18 @@ object FilmicEngine {
     }
 
     /**
-     * Color transformation matrices per film stock.
-     * Column-major 4×4 (matches Vulkan/WGSL convention): multiply vec4(r,g,b,1).
-     * Fourth column encodes additive offset, fourth row is always [0,0,0,1].
+     * Pushes [recipe] to the native engine as the active grading recipe.
+     *
+     * The live preview and still/video capture pipeline read the active recipe
+     * every frame via UniFFI, so changes take effect immediately. The recipe's
+     * `colorMatrix` is carried as a field, so no separate matrix plumbing is
+     * required.
      */
-    private val filmStockColorMatrices = mapOf(
-        "Faded Newsprint" to floatArrayOf(
-            1.05f, 0.02f, -0.02f, 0f,
-            -0.05f, 1.02f, 0.02f, 0f,
-            -0.03f, -0.04f, 1.08f, 0f,
-            0.01f, 0.005f, -0.01f, 1f
-        ),
-        "Sunday Morning" to floatArrayOf(
-            1.10f, 0.05f, 0.00f, 0f,
-            0.02f, 1.00f, 0.01f, 0f,
-            -0.04f, -0.02f, 0.95f, 0f,
-            0.02f, 0.01f, -0.005f, 1f
-        ),
-        "Iron & Silver" to floatArrayOf(
-            0.299f, 0.299f, 0.299f, 0f,
-            0.587f, 0.587f, 0.587f, 0f,
-            0.114f, 0.114f, 0.114f, 0f,
-            0f, 0f, 0f, 1f
-        ),
-        "Vivid 400" to floatArrayOf(
-            1.20f, -0.05f, -0.03f, 0f,
-            -0.02f, 1.15f, -0.02f, 0f,
-            -0.01f, -0.03f, 1.18f, 0f,
-            0f, 0f, 0f, 1f
-        ),
-        "Golden 200" to floatArrayOf(
-            1.08f, 0.06f, 0.00f, 0f,
-            0.03f, 1.05f, 0.02f, 0f,
-            -0.05f, -0.03f, 0.92f, 0f,
-            0.02f, 0.015f, -0.01f, 1f
-        ),
-        "Classic B&W" to floatArrayOf(
-            0.33f, 0.33f, 0.33f, 0f,
-            0.50f, 0.50f, 0.50f, 0f,
-            0.17f, 0.17f, 0.17f, 0f,
-            0f, 0f, 0f, 1f
-        ),
-        "Nostalgic Sun" to floatArrayOf(
-            1.15f, 0.10f, 0.02f, 0f,
-            0.05f, 0.98f, 0.00f, 0f,
-            -0.08f, -0.06f, 0.85f, 0f,
-            0.03f, 0.02f, -0.02f, 1f
-        )
-    )
-
-    /** Identity matrix — no color transformation. */
-    private val IDENTITY_MATRIX = floatArrayOf(
-        1f, 0f, 0f, 0f,
-        0f, 1f, 0f, 0f,
-        0f, 0f, 1f, 0f,
-        0f, 0f, 0f, 1f
-    )
-
-    fun updateRecipe(recipe: FilmRecipe, colorMatrix: FloatArray, blackLevel: Float) {
+    fun setFilmRecipe(recipe: FilmRecipe) {
         try {
-            updateRecipeNative(
-                smartAwb = recipe.smartAwb,
-                temperature = recipe.temperature,
-                tint = recipe.tint,
-                shadowLift = recipe.shadowLift,
-                highlightRolloff = recipe.highlightRolloff,
-                saturation = recipe.saturation,
-                contrast = recipe.contrast,
-                clarity = recipe.clarity,
-                sharpening = recipe.sharpening,
-                denoiseChroma = recipe.denoiseChroma,
-                denoiseLuma = recipe.denoiseLuma,
-                facePriorityWeight = recipe.facePriorityWeight,
-                vignetteAmount = recipe.vignetteAmount,
-                hdrIntensity = recipe.hdrIntensity,
-                curvesMidpoint = recipe.curvesMidpoint,
-                lightLeakIntensity = recipe.lightLeakIntensity,
-                halationAmount = recipe.halationAmount,
-                grainAmount = recipe.grainAmount,
-                grainRoughness = recipe.grainRoughness,
-                grainColorCorrelation = recipe.grainColorCorrelation,
-                iso = recipe.iso.toInt(),
-                exposureCompensation = recipe.exposureCompensation,
-                peakingSensitivity = recipe.peakingSensitivity,
-                peakingColor = recipe.peakingColor,
-                zebraStripesEnabled = recipe.zebraStripesEnabled,
-                falseColorEnabled = recipe.falseColorEnabled,
-                waveformEnabled = recipe.waveformEnabled,
-                logMode = recipe.logMode.toInt(),
-                tonemapMode = recipe.tonemapMode,
-                blackLevel = blackLevel,
-                // Per-channel tone curves
-                curvesToeR = recipe.curvesToeR,
-                curvesToeG = recipe.curvesToeG,
-                curvesToeB = recipe.curvesToeB,
-                curvesShoulderR = recipe.curvesShoulderR,
-                curvesShoulderG = recipe.curvesShoulderG,
-                curvesShoulderB = recipe.curvesShoulderB,
-                // HSL selective color — saturation
-                hslSatReds = recipe.hslSatReds,
-                hslSatOranges = recipe.hslSatOranges,
-                hslSatYellows = recipe.hslSatYellows,
-                hslSatGreens = recipe.hslSatGreens,
-                hslSatCyans = recipe.hslSatCyans,
-                hslSatBlues = recipe.hslSatBlues,
-                hslSatPurples = recipe.hslSatPurples,
-                hslSatMagentas = recipe.hslSatMagentas,
-                // HSL selective color — luminance
-                hslLumReds = recipe.hslLumReds,
-                hslLumOranges = recipe.hslLumOranges,
-                hslLumYellows = recipe.hslLumYellows,
-                hslLumGreens = recipe.hslLumGreens,
-                hslLumCyans = recipe.hslLumCyans,
-                hslLumBlues = recipe.hslLumBlues,
-                hslLumPurples = recipe.hslLumPurples,
-                hslLumMagentas = recipe.hslLumMagentas,
-                // Split toning
-                splitShadowHue = recipe.splitShadowHue,
-                splitShadowSaturation = recipe.splitShadowSaturation,
-                splitHighlightHue = recipe.splitHighlightHue,
-                splitHighlightSaturation = recipe.splitHighlightSaturation,
-                splitBalance = recipe.splitBalance,
-                colorMatrix = colorMatrix
-            )
+            uniffi.filmic_engine.setFilmRecipe(recipe)
         } catch (e: UnsatisfiedLinkError) {
-            Log.w("FilmicEngine", "updateRecipeNative not linked")
+            Log.w("FilmicEngine", "setFilmRecipe native not linked", e)
         }
     }
 
@@ -280,8 +133,6 @@ object FilmicEngine {
         height: Int
     )
     private external fun setThermalThrottlingNative(throttled: Boolean)
-    private external fun loadLutNative(bytes: ByteArray)
-    private external fun loadLutDirectNative(bytes: java.nio.ByteBuffer)
     private external fun captureRetroactiveFrameNative(timestampNs: Long): ByteArray?
     private external fun captureHiResBurstNative(count: Int): ByteArray?
 
@@ -348,68 +199,4 @@ object FilmicEngine {
         height: Int
     ): ByteArray?
 
-    external fun updateRecipeNative(
-        smartAwb: Boolean,
-        temperature: Float,
-        tint: Float,
-        shadowLift: Float,
-        highlightRolloff: Float,
-        saturation: Float,
-        contrast: Float,
-        clarity: Float,
-        sharpening: Float,
-        denoiseChroma: Float,
-        denoiseLuma: Float,
-        facePriorityWeight: Float,
-        vignetteAmount: Float,
-        hdrIntensity: Float,
-        curvesMidpoint: Float,
-        lightLeakIntensity: Float,
-        halationAmount: Float,
-        grainAmount: Float,
-        grainRoughness: Float,
-        grainColorCorrelation: Float,
-        iso: Int,
-        exposureCompensation: Float,
-        peakingSensitivity: Float,
-        peakingColor: Int,
-        zebraStripesEnabled: Boolean,
-        falseColorEnabled: Boolean,
-        waveformEnabled: Boolean,
-        logMode: Int,
-        tonemapMode: Int,
-        blackLevel: Float,
-        // Per-channel tone curves
-        curvesToeR: Float,
-        curvesToeG: Float,
-        curvesToeB: Float,
-        curvesShoulderR: Float,
-        curvesShoulderG: Float,
-        curvesShoulderB: Float,
-        // HSL selective color — saturation
-        hslSatReds: Float,
-        hslSatOranges: Float,
-        hslSatYellows: Float,
-        hslSatGreens: Float,
-        hslSatCyans: Float,
-        hslSatBlues: Float,
-        hslSatPurples: Float,
-        hslSatMagentas: Float,
-        // HSL selective color — luminance
-        hslLumReds: Float,
-        hslLumOranges: Float,
-        hslLumYellows: Float,
-        hslLumGreens: Float,
-        hslLumCyans: Float,
-        hslLumBlues: Float,
-        hslLumPurples: Float,
-        hslLumMagentas: Float,
-        // Split toning
-        splitShadowHue: Float,
-        splitShadowSaturation: Float,
-        splitHighlightHue: Float,
-        splitHighlightSaturation: Float,
-        splitBalance: Float,
-        colorMatrix: FloatArray
-    )
 }

@@ -114,8 +114,11 @@ class PreviewViewModel @Inject constructor(
 
     val surfaceRequest: StateFlow<SurfaceRequest?> =
         cameraSystemRepository.cameraSystem.getSurfaceRequest()
+    // TODO: Re-implement histogram data pipeline. The histogram overlay toggle
+    // remains wired through the UI; this stub keeps it inert until the engine
+    // exposes histogram data again.
     val histogramData: StateFlow<FloatArray?> =
-        cameraSystemRepository.cameraSystem.getHistogramData()
+        MutableStateFlow<FloatArray?>(null).asStateFlow()
 
     private val _captureEvents = Channel<CaptureEvent>()
     val captureEvents: ReceiveChannel<CaptureEvent> = _captureEvents
@@ -339,6 +342,41 @@ class PreviewViewModel @Inject constructor(
                         denoiseLuma = recipeUiState.denoiseLuma,
                         facePriorityWeight = recipeUiState.facePriorityWeight,
 
+                        // Per-channel tone curves
+                        curvesToeR = recipeUiState.curvesToeR,
+                        curvesToeG = recipeUiState.curvesToeG,
+                        curvesToeB = recipeUiState.curvesToeB,
+                        curvesShoulderR = recipeUiState.curvesShoulderR,
+                        curvesShoulderG = recipeUiState.curvesShoulderG,
+                        curvesShoulderB = recipeUiState.curvesShoulderB,
+
+                        // HSL selective color – saturation
+                        hslSatReds = recipeUiState.hslSatReds,
+                        hslSatOranges = recipeUiState.hslSatOranges,
+                        hslSatYellows = recipeUiState.hslSatYellows,
+                        hslSatGreens = recipeUiState.hslSatGreens,
+                        hslSatCyans = recipeUiState.hslSatCyans,
+                        hslSatBlues = recipeUiState.hslSatBlues,
+                        hslSatPurples = recipeUiState.hslSatPurples,
+                        hslSatMagentas = recipeUiState.hslSatMagentas,
+
+                        // HSL selective color – luminance
+                        hslLumReds = recipeUiState.hslLumReds,
+                        hslLumOranges = recipeUiState.hslLumOranges,
+                        hslLumYellows = recipeUiState.hslLumYellows,
+                        hslLumGreens = recipeUiState.hslLumGreens,
+                        hslLumCyans = recipeUiState.hslLumCyans,
+                        hslLumBlues = recipeUiState.hslLumBlues,
+                        hslLumPurples = recipeUiState.hslLumPurples,
+                        hslLumMagentas = recipeUiState.hslLumMagentas,
+
+                        // Split toning
+                        splitShadowHue = recipeUiState.splitShadowHue,
+                        splitShadowSaturation = recipeUiState.splitShadowSaturation,
+                        splitHighlightHue = recipeUiState.splitHighlightHue,
+                        splitHighlightSaturation = recipeUiState.splitHighlightSaturation,
+                        splitBalance = recipeUiState.splitBalance,
+
                         smartExposure = isoStr == "Auto",
                         iso = (isoStr.toIntOrNull() ?: 400).toUInt(),
                         exposureCompensation = recipeUiState.exposureBias / 3f,
@@ -350,7 +388,6 @@ class PreviewViewModel @Inject constructor(
                         logMode = if (recipeUiState.logMode) 1 else 0,
                         tonemapMode = recipeUiState.tonemapMode,
                         smartAwb = recipeUiState.smartAwb,
-                        autoSmartMode = recipeUiState.autoSmartMode,
                         falseColorEnabled = recipeUiState.falseColorEnabled,
                         waveformEnabled = recipeUiState.waveformEnabled,
                         colorMatrix = listOf(

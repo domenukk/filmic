@@ -25,7 +25,6 @@ import org.junit.Test
 class AspectRatioUiStateTest {
 
     private object DummyRationale : DisableRationale {
-        override val testTag: String = "dummy_tag"
         override val reasonTextResId: Int = 0
     }
 

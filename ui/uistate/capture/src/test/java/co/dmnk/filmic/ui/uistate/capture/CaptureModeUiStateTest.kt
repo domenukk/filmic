@@ -28,7 +28,6 @@ import org.junit.Test
 class CaptureModeUiStateTest {
 
     private object DummyRationale : DisableRationale {
-        override val testTag: String = "dummy_tag"
         override val reasonTextResId: Int = 0
     }
 

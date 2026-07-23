@@ -17,11 +17,9 @@ package co.dmnk.filmic.ui.uistate.capture.compound
 
 import co.dmnk.filmic.ui.uistate.capture.AspectRatioUiState
 import co.dmnk.filmic.ui.uistate.capture.CaptureModeUiState
-import co.dmnk.filmic.ui.uistate.capture.ConcurrentCameraUiState
 import co.dmnk.filmic.ui.uistate.capture.FlashModeUiState
 import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
 import co.dmnk.filmic.ui.uistate.capture.HdrUiState
-import co.dmnk.filmic.ui.uistate.capture.StreamConfigUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -42,40 +40,33 @@ class QuickSettingsUiStateTest {
         val available1 = QuickSettingsUiState.Available(
             aspectRatioUiState = AspectRatioUiState.Unavailable,
             captureModeUiState = CaptureModeUiState.Unavailable,
-            concurrentCameraUiState = ConcurrentCameraUiState.Unavailable,
             flashModeUiState = FlashModeUiState.Unavailable,
             flipLensUiState = FlipLensUiState.Unavailable,
-            hdrUiState = HdrUiState.Unavailable,
-            streamConfigUiState = StreamConfigUiState.Unavailable
+            hdrUiState = HdrUiState.Unavailable
         )
 
         val available2 = QuickSettingsUiState.Available(
             aspectRatioUiState = AspectRatioUiState.Unavailable,
             captureModeUiState = CaptureModeUiState.Unavailable,
-            concurrentCameraUiState = ConcurrentCameraUiState.Unavailable,
             flashModeUiState = FlashModeUiState.Unavailable,
             flipLensUiState = FlipLensUiState.Unavailable,
-            hdrUiState = HdrUiState.Unavailable,
-            streamConfigUiState = StreamConfigUiState.Unavailable
+            hdrUiState = HdrUiState.Unavailable
         )
 
         val available3 = QuickSettingsUiState.Available(
             aspectRatioUiState = AspectRatioUiState.Unavailable,
             captureModeUiState = CaptureModeUiState.Unavailable,
-            concurrentCameraUiState = ConcurrentCameraUiState.Unavailable,
             flashModeUiState = FlashModeUiState.Unavailable,
             flipLensUiState = FlipLensUiState.Unavailable,
             hdrUiState = HdrUiState.Unavailable,
-            streamConfigUiState = StreamConfigUiState.Unavailable,
-            showHistogram = true,
             quickSettingsIsOpen = true,
             focusedQuickSetting = FocusedQuickSetting.ASPECT_RATIO
         )
 
-        assertFalse(available1.showHistogram)
-        assertFalse(available1.showLevel)
         assertFalse(available1.quickSettingsIsOpen)
         assertEquals(FocusedQuickSetting.NONE, available1.focusedQuickSetting)
+        assertFalse(available1.showHistogram)
+        assertFalse(available1.showLevel)
 
         assertEquals(available1, available2)
         assertEquals(available1.hashCode(), available2.hashCode())

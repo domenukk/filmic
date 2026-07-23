@@ -33,7 +33,6 @@ import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
 import co.dmnk.filmic.model.LowLightBoostPriority
 import co.dmnk.filmic.model.StabilizationMode
-import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.model.TestPattern
 import co.dmnk.filmic.model.VideoQuality
 import co.dmnk.filmic.settings.model.CameraConstraints
@@ -63,7 +62,7 @@ class CameraSessionTest {
     @Before
     fun setUp() {
         mockkStatic("co.dmnk.filmic.core.camera.CameraExtKt")
-        mockkStatic("co.dmnk.filmic.core.camera.UseCaseGroupBuilderKt")
+        mockkStatic("co.dmnk.filmic.core.camera.CameraSessionKt")
         mockkStatic("co.dmnk.filmic.core.camera.CoroutineCameraProviderKt")
         mockkStatic("androidx.camera.camera2.interop.Camera2CameraInfo")
         mockkStatic("androidx.camera.camera2.interop.Camera2CameraControl")
@@ -101,12 +100,6 @@ class CameraSessionTest {
             createVideoUseCase(any(), any(), any(), any(), any(), any(), any())
         } returns mockk(relaxed = true)
 
-        every {
-            createUseCaseGroup(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
-            )
-        } returns mockk(relaxed = true)
-
         val transientSettingsFlow = MutableStateFlow<TransientSessionSettings?>(
             TransientSessionSettings(
                 isAudioEnabled = true,
@@ -126,17 +119,23 @@ class CameraSessionTest {
             filePathGenerator = mockk(relaxed = true),
             focusMeteringEvents = mockk(relaxed = true),
             videoCaptureControlEvents = mockk(relaxed = true),
-            imageCaptureEvents = mockk(relaxed = true),
             currentCameraState = MutableStateFlow(CameraState()),
             surfaceRequests = MutableStateFlow(null),
-            transientSettings = transientSettingsFlow,
-            histogramData = MutableStateFlow(null)
+            transientSettings = transientSettingsFlow
         )
+
+        every {
+            with(mockContext) {
+                createUseCaseGroup(
+                    any(), any(), any(), any(), any(), any(), any(), any(), any()
+                )
+            }
+        } returns mockk(relaxed = true)
 
         val singleCameraSettings = PerpetualSessionSettings.SingleCamera(
             aspectRatio = AspectRatio.NINE_SIXTEEN,
             captureMode = CaptureMode.STANDARD,
-            streamConfig = StreamConfig.MULTI_STREAM,
+            activeCameraEffect = null,
             targetFrameRate = 30,
             stabilizationMode = StabilizationMode.ON,
             dynamicRange = DynamicRange.SDR,
@@ -151,7 +150,7 @@ class CameraSessionTest {
             supportedDynamicRanges = setOf(DynamicRange.SDR),
             supportedVideoQualitiesMap = mapOf(DynamicRange.SDR to listOf(VideoQuality.FHD)),
             supportedImageFormatsMap =
-            mapOf(StreamConfig.MULTI_STREAM to setOf(ImageOutputFormat.JPEG)),
+            mapOf(false to setOf(ImageOutputFormat.JPEG)),
             supportedIlluminants = emptySet(),
             supportedFlashModes = setOf(FlashMode.OFF),
             supportedZoomRange = android.util.Range(1f, 8f),
@@ -160,7 +159,7 @@ class CameraSessionTest {
         )
 
         val job = launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) {
-            mockContext.runSingleCameraSession(singleCameraSettings, constraints)
+            with(mockContext) { runSingleCameraSession(singleCameraSettings, constraints) }
         }
 
         testScheduler.advanceUntilIdle()

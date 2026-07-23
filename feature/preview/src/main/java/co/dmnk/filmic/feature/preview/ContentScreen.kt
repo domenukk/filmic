@@ -87,7 +87,6 @@ import co.dmnk.filmic.ui.components.capture.TestableSnackbar
 import co.dmnk.filmic.ui.components.capture.VIDEO_QUALITY_TAG
 import co.dmnk.filmic.ui.components.capture.VideoQualityIcon
 import co.dmnk.filmic.ui.components.capture.ZoomButtonRow
-import co.dmnk.filmic.ui.components.capture.debug.DebugOverlay
 import co.dmnk.filmic.ui.components.capture.quicksettings.QuickSettingsBottomSheet
 import co.dmnk.filmic.ui.components.capture.quicksettings.ui.FlashModeIndicator
 import co.dmnk.filmic.ui.components.capture.quicksettings.ui.HdrIndicator
@@ -100,11 +99,12 @@ import co.dmnk.filmic.ui.controller.SnackBarController
 import co.dmnk.filmic.ui.controller.debug.DebugController
 import co.dmnk.filmic.ui.controller.quicksettings.QuickSettingsController
 import co.dmnk.filmic.ui.controller.recipe.FilmRecipeController
+import co.dmnk.filmic.ui.debug.DebugOverlay
+import co.dmnk.filmic.ui.debug.DebugUiState
 import co.dmnk.filmic.ui.uistate.SnackBarUiState
 import co.dmnk.filmic.ui.uistate.capture.AudioUiState
 import co.dmnk.filmic.ui.uistate.capture.CaptureButtonUiState
 import co.dmnk.filmic.ui.uistate.capture.CaptureModeToggleUiState
-import co.dmnk.filmic.ui.uistate.capture.DebugUiState
 import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
 import co.dmnk.filmic.ui.uistate.capture.ImageWellUiState
 import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
@@ -281,7 +281,7 @@ fun ContentScreen(
         flashModeIndicator = {
             FlashModeIndicator(
                 modifier = it,
-                flashModeUiState = captureUiState.flashModeUiState
+                flashModeUiStateProvider = { captureUiState.flashModeUiState }
             )
         },
         videoQualityIndicator = {
@@ -519,7 +519,7 @@ fun ContentScreen(
         pauseToggleButton = {
             PauseResumeToggleButton(
                 onSetPause = captureController?.let { it::setPaused } ?: { _ -> },
-                currentRecordingState = captureUiState.videoRecordingState
+                currentRecordingStateProvider = { captureUiState.videoRecordingState }
             )
         },
         imageWell = { modifier ->
@@ -936,7 +936,7 @@ fun ElapsedTimeContainer(captureUiState: CaptureUiState.Ready) {
     ) {
         ElapsedTimeText(
             modifier = Modifier.testTag(ELAPSED_TIME_TAG),
-            elapsedTimeUiState = captureUiState.elapsedTimeUiState
+            elapsedTimeUiStateProvider = { captureUiState.elapsedTimeUiState }
         )
     }
 }

@@ -69,7 +69,12 @@ class SingleSurfaceForcingEffectDeviceTest {
             )
         )
         effect.setFilmRecipe(recipe)
-        FilmicEngine.updateRecipe(recipe, FloatArray(16) { if (it % 5 == 0) 1f else 0f }, 0.05f)
+        FilmicEngine.setFilmRecipe(
+            recipe.copy(
+                colorMatrix = List(16) { if (it % 5 == 0) 1f else 0f },
+                blackLevel = 0.05f
+            )
+        )
         FilmicEngine.setThermalThrottling(false)
         assertNotNull(effect.processor)
     }

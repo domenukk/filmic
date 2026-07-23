@@ -81,7 +81,7 @@ dependencies {
 
 protobuf {
     protoc {
-        artifact = "com.google.protobuf:protoc:3.21.12"
+        artifact = "com.google.protobuf:protoc:${libs.versions.protobuf.get()}"
     }
 
     generateProtoTasks {
@@ -90,9 +90,6 @@ protobuf {
                 create("java") {
                     option("lite")
                 }
-            }
-
-            task.builtins {
                 create("kotlin") {
                     option("lite")
                 }

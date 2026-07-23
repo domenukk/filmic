@@ -39,7 +39,6 @@ class SnackBarControllerImplTest {
         val controller = SnackBarControllerImpl(state, testDispatcher)
         val rationale: DisableRationale = mockk(relaxed = true)
         every { rationale.reasonTextResId } returns 12345
-        every { rationale.testTag } returns "tag_hdr"
 
         controller.enqueueDisabledHdrToggleSnackBar(rationale)
         advanceUntilIdle()
@@ -49,7 +48,6 @@ class SnackBarControllerImplTest {
         val data = requireNotNull(queue.peek()) { "Expected snackbar queue to contain an item" }
         assertTrue(data.cookie.startsWith("DisabledHdrToggle-"))
         assertEquals(12345, data.stringResource)
-        assertEquals("tag_hdr", data.testTag)
     }
 
     @Test

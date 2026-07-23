@@ -123,6 +123,9 @@ impl GpuImage2D {
         })
     }
 
+    /// Destroys the Vulkan image view, image, and frees the backing device memory.
+    ///
+    /// The struct must not be used after calling this method.
     pub fn destroy(&self, device: &Device) {
         unsafe {
             device.destroy_image_view(self.view, None);

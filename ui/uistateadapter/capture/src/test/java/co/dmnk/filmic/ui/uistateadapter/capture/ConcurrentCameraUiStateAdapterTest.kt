@@ -27,7 +27,6 @@ import co.dmnk.filmic.settings.model.CameraSystemConstraints
 import co.dmnk.filmic.ui.uistate.SingleSelectableUiState
 import co.dmnk.filmic.ui.uistate.capture.CaptureModeUiState
 import co.dmnk.filmic.ui.uistate.capture.ConcurrentCameraUiState
-import co.dmnk.filmic.ui.uistate.capture.StreamConfigUiState
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -49,22 +48,13 @@ class ConcurrentCameraUiStateAdapterTest {
         availableCaptureModes = listOf(SingleSelectableUiState.SelectableUi(CaptureMode.STANDARD))
     )
 
-    private val defaultStreamConfigUiState = StreamConfigUiState.Available(
-        selectedStreamConfig = StreamConfig.MULTI_STREAM,
-        availableStreamConfigs = listOf(
-            SingleSelectableUiState.SelectableUi(StreamConfig.MULTI_STREAM)
-        ),
-        isActive = true
-    )
-
     @Test
     fun from_allConditionsMet_returnsEnabled() {
         val result = ConcurrentCameraUiState.from(
             cameraAppSettings = defaultAppSettings,
             systemConstraints = defaultSystemConstraints,
             externalCaptureMode = ExternalCaptureMode.Standard,
-            captureModeUiState = defaultCaptureModeUiState,
-            streamConfigUiState = defaultStreamConfigUiState
+            captureModeUiState = defaultCaptureModeUiState
         )
 
         assertThat(result).isEqualTo(
@@ -81,8 +71,7 @@ class ConcurrentCameraUiStateAdapterTest {
             cameraAppSettings = defaultAppSettings,
             systemConstraints = defaultSystemConstraints.copy(concurrentCamerasSupported = false),
             externalCaptureMode = ExternalCaptureMode.Standard,
-            captureModeUiState = defaultCaptureModeUiState,
-            streamConfigUiState = defaultStreamConfigUiState
+            captureModeUiState = defaultCaptureModeUiState
         )
 
         assertThat(result).isEqualTo(
@@ -99,8 +88,7 @@ class ConcurrentCameraUiStateAdapterTest {
             cameraAppSettings = defaultAppSettings,
             systemConstraints = defaultSystemConstraints,
             externalCaptureMode = ExternalCaptureMode.ImageCapture,
-            captureModeUiState = defaultCaptureModeUiState,
-            streamConfigUiState = defaultStreamConfigUiState
+            captureModeUiState = defaultCaptureModeUiState
         )
 
         assertThat(result).isEqualTo(
@@ -123,8 +111,7 @@ class ConcurrentCameraUiStateAdapterTest {
             cameraAppSettings = defaultAppSettings,
             systemConstraints = defaultSystemConstraints,
             externalCaptureMode = ExternalCaptureMode.Standard,
-            captureModeUiState = captureModeUiState,
-            streamConfigUiState = defaultStreamConfigUiState
+            captureModeUiState = captureModeUiState
         )
 
         assertThat(result).isEqualTo(
@@ -137,19 +124,11 @@ class ConcurrentCameraUiStateAdapterTest {
 
     @Test
     fun from_streamConfigSingleStream_returnsDisabled() {
-        val streamConfigUiState = StreamConfigUiState.Available(
-            selectedStreamConfig = StreamConfig.SINGLE_STREAM,
-            availableStreamConfigs = listOf(
-                SingleSelectableUiState.SelectableUi(StreamConfig.SINGLE_STREAM)
-            ),
-            isActive = true
-        )
         val result = ConcurrentCameraUiState.from(
-            cameraAppSettings = defaultAppSettings,
+            cameraAppSettings = defaultAppSettings.copy(streamConfig = StreamConfig.SINGLE_STREAM),
             systemConstraints = defaultSystemConstraints,
             externalCaptureMode = ExternalCaptureMode.Standard,
-            captureModeUiState = defaultCaptureModeUiState,
-            streamConfigUiState = streamConfigUiState
+            captureModeUiState = defaultCaptureModeUiState
         )
 
         assertThat(result).isEqualTo(

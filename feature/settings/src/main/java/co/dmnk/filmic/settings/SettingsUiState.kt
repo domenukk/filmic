@@ -16,13 +16,13 @@
 package co.dmnk.filmic.settings
 
 import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CameraEffectId
 import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DarkMode
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.LensFacing
 import co.dmnk.filmic.model.LowLightBoostPriority
 import co.dmnk.filmic.model.StabilizationMode
-import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.model.UNLIMITED_VIDEO_DURATION
 import co.dmnk.filmic.model.VideoQuality
 import co.dmnk.filmic.settings.DisabledRationale.DeviceUnsupportedRationale
@@ -36,7 +36,6 @@ import co.dmnk.filmic.settings.ui.PERMISSION_RECORD_AUDIO_NOT_GRANTED_TAG
 import co.dmnk.filmic.settings.ui.STABILIZATION_UNSUPPORTED_TAG
 import co.dmnk.filmic.settings.ui.ULTRA_HDR_ENABLED_TAG
 import co.dmnk.filmic.settings.ui.VIDEO_QUALITY_UNSUPPORTED_TAG
-
 internal const val FIVE_SECONDS_DURATION = 5_000L
 internal const val TEN_SECONDS_DURATION = 10_000L
 internal const val THIRTY_SECONDS_DURATION = 30_000L
@@ -49,9 +48,8 @@ sealed interface SettingsUiState {
     data object Disabled : SettingsUiState
     data class Enabled(
         val aspectRatioUiState: AspectRatioUiState,
-        val streamConfigUiState: StreamConfigUiState,
+        val cameraEffectUiState: CameraEffectUiState,
         val darkModeUiState: DarkModeUiState,
-        val dynamicColorUiState: DynamicColorUiState,
         val flashUiState: FlashUiState,
         val fpsUiState: FpsUiState,
         val lensFlipUiState: FlipLensUiState,
@@ -60,14 +58,11 @@ sealed interface SettingsUiState {
         val videoQualityUiState: VideoQualityUiState,
         val audioUiState: AudioUiState,
         val lowLightBoostPriorityUiState: LowLightBoostPriorityUiState,
+        val concurrentCameraUiState: ConcurrentCameraUiState,
         val zebraStripesUiState: ZebraStripesUiState,
-        val peakingSensitivityUiState: PeakingSensitivityUiState,
-        val peakingColorUiState: PeakingColorUiState,
         val gridLinesUiState: GridLinesUiState,
         val zslUiState: ZslUiState,
-        val hiResUiState: HiResUiState,
-        val burstCountUiState: BurstCountUiState,
-        val concurrentCameraUiState: ConcurrentCameraUiState
+        val hiResUiState: HiResUiState
     ) : SettingsUiState
 }
 
@@ -78,6 +73,7 @@ sealed interface SingleSelectableState {
 }
 
 /** Contains information on why a setting is disabled */
+// TODO(b/360921588): Display information on UI regarding disabled rationale
 sealed interface DisabledRationale {
     val affectedSettingNameResId: Int
     val reasonTextResId: Int
@@ -282,20 +278,19 @@ sealed interface AspectRatioUiState {
         AspectRatioUiState
 }
 
-sealed interface StreamConfigUiState {
-    data class Enabled(val currentStreamConfig: StreamConfig, val additionalContext: String = "") :
-        StreamConfigUiState
-    data class Disabled(val disabledRationale: DisabledRationale) : StreamConfigUiState
+sealed interface CameraEffectUiState {
+    data class Enabled(
+        val currentCameraEffect: CameraEffectId,
+        val supportedEffects: Set<CameraEffectId>,
+        val additionalContext: String = ""
+    ) : CameraEffectUiState
+
+    data class Disabled(val disabledRationale: DisabledRationale) : CameraEffectUiState
 }
 
 sealed interface DarkModeUiState {
     data class Enabled(val currentDarkMode: DarkMode, val additionalContext: String = "") :
         DarkModeUiState
-}
-
-sealed interface DynamicColorUiState {
-    data class Enabled(val isDynamicColorEnabled: Boolean, val additionalContext: String = "") :
-        DynamicColorUiState
 }
 
 sealed interface MaxVideoDurationUiState {
@@ -325,41 +320,36 @@ sealed interface VideoQualityUiState {
     data class Disabled(val disabledRationale: DisabledRationale) : VideoQualityUiState
 }
 
+/**
+ * UI State for the Zebra Stripes monitoring overlay setting.
+ */
 sealed interface ZebraStripesUiState {
-    data class Enabled(
-        val isEnabled: Boolean,
-        val additionalContext: String = ""
-    ) : ZebraStripesUiState
+    /** @property enabled whether zebra stripes are currently enabled. */
+    data class Enabled(val enabled: Boolean) : ZebraStripesUiState
 }
 
-sealed interface PeakingSensitivityUiState {
-    data class Enabled(
-        val sensitivity: Float,
-        val additionalContext: String = ""
-    ) : PeakingSensitivityUiState
-}
-
-sealed interface PeakingColorUiState {
-    data class Enabled(val color: Int, val additionalContext: String = "") : PeakingColorUiState
-}
-
+/**
+ * UI State for the composition Grid Lines overlay setting.
+ */
 sealed interface GridLinesUiState {
-    data class Enabled(
-        val isEnabled: Boolean,
-        val additionalContext: String = ""
-    ) : GridLinesUiState
+    /** @property enabled whether grid lines are currently enabled. */
+    data class Enabled(val enabled: Boolean) : GridLinesUiState
 }
 
+/**
+ * UI State for the Zero Shutter Lag (ZSL) setting.
+ */
 sealed interface ZslUiState {
-    data class Enabled(val isEnabled: Boolean, val additionalContext: String = "") : ZslUiState
+    /** @property enabled whether ZSL is currently enabled. */
+    data class Enabled(val enabled: Boolean) : ZslUiState
 }
 
+/**
+ * UI State for the High-Resolution capture setting.
+ */
 sealed interface HiResUiState {
-    data class Enabled(val isEnabled: Boolean, val additionalContext: String = "") : HiResUiState
-}
-
-sealed interface BurstCountUiState {
-    data class Enabled(val count: Int, val additionalContext: String = "") : BurstCountUiState
+    /** @property enabled whether high-resolution capture is currently enabled. */
+    data class Enabled(val enabled: Boolean) : HiResUiState
 }
 
 /**
@@ -368,9 +358,11 @@ sealed interface BurstCountUiState {
  */
 val TYPICAL_SETTINGS_UISTATE = SettingsUiState.Enabled(
     aspectRatioUiState = AspectRatioUiState.Enabled(DEFAULT_CAMERA_APP_SETTINGS.aspectRatio),
-    streamConfigUiState = StreamConfigUiState.Enabled(DEFAULT_CAMERA_APP_SETTINGS.streamConfig),
+    cameraEffectUiState = CameraEffectUiState.Enabled(
+        currentCameraEffect = DEFAULT_CAMERA_APP_SETTINGS.selectedCameraEffect,
+        supportedEffects = emptySet()
+    ),
     darkModeUiState = DarkModeUiState.Enabled(DEFAULT_CAMERA_APP_SETTINGS.darkMode),
-    dynamicColorUiState = DynamicColorUiState.Enabled(DEFAULT_CAMERA_APP_SETTINGS.dynamicColor),
     audioUiState = if (DEFAULT_CAMERA_APP_SETTINGS.audioEnabled) {
         AudioUiState.Enabled.On()
     } else {
@@ -406,14 +398,13 @@ val TYPICAL_SETTINGS_UISTATE = SettingsUiState.Enabled(
     lowLightBoostPriorityUiState = LowLightBoostPriorityUiState.Enabled(
         DEFAULT_CAMERA_APP_SETTINGS.lowLightBoostPriority
     ),
-    zebraStripesUiState = ZebraStripesUiState.Enabled(false),
-    peakingSensitivityUiState = PeakingSensitivityUiState.Enabled(0f),
-    peakingColorUiState = PeakingColorUiState.Enabled(0),
-    gridLinesUiState = GridLinesUiState.Enabled(false),
-    zslUiState = ZslUiState.Enabled(false),
-    hiResUiState = HiResUiState.Enabled(false),
-    burstCountUiState = BurstCountUiState.Enabled(1),
     concurrentCameraUiState = ConcurrentCameraUiState.Disabled(
         DeviceUnsupportedRationale(R.string.concurrent_camera_rationale_prefix)
-    )
+    ),
+    zebraStripesUiState = ZebraStripesUiState.Enabled(
+        DEFAULT_CAMERA_APP_SETTINGS.zebraStripesEnabled
+    ),
+    gridLinesUiState = GridLinesUiState.Enabled(DEFAULT_CAMERA_APP_SETTINGS.gridLinesEnabled),
+    zslUiState = ZslUiState.Enabled(DEFAULT_CAMERA_APP_SETTINGS.zslEnabled),
+    hiResUiState = HiResUiState.Enabled(DEFAULT_CAMERA_APP_SETTINGS.hiResEnabled)
 )

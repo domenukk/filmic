@@ -113,11 +113,9 @@ class FocusMeteringTest {
             filePathGenerator = mockk(relaxed = true),
             focusMeteringEvents = focusMeteringEventsChannel,
             videoCaptureControlEvents = mockk(relaxed = true),
-            imageCaptureEvents = mockk(relaxed = true),
             currentCameraState = currentCameraStateFlow,
             surfaceRequests = surfaceRequestsFlow,
-            transientSettings = MutableStateFlow(null),
-            histogramData = MutableStateFlow(null)
+            transientSettings = MutableStateFlow(null)
         )
 
         val job = launch(Dispatchers.Unconfined) {

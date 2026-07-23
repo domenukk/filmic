@@ -68,6 +68,42 @@ fun filmRecipeExportLauncher(
                             curvesMidpoint = state.curvesMidpoint,
                             lightLeakIntensity = state.lightLeakIntensity,
                             halationAmount = state.halationAmount,
+
+                            // Per-channel tone curves
+                            curvesToeR = state.curvesToeR,
+                            curvesToeG = state.curvesToeG,
+                            curvesToeB = state.curvesToeB,
+                            curvesShoulderR = state.curvesShoulderR,
+                            curvesShoulderG = state.curvesShoulderG,
+                            curvesShoulderB = state.curvesShoulderB,
+
+                            // HSL selective color – saturation
+                            hslSatReds = state.hslSatReds,
+                            hslSatOranges = state.hslSatOranges,
+                            hslSatYellows = state.hslSatYellows,
+                            hslSatGreens = state.hslSatGreens,
+                            hslSatCyans = state.hslSatCyans,
+                            hslSatBlues = state.hslSatBlues,
+                            hslSatPurples = state.hslSatPurples,
+                            hslSatMagentas = state.hslSatMagentas,
+
+                            // HSL selective color – luminance
+                            hslLumReds = state.hslLumReds,
+                            hslLumOranges = state.hslLumOranges,
+                            hslLumYellows = state.hslLumYellows,
+                            hslLumGreens = state.hslLumGreens,
+                            hslLumCyans = state.hslLumCyans,
+                            hslLumBlues = state.hslLumBlues,
+                            hslLumPurples = state.hslLumPurples,
+                            hslLumMagentas = state.hslLumMagentas,
+
+                            // Split toning
+                            splitShadowHue = state.splitShadowHue,
+                            splitShadowSaturation = state.splitShadowSaturation,
+                            splitHighlightHue = state.splitHighlightHue,
+                            splitHighlightSaturation = state.splitHighlightSaturation,
+                            splitBalance = state.splitBalance,
+
                             filmStock = state.filmStock
                         )
                         val json = RecipeJsonSerializer.toJson(preset)
@@ -123,6 +159,46 @@ fun filmRecipeImportLauncher(
                                 controller?.setCurvesMidpoint(preset.curvesMidpoint)
                                 controller?.setLightLeakIntensity(preset.lightLeakIntensity)
                                 controller?.setHalationAmount(preset.halationAmount)
+
+                                // Per-channel tone curves
+                                controller?.setCurvesToeR(preset.curvesToeR)
+                                controller?.setCurvesToeG(preset.curvesToeG)
+                                controller?.setCurvesToeB(preset.curvesToeB)
+                                controller?.setCurvesShoulderR(preset.curvesShoulderR)
+                                controller?.setCurvesShoulderG(preset.curvesShoulderG)
+                                controller?.setCurvesShoulderB(preset.curvesShoulderB)
+
+                                // HSL selective color – saturation
+                                controller?.setHslSatReds(preset.hslSatReds)
+                                controller?.setHslSatOranges(preset.hslSatOranges)
+                                controller?.setHslSatYellows(preset.hslSatYellows)
+                                controller?.setHslSatGreens(preset.hslSatGreens)
+                                controller?.setHslSatCyans(preset.hslSatCyans)
+                                controller?.setHslSatBlues(preset.hslSatBlues)
+                                controller?.setHslSatPurples(preset.hslSatPurples)
+                                controller?.setHslSatMagentas(preset.hslSatMagentas)
+
+                                // HSL selective color – luminance
+                                controller?.setHslLumReds(preset.hslLumReds)
+                                controller?.setHslLumOranges(preset.hslLumOranges)
+                                controller?.setHslLumYellows(preset.hslLumYellows)
+                                controller?.setHslLumGreens(preset.hslLumGreens)
+                                controller?.setHslLumCyans(preset.hslLumCyans)
+                                controller?.setHslLumBlues(preset.hslLumBlues)
+                                controller?.setHslLumPurples(preset.hslLumPurples)
+                                controller?.setHslLumMagentas(preset.hslLumMagentas)
+
+                                // Split toning
+                                controller?.setSplitShadowHue(preset.splitShadowHue)
+                                controller?.setSplitShadowSaturation(
+                                    preset.splitShadowSaturation
+                                )
+                                controller?.setSplitHighlightHue(preset.splitHighlightHue)
+                                controller?.setSplitHighlightSaturation(
+                                    preset.splitHighlightSaturation
+                                )
+                                controller?.setSplitBalance(preset.splitBalance)
+
                                 controller?.setFilmStock(preset.filmStock)
                             }
                         }

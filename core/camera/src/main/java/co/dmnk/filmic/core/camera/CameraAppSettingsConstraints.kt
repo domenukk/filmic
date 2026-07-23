@@ -65,7 +65,9 @@ internal fun CameraAppSettings.tryApplyCaptureModeConstraints(
             ) {
                 // if both hdr video and image capture are supported, default to VIDEO_ONLY
                 if (constraints.supportedDynamicRanges.contains(DynamicRange.HLG10) &&
-                    constraints.supportedImageFormatsMap[streamConfig]
+                    constraints.supportedImageFormatsMap[
+                        streamConfig == StreamConfig.SINGLE_STREAM
+                    ]
                         ?.contains(ImageOutputFormat.JPEG_ULTRA_HDR) == true
                 ) {
                     if (captureMode == CaptureMode.STANDARD) {
@@ -166,7 +168,7 @@ internal fun CameraAppSettings.tryApplyImageFormatConstraints(
     systemConstraints: CameraSystemConstraints
 ): CameraAppSettings =
     systemConstraints.perLensConstraints[cameraLensFacing]?.let { constraints ->
-        with(constraints.supportedImageFormatsMap[streamConfig]) {
+        with(constraints.supportedImageFormatsMap[streamConfig == StreamConfig.SINGLE_STREAM]) {
             val newImageFormat = if (this != null && contains(imageFormat)) {
                 imageFormat
             } else {

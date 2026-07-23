@@ -41,6 +41,42 @@ data class FilmRecipeUiState(
     val grainColorCorrelation: Float = 0f,
     val chromaticAberrationAmount: Float = 0f,
     val lensDistortionAmount: Float = 0f,
+
+    // Per-channel tone curves
+    val curvesToeR: Float = 0f,
+    val curvesToeG: Float = 0f,
+    val curvesToeB: Float = 0f,
+    val curvesShoulderR: Float = 0f,
+    val curvesShoulderG: Float = 0f,
+    val curvesShoulderB: Float = 0f,
+
+    // HSL selective color – saturation
+    val hslSatReds: Float = 0f,
+    val hslSatOranges: Float = 0f,
+    val hslSatYellows: Float = 0f,
+    val hslSatGreens: Float = 0f,
+    val hslSatCyans: Float = 0f,
+    val hslSatBlues: Float = 0f,
+    val hslSatPurples: Float = 0f,
+    val hslSatMagentas: Float = 0f,
+
+    // HSL selective color – luminance
+    val hslLumReds: Float = 0f,
+    val hslLumOranges: Float = 0f,
+    val hslLumYellows: Float = 0f,
+    val hslLumGreens: Float = 0f,
+    val hslLumCyans: Float = 0f,
+    val hslLumBlues: Float = 0f,
+    val hslLumPurples: Float = 0f,
+    val hslLumMagentas: Float = 0f,
+
+    // Split toning
+    val splitShadowHue: Float = 0f,
+    val splitShadowSaturation: Float = 0f,
+    val splitHighlightHue: Float = 0f,
+    val splitHighlightSaturation: Float = 0f,
+    val splitBalance: Float = 0f,
+
     val logMode: Boolean = false,
     val tonemapMode: Int = 0,
     val smartAwb: Boolean = true,

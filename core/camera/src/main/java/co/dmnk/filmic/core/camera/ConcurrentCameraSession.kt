@@ -40,170 +40,165 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "ConcurrentCameraSession"
 
+context(CameraSessionContext)
 internal suspend fun runConcurrentCameraSession(
-    ctx: CameraSessionContext,
     sessionSettings: PerpetualSessionSettings.ConcurrentCamera,
     cameraConstraints: CameraConstraints?
 ) = coroutineScope {
-    with(ctx) {
-        val primaryLensFacing = sessionSettings.primaryCameraInfo.appLensFacing
-        val secondaryLensFacing = sessionSettings.secondaryCameraInfo.appLensFacing
-        Log.d(
-            TAG,
-            "Starting new concurrent camera session " +
-                "[primary: $primaryLensFacing, secondary: $secondaryLensFacing]"
+    val primaryLensFacing = sessionSettings.primaryCameraInfo.appLensFacing
+    val secondaryLensFacing = sessionSettings.secondaryCameraInfo.appLensFacing
+    Log.d(
+        TAG,
+        "Starting new concurrent camera session " +
+            "[primary: $primaryLensFacing, secondary: $secondaryLensFacing]"
+    )
+
+    val initialTransientSettings = transientSettings
+        .filterNotNull()
+        .first()
+
+    val videoCapture = if (sessionSettings.captureMode != CaptureMode.IMAGE_ONLY) {
+        createVideoUseCase(
+            cameraProvider.getCameraInfo(
+                initialTransientSettings.primaryLensFacing.toCameraSelector()
+            ),
+            sessionSettings.aspectRatio,
+            TARGET_FPS_AUTO,
+            StabilizationMode.OFF,
+            DynamicRange.SDR,
+            VideoQuality.UNSPECIFIED,
+            backgroundDispatcher
         )
+    } else {
+        null
+    }
 
-        val initialTransientSettings = ctx.transientSettings
-            .filterNotNull()
-            .first()
+    val useCaseGroup = createUseCaseGroup(
+        cameraInfo = sessionSettings.primaryCameraInfo,
+        initialTransientSettings = initialTransientSettings,
+        stabilizationMode = StabilizationMode.OFF,
+        aspectRatio = sessionSettings.aspectRatio,
+        imageFormat = ImageOutputFormat.JPEG,
+        captureMode = sessionSettings.captureMode,
+        videoCaptureUseCase = videoCapture
+    )
 
-        val videoCapture = if (sessionSettings.captureMode != CaptureMode.IMAGE_ONLY) {
-            createVideoUseCase(
-                ctx.cameraProvider.getCameraInfo(
-                    initialTransientSettings.primaryLensFacing.toCameraSelector()
-                ),
-                sessionSettings.aspectRatio,
-                TARGET_FPS_AUTO,
-                StabilizationMode.OFF,
-                DynamicRange.SDR,
-                VideoQuality.UNSPECIFIED,
-                ctx.backgroundDispatcher
-            )
-        } else {
-            null
+    val cameraConfigs = listOf(
+        Pair(
+            sessionSettings.primaryCameraInfo.cameraSelector,
+            CompositionSettings.Builder()
+                .setAlpha(1.0f)
+                .setOffset(0.0f, 0.0f)
+                .setScale(1.0f, 1.0f)
+                .build()
+        ),
+        Pair(
+            sessionSettings.secondaryCameraInfo.cameraSelector,
+            CompositionSettings.Builder()
+                .setAlpha(1.0f)
+                .setOffset(2 / 3f - 0.1f, -2 / 3f + 0.1f)
+                .setScale(1 / 3f, 1 / 3f)
+                .build()
+        )
+    )
+
+    @SuppressLint("RestrictedApi")
+    cameraProvider.runWithConcurrent(cameraConfigs, useCaseGroup) { concurrentCamera ->
+        Log.d(TAG, "Concurrent camera session started")
+        // Select the primary camera from the concurrent camera list by lens facing.
+        val primaryCamera = concurrentCamera.cameras.first {
+            it.cameraInfo.appLensFacing == sessionSettings.primaryCameraInfo.appLensFacing
         }
 
-        val useCaseGroup = createUseCaseGroup(
-            ctx,
-            cameraInfo = sessionSettings.primaryCameraInfo,
-            initialTransientSettings = initialTransientSettings,
-            stabilizationMode = StabilizationMode.OFF,
-            aspectRatio = sessionSettings.aspectRatio,
-            dynamicRange = DynamicRange.SDR,
-            imageFormat = ImageOutputFormat.JPEG,
-            captureMode = sessionSettings.captureMode,
-            videoCaptureUseCase = videoCapture
-        )
-
-        val cameraConfigs = listOf(
-            Pair(
-                sessionSettings.primaryCameraInfo.cameraSelector,
-                CompositionSettings.Builder()
-                    .setAlpha(1.0f)
-                    .setOffset(0.0f, 0.0f)
-                    .setScale(1.0f, 1.0f)
-                    .build()
-            ),
-            Pair(
-                sessionSettings.secondaryCameraInfo.cameraSelector,
-                CompositionSettings.Builder()
-                    .setAlpha(1.0f)
-                    .setOffset(2 / 3f - 0.1f, -2 / 3f + 0.1f)
-                    .setScale(1 / 3f, 1 / 3f)
-                    .build()
+        launch {
+            processFocusMeteringEvents(
+                primaryCamera.cameraInfo,
+                primaryCamera.cameraControl
             )
-        )
+        }
 
-        @SuppressLint("RestrictedApi")
-        ctx.cameraProvider.runWithConcurrent(cameraConfigs, useCaseGroup) { concurrentCamera ->
-            Log.d(TAG, "Concurrent camera session started")
-            // Select the primary camera from the concurrent camera list by lens facing.
-            val primaryCamera = concurrentCamera.cameras.first {
-                it.cameraInfo.appLensFacing == sessionSettings.primaryCameraInfo.appLensFacing
-            }
+        launch {
+            processVideoControlEvents(
+                useCaseGroup.getVideoCapture(),
+                captureTypeSuffix = "DualCam"
+            )
+        }
 
-            launch {
-                processFocusMeteringEvents(
-                    primaryCamera.cameraInfo,
-                    primaryCamera.cameraControl
-                )
-            }
-
-            launch {
-                processVideoControlEvents(
-                    useCaseGroup.getVideoCapture(),
-                    captureTypeSuffix = "DualCam"
-                )
-            }
-
-            launch {
-                sessionSettings.primaryCameraInfo.torchState.asFlow().collectLatest { torchState ->
-                    ctx.currentCameraState.update { old ->
-                        old.copy(isTorchEnabled = torchState == TorchState.ON)
-                    }
+        launch {
+            sessionSettings.primaryCameraInfo.torchState.asFlow().collectLatest { torchState ->
+                currentCameraState.update { old ->
+                    old.copy(isTorchEnabled = torchState == TorchState.ON)
                 }
             }
+        }
 
-            // Update CameraState to reflect when camera is running
-            launch {
-                primaryCamera.cameraInfo.cameraState
-                    .asFlow()
-                    .filterNotNull()
-                    .distinctUntilChanged()
-                    .onCompletion {
-                        currentCameraState.update { old ->
-                            old.copy(
-                                isCameraRunning = false
-                            )
-                        }
+        // Update CameraState to reflect when camera is running
+        launch {
+            primaryCamera.cameraInfo.cameraState
+                .asFlow()
+                .filterNotNull()
+                .distinctUntilChanged()
+                .onCompletion {
+                    currentCameraState.update { old ->
+                        old.copy(
+                            isCameraRunning = false
+                        )
                     }
-                    .collectLatest { cameraState ->
-                        currentCameraState.update { old ->
-                            old.copy(
-                                isCameraRunning = cameraState.type == CXCameraState.Type.OPEN
-                            )
-                        }
+                }
+                .collectLatest { cameraState ->
+                    currentCameraState.update { old ->
+                        old.copy(
+                            isCameraRunning = cameraState.type == CXCameraState.Type.OPEN
+                        )
                     }
-            }
+                }
+        }
 
-            // update cameraState to mirror the current zoomState
-            launch {
-                primaryCamera.cameraInfo.zoomState.asFlow().filterNotNull().distinctUntilChanged()
-                    .collectLatest { zoomState ->
-                        val settings = transientSettings.value
-                        // TODO(b/405987189): remove checks after buggy zoomState is fixed
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-                            if (zoomState.zoomRatio != 1.0f ||
-                                settings == null ||
-                                zoomState.zoomRatio ==
-                                settings.zoomRatios[primaryCamera.cameraInfo.appLensFacing]
-                            ) {
-                                ctx.currentCameraState.update { old ->
-                                    old.copy(
-                                        zoomRatios = old.zoomRatios.toMutableMap().apply {
+        // update cameraState to mirror the current zoomState
+        launch {
+            primaryCamera.cameraInfo.zoomState.asFlow().filterNotNull().distinctUntilChanged()
+                .collectLatest { zoomState ->
+                    val settings = transientSettings.value
+                    // TODO(b/405987189): remove checks after buggy zoomState is fixed
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                        if (zoomState.zoomRatio != 1.0f ||
+                            settings == null ||
+                            zoomState.zoomRatio ==
+                            settings.zoomRatios[primaryCamera.cameraInfo.appLensFacing]
+                        ) {
+                            currentCameraState.update { old ->
+                                old.copy(
+                                    zoomRatios = old.zoomRatios.toMutableMap().apply {
+                                        put(
+                                            primaryCamera.cameraInfo.appLensFacing,
+                                            zoomState.zoomRatio
+                                        )
+                                    }.toMap(),
+                                    linearZoomScales = old.linearZoomScales
+                                        .toMutableMap<
+                                            co.dmnk.filmic.model.LensFacing,
+                                            Float
+                                            >().apply {
                                             put(
                                                 primaryCamera.cameraInfo.appLensFacing,
-                                                zoomState.zoomRatio
+                                                zoomState.linearZoom
                                             )
-                                        }.toMap(),
-                                        linearZoomScales = old.linearZoomScales
-                                            .toMutableMap<
-                                                co.dmnk.filmic.model.LensFacing,
-                                                Float
-                                                >().apply {
-                                                put(
-                                                    primaryCamera.cameraInfo.appLensFacing,
-                                                    zoomState.linearZoom
-                                                )
-                                            }.toMap()
-                                    )
-                                }
+                                        }.toMap()
+                                )
                             }
                         }
                     }
-            }
-
-            applyDeviceRotation(initialTransientSettings.deviceRotation, useCaseGroup)
-            processTransientSettingEvents(
-                primaryCamera,
-                cameraConstraints,
-                useCaseGroup,
-                initialTransientSettings,
-                ctx.transientSettings,
-                null,
-                null
-            )
+                }
         }
+
+        applyDeviceRotation(initialTransientSettings.deviceRotation, useCaseGroup)
+        processTransientSettingEvents(
+            primaryCamera,
+            cameraConstraints,
+            useCaseGroup,
+            initialTransientSettings,
+            transientSettings,
+            null
+        )
     }
 }

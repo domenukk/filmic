@@ -1,6 +1,7 @@
-use std::{collections::HashMap, sync::Mutex};
+use std::{collections::HashMap, sync::RwLock};
 
 use ash::{Device, Instance, vk};
+use rayon::prelude::*;
 
 use crate::{
     recipe::FilmRecipe,
@@ -67,7 +68,7 @@ pub struct GpuPipeline {
     pub(crate) passthrough_layout: vk::DescriptorSetLayout,
     pub(crate) passthrough_pipeline_layout: vk::PipelineLayout,
     pub(crate) passthrough_pipeline: vk::Pipeline,
-    pub(crate) main_pipeline_cache: Mutex<HashMap<PipelineKey, vk::Pipeline>>,
+    pub(crate) main_pipeline_cache: RwLock<HashMap<PipelineKey, vk::Pipeline>>,
 }
 
 impl std::fmt::Debug for GpuPipeline {
@@ -145,10 +146,12 @@ impl GpuPipeline {
             passthrough_layout,
             passthrough_pipeline_layout,
             passthrough_pipeline,
-            main_pipeline_cache: Mutex::new(HashMap::new()),
+            main_pipeline_cache: RwLock::new(HashMap::new()),
         })
     }
 
+    /// Builds a [`PushConstants`] struct from the current image dimensions, recipe,
+    /// and LUT state, suitable for pushing to the GPU shader pipeline.
     #[must_use]
     pub fn create_push_constants(
         width: u32,
@@ -256,6 +259,7 @@ impl GpuPipeline {
         float_count: u64,
         params: &ProcessingParams<'_>,
     ) -> Result<(vk::CommandBuffer, PushConstants), String> {
+        // SAFETY: ctx provides valid device/pool/queue handles. Staging buffer has been written.
         unsafe {
             let alloc_info = vk::CommandBufferAllocateInfo::builder()
                 .command_pool(ctx.command_pool)
@@ -342,6 +346,7 @@ impl GpuPipeline {
         width: u32,
         height: u32,
     ) -> Result<[vk::DescriptorSet; 2], String> {
+        // SAFETY: Command buffer is recording. All image views and pipeline handles are valid.
         unsafe {
             // Horizontal blur
             let blur_set_h = self.record_blur_pass(
@@ -428,6 +433,7 @@ impl GpuPipeline {
         params: &ProcessingParams<'_>,
         pc_slice: &[u8],
     ) -> Result<vk::DescriptorSet, String> {
+        // SAFETY: Command buffer is recording. All resources and pipeline handles are valid.
         unsafe {
             // Transition output_rgb_image: UNDEFINED → GENERAL
             let out_image_barrier = vk::ImageMemoryBarrier::builder()
@@ -458,7 +464,7 @@ impl GpuPipeline {
 
             // Update FilmSimUniforms buffer
             let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
-                matrix: params.recipe.color_matrix,
+                matrix: params.recipe.color_matrix_array(),
                 saturation: params.recipe.saturation,
                 padding: [0.0; 3],
             };
@@ -552,6 +558,7 @@ impl GpuPipeline {
         command_buffer: vk::CommandBuffer,
         descriptor_sets: &[vk::DescriptorSet],
     ) -> Result<(), String> {
+        // SAFETY: Command buffer recording is complete. Device, queue, and fence handles are valid.
         unsafe {
             self.common
                 .device
@@ -622,6 +629,7 @@ impl GpuPipeline {
         pc_slice: &[u8],
         initial_descriptor_set: vk::DescriptorSet,
     ) -> Result<Vec<u8>, String> {
+        // SAFETY: Command buffer is recording after the initial pass. All resources are valid.
         unsafe {
             // Transition intermediate_rgb_image: GENERAL → SHADER_READ_ONLY_OPTIMAL
             let barrier = vk::ImageMemoryBarrier::builder()
@@ -687,23 +695,22 @@ impl GpuPipeline {
         #[allow(clippy::cast_possible_truncation)]
         let height_usize = height as usize;
 
-        let out_data_len = width_usize
+        // GPU output is RGBA (4 floats per pixel), each float = 4 bytes
+        let pixel_count = width_usize
             .checked_mul(height_usize)
-            .and_then(|n| n.checked_mul(4))
             .ok_or_else(|| "Buffer size overflow".to_string())?;
-        let mut out_data = vec![0u8; out_data_len];
-
+        let float_count = pixel_count
+            .checked_mul(4)
+            .ok_or_else(|| "Buffer size overflow".to_string())?;
         let map_size = u64::from(width)
             .checked_mul(u64::from(height))
             .and_then(|n| n.checked_mul(16))
             .ok_or_else(|| "Buffer size overflow".to_string())?;
 
-        let slice_len = width_usize
-            .checked_mul(height_usize)
-            .and_then(|n| n.checked_mul(4))
-            .ok_or_else(|| "Buffer size overflow".to_string())?;
-
+        let float_data: Vec<f32>;
         unsafe {
+            // SAFETY: GPU work has completed (fence waited by caller). The mapped pointer
+            // is valid for `float_count` f32 values (= pixel_count * 4 * sizeof(f32) bytes).
             let data_ptr = self
                 .common
                 .device
@@ -716,18 +723,27 @@ impl GpuPipeline {
                 .map_err(|e| format!("Failed to map memory: {e:?}"))?
                 as *const f32;
 
-            let slice = std::slice::from_raw_parts(data_ptr, slice_len);
-            for (i, &f) in slice.iter().enumerate() {
-                // Quantising to 8-bit sRGB: truncation to u8 is intentional
-                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-                {
-                    out_data[i] = (f.clamp(0.0, 1.0) * 255.0) as u8;
-                }
-            }
+            // Copy into an owned Vec so we can unmap immediately and parallelise below.
+            float_data = std::slice::from_raw_parts(data_ptr, float_count).to_vec();
+
             self.common
                 .device
                 .unmap_memory(resources.output_rgb_buffer.memory);
         }
+
+        // Parallel f32→u8 conversion, outputting RGB directly (dropping alpha).
+        // Quantising to 8-bit sRGB: truncation to u8 is intentional.
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let out_data: Vec<u8> = float_data
+            .par_chunks(4)
+            .flat_map_iter(|rgba| {
+                [
+                    (rgba[0].clamp(0.0, 1.0) * 255.0) as u8,
+                    (rgba[1].clamp(0.0, 1.0) * 255.0) as u8,
+                    (rgba[2].clamp(0.0, 1.0) * 255.0) as u8,
+                ]
+            })
+            .collect();
 
         Ok(out_data)
     }
@@ -753,28 +769,59 @@ impl GpuPipeline {
             .and_then(|n| n.checked_mul(2))
             .ok_or_else(|| "Buffer size overflow".to_string())?;
         let is_16bit = raw_bytes.len() == expected_size;
-        let raw_floats: Vec<f32> = if is_16bit {
-            raw_bytes
-                .chunks_exact(2)
-                .map(|chunk| f32::from(u16::from_le_bytes([chunk[0], chunk[1]])) / 65535.0)
-                .collect()
+        let float_count = if is_16bit {
+            raw_bytes.len() / 2
         } else {
-            raw_bytes.iter().map(|&x| f32::from(x) / 255.0).collect()
+            raw_bytes.len()
         };
 
         let resources = ProcessResources::new(
             ctx.instance,
             ctx.p_device,
             &self.common.device,
-            raw_floats.len() as u64,
+            float_count as u64,
             width,
             height,
         )?;
 
-        resources
-            .staging_buffer
-            .write_data(&self.common.device, &raw_floats)
-            .map_err(|e| e.to_string())?;
+        // Write floats directly into the mapped staging buffer, avoiding an
+        // intermediate Vec<f32> allocation (#12).
+        {
+            let data_size = (float_count * size_of::<f32>()) as u64;
+            // SAFETY: The staging buffer is host-visible and large enough for `float_count` floats.
+            // No GPU work references this buffer yet, so the write is safe.
+            let data_ptr = unsafe {
+                self.common
+                    .device
+                    .map_memory(
+                        resources.staging_buffer.memory,
+                        0,
+                        data_size,
+                        vk::MemoryMapFlags::empty(),
+                    )
+                    .map_err(|e| format!("Failed to map staging buffer: {e:?}"))?
+            }
+            .cast::<f32>();
+
+            // SAFETY: `data_ptr` points to `float_count` f32-sized slots in mapped GPU memory.
+            let dst = unsafe { std::slice::from_raw_parts_mut(data_ptr, float_count) };
+            if is_16bit {
+                for (i, chunk) in raw_bytes.chunks_exact(2).enumerate() {
+                    dst[i] = f32::from(u16::from_le_bytes([chunk[0], chunk[1]])) / 65535.0;
+                }
+            } else {
+                for (i, &byte) in raw_bytes.iter().enumerate() {
+                    dst[i] = f32::from(byte) / 255.0;
+                }
+            }
+
+            // SAFETY: Unmapping after write is complete; no concurrent GPU access.
+            unsafe {
+                self.common
+                    .device
+                    .unmap_memory(resources.staging_buffer.memory);
+            }
+        }
 
         let params = ProcessingParams {
             width,
@@ -782,9 +829,10 @@ impl GpuPipeline {
             recipe,
             lut,
         };
+        // SAFETY: All resources are freshly allocated and staging buffer has been written.
         unsafe {
             let (command_buffer, pc) =
-                self.begin_recording(ctx, &resources, raw_floats.len() as u64, &params)?;
+                self.begin_recording(ctx, &resources, float_count as u64, &params)?;
             let pc_slice = bytemuck::bytes_of(&pc);
 
             // Transition intermediate_rgb_image to GENERAL layout before Demosaic
@@ -854,13 +902,17 @@ impl GpuPipeline {
             .checked_mul(height as usize)
             .and_then(|n| n.checked_mul(4))
             .ok_or_else(|| "Buffer size overflow".to_string())?;
-        let mut rgb_floats = Vec::with_capacity(capacity);
-        for chunk in rgb_bytes.chunks_exact(3) {
-            rgb_floats.push(f32::from(chunk[0]) / 255.0);
-            rgb_floats.push(f32::from(chunk[1]) / 255.0);
-            rgb_floats.push(f32::from(chunk[2]) / 255.0);
-            rgb_floats.push(1.0); // Alpha
+        // Pre-allocate exact capacity and write by index instead of per-component push (#13).
+        let pixel_count = capacity / 4;
+        let mut rgb_floats = vec![0.0f32; capacity];
+        for (i, chunk) in rgb_bytes.chunks_exact(3).enumerate() {
+            rgb_floats[i * 4] = f32::from(chunk[0]) / 255.0;
+            rgb_floats[i * 4 + 1] = f32::from(chunk[1]) / 255.0;
+            rgb_floats[i * 4 + 2] = f32::from(chunk[2]) / 255.0;
+            rgb_floats[i * 4 + 3] = 1.0; // Alpha
         }
+        // Trim to actual pixel data if rgb_bytes wasn't perfectly divisible
+        rgb_floats.truncate(pixel_count * 4);
 
         let resources = ProcessResources::new(
             ctx.instance,
@@ -882,6 +934,7 @@ impl GpuPipeline {
             recipe,
             lut,
         };
+        // SAFETY: All resources are freshly allocated and staging buffer has been written.
         unsafe {
             let (command_buffer, pc) =
                 self.begin_recording(ctx, &resources, rgb_floats.len() as u64, &params)?;
@@ -957,10 +1010,23 @@ impl GpuPipeline {
             tonemap_mode,
             is_raw,
         };
+        // Fast path: read lock for cache hit.
+        {
+            let cache = self
+                .main_pipeline_cache
+                .read()
+                .map_err(|e| format!("Failed to read-lock pipeline cache: {e:?}"))?;
+            if let Some(&pipeline) = cache.get(&key) {
+                return Ok(pipeline);
+            }
+        }
+
+        // Slow path: write lock for cache miss + insertion.
         let mut cache = self
             .main_pipeline_cache
-            .lock()
-            .map_err(|e| format!("Failed to lock pipeline cache: {e:?}"))?;
+            .write()
+            .map_err(|e| format!("Failed to write-lock pipeline cache: {e:?}"))?;
+        // Double-check after acquiring write lock (another thread may have inserted).
         if let Some(&pipeline) = cache.get(&key) {
             return Ok(pipeline);
         }
@@ -987,6 +1053,7 @@ impl GpuPipeline {
             .stage(shader_stage_info.build())
             .layout(self.main_pipeline_layout);
 
+        // SAFETY: Valid device, pipeline layout, and shader module.
         let pipeline = unsafe {
             self.common
                 .device
@@ -1001,7 +1068,12 @@ impl GpuPipeline {
         Ok(pipeline)
     }
 
+    /// Releases all Vulkan resources owned by this pipeline, including cached
+    /// specialised pipelines and the shared [`VulkanCommon`](super::common::VulkanCommon).
+    ///
+    /// The struct must not be used after calling this method.
     pub fn destroy(&self) {
+        // SAFETY: All handles were created by this device and are no longer in use.
         unsafe {
             self.common
                 .device
@@ -1033,10 +1105,10 @@ impl GpuPipeline {
                 .device
                 .destroy_descriptor_set_layout(self.passthrough_layout, None);
 
-            // If the mutex is poisoned during destroy(), recover to avoid leaking GPU resources.
+            // If the lock is poisoned during destroy(), recover to avoid leaking GPU resources.
             for (_, pipe) in self
                 .main_pipeline_cache
-                .lock()
+                .write()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .drain()
             {

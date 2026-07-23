@@ -43,8 +43,8 @@ import co.dmnk.filmic.model.LensToZoom
 import co.dmnk.filmic.model.VideoCaptureEvent
 import co.dmnk.filmic.ui.components.capture.ZoomStateManager
 import co.dmnk.filmic.ui.components.capture.debouncedOrientationFlow
+import co.dmnk.filmic.ui.debug.DebugUiState
 import co.dmnk.filmic.ui.uistate.SnackBarUiState
-import co.dmnk.filmic.ui.uistate.capture.DebugUiState
 import co.dmnk.filmic.ui.uistate.capture.FlipLensUiState
 import co.dmnk.filmic.ui.uistate.capture.ScreenFlashUiState
 import co.dmnk.filmic.ui.uistate.capture.ZoomControlUiState

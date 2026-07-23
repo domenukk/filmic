@@ -18,11 +18,13 @@ package co.dmnk.filmic.ui.controller.impl
 import co.dmnk.filmic.core.camera.CameraSystem
 import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.ExternalCaptureMode
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.ui.controller.quicksettings.QuickSettingsController
 import co.dmnk.filmic.ui.uistate.capture.TrackedCaptureUiState
 import co.dmnk.filmic.ui.uistate.capture.compound.FocusedQuickSetting
@@ -106,6 +108,18 @@ class QuickSettingsControllerImpl(
     override fun setCaptureMode(captureMode: CaptureMode) {
         scope.launch {
             cameraSystem.setCaptureMode(captureMode)
+        }
+    }
+
+    override fun setStreamConfig(streamConfig: StreamConfig) {
+        scope.launch {
+            cameraSystem.setStreamConfig(streamConfig)
+        }
+    }
+
+    override fun setConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode) {
+        scope.launch {
+            cameraSystem.setConcurrentCameraMode(concurrentCameraMode)
         }
     }
 

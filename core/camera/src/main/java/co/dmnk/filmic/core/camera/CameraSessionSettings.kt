@@ -14,7 +14,9 @@
  * limitations under the License.
  */
 package co.dmnk.filmic.core.camera
+
 import androidx.camera.core.CameraInfo
+import co.dmnk.filmic.core.camera.effects.CameraEffectFeatureKey
 import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.DeviceRotation
@@ -24,10 +26,8 @@ import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
 import co.dmnk.filmic.model.LowLightBoostPriority
 import co.dmnk.filmic.model.StabilizationMode
-import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.model.TestPattern
 import co.dmnk.filmic.model.VideoQuality
-import uniffi.filmic_engine.FilmRecipe
 
 /**
  * Camera settings that persist as long as a camera is running.
@@ -42,7 +42,7 @@ internal sealed interface PerpetualSessionSettings {
     data class SingleCamera(
         override val aspectRatio: AspectRatio,
         override val captureMode: CaptureMode,
-        val streamConfig: StreamConfig,
+        val activeCameraEffect: CameraEffectFeatureKey?,
         val targetFrameRate: Int,
         val stabilizationMode: StabilizationMode,
         val dynamicRange: DynamicRange,
@@ -52,7 +52,7 @@ internal sealed interface PerpetualSessionSettings {
     ) : PerpetualSessionSettings
 
     /**
-     * @property captureMode is always [CaptureMode.VIDEO_ONLY] in Concurrent Camera mode.
+     * @property captureMode is always [co.dmnk.filmic.model.CaptureMode.VIDEO_ONLY] in Concurrent Camera mode.
      * Concurrent Camera currently only supports video capture
      */
     data class ConcurrentCamera(
@@ -71,16 +71,13 @@ internal sealed interface PerpetualSessionSettings {
  * setter methods or to [androidx.camera.core.CameraControl].
  * The use cases typically will not need to be re-bound.
  */
-
 internal data class TransientSessionSettings(
     val isAudioEnabled: Boolean,
     val deviceRotation: DeviceRotation,
     val flashMode: FlashMode,
     val primaryLensFacing: LensFacing,
     val zoomRatios: Map<LensFacing, Float>,
-    val testPattern: TestPattern,
-    val filmRecipe: FilmRecipe = co.dmnk.filmic.core.camera.RecipeLibrary.STANDARD,
-    val manualFocusDistance: Float? = null
+    val testPattern: TestPattern
 )
 
 data class InitialRecordingSettings(

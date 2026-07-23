@@ -17,12 +17,14 @@ package co.dmnk.filmic.core.camera.testing
 
 import android.annotation.SuppressLint
 import android.content.ContentResolver
+import android.net.Uri
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.SurfaceRequest
 import co.dmnk.filmic.core.camera.CameraState
 import co.dmnk.filmic.core.camera.CameraSystem
 import co.dmnk.filmic.core.camera.OnVideoRecordEvent
 import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CameraEffectId
 import co.dmnk.filmic.model.CameraZoomRatio
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.ConcurrentCameraMode
@@ -47,7 +49,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
-import uniffi.filmic_engine.FilmRecipe
 
 class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSettings()) :
     CameraSystem {
@@ -66,7 +67,7 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
     private var isScreenFlash = true
     private var screenFlashEvents = Channel<CameraSystem.ScreenFlashEvent>(capacity = UNLIMITED)
     private val zoomChanges = MutableStateFlow<CameraZoomRatio?>(null)
-    private val currentSettings = MutableStateFlow<CameraAppSettings?>(defaultCameraSettings)
+    private val currentSettings = MutableStateFlow(defaultCameraSettings)
 
     override suspend fun initialize(
         cameraAppSettings: CameraAppSettings,
@@ -76,12 +77,12 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
     }
 
     override suspend fun runCamera() {
-        val lensFacing = currentSettings.value?.cameraLensFacing
+        val lensFacing = currentSettings.value.cameraLensFacing
 
         if (!initialized) {
             throw IllegalStateException("CameraProvider not initialized")
         }
-        if (lensFacing != null && !availableLenses.contains(lensFacing)) {
+        if (!availableLenses.contains(lensFacing)) {
             throw IllegalStateException("Requested lens not available")
         }
 
@@ -90,8 +91,7 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
                 useCasesBinded = false
                 previewStarted = false
                 recordingInProgress = false
-            }.collectLatest { settings ->
-                val it = settings ?: return@collectLatest
+            }.collectLatest {
                 useCasesBinded = true
                 previewStarted = true
 
@@ -117,15 +117,20 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
         numPicturesTaken += 1
     }
 
+    @SuppressLint("RestrictedApi")
     override suspend fun takePicture(
         contentResolver: ContentResolver,
         saveLocation: SaveLocation,
         onCaptureStarted: () -> Unit
     ): ImageCapture.OutputFileResults {
         takePicture(onCaptureStarted)
-        @SuppressLint("RestrictedApi")
-        val result = ImageCapture.OutputFileResults(null)
-        return result
+        return ImageCapture.OutputFileResults(null)
+    }
+
+    override suspend fun takeZslPicture(timestampNs: Long, onCaptureStarted: () -> Unit): Uri {
+        onCaptureStarted()
+        numPicturesTaken += 1
+        return Uri.EMPTY
     }
 
     fun emitScreenFlashEvent(event: CameraSystem.ScreenFlashEvent) {
@@ -169,8 +174,20 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
     }
 
     override fun setTestPattern(newTestPattern: TestPattern) {
-        currentSettings.update {
-            it?.copy(debugSettings = it.debugSettings.copy(testPattern = newTestPattern))
+        currentSettings.update { old ->
+            old.copy(debugSettings = old.debugSettings.copy(testPattern = newTestPattern))
+        }
+    }
+
+    override fun setShowHistogram(showHistogram: Boolean) {
+        currentSettings.update { old ->
+            old.copy(showHistogram = showHistogram)
+        }
+    }
+
+    override fun setShowLevel(showLevel: Boolean) {
+        currentSettings.update { old ->
+            old.copy(showLevel = showLevel)
         }
     }
 
@@ -192,14 +209,13 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
     private val _surfaceRequest = MutableStateFlow<SurfaceRequest?>(null)
     override fun getSurfaceRequest(): StateFlow<SurfaceRequest?> = _surfaceRequest.asStateFlow()
 
-    private val _histogramData = MutableStateFlow<FloatArray?>(null)
-    override fun getHistogramData(): StateFlow<FloatArray?> = _histogramData.asStateFlow()
-
     override fun getScreenFlashEvents() = screenFlashEvents
     override fun getCurrentSettings(): StateFlow<CameraAppSettings?> = currentSettings.asStateFlow()
 
     override fun setFlashMode(flashMode: FlashMode) {
-        currentSettings.update { it?.copy(flashMode = flashMode) }
+        currentSettings.update { old ->
+            old.copy(flashMode = flashMode)
+        }
     }
 
     override fun isScreenFlashEnabled() = isScreenFlash
@@ -207,82 +223,110 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
     fun isPreviewStarted() = previewStarted
 
     override suspend fun setAspectRatio(aspectRatio: AspectRatio) {
-        currentSettings.update { it?.copy(aspectRatio = aspectRatio) }
+        currentSettings.update { old ->
+            old.copy(aspectRatio = aspectRatio)
+        }
     }
 
     override suspend fun setVideoQuality(videoQuality: VideoQuality) {
-        currentSettings.update { it?.copy(videoQuality = videoQuality) }
+        currentSettings.update { old ->
+            old.copy(videoQuality = videoQuality)
+        }
     }
 
     override suspend fun setLowLightBoostPriority(lowLightBoostPriority: LowLightBoostPriority) {
-        currentSettings.update { it?.copy(lowLightBoostPriority = lowLightBoostPriority) }
+        currentSettings.update { old ->
+            old.copy(lowLightBoostPriority = lowLightBoostPriority)
+        }
     }
 
     override suspend fun setLensFacing(lensFacing: LensFacing) {
-        currentSettings.update { it?.copy(cameraLensFacing = lensFacing) }
+        currentSettings.update { old ->
+            old.copy(cameraLensFacing = lensFacing)
+        }
     }
 
     override suspend fun tapToFocus(x: Float, y: Float) {
-        // No-op for fake
+        TODO("Not yet implemented")
     }
 
-    override suspend fun setStreamConfig(streamConfig: StreamConfig) {
-        currentSettings.update { it?.copy(streamConfig = streamConfig) }
+    override fun setManualFocus(focusDistance: Float?) {
+        currentSettings.update { old ->
+            old.copy(manualFocusDistance = focusDistance)
+        }
+    }
+
+    override suspend fun setCameraEffect(cameraEffect: CameraEffectId) {
+        currentSettings.update { old ->
+            old.copy(selectedCameraEffect = cameraEffect)
+        }
     }
 
     override suspend fun setDynamicRange(dynamicRange: DynamicRange) {
-        currentSettings.update { it?.copy(dynamicRange = dynamicRange) }
+        currentSettings.update { old ->
+            old.copy(dynamicRange = dynamicRange)
+        }
     }
 
     override fun setDeviceRotation(deviceRotation: DeviceRotation) {
-        currentSettings.update { it?.copy(deviceRotation = deviceRotation) }
+        currentSettings.update { old ->
+            old.copy(deviceRotation = deviceRotation)
+        }
+    }
+
+    /** The most recent recipe passed to [setFilmRecipe], for test assertions. */
+    var lastFilmRecipe: uniffi.filmic_engine.FilmRecipe? = null
+        private set
+
+    override fun setFilmRecipe(recipe: uniffi.filmic_engine.FilmRecipe) {
+        lastFilmRecipe = recipe
     }
 
     override suspend fun setConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode) {
-        currentSettings.update { it?.copy(concurrentCameraMode = concurrentCameraMode) }
+        currentSettings.update { old ->
+            old.copy(concurrentCameraMode = concurrentCameraMode)
+        }
+    }
+
+    override suspend fun setStreamConfig(streamConfig: StreamConfig) {
+        currentSettings.update { old ->
+            old.copy(streamConfig = streamConfig)
+        }
     }
 
     override suspend fun setImageFormat(imageFormat: ImageOutputFormat) {
-        currentSettings.update { it?.copy(imageFormat = imageFormat) }
+        currentSettings.update { old ->
+            old.copy(imageFormat = imageFormat)
+        }
     }
 
     override suspend fun setAudioEnabled(isAudioEnabled: Boolean) {
-        currentSettings.update { it?.copy(audioEnabled = isAudioEnabled) }
+        currentSettings.update { old ->
+            old.copy(audioEnabled = isAudioEnabled)
+        }
     }
 
     override suspend fun setStabilizationMode(stabilizationMode: StabilizationMode) {
-        currentSettings.update { it?.copy(stabilizationMode = stabilizationMode) }
+        currentSettings.update { old ->
+            old.copy(stabilizationMode = stabilizationMode)
+        }
     }
 
     override suspend fun setTargetFrameRate(targetFrameRate: Int) {
-        currentSettings.update { it?.copy(targetFrameRate = targetFrameRate) }
+        currentSettings.update { old ->
+            old.copy(targetFrameRate = targetFrameRate)
+        }
     }
 
     override suspend fun setMaxVideoDuration(durationInMillis: Long) {
-        currentSettings.update { it?.copy(maxVideoDurationMillis = durationInMillis) }
+        currentSettings.update { old ->
+            old.copy(maxVideoDurationMillis = durationInMillis)
+        }
     }
 
     override suspend fun setCaptureMode(captureMode: CaptureMode) {
-        currentSettings.update { it?.copy(captureMode = captureMode) }
-    }
-
-    override fun setFilmRecipe(recipe: FilmRecipe) {
-        // no-op for fake
-    }
-
-    override suspend fun takeZslPicture(timestampNs: Long, onCaptureStarted: () -> Unit) {
-        numPicturesTaken++
-        onCaptureStarted()
-    }
-
-    override fun setShowHistogram(showHistogram: Boolean) {
-        currentSettings.update { it?.copy(showHistogram = showHistogram) }
-    }
-
-    override fun setShowLevel(showLevel: Boolean) {
-        currentSettings.update { it?.copy(showLevel = showLevel) }
-    }
-
-    override suspend fun setManualFocus(focusDistance: Float?) {
+        currentSettings.update { old ->
+            old.copy(captureMode = captureMode)
+        }
     }
 }

@@ -96,7 +96,7 @@ fn test_pixel_outputs_and_color_science() {
     }
 
     let recipe1 = FilmRecipe {
-        color_matrix: [
+        color_matrix: vec![
             0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ],
         ..Default::default()

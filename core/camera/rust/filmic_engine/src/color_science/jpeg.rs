@@ -35,9 +35,7 @@ pub fn encode_to_jpeg(
         .ok_or("Buffer size overflow".to_string())?;
     let mut converted_pixels = Vec::with_capacity(cap);
     for chunk in rgba_pixels.chunks_exact(4) {
-        converted_pixels.push(chunk[0]);
-        converted_pixels.push(chunk[1]);
-        converted_pixels.push(chunk[2]);
+        converted_pixels.extend_from_slice(&chunk[..3]);
     }
 
     let mut jpeg_data = Vec::new();

@@ -5,8 +5,9 @@ fn main() {
         );
     }
 
-    uniffi::generate_scaffolding("src/filmic_engine.udl")
-        .expect("uniffi scaffolding generation failed");
+    // UniFFI proc-macro mode: bindings come from `#[uniffi::export]` /
+    // `#[derive(uniffi::Record)]` attributes plus `setup_scaffolding!` in
+    // lib.rs. No UDL scaffolding generation is required.
 
     // Generate shader bindings
     generate_bindings();

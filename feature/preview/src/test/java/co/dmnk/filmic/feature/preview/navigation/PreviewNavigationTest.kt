@@ -23,7 +23,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import co.dmnk.filmic.model.DebugSettings
-import co.dmnk.filmic.model.DebugSettings.Companion.encodeAsByteArray
+import co.dmnk.filmic.model.DebugSettings.Companion.encodeAsString
 import co.dmnk.filmic.model.ExternalCaptureMode
 import co.dmnk.filmic.model.SaveMode
 import org.junit.Assert.assertEquals
@@ -88,7 +88,7 @@ class PreviewNavigationTest {
         val settings = DebugSettings(isDebugModeEnabled = true)
         val handle =
             SavedStateHandle(
-                mapOf(PreviewRoute.ARG_DEBUG_SETTINGS to settings.encodeAsByteArray())
+                mapOf(PreviewRoute.ARG_DEBUG_SETTINGS to settings.encodeAsString())
             )
         assertEquals(settings, handle.getDebugSettings())
     }

@@ -18,8 +18,10 @@ package co.dmnk.filmic.core.camera
 import android.content.Context
 import androidx.camera.core.SurfaceRequest
 import androidx.camera.lifecycle.ProcessCameraProvider
+import co.dmnk.filmic.core.camera.effects.CameraEffectFeatureKey
 import co.dmnk.filmic.core.camera.lowlight.LowLightBoostEffectProvider
 import co.dmnk.filmic.core.common.FilePathGenerator
+import javax.inject.Provider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
@@ -40,18 +42,10 @@ internal data class CameraSessionContext(
     val filePathGenerator: FilePathGenerator,
     val focusMeteringEvents: Channel<CameraEvent.FocusMeteringEvent>,
     val videoCaptureControlEvents: Channel<VideoCaptureControlEvent>,
-    val imageCaptureEvents: Channel<ImageCaptureControlEvent>,
     val currentCameraState: MutableStateFlow<CameraState>,
     val surfaceRequests: MutableStateFlow<SurfaceRequest?>,
     val transientSettings: StateFlow<TransientSessionSettings?>,
-    val histogramData: MutableStateFlow<FloatArray?>,
     val lowLightBoostEffectProvider: LowLightBoostEffectProvider? = null,
-    val activeColorMatrix: MutableStateFlow<FloatArray> = MutableStateFlow(
-        floatArrayOf(
-            1f, 0f, 0f, 0f,
-            0f, 1f, 0f, 0f,
-            0f, 0f, 1f, 0f,
-            0f, 0f, 0f, 1f
-        )
-    )
+    val cameraEffectProviders: Map<CameraEffectFeatureKey, Provider<CameraEffectProvider>> =
+        emptyMap()
 )

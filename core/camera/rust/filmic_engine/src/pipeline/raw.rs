@@ -1,4 +1,4 @@
-use std::borrow::Cow;
+use std::{borrow::Cow, mem};
 
 use bayer::{BayerDepth, Demosaic, RasterDepth, RasterMut};
 use rayon::prelude::*;
@@ -24,18 +24,39 @@ const THIRD_INDEX: usize = 2;
 const FOURTH_INDEX: usize = 3;
 
 const DEFAULT_U8: u8 = 0;
-const DEFAULT_U16: u16 = 0;
 const ZERO_U32: u32 = 0;
 
 const MIN_PIXEL_VALUE_F32: f32 = 0.0;
 const MAX_PIXEL_VALUE_F32: f32 = 255.0;
 const MIN_PIXEL_VALUE_U16: u16 = 0;
 
-/// Decodes RAW Bayer bytes into RGB pixels.
+/// Converts interleaved 16-bit-LE RGB pixel bytes to 8-bit by taking the high byte.
+///
+/// The input is raw bytes from a `RasterDepth::Depth16` raster (little-endian u16
+/// values packed as `[lo, hi, lo, hi, …]`). Each u16 is right-shifted by 8, which
+/// always yields a value in `[0, 255]`.
+fn scale_16bit_to_8bit(u16_bytes: &[u8]) -> Vec<u8> {
+    u16_bytes
+        .chunks_exact(BYTES_PER_U16_USIZE)
+        .map(|chunk| {
+            let val = u16::from_le_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]);
+            // Right-shift by 8 always produces a value in [0, 255]
+            #[allow(clippy::cast_possible_truncation)]
+            {
+                (val >> BITS_PER_BYTE) as u8
+            }
+        })
+        .collect()
+}
+
+/// Converts raw Bayer CFA image data to RGB pixels via demosaicing.
+///
+/// Accepts JPEG, DNG/TIFF, or raw 8/16-bit Bayer buffers and writes the
+/// decoded RGB result into `buffer`.
 ///
 /// # Errors
 ///
-/// Returns an error if the input format is unrecognized or the buffer dimensions
+/// Returns an error if the input format is unrecognized or buffer dimensions
 /// don't match the expected Bayer layout.
 // Multi-format RAW decoding (DNG/TIFF, JPEG, 8-bit/16-bit Bayer) requires
 // handling each variant inline to avoid unnecessary allocations.
@@ -109,17 +130,9 @@ pub fn demosaic_raw<'a>(
                     &mut raster,
                 )?;
 
-                // Convert 16-bit to 8-bit by taking high byte
-                for (i, chunk) in u16_pixels.chunks_exact(BYTES_PER_U16_USIZE).enumerate() {
-                    let val = u16::from_le_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]);
-                    // Right-shift by 8 always produces a value in [0, 255]
-                    #[allow(clippy::cast_possible_truncation)]
-                    {
-                        buffer.pixels[i] = (val >> BITS_PER_BYTE) as u8;
-                    }
-                }
+                buffer.pixels = scale_16bit_to_8bit(&u16_pixels);
 
-                return Ok(Cow::Owned(buffer.pixels.clone()));
+                return Ok(Cow::Owned(mem::take(&mut buffer.pixels)));
             }
             rawloader::RawImageData::Float(_) => {
                 return Err("Float raw data not supported".into());
@@ -157,21 +170,12 @@ pub fn demosaic_raw<'a>(
             Demosaic::Cubic,
             &mut raster,
         )?;
-        for (i, chunk) in u16_pixels.chunks_exact(BYTES_PER_U16_USIZE).enumerate() {
-            let val = u16::from_le_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]);
-            // Right-shift by 8 always produces a value in [0, 255]
-            #[allow(clippy::cast_possible_truncation)]
-            {
-                buffer.pixels[i] = (val >> BITS_PER_BYTE) as u8;
-            }
-        }
-        return Ok(Cow::Owned(buffer.pixels.clone()));
+        buffer.pixels = scale_16bit_to_8bit(&u16_pixels);
+        return Ok(Cow::Owned(mem::take(&mut buffer.pixels)));
     } else if file_bytes.len() == expected_8bit {
         // 8-bit Bayer: upscale to 16-bit and demosaic
-        let data_16: Vec<u16> = file_bytes
-            .iter()
-            .map(|&b| u16::from(b) << BITS_PER_BYTE)
-            .collect();
+        let mut data_16: Vec<u16> = Vec::with_capacity(expected_8bit);
+        data_16.extend(file_bytes.iter().map(|&b| u16::from(b) << BITS_PER_BYTE));
         let bytes_16: &[u8] = bytemuck::cast_slice(&data_16);
         let u16_pixels_size = (width as usize)
             .checked_mul(height as usize)
@@ -193,15 +197,8 @@ pub fn demosaic_raw<'a>(
             Demosaic::Cubic,
             &mut raster,
         )?;
-        for (i, chunk) in u16_pixels.chunks_exact(BYTES_PER_U16_USIZE).enumerate() {
-            let val = u16::from_le_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]);
-            // Right-shift by 8 always produces a value in [0, 255]
-            #[allow(clippy::cast_possible_truncation)]
-            {
-                buffer.pixels[i] = (val >> BITS_PER_BYTE) as u8;
-            }
-        }
-        return Ok(Cow::Owned(buffer.pixels.clone()));
+        buffer.pixels = scale_16bit_to_8bit(&u16_pixels);
+        return Ok(Cow::Owned(mem::take(&mut buffer.pixels)));
     }
 
     let input_len = file_bytes.len();
@@ -254,12 +251,12 @@ pub fn merge_burst_frames(
 
     let base_frame = &burst[FIRST_INDEX];
 
-    let mut accumulator = vec![DEFAULT_U16; expected_len];
-
-    // Initialize accumulator with the base frame
-    for (i, &val) in base_frame.iter().take(expected_len).enumerate() {
-        accumulator[i] = u16::from(val);
-    }
+    // Initialize accumulator from base frame pixel values
+    let mut accumulator: Vec<u16> = base_frame
+        .iter()
+        .take(expected_len)
+        .map(|&v| u16::from(v))
+        .collect();
 
     // Align and accumulate subsequent frames
     for target_frame in burst.iter().skip(SINGLE_FRAME) {
@@ -302,14 +299,14 @@ pub fn merge_burst_frames(
 
     // Normalize and convert back to u8
     #[allow(clippy::cast_precision_loss)] // burst count is always small (< 20 frames)
-    let count = burst.len() as f32;
+    let inv_count = 1.0 / burst.len() as f32;
     let merged: Vec<u8> = accumulator
         .into_par_iter()
         .map(|sum| {
             // clamp guarantees value is in [0.0, 255.0]
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
             {
-                (f32::from(sum) / count).clamp(MIN_PIXEL_VALUE_F32, MAX_PIXEL_VALUE_F32) as u8
+                (f32::from(sum) * inv_count).clamp(MIN_PIXEL_VALUE_F32, MAX_PIXEL_VALUE_F32) as u8
             }
         })
         .collect();
@@ -399,6 +396,10 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
 }
 
 /// Normalizes raw uncompressed integer Bayer data from sensor black/white levels to full 16-bit range [0, 65535].
+///
+/// # Panics
+///
+/// Panics if `data.len() != width * height`.
 pub fn normalize_raw_image(
     width: usize,
     height: usize,
@@ -407,19 +408,29 @@ pub fn normalize_raw_image(
     whitelevels: &[u16; CFA_CHANNELS],
     data: &mut [u16],
 ) {
-    for y in 0..height {
-        for x in 0..width {
-            let idx = y * width + x;
-            if idx < data.len() {
-                let val = u32::from(data[idx]);
+    assert_eq!(
+        data.len(),
+        width * height,
+        "raw data length must match width × height"
+    );
+
+    if data.is_empty() {
+        return;
+    }
+
+    data.par_chunks_exact_mut(width)
+        .enumerate()
+        .for_each(|(y, row)| {
+            for (x, pixel) in row.iter_mut().enumerate() {
                 let color = cfa.color_at(y, x);
                 if color >= CFA_CHANNELS {
                     continue;
                 }
+                let val = u32::from(*pixel);
                 let black = u32::from(blacklevels[color]);
                 let white = u32::from(whitelevels[color]);
 
-                let normalized = if val <= black {
+                *pixel = if val <= black {
                     MIN_PIXEL_VALUE_U16
                 } else if val >= white {
                     u16::MAX
@@ -435,8 +446,6 @@ pub fn normalize_raw_image(
                         MIN_PIXEL_VALUE_U16
                     }
                 };
-                data[idx] = normalized;
             }
-        }
-    }
+        });
 }

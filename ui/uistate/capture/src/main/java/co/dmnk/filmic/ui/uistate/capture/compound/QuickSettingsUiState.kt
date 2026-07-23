@@ -45,6 +45,8 @@ sealed interface QuickSettingsUiState {
      * @param quickSettingsIsOpen Indicates whether the quick settings panel is currently open.
      * @param focusedQuickSetting The specific quick setting that is currently focused by the user,
      * allowing for more detailed interaction (e.g., showing a sub-menu).
+     * @param showHistogram Whether the histogram monitoring overlay is currently enabled.
+     * @param showLevel Whether the level (horizon) monitoring overlay is currently enabled.
      */
     data class Available(
         val aspectRatioUiState: AspectRatioUiState,
@@ -53,7 +55,9 @@ sealed interface QuickSettingsUiState {
         val flipLensUiState: FlipLensUiState,
         val hdrUiState: HdrUiState,
         val quickSettingsIsOpen: Boolean = false,
-        val focusedQuickSetting: FocusedQuickSetting = FocusedQuickSetting.NONE
+        val focusedQuickSetting: FocusedQuickSetting = FocusedQuickSetting.NONE,
+        val showHistogram: Boolean = false,
+        val showLevel: Boolean = false
     ) : QuickSettingsUiState
 
     companion object

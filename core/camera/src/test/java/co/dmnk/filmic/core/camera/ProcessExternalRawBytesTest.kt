@@ -52,7 +52,7 @@ class ProcessExternalRawBytesTest {
         } returns ByteArray(10) { 2 }
 
         val recipe1 = RecipeLibrary.STANDARD
-        FilmicEngine.updateRecipe(recipe1, recipe1.colorMatrix.toFloatArray(), recipe1.blackLevel)
+        FilmicEngine.setFilmRecipe(recipe1)
 
         val result1 = FilmicEngine.processHardwareBuffer(hwBuffer, width, height)
         assertNotNull("Result 1 should not be null", result1)

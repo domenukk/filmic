@@ -82,6 +82,12 @@ class RecipeExifPostProcessorTest {
             override suspend fun updateMaxVideoDuration(durationMillis: Long) {}
             override suspend fun updateVideoQuality(videoQuality: VideoQuality) {}
             override suspend fun updateAudioEnabled(isAudioEnabled: Boolean) {}
+            override suspend fun updateConcurrentCameraMode(
+                concurrentCameraMode: co.dmnk.filmic.model.ConcurrentCameraMode
+            ) {}
+            override suspend fun updateSelectedCameraEffect(
+                selectedCameraEffect: co.dmnk.filmic.model.CameraEffectId
+            ) {}
             override suspend fun saveFilmPreset(preset: FilmPreset) {}
             override suspend fun updateShowHistogram(showHistogram: Boolean) {}
             override suspend fun updateShowLevel(showLevel: Boolean) {}

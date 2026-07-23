@@ -1,25 +1,33 @@
+use std::sync::{Mutex, OnceLock};
+
 use ash::vk;
 
 use super::{RgbBuffer, encode_jpeg};
 use crate::recipe::FilmRecipe;
 
-/// Creates a Vulkan logical device from the given physical device.
+/// Cached Vulkan resources that persist across `gpu_processing()` calls.
 ///
-/// # Errors
+/// Creating a Vulkan engine, picking a physical device, creating a logical device,
+/// and compiling shaders can take hundreds of milliseconds. By caching these across
+/// calls we only pay that cost once (on first invocation).
 ///
-/// Returns an error if Vulkan device creation fails.
-///
-/// # Safety
-///
-/// The caller must ensure the instance, physical device, and create info are valid.
-fn create_vulkan_device(
-    instance: &ash::Instance,
-    pdevice: vk::PhysicalDevice,
-    create_info: &vk::DeviceCreateInfo,
-) -> Result<ash::Device, Box<dyn std::error::Error>> {
-    // SAFETY: The parameters are valid and we handle the error returned by Vulkan.
-    unsafe { Ok(instance.create_device(pdevice, create_info, None)?) }
+/// The `Drop` impl is intentionally absent — Vulkan resources are cleaned up on
+/// process exit. This avoids double-free issues when the `OnceLock` is dropped at
+/// program teardown while other threads might still reference the device.
+struct CachedVulkanContext {
+    engine: crate::vulkan::engine::VulkanEngine,
+    device: ash::Device,
+    physical_device: vk::PhysicalDevice,
+    queue: vk::Queue,
+    queue_family_index: u32,
 }
+
+/// Global cache for the Vulkan context. Initialised once on first use and never
+/// destroyed (resources are reclaimed by the OS on process exit).
+///
+/// The inner `Result` captures initialisation failures so that subsequent calls
+/// also see the error (rather than retrying and potentially leaking).
+static VULKAN_CONTEXT: OnceLock<Result<Mutex<CachedVulkanContext>, String>> = OnceLock::new();
 
 /// Creates a transient Vulkan command pool for the given queue family.
 ///
@@ -38,18 +46,21 @@ fn create_vulkan_command_pool(
     unsafe { Ok(device.create_command_pool(&pool_info, None)?) }
 }
 
-/// RAII guard that ensures Vulkan resources are destroyed even on early return.
-struct StandaloneGpuGuard {
+/// RAII guard that ensures the transient command pool is destroyed even on early return.
+///
+/// Unlike the previous `StandaloneGpuGuard`, this does NOT destroy the device —
+/// the device is owned by the global `CachedVulkanContext`.
+struct CommandPoolGuard {
     device: ash::Device,
     command_pool: vk::CommandPool,
 }
 
-impl Drop for StandaloneGpuGuard {
+impl Drop for CommandPoolGuard {
     fn drop(&mut self) {
-        // SAFETY: The command pool and device are exclusively owned by this guard and are no longer in use.
+        // SAFETY: The command pool is exclusively owned by this guard and is no longer in use.
+        // The device is kept alive by the global CachedVulkanContext.
         unsafe {
             self.device.destroy_command_pool(self.command_pool, None);
-            self.device.destroy_device(None);
         }
     }
 }
@@ -74,26 +85,12 @@ fn find_compute_queue_family(
     Err("No compute-capable queue family found".to_string())
 }
 
-/// Runs the full GPU processing pipeline: demosaic → grade → JPEG encode.
-///
-/// # Errors
-///
-/// Returns a `String` description if Vulkan initialization, GPU processing,
-/// or JPEG encoding fails.
-// Vulkan device creation, pipeline setup, dispatch, and teardown are
-// inherently sequential steps that don't benefit from splitting.
-#[allow(clippy::too_many_lines)]
-pub fn gpu_processing(
-    file_bytes: &[u8],
-    recipe: &FilmRecipe,
-    width: u32,
-    height: u32,
-    quality: u8,
-) -> Result<Vec<u8>, String> {
+/// Creates a fresh `CachedVulkanContext`, performing all expensive Vulkan init.
+fn create_vulkan_context() -> Result<Mutex<CachedVulkanContext>, String> {
     let engine = crate::vulkan::engine::VulkanEngine::new()
         .map_err(|e| format!("VulkanEngine init failed: {e:?}"))?;
 
-    let (pdevice, _) = engine
+    let (pdevice, _device_name) = engine
         .pick_physical_device()
         .map_err(|e| format!("No suitable GPU device: {e:?}"))?;
 
@@ -132,35 +129,86 @@ pub fn gpu_processing(
         .queue_create_infos(std::slice::from_ref(&queue_create_info))
         .enabled_extension_names(&device_extension_ptrs);
 
-    let device = create_vulkan_device(&engine.instance, pdevice, &device_create_info)
-        .map_err(|e| format!("Vulkan device creation failed: {e:?}"))?;
+    // SAFETY: The parameters are valid and we handle the error returned by Vulkan.
+    let device = unsafe {
+        engine
+            .instance
+            .create_device(pdevice, &device_create_info, None)
+            .map_err(|e| format!("Vulkan device creation failed: {e:?}"))?
+    };
 
     // SAFETY: The queue family index was verified to support compute operations.
     let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
 
-    let command_pool = create_vulkan_command_pool(&device, queue_family_index).map_err(|e| {
-        // SAFETY: Device is valid and was just created; no resources depend on it yet.
-        unsafe {
-            device.destroy_device(None);
-        }
-        format!("Command pool creation failed: {e:?}")
-    })?;
+    Ok(Mutex::new(CachedVulkanContext {
+        engine,
+        device,
+        physical_device: pdevice,
+        queue,
+        queue_family_index,
+    }))
+}
 
-    // RAII guard ensures command_pool + device are destroyed on any exit path
-    let guard = StandaloneGpuGuard {
-        device: device.clone(),
+/// Initialises the global `CachedVulkanContext` on first call, or returns
+/// a reference to the existing one.
+///
+/// # Errors
+///
+/// Returns a `String` description if Vulkan initialization failed (on this or
+/// any prior call).
+fn get_or_init_vulkan_context() -> Result<&'static Mutex<CachedVulkanContext>, String> {
+    let result = VULKAN_CONTEXT.get_or_init(create_vulkan_context);
+    result.as_ref().map_err(String::clone)
+}
+
+/// Runs the full GPU-accelerated image processing pipeline on a single image.
+///
+/// Performs demosaicing (for raw Bayer input) or passthrough (for JPEG),
+/// followed by colour grading via the film recipe, and encodes the result
+/// as a JPEG at the requested `quality`.
+///
+/// # Errors
+///
+/// Returns a `String` description if Vulkan initialization, GPU processing,
+/// or JPEG encoding fails.
+// Vulkan device creation, pipeline setup, dispatch, and teardown are
+// inherently sequential steps that don't benefit from splitting.
+#[allow(clippy::too_many_lines)]
+pub fn gpu_processing(
+    file_bytes: &[u8],
+    recipe: &FilmRecipe,
+    width: u32,
+    height: u32,
+    quality: u8,
+) -> Result<Vec<u8>, String> {
+    let ctx_mutex =
+        get_or_init_vulkan_context().map_err(|e| format!("Vulkan context init failed: {e}"))?;
+    let vk_ctx = ctx_mutex
+        .lock()
+        .map_err(|e| format!("Vulkan context lock poisoned: {e}"))?;
+
+    let command_pool = create_vulkan_command_pool(&vk_ctx.device, vk_ctx.queue_family_index)
+        .map_err(|e| format!("Command pool creation failed: {e:?}"))?;
+
+    // RAII guard ensures command_pool is destroyed on any exit path.
+    // The device itself is NOT destroyed — it lives in the global cache.
+    let guard = CommandPoolGuard {
+        device: vk_ctx.device.clone(),
         command_pool,
     };
 
-    let pipeline =
-        crate::vulkan::gpu_pipeline::GpuPipeline::new(&engine.instance, pdevice, &device)
-            .map_err(|e| format!("GPU pipeline creation failed: {e:?}"))?;
+    let pipeline = crate::vulkan::gpu_pipeline::GpuPipeline::new(
+        &vk_ctx.engine.instance,
+        vk_ctx.physical_device,
+        &vk_ctx.device,
+    )
+    .map_err(|e| format!("GPU pipeline creation failed: {e:?}"))?;
 
     let ctx = crate::vulkan::memory::UploadContext {
-        instance: &engine.instance,
-        p_device: pdevice,
-        device: &device,
-        queue,
+        instance: &vk_ctx.engine.instance,
+        p_device: vk_ctx.physical_device,
+        device: &vk_ctx.device,
+        queue: vk_ctx.queue,
         command_pool,
     };
 
@@ -207,26 +255,16 @@ pub fn gpu_processing(
 
     pipeline.destroy();
 
-    // GPU pipeline outputs RGBA (4 bytes/pixel) — strip alpha for RGB JPEG encoding
-    let pixel_count = (actual_width as usize)
-        .checked_mul(actual_height as usize)
-        .ok_or("Buffer size overflow")?;
-    let capacity = pixel_count.checked_mul(3).ok_or("Buffer size overflow")?;
-    let mut rgb_pixels = Vec::with_capacity(capacity);
-    for rgba in result.chunks_exact(4) {
-        rgb_pixels.extend_from_slice(&rgba[..3]);
-    }
-    drop(result); // Free RGBA buffer immediately
-
+    // GPU pipeline now outputs RGB directly (alpha already stripped during readback).
     let buffer = RgbBuffer {
         width: actual_width,
         height: actual_height,
-        pixels: rgb_pixels,
+        pixels: result,
     };
 
     let jpeg = encode_jpeg(&buffer, quality).map_err(|e| format!("JPEG encoding failed: {e}"))?;
 
-    // guard dropped here: destroys command_pool and device
+    // guard dropped here: destroys command_pool (device stays alive in cache)
     drop(guard);
 
     Ok(jpeg)

@@ -16,13 +16,14 @@
 package co.dmnk.filmic.settings.model
 
 import android.util.Range
+import co.dmnk.filmic.model.CameraEffectId
+import co.dmnk.filmic.model.CameraEffectTarget
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.Illuminant
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
 import co.dmnk.filmic.model.StabilizationMode
-import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.model.TARGET_FPS_15
 import co.dmnk.filmic.model.TARGET_FPS_30
 import co.dmnk.filmic.model.TestPattern
@@ -76,7 +77,7 @@ fun CameraSystemConstraints.getSupportedMimeTypes(): Map<LensFacing, Set<String>
         val mimeTypes = mutableSetOf<String>()
         result.put(lensFacing, mimeTypes)
         val constraints = perLensConstraints[lensFacing] ?: continue
-        constraints.supportedImageFormatsMap[StreamConfig.SINGLE_STREAM]?.let {
+        constraints.supportedImageFormatsMap[true]?.let {
             if (it.contains(
                     ImageOutputFormat.JPEG
                 )
@@ -121,7 +122,9 @@ data class CameraConstraints(
     val supportedFixedFrameRates: Set<Int>,
     val supportedDynamicRanges: Set<DynamicRange>,
     val supportedVideoQualitiesMap: Map<DynamicRange, List<VideoQuality>>,
-    val supportedImageFormatsMap: Map<StreamConfig, Set<ImageOutputFormat>>,
+    val supportedImageFormatsMap: Map<Boolean, Set<ImageOutputFormat>>,
+    val supportedEffects: Set<CameraEffectId> = emptySet(),
+    val effectTargetsMap: Map<CameraEffectId, Set<CameraEffectTarget>> = emptyMap(),
     val supportedIlluminants: Set<Illuminant>,
     val supportedFlashModes: Set<FlashMode>,
     val supportedZoomRange: Range<Float>?,
@@ -148,9 +151,10 @@ val TYPICAL_SYSTEM_CONSTRAINTS =
                         supportedStabilizationModes = setOf(StabilizationMode.OFF),
                         supportedDynamicRanges = setOf(DynamicRange.SDR),
                         supportedImageFormatsMap = mapOf(
-                            Pair(StreamConfig.SINGLE_STREAM, setOf(ImageOutputFormat.JPEG)),
-                            Pair(StreamConfig.MULTI_STREAM, setOf(ImageOutputFormat.JPEG))
+                            Pair(true, setOf(ImageOutputFormat.JPEG)),
+                            Pair(false, setOf(ImageOutputFormat.JPEG))
                         ),
+                        supportedEffects = emptySet(),
                         supportedVideoQualitiesMap = emptyMap(),
                         supportedIlluminants = setOf(Illuminant.FLASH_UNIT),
                         supportedFlashModes = setOf(FlashMode.OFF, FlashMode.ON, FlashMode.AUTO),

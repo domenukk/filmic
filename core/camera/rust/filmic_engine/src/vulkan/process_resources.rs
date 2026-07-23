@@ -184,6 +184,7 @@ impl Drop for ProcessResources {
     fn drop(&mut self) {
         // Ensure the GPU has finished all work before destroying resources,
         // preventing use-after-free on error paths.
+        // SAFETY: Device handle is valid. Waiting idle prevents use-after-free of resources.
         unsafe {
             if let Err(e) = self.device.device_wait_idle() {
                 log::error!("device_wait_idle failed in ProcessResources drop: {e:?}");

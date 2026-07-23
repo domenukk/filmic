@@ -18,6 +18,7 @@ package co.dmnk.filmic.settings
 import androidx.datastore.core.DataStore
 import co.dmnk.filmic.core.common.DefaultCaptureModeOverride
 import co.dmnk.filmic.model.AspectRatio
+import co.dmnk.filmic.model.CameraEffectId
 import co.dmnk.filmic.model.CaptureMode
 import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DarkMode
@@ -31,6 +32,7 @@ import co.dmnk.filmic.model.LensFacing.Companion.toProto
 import co.dmnk.filmic.model.LowLightBoostPriority
 import co.dmnk.filmic.model.LowLightBoostPriority.Companion.fromProto
 import co.dmnk.filmic.model.LowLightBoostPriority.Companion.toProto
+import co.dmnk.filmic.model.NONE_EFFECT_ID
 import co.dmnk.filmic.model.StabilizationMode
 import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.model.VideoQuality
@@ -118,6 +120,10 @@ class LocalSettingsRepository @Inject constructor(
                 zslEnabled = it.zslEnabled,
                 hiResEnabled = it.hiResEnabled,
                 burstCount = it.burstCount,
+                selectedCameraEffect = it.selectedCameraEffect
+                    .takeIf(String::isNotEmpty)
+                    ?.let(::CameraEffectId)
+                    ?: NONE_EFFECT_ID,
                 concurrentCameraMode = when (it.concurrentCameraModeStatus) {
                     ConcurrentCameraModeProto.CONCURRENT_CAMERA_MODE_OFF ->
                         ConcurrentCameraMode.OFF
@@ -378,6 +384,14 @@ class LocalSettingsRepository @Inject constructor(
         jcaSettings.updateData { currentSettings ->
             currentSettings.toBuilder()
                 .setConcurrentCameraModeStatus(newStatus)
+                .build()
+        }
+    }
+
+    override suspend fun updateSelectedCameraEffect(selectedCameraEffect: CameraEffectId) {
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.toBuilder()
+                .setSelectedCameraEffect(selectedCameraEffect.value)
                 .build()
         }
     }

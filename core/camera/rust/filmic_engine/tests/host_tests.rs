@@ -165,14 +165,3 @@ fn test_film_recipe_from_invalid_json_returns_error() {
         "error message must be non-empty"
     );
 }
-
-/// `load_lut` on a non-Android host is a no-op — verify it doesn't panic
-/// with arbitrary data.
-#[test]
-fn test_load_lut_noop_on_host() {
-    // Smoke test: on non-Android hosts, load_lut is a no-op.
-    // The test passes if none of these calls panic.
-    filmic_engine::load_lut(vec![0u8; 2048]);
-    filmic_engine::load_lut(vec![]);
-    filmic_engine::load_lut(vec![0xFF; 1]);
-}

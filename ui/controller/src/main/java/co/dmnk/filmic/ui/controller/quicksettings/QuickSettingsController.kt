@@ -17,10 +17,12 @@ package co.dmnk.filmic.ui.controller.quicksettings
 
 import co.dmnk.filmic.model.AspectRatio
 import co.dmnk.filmic.model.CaptureMode
+import co.dmnk.filmic.model.ConcurrentCameraMode
 import co.dmnk.filmic.model.DynamicRange
 import co.dmnk.filmic.model.FlashMode
 import co.dmnk.filmic.model.ImageOutputFormat
 import co.dmnk.filmic.model.LensFacing
+import co.dmnk.filmic.model.StreamConfig
 import co.dmnk.filmic.ui.uistate.capture.compound.FocusedQuickSetting
 
 /**
@@ -61,6 +63,13 @@ interface QuickSettingsController {
     fun setAspectRatio(aspectRatio: AspectRatio)
 
     /**
+     * Sets the stream configuration (e.g., single- or multi-stream).
+     *
+     * @param streamConfig The stream configuration to set.
+     */
+    fun setStreamConfig(streamConfig: StreamConfig)
+
+    /**
      * Sets the dynamic range (e.g., SDR, HDR).
      *
      * @param dynamicRange The dynamic range to set.
@@ -73,6 +82,13 @@ interface QuickSettingsController {
      * @param imageOutputFormat The image format to set.
      */
     fun setImageFormat(imageOutputFormat: ImageOutputFormat)
+
+    /**
+     * Sets the concurrent camera mode.
+     *
+     * @param concurrentCameraMode The concurrent camera mode to set.
+     */
+    fun setConcurrentCameraMode(concurrentCameraMode: ConcurrentCameraMode)
 
     /**
      * Sets the capture mode (e.g., single image, single video, or hybrid).

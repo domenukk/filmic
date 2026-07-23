@@ -2,10 +2,21 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use serde::{Deserialize, Serialize};
 
+/// Number of elements in the 4×4 [`FilmRecipe::color_matrix`] (row-major).
+pub const COLOR_MATRIX_LEN: usize = 16;
+
+/// The 4×4 identity color matrix (row-major), used when no color correction is applied.
+pub const IDENTITY_COLOR_MATRIX: [f32; COLOR_MATRIX_LEN] = [
+    1.0, 0.0, 0.0, 0.0, //
+    0.0, 1.0, 0.0, 0.0, //
+    0.0, 0.0, 1.0, 0.0, //
+    0.0, 0.0, 0.0, 1.0,
+];
+
 /// Complete set of user-adjustable parameters for the filmic image processing pipeline.
 ///
 /// Each field maps 1:1 to a UI control and is serialized as flat JSON for `UniFFI` bindings.
-#[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
+#[derive(Clone, PartialEq, Serialize, Deserialize, Debug, uniffi::Record)]
 // Recipe fields map directly to UI toggles.
 #[allow(clippy::struct_excessive_bools)]
 pub struct FilmRecipe {
@@ -13,101 +24,183 @@ pub struct FilmRecipe {
     // maps to an independent user-facing toggle in the camera recipe UI.
     // Combining them into a sub-struct would break the flat JSON serialization
     // contract and the UniFFI foreign-language bindings.
+    //
+    // IMPORTANT: The `#[uniffi(default = ...)]` values below are the single
+    // source of truth for the foreign-language (Kotlin) constructor defaults and
+    // MUST stay in sync with the `Default` impl further down. The Kotlin
+    // `RecipeDefaultsTest` asserts a no-arg `FilmRecipe()` matches these values.
+    #[uniffi(default = true)]
     pub smart_awb: bool,
+    #[uniffi(default = 5500.0)]
     pub temperature: f32,
+    #[uniffi(default = 0.0)]
     pub tint: f32,
 
+    #[uniffi(default = true)]
     pub smart_exposure: bool,
+    #[uniffi(default = 0.0)]
     pub shadow_lift: f32,
+    #[uniffi(default = 0.0)]
     pub highlight_rolloff: f32,
+    #[uniffi(default = 1.0)]
     pub saturation: f32,
+    #[uniffi(default = 1.0)]
     pub contrast: f32,
 
+    #[uniffi(default = 0.0)]
     pub clarity: f32,
+    #[uniffi(default = 0.0)]
     pub sharpening: f32,
+    #[uniffi(default = 0.0)]
     pub denoise_chroma: f32,
+    #[uniffi(default = 0.0)]
     pub denoise_luma: f32,
+    #[uniffi(default = 1.0)]
     pub face_priority_weight: f32,
 
     // Advanced Rendering Filters
+    #[uniffi(default = 0.0)]
     pub vignette_amount: f32,
+    #[uniffi(default = 0.0)]
     pub hdr_intensity: f32,
+    #[uniffi(default = 0.5)]
     pub curves_midpoint: f32,
     // Artistic Lens Defects
+    #[uniffi(default = 0.0)]
     pub light_leak_intensity: f32,
+    #[uniffi(default = 0.0)]
     pub halation_amount: f32,
+    #[uniffi(default = 0.0)]
     pub grain_amount: f32,
+    #[uniffi(default = 1.0)]
     pub grain_roughness: f32,
+    #[uniffi(default = 1.0)]
     pub grain_color_correlation: f32,
+    #[uniffi(default = 0.0)]
     pub chromatic_aberration_amount: f32,
+    #[uniffi(default = 0.0)]
     pub lens_distortion_amount: f32,
 
+    #[uniffi(default = 400)]
     pub iso: u32,
+    #[uniffi(default = 16_666_666)]
     pub exposure_time_ns: u64,
+    #[uniffi(default = 0.0)]
     pub exposure_compensation: f32,
 
+    #[uniffi(default = "Standard")]
     pub film_stock: String,
-    pub color_matrix: [f32; 16],
+    /// Row-major 4×4 color-correction matrix. An empty vector is treated as the
+    /// [`IDENTITY_COLOR_MATRIX`]; see [`FilmRecipe::color_matrix_array`].
+    #[uniffi(default = [])]
+    pub color_matrix: Vec<f32>,
 
     // Metadata
+    #[uniffi(default = "Default Pro")]
     pub name: String,
+    #[uniffi(default = "Camera Zero")]
     pub author: String,
+    #[uniffi(default = "")]
     pub description: String,
 
     // Monitoring Aids
+    #[uniffi(default = 0.0)]
     pub peaking_sensitivity: f32,
+    #[uniffi(default = 0)]
     pub peaking_color: i32,
+    #[uniffi(default = false)]
     pub zebra_stripes_enabled: bool,
+    #[uniffi(default = false)]
     pub false_color_enabled: bool,
+    #[uniffi(default = false)]
     pub waveform_enabled: bool,
 
     // Per-channel tone curves
+    #[uniffi(default = 0.0)]
     pub curves_toe_r: f32,
+    #[uniffi(default = 0.0)]
     pub curves_toe_g: f32,
+    #[uniffi(default = 0.0)]
     pub curves_toe_b: f32,
+    #[uniffi(default = 0.0)]
     pub curves_shoulder_r: f32,
+    #[uniffi(default = 0.0)]
     pub curves_shoulder_g: f32,
+    #[uniffi(default = 0.0)]
     pub curves_shoulder_b: f32,
 
     // HSL selective color — saturation adjustments
+    #[uniffi(default = 0.0)]
     pub hsl_sat_reds: f32,
+    #[uniffi(default = 0.0)]
     pub hsl_sat_oranges: f32,
+    #[uniffi(default = 0.0)]
     pub hsl_sat_yellows: f32,
+    #[uniffi(default = 0.0)]
     pub hsl_sat_greens: f32,
+    #[uniffi(default = 0.0)]
     pub hsl_sat_cyans: f32,
+    #[uniffi(default = 0.0)]
     pub hsl_sat_blues: f32,
+    #[uniffi(default = 0.0)]
     pub hsl_sat_purples: f32,
+    #[uniffi(default = 0.0)]
     pub hsl_sat_magentas: f32,
 
     // HSL selective color — luminance adjustments
+    #[uniffi(default = 0.0)]
     pub hsl_lum_reds: f32,
+    #[uniffi(default = 0.0)]
     pub hsl_lum_oranges: f32,
+    #[uniffi(default = 0.0)]
     pub hsl_lum_yellows: f32,
+    #[uniffi(default = 0.0)]
     pub hsl_lum_greens: f32,
+    #[uniffi(default = 0.0)]
     pub hsl_lum_cyans: f32,
+    #[uniffi(default = 0.0)]
     pub hsl_lum_blues: f32,
+    #[uniffi(default = 0.0)]
     pub hsl_lum_purples: f32,
+    #[uniffi(default = 0.0)]
     pub hsl_lum_magentas: f32,
 
     // Split toning
+    #[uniffi(default = 0.0)]
     pub split_shadow_hue: f32,
+    #[uniffi(default = 0.0)]
     pub split_shadow_saturation: f32,
+    #[uniffi(default = 0.0)]
     pub split_highlight_hue: f32,
+    #[uniffi(default = 0.0)]
     pub split_highlight_saturation: f32,
+    #[uniffi(default = 0.0)]
     pub split_balance: f32,
 
+    #[uniffi(default = 0.0)]
     pub time: f32,
-    pub log_mode: i32,     // 0=Off, 1=Encode (Strategy B), 2=Decode (Strategy C)
+    #[uniffi(default = 0)]
+    pub log_mode: i32, // 0=Off, 1=Encode (Strategy B), 2=Decode (Strategy C)
+    #[uniffi(default = 0)]
     pub tonemap_mode: i32, // 0=AgX, 1=ACES, 2=Reinhard
+    #[uniffi(default = 0.0)]
     pub black_level: f32,
+    #[uniffi(default = 1)]
     pub is_raw: i32, // 0=False, 1=True
+    #[uniffi(default = "sRGB")]
     pub color_space: String,
 
+    #[uniffi(default = 0.1)]
     pub dpc_threshold: f32,
+    #[uniffi(default = 0.1)]
     pub gic_threshold: f32,
+    #[uniffi(default = 0.0)]
     pub lens_shading_r: f32,
+    #[uniffi(default = 0.0)]
     pub lens_shading_g: f32,
+    #[uniffi(default = 0.0)]
     pub lens_shading_b: f32,
+    #[uniffi(default = 0.0)]
     pub local_tonemap_strength: f32,
 }
 
@@ -141,9 +234,7 @@ impl Default for FilmRecipe {
             exposure_time_ns: 16_666_666,
             exposure_compensation: 0.0,
             film_stock: "Standard".to_string(),
-            color_matrix: [
-                1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
-            ],
+            color_matrix: IDENTITY_COLOR_MATRIX.to_vec(),
             name: "Default Pro".to_string(),
             author: "Camera Zero".to_string(),
             description: String::new(),
@@ -196,6 +287,19 @@ impl Default for FilmRecipe {
 }
 
 impl FilmRecipe {
+    /// Returns the [`color_matrix`](Self::color_matrix) as a fixed-size
+    /// row-major 4×4 array for the GPU boundary.
+    ///
+    /// The FFI-facing field is a [`Vec<f32>`] (`UniFFI` has no fixed-array type).
+    /// A vector whose length is not exactly [`COLOR_MATRIX_LEN`] is rejected in
+    /// favor of the [`IDENTITY_COLOR_MATRIX`], guaranteeing a valid matrix is
+    /// always handed to the shader uniforms.
+    #[must_use]
+    pub fn color_matrix_array(&self) -> [f32; COLOR_MATRIX_LEN] {
+        <[f32; COLOR_MATRIX_LEN]>::try_from(self.color_matrix.as_slice())
+            .unwrap_or(IDENTITY_COLOR_MATRIX)
+    }
+
     /// Serializes this recipe to a pretty-printed JSON string.
     ///
     /// # Errors
@@ -255,6 +359,29 @@ pub fn get_active_recipe() -> MutexGuard<'static, FilmRecipe> {
         })
 }
 
+/// Replaces the global active recipe with `recipe`.
+///
+/// This is the type-safe production entry point used by the camera pipeline to
+/// push a user-edited recipe to the rendering engine: the live preview reads the
+/// active recipe every frame, so the new values take effect immediately.
+#[uniffi::export]
+pub fn set_film_recipe(recipe: FilmRecipe) {
+    *get_active_recipe() = recipe;
+}
+
+/// Sets the `film_stock` name on the global active recipe.
+#[uniffi::export]
+pub fn set_film_stock(name: String) {
+    get_active_recipe().film_stock = name;
+}
+
+/// Returns the `film_stock` name of the global active recipe.
+#[must_use]
+#[uniffi::export]
+pub fn get_active_film_stock() -> String {
+    get_active_recipe().film_stock.clone()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -305,7 +432,7 @@ mod tests {
             exposure_time_ns: 33_333_333,
             exposure_compensation: 1.5,
             film_stock: "Sunday Morning".to_string(),
-            color_matrix: [
+            color_matrix: vec![
                 1.2, -0.1, 0.0, 0.0, -0.05, 1.1, -0.05, 0.0, 0.0, -0.1, 1.15, 0.0, 0.0, 0.0, 0.0,
                 1.0,
             ],
