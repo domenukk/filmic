@@ -61,7 +61,7 @@ pub struct EncoderSurface {
     surface: vk::SurfaceKHR,
     window_guard: NativeWindowGuard,
     swapchain: vk::SwapchainKHR,
-    swapchain_loader: ash::extensions::khr::Swapchain,
+    swapchain_loader: ash::khr::swapchain::Device,
     swapchain_images: Vec<vk::Image>,
     extent: vk::Extent2D,
     fence: vk::Fence,
@@ -93,7 +93,7 @@ impl EncoderSurface {
         surface: vk::SurfaceKHR,
         window_guard: NativeWindowGuard,
     ) -> Result<Self, String> {
-        let surface_loader = ash::extensions::khr::Surface::new(entry, instance);
+        let surface_loader = ash::khr::surface::Instance::new(entry, instance);
         let swapchain_support =
             crate::vulkan::swapchain::query_swapchain_support(&surface_loader, surface, pdevice)?;
 
@@ -111,9 +111,9 @@ impl EncoderSurface {
             image_count = image_count.min(caps.max_image_count);
         }
 
-        let swapchain_loader = ash::extensions::khr::Swapchain::new(instance, device);
+        let swapchain_loader = ash::khr::swapchain::Device::new(instance, device);
 
-        let swapchain_create_info = vk::SwapchainCreateInfoKHR::builder()
+        let swapchain_create_info = vk::SwapchainCreateInfoKHR::default()
             .surface(surface)
             .min_image_count(image_count)
             .image_format(surface_format.format)
@@ -143,7 +143,7 @@ impl EncoderSurface {
                 })?
         };
 
-        let fence_info = vk::FenceCreateInfo::builder().flags(vk::FenceCreateFlags::SIGNALED);
+        let fence_info = vk::FenceCreateInfo::default().flags(vk::FenceCreateFlags::SIGNALED);
         // SAFETY: Valid device handle and create info.
         let fence = match unsafe { device.create_fence(&fence_info, None) } {
             Ok(f) => f,
@@ -154,7 +154,7 @@ impl EncoderSurface {
             }
         };
 
-        let semaphore_info = vk::SemaphoreCreateInfo::builder();
+        let semaphore_info = vk::SemaphoreCreateInfo::default();
         // SAFETY: Valid device handle and create info.
         let acquire_semaphore = match unsafe { device.create_semaphore(&semaphore_info, None) } {
             Ok(s) => s,
@@ -226,7 +226,7 @@ impl EncoderSurface {
             }
         };
 
-        let alloc_info = vk::CommandBufferAllocateInfo::builder()
+        let alloc_info = vk::CommandBufferAllocateInfo::default()
             .command_pool(command_pool)
             .level(vk::CommandBufferLevel::PRIMARY)
             .command_buffer_count(1);
@@ -242,7 +242,7 @@ impl EncoderSurface {
             cmd,
         };
 
-        let begin_info = vk::CommandBufferBeginInfo::builder()
+        let begin_info = vk::CommandBufferBeginInfo::default()
             .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
         // SAFETY: Command buffer was just allocated and is in initial state.
         unsafe {
@@ -252,7 +252,7 @@ impl EncoderSurface {
         }
 
         // Transition encoder swapchain image to TRANSFER_DST
-        let barrier_dst = vk::ImageMemoryBarrier::builder()
+        let barrier_dst = vk::ImageMemoryBarrier::default()
             .src_access_mask(vk::AccessFlags::empty())
             .dst_access_mask(vk::AccessFlags::TRANSFER_WRITE)
             .old_layout(vk::ImageLayout::UNDEFINED)
@@ -267,7 +267,7 @@ impl EncoderSurface {
             });
 
         // Transition source image to TRANSFER_SRC
-        let barrier_src = vk::ImageMemoryBarrier::builder()
+        let barrier_src = vk::ImageMemoryBarrier::default()
             .src_access_mask(vk::AccessFlags::SHADER_WRITE)
             .dst_access_mask(vk::AccessFlags::TRANSFER_READ)
             .old_layout(vk::ImageLayout::GENERAL)
@@ -290,11 +290,11 @@ impl EncoderSurface {
                 vk::DependencyFlags::empty(),
                 &[],
                 &[],
-                &[barrier_src.build(), barrier_dst.build()],
+                &[barrier_src, barrier_dst],
             );
         }
 
-        let blit_region = vk::ImageBlit::builder()
+        let blit_region = vk::ImageBlit::default()
             .src_subresource(vk::ImageSubresourceLayers {
                 aspect_mask: vk::ImageAspectFlags::COLOR,
                 mip_level: 0,
@@ -332,13 +332,13 @@ impl EncoderSurface {
                 vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
                 self.swapchain_images[image_index as usize],
                 vk::ImageLayout::TRANSFER_DST_OPTIMAL,
-                &[blit_region.build()],
+                &[blit_region],
                 vk::Filter::LINEAR,
             );
         }
 
         // Transition encoder image to PRESENT_SRC and source back to GENERAL
-        let barrier_present = vk::ImageMemoryBarrier::builder()
+        let barrier_present = vk::ImageMemoryBarrier::default()
             .src_access_mask(vk::AccessFlags::TRANSFER_WRITE)
             .dst_access_mask(vk::AccessFlags::MEMORY_READ)
             .old_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
@@ -352,7 +352,7 @@ impl EncoderSurface {
                 layer_count: 1,
             });
 
-        let barrier_src_back = vk::ImageMemoryBarrier::builder()
+        let barrier_src_back = vk::ImageMemoryBarrier::default()
             .src_access_mask(vk::AccessFlags::TRANSFER_READ)
             .dst_access_mask(vk::AccessFlags::empty())
             .old_layout(vk::ImageLayout::TRANSFER_SRC_OPTIMAL)
@@ -375,7 +375,7 @@ impl EncoderSurface {
                 vk::DependencyFlags::empty(),
                 &[],
                 &[],
-                &[barrier_present.build(), barrier_src_back.build()],
+                &[barrier_present, barrier_src_back],
             );
 
             device
@@ -385,18 +385,18 @@ impl EncoderSurface {
             let cmdbufs = [cmd];
             let wait_semaphores = [self.acquire_semaphore];
             let wait_stages = [vk::PipelineStageFlags::TRANSFER];
-            let submit_info = vk::SubmitInfo::builder()
+            let submit_info = vk::SubmitInfo::default()
                 .wait_semaphores(&wait_semaphores)
                 .wait_dst_stage_mask(&wait_stages)
                 .command_buffers(&cmdbufs);
 
             device
-                .queue_submit(queue, &[submit_info.build()], self.fence)
+                .queue_submit(queue, &[submit_info], self.fence)
                 .map_err(|e| format!("Failed to submit encoder queue: {:?}", e))?;
 
             let swapchains = [self.swapchain];
             let image_indices = [image_index];
-            let present_info = vk::PresentInfoKHR::builder()
+            let present_info = vk::PresentInfoKHR::default()
                 .swapchains(&swapchains)
                 .image_indices(&image_indices);
 
@@ -445,7 +445,7 @@ impl EncoderSurface {
             device.destroy_fence(self.fence, None);
             self.swapchain_loader
                 .destroy_swapchain(self.swapchain, None);
-            let surface_loader = ash::extensions::khr::Surface::new(entry, instance);
+            let surface_loader = ash::khr::surface::Instance::new(entry, instance);
             surface_loader.destroy_surface(self.surface, None);
         }
     }
@@ -506,10 +506,10 @@ impl VulkanContext {
         }
 
         let android_surface_create_info =
-            vk::AndroidSurfaceCreateInfoKHR::builder().window(window_ptr as *mut _);
+            vk::AndroidSurfaceCreateInfoKHR::default().window(window_ptr as *mut _);
 
         let android_surface_loader =
-            ash::extensions::khr::AndroidSurface::new(&engine.entry, &engine.instance);
+            ash::khr::android_surface::Instance::new(&engine.entry, &engine.instance);
         // SAFETY: Instance and native window pointer are valid.
         let surface = unsafe {
             android_surface_loader.create_android_surface(&android_surface_create_info, None)?
@@ -528,22 +528,22 @@ impl VulkanContext {
         let queue_family_index =
             find_compute_graphics_queue_family(&engine.instance, physical_device)?;
         let queue_priorities = [1.0];
-        let queue_create_info = vk::DeviceQueueCreateInfo::builder()
+        let queue_create_info = vk::DeviceQueueCreateInfo::default()
             .queue_family_index(queue_family_index)
             .queue_priorities(&queue_priorities);
 
         let device_extension_names = [
-            ash::extensions::khr::Swapchain::name().as_ptr(),
-            vk::AndroidExternalMemoryAndroidHardwareBufferFn::name().as_ptr(),
+            ash::khr::swapchain::NAME.as_ptr(),
+            ash::android::external_memory_android_hardware_buffer::NAME.as_ptr(),
             c"VK_EXT_queue_family_foreign".as_ptr(),
             c"VK_KHR_external_memory".as_ptr(),
             c"VK_KHR_sampler_ycbcr_conversion".as_ptr(),
         ];
 
         let mut features11 =
-            vk::PhysicalDeviceVulkan11Features::builder().sampler_ycbcr_conversion(true);
+            vk::PhysicalDeviceVulkan11Features::default().sampler_ycbcr_conversion(true);
 
-        let device_create_info = vk::DeviceCreateInfo::builder()
+        let device_create_info = vk::DeviceCreateInfo::default()
             .queue_create_infos(std::slice::from_ref(&queue_create_info))
             .enabled_extension_names(&device_extension_names)
             .push_next(&mut features11);
@@ -555,7 +555,7 @@ impl VulkanContext {
                 .create_device(physical_device, &device_create_info, None)?
         };
 
-        let pool_info = vk::CommandPoolCreateInfo::builder()
+        let pool_info = vk::CommandPoolCreateInfo::default()
             .queue_family_index(queue_family_index)
             .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER);
         // SAFETY: Device and queue family index are valid.
@@ -606,10 +606,10 @@ impl VulkanContext {
         self.unbind_encoder_surface();
 
         let android_surface_create_info =
-            vk::AndroidSurfaceCreateInfoKHR::builder().window(window_guard.0 as *mut _);
+            vk::AndroidSurfaceCreateInfoKHR::default().window(window_guard.0 as *mut _);
 
         let android_surface_loader =
-            ash::extensions::khr::AndroidSurface::new(&self.engine.entry, &self.engine.instance);
+            ash::khr::android_surface::Instance::new(&self.engine.entry, &self.engine.instance);
         // SAFETY: Instance and native window pointer are valid.
         let enc_surface = unsafe {
             android_surface_loader
@@ -619,7 +619,7 @@ impl VulkanContext {
 
         let (pdevice, _) = self.engine.pick_physical_device().map_err(|e| {
             let surface_loader =
-                ash::extensions::khr::Surface::new(&self.engine.entry, &self.engine.instance);
+                ash::khr::surface::Instance::new(&self.engine.entry, &self.engine.instance);
             // SAFETY: Surface was just created and must be cleaned up on error.
             unsafe { surface_loader.destroy_surface(enc_surface, None) };
             format!("Failed to pick physical device: {:?}", e)
@@ -636,7 +636,7 @@ impl VulkanContext {
             Ok(e) => e,
             Err(err) => {
                 let surface_loader =
-                    ash::extensions::khr::Surface::new(&self.engine.entry, &self.engine.instance);
+                    ash::khr::surface::Instance::new(&self.engine.entry, &self.engine.instance);
                 // SAFETY: Surface must be cleaned up since EncoderSurface creation failed.
                 unsafe { surface_loader.destroy_surface(enc_surface, None) };
                 return Err(err);
@@ -837,7 +837,7 @@ impl Drop for VulkanContext {
             self.device.destroy_command_pool(self.command_pool, None);
             self.device.destroy_device(None);
             let surface_loader =
-                ash::extensions::khr::Surface::new(&self.engine.entry, &self.engine.instance);
+                ash::khr::surface::Instance::new(&self.engine.entry, &self.engine.instance);
             surface_loader.destroy_surface(self.surface, None);
         }
     }

@@ -58,7 +58,7 @@ fn test_uniform_color_jpeg_roundtrip_fidelity() {
     const TOLERANCE: i16 = 3; // JPEG quantization can shift values slightly
 
     let mut buffer = RgbBuffer::try_new_rgb(WIDTH, HEIGHT).expect("allocation must succeed");
-    for pixel in buffer.pixels.chunks_exact_mut(3) {
+    for pixel in buffer.pixels.as_chunks_mut::<3>().0 {
         pixel[0] = EXPECTED_R;
         pixel[1] = EXPECTED_G;
         pixel[2] = EXPECTED_B;
@@ -106,9 +106,7 @@ fn test_gradient_image_produces_larger_jpeg_than_uniform() {
 
     // Uniform image
     let mut uniform_buf = RgbBuffer::try_new_rgb(WIDTH, HEIGHT).expect("alloc");
-    for byte in &mut uniform_buf.pixels {
-        *byte = 128;
-    }
+    uniform_buf.pixels.fill(128);
     let uniform_jpeg = encode_jpeg(&uniform_buf, QUALITY).expect("encode uniform");
 
     // Gradient image with varying content

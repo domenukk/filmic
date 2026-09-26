@@ -262,7 +262,7 @@ pub fn process_burst_internal(
 /// # Errors
 ///
 /// Returns an [`EngineError`](crate::EngineError) if DNG encoding fails.
-#[uniffi::export]
+#[cfg_attr(not(target_arch = "wasm32"), uniffi::export)]
 #[allow(clippy::needless_pass_by_value)] // UniFFI requires owned `bytes` at the FFI boundary
 pub fn export_dng(
     raw_data: Vec<u8>,

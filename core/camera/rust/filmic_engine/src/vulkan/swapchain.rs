@@ -13,7 +13,7 @@ pub struct SwapchainSupport {
 ///
 /// Returns an error string if querying surface capabilities, formats, or present modes fails.
 pub fn query_swapchain_support(
-    surface_loader: &ash::extensions::khr::Surface,
+    surface_loader: &ash::khr::surface::Instance,
     surface: vk::SurfaceKHR,
     device: vk::PhysicalDevice,
 ) -> Result<SwapchainSupport, String> {

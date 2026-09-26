@@ -26,9 +26,8 @@ impl PreviewPipeline {
             );
 
             let mut format_props = vk::AndroidHardwareBufferFormatPropertiesANDROID::default();
-            let mut ahb_props = vk::AndroidHardwareBufferPropertiesANDROID::builder()
-                .push_next(&mut format_props)
-                .build();
+            let mut ahb_props =
+                vk::AndroidHardwareBufferPropertiesANDROID::default().push_next(&mut format_props);
 
             let fn_ptr = self.ahb_fn.get_android_hardware_buffer_properties_android as *const ();
             if fn_ptr.is_null() {
@@ -48,6 +47,8 @@ impl PreviewPipeline {
                     result
                 ));
             }
+            let ahb_memory_type_bits = ahb_props.memory_type_bits;
+            let ahb_allocation_size = ahb_props.allocation_size;
 
             let external_format = if format_props.format == vk::Format::UNDEFINED {
                 format_props.external_format
@@ -144,11 +145,11 @@ impl PreviewPipeline {
             ndk_sys::AHardwareBuffer_describe(ahb_ptr, desc.as_mut_ptr());
             let desc = desc.assume_init();
 
-            let mut external_memory_info = vk::ExternalMemoryImageCreateInfo::builder()
+            let mut external_memory_info = vk::ExternalMemoryImageCreateInfo::default()
                 .handle_types(vk::ExternalMemoryHandleTypeFlags::ANDROID_HARDWARE_BUFFER_ANDROID);
 
             let mut external_format_info =
-                vk::ExternalFormatANDROID::builder().external_format(external_format);
+                vk::ExternalFormatANDROID::default().external_format(external_format);
 
             // Use actual Vulkan format when available, UNDEFINED for opaque/YUV
             let image_format = if external_format == 0 {
@@ -157,7 +158,7 @@ impl PreviewPipeline {
                 vk::Format::UNDEFINED
             };
 
-            let mut image_create_info = vk::ImageCreateInfo::builder()
+            let mut image_create_info = vk::ImageCreateInfo::default()
                 .image_type(vk::ImageType::TYPE_2D)
                 .format(image_format)
                 .extent(vk::Extent3D {
@@ -185,21 +186,21 @@ impl PreviewPipeline {
                 .map_err(|e| format!("Failed to create image: {:?}", e))?;
 
             let mut import_info =
-                vk::ImportAndroidHardwareBufferInfoANDROID::builder().buffer(ahb_ptr as *mut _);
+                vk::ImportAndroidHardwareBufferInfoANDROID::default().buffer(ahb_ptr as *mut _);
 
             let mem_props = self
                 .instance
                 .get_physical_device_memory_properties(self.pdevice);
             let mut memory_type_index = 0;
             for i in 0..mem_props.memory_type_count {
-                if (ahb_props.memory_type_bits & (1 << i)) != 0 {
+                if (ahb_memory_type_bits & (1 << i)) != 0 {
                     memory_type_index = i;
                     break;
                 }
             }
 
-            let alloc_info = vk::MemoryAllocateInfo::builder()
-                .allocation_size(ahb_props.allocation_size)
+            let alloc_info = vk::MemoryAllocateInfo::default()
+                .allocation_size(ahb_allocation_size)
                 .memory_type_index(memory_type_index)
                 .push_next(&mut import_info);
 
@@ -216,9 +217,9 @@ impl PreviewPipeline {
                 .map_err(|e| format!("Failed to bind image memory: {:?}", e))?;
 
             let mut conversion_holder =
-                vk::SamplerYcbcrConversionInfo::builder().conversion(self.ycbcr_conversion);
+                vk::SamplerYcbcrConversionInfo::default().conversion(self.ycbcr_conversion);
 
-            let mut view_info = vk::ImageViewCreateInfo::builder()
+            let mut view_info = vk::ImageViewCreateInfo::default()
                 .image(ahb_image)
                 .view_type(vk::ImageViewType::TYPE_2D)
                 .format(image_format)
@@ -247,7 +248,7 @@ impl PreviewPipeline {
             // --- Pass 1: YCbCr conversion (only when external_format != 0) ---
             if external_format != 0 {
                 let ycbcr_layouts = [self.ycbcr_descriptor_set_layout];
-                let ycbcr_alloc_info = vk::DescriptorSetAllocateInfo::builder()
+                let ycbcr_alloc_info = vk::DescriptorSetAllocateInfo::default()
                     .descriptor_pool(self.common.descriptor_pool)
                     .set_layouts(&ycbcr_layouts);
                 let ycbcr_set = self
@@ -257,29 +258,25 @@ impl PreviewPipeline {
                     .map_err(|e| format!("Failed to allocate YCbCr descriptor sets: {:?}", e))?[0];
                 descriptor_guard.set_ycbcr_descriptor_set(ycbcr_set);
 
-                let ycbcr_input_info = [vk::DescriptorImageInfo::builder()
+                let ycbcr_input_info = [vk::DescriptorImageInfo::default()
                     .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
                     .image_view(ahb_view)
-                    .sampler(self.ycbcr_sampler)
-                    .build()];
-                let ycbcr_output_info = [vk::DescriptorImageInfo::builder()
+                    .sampler(self.ycbcr_sampler)];
+                let ycbcr_output_info = [vk::DescriptorImageInfo::default()
                     .image_layout(vk::ImageLayout::GENERAL)
-                    .image_view(self.ycbcr_rgba_image.view)
-                    .build()];
+                    .image_view(self.ycbcr_rgba_image.view)];
 
                 let ycbcr_writes = [
-                    vk::WriteDescriptorSet::builder()
+                    vk::WriteDescriptorSet::default()
                         .dst_set(descriptor_guard.ycbcr_descriptor_set())
                         .dst_binding(0)
                         .descriptor_type(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
-                        .image_info(&ycbcr_input_info)
-                        .build(),
-                    vk::WriteDescriptorSet::builder()
+                        .image_info(&ycbcr_input_info),
+                    vk::WriteDescriptorSet::default()
                         .dst_set(descriptor_guard.ycbcr_descriptor_set())
                         .dst_binding(1)
                         .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
-                        .image_info(&ycbcr_output_info)
-                        .build(),
+                        .image_info(&ycbcr_output_info),
                 ];
                 self.common
                     .device
@@ -288,7 +285,7 @@ impl PreviewPipeline {
 
             // --- Pass 2: Film grade descriptor set ---
             let layouts = [self.descriptor_set_layout];
-            let alloc_info = vk::DescriptorSetAllocateInfo::builder()
+            let alloc_info = vk::DescriptorSetAllocateInfo::default()
                 .descriptor_pool(self.common.descriptor_pool)
                 .set_layouts(&layouts);
             let film_grade_set = self
@@ -306,58 +303,49 @@ impl PreviewPipeline {
                 ahb_view
             };
 
-            let input_image_info = [vk::DescriptorImageInfo::builder()
+            let input_image_info = [vk::DescriptorImageInfo::default()
                 .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
-                .image_view(film_grade_input_view)
-                .build()];
+                .image_view(film_grade_input_view)];
 
-            let output_image_info = [vk::DescriptorImageInfo::builder()
+            let output_image_info = [vk::DescriptorImageInfo::default()
                 .image_layout(vk::ImageLayout::GENERAL)
-                .image_view(self.intermediate_image.view)
-                .build()];
+                .image_view(self.intermediate_image.view)];
 
             let lut_view = if let Some(l) = lut {
                 l.view
             } else {
                 self.common.fallback_lut.view
             };
-            let lut_info = [vk::DescriptorImageInfo::builder()
+            let lut_info = [vk::DescriptorImageInfo::default()
                 .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
-                .image_view(lut_view)
-                .build()];
-            let samp_info = [vk::DescriptorImageInfo::builder()
-                .sampler(self.common.lut_sampler)
-                .build()];
+                .image_view(lut_view)];
+            let samp_info = [vk::DescriptorImageInfo::default().sampler(self.common.lut_sampler)];
 
             let mut writes = vec![
-                vk::WriteDescriptorSet::builder()
+                vk::WriteDescriptorSet::default()
                     .dst_set(descriptor_guard.descriptor_set())
                     .dst_binding(
                         crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_TEX,
                     )
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
-                    .image_info(&input_image_info)
-                    .build(),
-                vk::WriteDescriptorSet::builder()
+                    .image_info(&input_image_info),
+                vk::WriteDescriptorSet::default()
                     .dst_set(descriptor_guard.descriptor_set())
                     .dst_binding(
                         crate::vulkan::shader_bindings::film_grade_image_preview::OUTPUT_TEX,
                     )
                     .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
-                    .image_info(&output_image_info)
-                    .build(),
-                vk::WriteDescriptorSet::builder()
+                    .image_info(&output_image_info),
+                vk::WriteDescriptorSet::default()
                     .dst_set(descriptor_guard.descriptor_set())
                     .dst_binding(crate::vulkan::shader_bindings::film_grade_image_preview::LUT_TEX)
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
-                    .image_info(&lut_info)
-                    .build(),
-                vk::WriteDescriptorSet::builder()
+                    .image_info(&lut_info),
+                vk::WriteDescriptorSet::default()
                     .dst_set(descriptor_guard.descriptor_set())
                     .dst_binding(crate::vulkan::shader_bindings::film_grade_image_preview::LUT_SAMP)
                     .descriptor_type(vk::DescriptorType::SAMPLER)
-                    .image_info(&samp_info)
-                    .build(),
+                    .image_info(&samp_info),
             ];
 
             let input_sampler = if self.current_external_format != 0 {
@@ -365,18 +353,15 @@ impl PreviewPipeline {
             } else {
                 self.common.lut_sampler
             };
-            let input_samp_info = [vk::DescriptorImageInfo::builder()
-                .sampler(input_sampler)
-                .build()];
+            let input_samp_info = [vk::DescriptorImageInfo::default().sampler(input_sampler)];
             writes.push(
-                vk::WriteDescriptorSet::builder()
+                vk::WriteDescriptorSet::default()
                     .dst_set(descriptor_guard.descriptor_set())
                     .dst_binding(
                         crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_SAMP,
                     )
                     .descriptor_type(vk::DescriptorType::SAMPLER)
-                    .image_info(&input_samp_info)
-                    .build(),
+                    .image_info(&input_samp_info),
             );
 
             // Create FilmSimUniforms buffer for this frame (the old one was freed with frame_data above)
@@ -391,40 +376,37 @@ impl PreviewPipeline {
 
             // Update FilmSimUniforms buffer
             let recipe = crate::recipe::get_active_recipe();
-            let uniforms = crate::vulkan::pipeline::FilmSimUniforms {
-                matrix: recipe.color_matrix_array(),
-                saturation: recipe.saturation,
-                padding: [0.0; 3],
-            };
+            let uniforms = crate::vulkan::pipeline::FilmSimUniforms::from_matrix(
+                recipe.color_matrix_array(),
+                recipe.saturation,
+            );
             film_sim_buffer
                 .write_data(&self.common.device, &[uniforms])
                 .map_err(|e| format!("Failed to write film sim uniforms: {:?}", e))?;
 
-            let film_sim_buffer_info = [vk::DescriptorBufferInfo::builder()
+            let film_sim_buffer_info = [vk::DescriptorBufferInfo::default()
                 .buffer(film_sim_buffer.buffer)
                 .offset(0)
-                .range(vk::WHOLE_SIZE)
-                .build()];
+                .range(vk::WHOLE_SIZE)];
             writes.push(
-                vk::WriteDescriptorSet::builder()
+                vk::WriteDescriptorSet::default()
                     .dst_set(descriptor_guard.descriptor_set())
                     .dst_binding(crate::vulkan::shader_bindings::film_grade_image_preview::FILM_SIM)
                     .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
-                    .buffer_info(&film_sim_buffer_info)
-                    .build(),
+                    .buffer_info(&film_sim_buffer_info),
             );
 
             self.common.device.update_descriptor_sets(&writes, &[]);
 
             let cmdbuf = self.command_buffers[self.current_frame];
-            let begin_info = vk::CommandBufferBeginInfo::builder()
+            let begin_info = vk::CommandBufferBeginInfo::default()
                 .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
             self.common
                 .device
                 .begin_command_buffer(cmdbuf, &begin_info)
                 .map_err(|e| format!("Failed to begin command buffer: {:?}", e))?;
 
-            let barrier = vk::ImageMemoryBarrier::builder()
+            let barrier = vk::ImageMemoryBarrier::default()
                 .src_access_mask(vk::AccessFlags::empty())
                 .dst_access_mask(vk::AccessFlags::SHADER_READ)
                 .old_layout(vk::ImageLayout::UNDEFINED)
@@ -446,13 +428,13 @@ impl PreviewPipeline {
                 vk::DependencyFlags::empty(),
                 &[],
                 &[],
-                &[barrier.build()],
+                &[barrier],
             );
 
             // --- Pass 1: YCbCr conversion (only when external_format != 0) ---
             if external_format != 0 {
                 // Transition ycbcr_rgba_image to GENERAL for storage write
-                let ycbcr_out_barrier = vk::ImageMemoryBarrier::builder()
+                let ycbcr_out_barrier = vk::ImageMemoryBarrier::default()
                     .src_access_mask(vk::AccessFlags::empty())
                     .dst_access_mask(vk::AccessFlags::SHADER_WRITE)
                     .old_layout(vk::ImageLayout::UNDEFINED)
@@ -474,7 +456,7 @@ impl PreviewPipeline {
                     vk::DependencyFlags::empty(),
                     &[],
                     &[],
-                    &[ycbcr_out_barrier.build()],
+                    &[ycbcr_out_barrier],
                 );
 
                 self.common.device.cmd_bind_pipeline(
@@ -513,7 +495,7 @@ impl PreviewPipeline {
 
                 // Barrier: ycbcr_rgba_image transitions from GENERAL (storage write)
                 // to SHADER_READ_ONLY_OPTIMAL (sampled read by film_grade)
-                let ycbcr_read_barrier = vk::ImageMemoryBarrier::builder()
+                let ycbcr_read_barrier = vk::ImageMemoryBarrier::default()
                     .src_access_mask(vk::AccessFlags::SHADER_WRITE)
                     .dst_access_mask(vk::AccessFlags::SHADER_READ)
                     .old_layout(vk::ImageLayout::GENERAL)
@@ -535,7 +517,7 @@ impl PreviewPipeline {
                     vk::DependencyFlags::empty(),
                     &[],
                     &[],
-                    &[ycbcr_read_barrier.build()],
+                    &[ycbcr_read_barrier],
                 );
             }
 
@@ -600,7 +582,7 @@ impl PreviewPipeline {
             );
 
             // Transition intermediate_image to GENERAL for film grade storage write
-            let intermediate_barrier = vk::ImageMemoryBarrier::builder()
+            let intermediate_barrier = vk::ImageMemoryBarrier::default()
                 .old_layout(vk::ImageLayout::UNDEFINED)
                 .new_layout(vk::ImageLayout::GENERAL)
                 .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
@@ -632,7 +614,7 @@ impl PreviewPipeline {
                 1,
             );
 
-            let barrier2 = vk::ImageMemoryBarrier::builder()
+            let barrier2 = vk::ImageMemoryBarrier::default()
                 .src_access_mask(vk::AccessFlags::SHADER_WRITE)
                 .dst_access_mask(vk::AccessFlags::TRANSFER_READ)
                 .old_layout(vk::ImageLayout::GENERAL)
@@ -648,7 +630,7 @@ impl PreviewPipeline {
                     layer_count: 1,
                 });
 
-            let barrier3 = vk::ImageMemoryBarrier::builder()
+            let barrier3 = vk::ImageMemoryBarrier::default()
                 .src_access_mask(vk::AccessFlags::empty())
                 .dst_access_mask(vk::AccessFlags::TRANSFER_WRITE)
                 .old_layout(vk::ImageLayout::UNDEFINED)
@@ -671,10 +653,10 @@ impl PreviewPipeline {
                 vk::DependencyFlags::empty(),
                 &[],
                 &[],
-                &[barrier2.build(), barrier3.build()],
+                &[barrier2, barrier3],
             );
 
-            let copy_region = vk::ImageCopy::builder()
+            let copy_region = vk::ImageCopy::default()
                 .src_subresource(vk::ImageSubresourceLayers {
                     aspect_mask: vk::ImageAspectFlags::COLOR,
                     mip_level: 0,
@@ -699,10 +681,10 @@ impl PreviewPipeline {
                 vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
                 self.swapchain_images[image_index as usize],
                 vk::ImageLayout::TRANSFER_DST_OPTIMAL,
-                &[copy_region.build()],
+                &[copy_region],
             );
 
-            let barrier4 = vk::ImageMemoryBarrier::builder()
+            let barrier4 = vk::ImageMemoryBarrier::default()
                 .src_access_mask(vk::AccessFlags::TRANSFER_WRITE)
                 .dst_access_mask(vk::AccessFlags::MEMORY_READ)
                 .old_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
@@ -718,7 +700,7 @@ impl PreviewPipeline {
                     layer_count: 1,
                 });
 
-            let barrier5 = vk::ImageMemoryBarrier::builder()
+            let barrier5 = vk::ImageMemoryBarrier::default()
                 .src_access_mask(vk::AccessFlags::TRANSFER_READ)
                 .dst_access_mask(vk::AccessFlags::empty())
                 .old_layout(vk::ImageLayout::TRANSFER_SRC_OPTIMAL)
@@ -741,7 +723,7 @@ impl PreviewPipeline {
                 vk::DependencyFlags::empty(),
                 &[],
                 &[],
-                &[barrier4.build(), barrier5.build()],
+                &[barrier4, barrier5],
             );
 
             self.common
@@ -754,7 +736,7 @@ impl PreviewPipeline {
             let signal_semaphores = [self.render_finished_semaphores[self.current_frame]];
 
             let cmdbufs = [cmdbuf];
-            let submit_info = vk::SubmitInfo::builder()
+            let submit_info = vk::SubmitInfo::default()
                 .wait_semaphores(&wait_semaphores)
                 .wait_dst_stage_mask(&wait_stages)
                 .command_buffers(&cmdbufs)
@@ -764,14 +746,14 @@ impl PreviewPipeline {
                 .device
                 .queue_submit(
                     self.queue,
-                    &[submit_info.build()],
+                    &[submit_info],
                     self.in_flight_fences[self.current_frame],
                 )
                 .map_err(|e| format!("Vulkan: Failed to submit queue: {:?}", e))?;
 
             let swapchains = [self.swapchain];
             let image_indices = [image_index];
-            let present_info = vk::PresentInfoKHR::builder()
+            let present_info = vk::PresentInfoKHR::default()
                 .wait_semaphores(&signal_semaphores)
                 .swapchains(&swapchains)
                 .image_indices(&image_indices);

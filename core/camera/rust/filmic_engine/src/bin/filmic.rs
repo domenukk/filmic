@@ -15,10 +15,7 @@
 use std::{fs, path::PathBuf, process};
 
 use clap::Parser;
-use filmic_engine::{
-    pipeline::{self, RgbBuffer},
-    recipe::FilmRecipe,
-};
+use filmic_engine::{pipeline, recipe::FilmRecipe};
 
 /// Apply Filmic film simulations to DNG or JPEG images via the Vulkan GPU pipeline.
 #[derive(Parser, Debug)]
@@ -363,114 +360,8 @@ fn process_jpeg_gpu(
     recipe: &FilmRecipe,
     quality: u8,
 ) -> Vec<u8> {
-    // Set up standalone Vulkan context (same as gpu_processing does)
-    let engine = filmic_engine::vulkan::engine::VulkanEngine::new().unwrap_or_else(|e| {
-        eprintln!("VulkanEngine init failed: {e}");
-        process::exit(1);
-    });
-    let (pdevice, dev_name) = engine.pick_physical_device().unwrap_or_else(|e| {
-        eprintln!("No suitable GPU: {e}");
-        process::exit(1);
-    });
-    eprintln!("Using GPU: {dev_name}");
-
-    let queue_family_index = 0;
-    let queue_priorities = [1.0];
-    let queue_create_info = ash::vk::DeviceQueueCreateInfo::builder()
-        .queue_family_index(queue_family_index)
-        .queue_priorities(&queue_priorities);
-
-    let device_create_info = ash::vk::DeviceCreateInfo::builder()
-        .queue_create_infos(std::slice::from_ref(&queue_create_info));
-
-    // SAFETY: `pdevice` is a valid physical device obtained from `pick_physical_device`,
-    // and `device_create_info` is a properly initialized DeviceCreateInfo struct.
-    let device = unsafe {
-        engine
-            .instance
-            .create_device(pdevice, &device_create_info, None)
-    }
-    .unwrap_or_else(|e| {
-        eprintln!("Vulkan device creation failed: {e:?}");
-        process::exit(1);
-    });
-
-    // SAFETY: `device` is a valid logical device and queue family index 0 was requested
-    // during device creation with at least one queue.
-    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
-
-    let pool_info = ash::vk::CommandPoolCreateInfo::builder()
-        .queue_family_index(queue_family_index)
-        .flags(ash::vk::CommandPoolCreateFlags::TRANSIENT);
-    // SAFETY: `device` is a valid logical device and `pool_info` references a valid queue family.
-    let command_pool =
-        unsafe { device.create_command_pool(&pool_info, None) }.unwrap_or_else(|e| {
-            eprintln!("Command pool creation failed: {e:?}");
-            process::exit(1);
-        });
-
-    let gpu_pipeline =
-        filmic_engine::vulkan::gpu_pipeline::GpuPipeline::new(&engine.instance, pdevice, &device)
-            .unwrap_or_else(|e| {
-                eprintln!("GPU pipeline creation failed: {e}");
-                process::exit(1);
-            });
-
-    let ctx = filmic_engine::vulkan::memory::UploadContext {
-        instance: &engine.instance,
-        p_device: pdevice,
-        device: &device,
-        queue,
-        command_pool,
-    };
-
-    let rgba_result = gpu_pipeline
-        .process_rgb(&ctx, rgb_pixels, width, height, recipe, None)
-        .unwrap_or_else(|e| {
-            gpu_pipeline.destroy();
-            eprintln!("GPU processing failed: {e}");
-            process::exit(1);
-        });
-
-    gpu_pipeline.destroy();
-
-    let jpeg = encode_rgba_to_jpeg(&rgba_result, width, height, quality);
-
-    // SAFETY: `command_pool` and `device` are valid handles created earlier in this function.
-    // All GPU work using them has completed before reaching this point.
-    unsafe {
-        device.destroy_command_pool(command_pool, None);
-        device.destroy_device(None);
-    }
-
-    jpeg
-}
-
-/// Converts an RGBA pixel buffer to a JPEG-encoded byte vector.
-fn encode_rgba_to_jpeg(rgba_result: &[u8], width: u32, height: u32, quality: u8) -> Vec<u8> {
-    let pixel_count = (width as usize)
-        .checked_mul(height as usize)
-        .unwrap_or_else(|| {
-            eprintln!("Buffer size overflow");
-            process::exit(1);
-        });
-    let cap = pixel_count.checked_mul(3).unwrap_or_else(|| {
-        eprintln!("Buffer size overflow");
-        process::exit(1);
-    });
-    let mut rgb_out = Vec::with_capacity(cap);
-    for rgba in rgba_result.chunks_exact(4) {
-        rgb_out.extend_from_slice(&rgba[..3]);
-    }
-
-    let buffer = RgbBuffer {
-        width,
-        height,
-        pixels: rgb_out,
-    };
-
-    pipeline::encode_jpeg(&buffer, quality).unwrap_or_else(|e| {
-        eprintln!("JPEG encoding failed: {e}");
+    pipeline::gpu::gpu_processing(rgb_pixels, recipe, width, height, quality).unwrap_or_else(|e| {
+        eprintln!("GPU processing failed: {e}");
         process::exit(1);
     })
 }

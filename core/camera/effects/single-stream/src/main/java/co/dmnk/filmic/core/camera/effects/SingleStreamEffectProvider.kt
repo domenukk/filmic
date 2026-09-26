@@ -19,9 +19,17 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.camera.core.CameraEffect
 import co.dmnk.filmic.core.camera.CameraEffectProvider
+import co.dmnk.filmic.model.CameraEffectId
 import co.dmnk.filmic.model.CameraEffectTarget
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+
+/**
+ * A [CameraEffectFeatureKey] for the single stream camera effect.
+ */
+object SingleStreamEffectKey : CameraEffectFeatureKey {
+    override val id: CameraEffectId = CameraEffectId("single_stream")
+}
 
 /**
  * Implementation of [CameraEffectProvider] that provides [SingleSurfaceForcingEffect].

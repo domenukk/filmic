@@ -2,6 +2,45 @@
 members = ["core/camera/rust/filmic_engine"]
 resolver = "2"
 
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85.0"
+license = "MIT OR Apache-2.0"
+authors = ["ferrisLM authors"]
+repository = "https://github.com/ferrisLM-AI/ferrisLM"
+
+[workspace.dependencies]
+gpu-compute = { path = "../Edge0/crates/gpu-compute" }
+gpu-compute-derive = { path = "../Edge0/crates/gpu-compute-derive" }
+wgsl-tmpl = { path = "../Edge0/crates/wgsl-tmpl" }
+ash = "0.38"
+blake3 = { version = "1.8", features = ["pure"] }
+bytemuck = { version = "1.25", features = ["derive", "min_const_generics"] }
+futures = { version = "0.3", features = ["executor"] }
+half = { version = "2.7", features = ["bytemuck", "serde"] }
+libc = "0.2"
+naga = { version = "30.0.1", default-features = false, features = [
+  "wgsl-in",
+  "spv-out",
+] }
+serde = { version = "1.0", features = ["derive", "rc"] }
+serde_json = "1.0"
+tempfile = "3.27"
+thiserror = "2.0"
+tracing = "0.1"
+trybuild = "1.0.121"
+typed-builder = "0.23"
+wgpu = { version = "30.0.1", default-features = false, features = [
+  "std",
+  "wgsl",
+  "vulkan",
+  "metal",
+  "dx12",
+  "webgpu",
+  "fragile-send-sync-non-atomic-wasm",
+] }
+
 [workspace.lints.rust]
 unused_variables = "deny"
 dead_code = "deny"
@@ -33,3 +72,11 @@ broken_intra_doc_links = "deny"
 [workspace.lints.clippy]
 all = "deny"
 pedantic = "deny"
+
+[profile.dev]
+debug = false
+incremental = false
+
+[profile.test]
+debug = false
+incremental = false

@@ -26,7 +26,7 @@ impl GpuImage2D {
         format: vk::Format,
         usage: vk::ImageUsageFlags,
     ) -> Result<Self, String> {
-        let image_info = vk::ImageCreateInfo::builder()
+        let image_info = vk::ImageCreateInfo::default()
             .image_type(vk::ImageType::TYPE_2D)
             .format(format)
             .extent(vk::Extent3D {
@@ -67,7 +67,7 @@ impl GpuImage2D {
         let memory_type_index =
             memory_type_index.ok_or("Failed to find suitable GPU memory type")?;
 
-        let alloc_info = vk::MemoryAllocateInfo::builder()
+        let alloc_info = vk::MemoryAllocateInfo::default()
             .allocation_size(mem_requirements.size)
             .memory_type_index(memory_type_index);
 
@@ -89,7 +89,7 @@ impl GpuImage2D {
             return Err(format!("Failed to bind 2D image memory: {e:?}"));
         }
 
-        let view_info = vk::ImageViewCreateInfo::builder()
+        let view_info = vk::ImageViewCreateInfo::default()
             .image(image)
             .view_type(vk::ImageViewType::TYPE_2D)
             .format(format)

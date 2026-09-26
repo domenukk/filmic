@@ -75,16 +75,16 @@ fn gray_world_gains(
         if pixel_count == 0 {
             return UNITY_GAINS;
         }
-        let (sum_r, sum_g, sum_b) =
-            raw_buffer
-                .chunks_exact(3)
-                .fold((0.0_f64, 0.0_f64, 0.0_f64), |(r, g, b), chunk| {
-                    (
-                        r + f64::from(chunk[0]),
-                        g + f64::from(chunk[1]),
-                        b + f64::from(chunk[2]),
-                    )
-                });
+        let (sum_r, sum_g, sum_b) = raw_buffer.as_chunks::<3>().0.iter().fold(
+            (0.0_f64, 0.0_f64, 0.0_f64),
+            |(r, g, b), chunk| {
+                (
+                    r + f64::from(chunk[0]),
+                    g + f64::from(chunk[1]),
+                    b + f64::from(chunk[2]),
+                )
+            },
+        );
         // Pixel count is always well within f64 precision for any real image.
         #[allow(clippy::cast_precision_loss)]
         let count = pixel_count as f64;

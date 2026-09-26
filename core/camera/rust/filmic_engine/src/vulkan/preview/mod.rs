@@ -18,10 +18,10 @@ pub(super) struct YcbcrPushConstants {
 
 pub struct SwapchainBundle {
     pub swapchain: vk::SwapchainKHR,
-    pub loader: ash::extensions::khr::Swapchain,
+    pub loader: ash::khr::swapchain::Device,
     pub surface_format: vk::SurfaceFormatKHR,
     pub extent: vk::Extent2D,
-    pub ahb_fn: vk::AndroidExternalMemoryAndroidHardwareBufferFn,
+    pub ahb_fn: ash::android::external_memory_android_hardware_buffer::DeviceFn,
 }
 
 impl std::fmt::Debug for SwapchainBundle {
@@ -39,7 +39,7 @@ pub struct PreviewPipeline {
     instance: ash::Instance,
     pdevice: vk::PhysicalDevice,
 
-    swapchain_loader: ash::extensions::khr::Swapchain,
+    swapchain_loader: ash::khr::swapchain::Device,
     swapchain: vk::SwapchainKHR,
     swapchain_images: Vec<vk::Image>,
     swapchain_image_views: Vec<vk::ImageView>,
@@ -54,7 +54,7 @@ pub struct PreviewPipeline {
     in_flight_fences: Vec<vk::Fence>,
     current_frame: usize,
     queue: vk::Queue,
-    ahb_fn: vk::AndroidExternalMemoryAndroidHardwareBufferFn,
+    ahb_fn: ash::android::external_memory_android_hardware_buffer::DeviceFn,
 
     intermediate_image: crate::vulkan::gpu_image::GpuImage2D,
     ycbcr_rgba_image: crate::vulkan::gpu_image::GpuImage2D,
@@ -104,7 +104,7 @@ impl PreviewPipeline {
         pdevice: vk::PhysicalDevice,
         surface: vk::SurfaceKHR,
     ) -> Result<SwapchainBundle, String> {
-        let surface_loader = ash::extensions::khr::Surface::new(entry, instance);
+        let surface_loader = ash::khr::surface::Instance::new(entry, instance);
         let swapchain_support =
             crate::vulkan::swapchain::query_swapchain_support(&surface_loader, surface, pdevice)?;
 
@@ -116,9 +116,9 @@ impl PreviewPipeline {
             .unwrap_or(swapchain_support.formats[0]);
         let extent = swapchain_support.capabilities.current_extent;
 
-        let swapchain_loader = ash::extensions::khr::Swapchain::new(instance, device);
+        let swapchain_loader = ash::khr::swapchain::Device::new(instance, device);
 
-        let swapchain_create_info = vk::SwapchainCreateInfoKHR::builder()
+        let swapchain_create_info = vk::SwapchainCreateInfoKHR::default()
             .surface(surface)
             .min_image_count({
                 let desired = swapchain_support.capabilities.min_image_count + 1;
@@ -142,12 +142,15 @@ impl PreviewPipeline {
                 .map_err(|e| format!("Failed to create swapchain: {:?}", e))?
         };
 
-        let ahb_fn = vk::AndroidExternalMemoryAndroidHardwareBufferFn::load(|name| {
-            // SAFETY: Instance handle is valid; transmuting the returned fn pointer to its concrete type.
-            unsafe {
-                std::mem::transmute(entry.get_instance_proc_addr(instance.handle(), name.as_ptr()))
-            }
-        });
+        let ahb_fn =
+            ash::android::external_memory_android_hardware_buffer::DeviceFn::load(|name| {
+                // SAFETY: Instance handle is valid; transmuting the returned fn pointer to its concrete type.
+                unsafe {
+                    std::mem::transmute(
+                        entry.get_instance_proc_addr(instance.handle(), name.as_ptr()),
+                    )
+                }
+            });
 
         Ok(SwapchainBundle {
             swapchain,
@@ -160,7 +163,7 @@ impl PreviewPipeline {
 
     fn create_image_views(
         device: &Device,
-        swapchain_loader: &ash::extensions::khr::Swapchain,
+        swapchain_loader: &ash::khr::swapchain::Device,
         swapchain: vk::SwapchainKHR,
         surface_format: vk::SurfaceFormatKHR,
     ) -> Result<(Vec<vk::Image>, Vec<vk::ImageView>), String> {
@@ -176,7 +179,7 @@ impl PreviewPipeline {
         let swapchain_image_views: Result<Vec<vk::ImageView>, String> = swapchain_images
             .iter()
             .map(|&image| {
-                let view_info = vk::ImageViewCreateInfo::builder()
+                let view_info = vk::ImageViewCreateInfo::default()
                     .image(image)
                     .view_type(vk::ImageViewType::TYPE_2D)
                     .format(surface_format.format)
@@ -246,34 +249,30 @@ impl PreviewPipeline {
         )?;
 
         let descriptor_set_layout_bindings = [
-            vk::DescriptorSetLayoutBinding::builder()
+            vk::DescriptorSetLayoutBinding::default()
                 .binding(crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_TEX)
                 .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                 .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
-            vk::DescriptorSetLayoutBinding::builder()
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
                 .binding(crate::vulkan::shader_bindings::film_grade_image_preview::OUTPUT_TEX)
                 .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
                 .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
-            vk::DescriptorSetLayoutBinding::builder()
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
                 .binding(crate::vulkan::shader_bindings::film_grade_image_preview::LUT_TEX)
                 .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                 .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
-            vk::DescriptorSetLayoutBinding::builder()
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
                 .binding(crate::vulkan::shader_bindings::film_grade_image_preview::LUT_SAMP)
                 .descriptor_type(vk::DescriptorType::SAMPLER)
                 .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
         ];
 
         let descriptor_set_layout_info =
-            vk::DescriptorSetLayoutCreateInfo::builder().bindings(&descriptor_set_layout_bindings);
+            vk::DescriptorSetLayoutCreateInfo::default().bindings(&descriptor_set_layout_bindings);
         // SAFETY: Valid device and layout create info.
         let descriptor_set_layout = unsafe {
             device
@@ -286,14 +285,13 @@ impl PreviewPipeline {
         let shader_module = crate::vulkan::pipeline::create_compute_shader(device, shader_source)
             .map_err(|e| format!("Failed to create compute shader: {:?}", e))?;
 
-        let push_constant_ranges = [vk::PushConstantRange::builder()
+        let push_constant_ranges = [vk::PushConstantRange::default()
             .stage_flags(vk::ShaderStageFlags::COMPUTE)
             .offset(0)
-            .size(size_of::<PushConstants>() as u32)
-            .build()];
+            .size(size_of::<PushConstants>() as u32)];
 
         let layouts = [descriptor_set_layout];
-        let pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
+        let pipeline_layout_info = vk::PipelineLayoutCreateInfo::default()
             .set_layouts(&layouts)
             .push_constant_ranges(&push_constant_ranges);
         // SAFETY: Valid device, descriptor set layout, and push constant ranges.
@@ -304,19 +302,19 @@ impl PreviewPipeline {
         };
 
         let main_name = c"main";
-        let shader_stage_info = vk::PipelineShaderStageCreateInfo::builder()
+        let shader_stage_info = vk::PipelineShaderStageCreateInfo::default()
             .stage(vk::ShaderStageFlags::COMPUTE)
             .module(shader_module.module())
             .name(main_name);
 
-        let pipeline_info = vk::ComputePipelineCreateInfo::builder()
-            .stage(shader_stage_info.build())
+        let pipeline_info = vk::ComputePipelineCreateInfo::default()
+            .stage(shader_stage_info)
             .layout(pipeline_layout);
 
         // SAFETY: Valid device, pipeline layout, and shader module.
         let pipeline = unsafe {
             device
-                .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info.build()], None)
+                .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info], None)
                 .map_err(|e| format!("Failed to create compute pipelines: {:?}", e))?[0]
         };
 
@@ -324,7 +322,7 @@ impl PreviewPipeline {
         // SAFETY: Queue family and index are within valid ranges.
         let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
 
-        let pool_info = vk::CommandPoolCreateInfo::builder()
+        let pool_info = vk::CommandPoolCreateInfo::default()
             .queue_family_index(queue_family_index)
             .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER);
         // SAFETY: Valid device and queue family index.
@@ -334,7 +332,7 @@ impl PreviewPipeline {
                 .map_err(|e| format!("Failed to create command pool: {:?}", e))?
         };
 
-        let alloc_info = vk::CommandBufferAllocateInfo::builder()
+        let alloc_info = vk::CommandBufferAllocateInfo::default()
             .command_pool(command_pool)
             .level(vk::CommandBufferLevel::PRIMARY)
             .command_buffer_count(MAX_FRAMES_IN_FLIGHT as u32);
@@ -349,8 +347,8 @@ impl PreviewPipeline {
         let mut render_finished_semaphores = vec![];
         let mut in_flight_fences = vec![];
 
-        let semaphore_info = vk::SemaphoreCreateInfo::builder();
-        let fence_info = vk::FenceCreateInfo::builder().flags(vk::FenceCreateFlags::SIGNALED);
+        let semaphore_info = vk::SemaphoreCreateInfo::default();
+        let fence_info = vk::FenceCreateInfo::default().flags(vk::FenceCreateFlags::SIGNALED);
 
         for _ in 0..MAX_FRAMES_IN_FLIGHT {
             // SAFETY: Valid device and semaphore create info.
@@ -525,7 +523,7 @@ impl PreviewPipeline {
                     ycbcr_model
                 };
 
-                let mut conversion_info = vk::SamplerYcbcrConversionCreateInfo::builder()
+                let mut conversion_info = vk::SamplerYcbcrConversionCreateInfo::default()
                     .format(vk::Format::UNDEFINED)
                     .ycbcr_model(actual_model)
                     .ycbcr_range(ycbcr_range)
@@ -536,7 +534,7 @@ impl PreviewPipeline {
                     .force_explicit_reconstruction(false);
 
                 let mut external_format_info =
-                    vk::ExternalFormatANDROID::builder().external_format(external_format);
+                    vk::ExternalFormatANDROID::default().external_format(external_format);
                 conversion_info = conversion_info.push_next(&mut external_format_info);
 
                 self.ycbcr_conversion = self
@@ -545,7 +543,7 @@ impl PreviewPipeline {
                     .create_sampler_ycbcr_conversion(&conversion_info, None)
                     .map_err(|e| format!("Failed to create YCbCr conversion: {:?}", e))?;
 
-                let mut sampler_info = vk::SamplerCreateInfo::builder()
+                let mut sampler_info = vk::SamplerCreateInfo::default()
                     .mag_filter(vk::Filter::LINEAR)
                     .min_filter(vk::Filter::LINEAR)
                     .address_mode_u(vk::SamplerAddressMode::CLAMP_TO_EDGE)
@@ -553,7 +551,7 @@ impl PreviewPipeline {
                     .address_mode_w(vk::SamplerAddressMode::CLAMP_TO_EDGE);
 
                 let mut conversion_holder =
-                    vk::SamplerYcbcrConversionInfo::builder().conversion(self.ycbcr_conversion);
+                    vk::SamplerYcbcrConversionInfo::default().conversion(self.ycbcr_conversion);
                 sampler_info = sampler_info.push_next(&mut conversion_holder);
 
                 self.ycbcr_sampler = self
@@ -565,24 +563,22 @@ impl PreviewPipeline {
                 let ycbcr_immutable_samplers = [self.ycbcr_sampler];
                 let ycbcr_bindings = [
                     {
-                        let mut b = vk::DescriptorSetLayoutBinding::builder()
+                        let mut b = vk::DescriptorSetLayoutBinding::default()
                             .binding(0)
                             .descriptor_type(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
                             .descriptor_count(1)
-                            .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                            .build();
+                            .stage_flags(vk::ShaderStageFlags::COMPUTE);
                         b.p_immutable_samplers = ycbcr_immutable_samplers.as_ptr();
                         b
                     },
-                    vk::DescriptorSetLayoutBinding::builder()
+                    vk::DescriptorSetLayoutBinding::default()
                         .binding(1)
                         .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
                         .descriptor_count(1)
-                        .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                        .build(),
+                        .stage_flags(vk::ShaderStageFlags::COMPUTE),
                 ];
                 let ycbcr_layout_info =
-                    vk::DescriptorSetLayoutCreateInfo::builder().bindings(&ycbcr_bindings);
+                    vk::DescriptorSetLayoutCreateInfo::default().bindings(&ycbcr_bindings);
                 self.ycbcr_descriptor_set_layout = self
                     .common
                     .device
@@ -591,13 +587,12 @@ impl PreviewPipeline {
                         format!("Failed to create YCbCr descriptor set layout: {:?}", e)
                     })?;
 
-                let ycbcr_push_constant_ranges = [vk::PushConstantRange::builder()
+                let ycbcr_push_constant_ranges = [vk::PushConstantRange::default()
                     .stage_flags(vk::ShaderStageFlags::COMPUTE)
                     .offset(0)
-                    .size(size_of::<YcbcrPushConstants>() as u32)
-                    .build()];
+                    .size(size_of::<YcbcrPushConstants>() as u32)];
                 let ycbcr_layouts = [self.ycbcr_descriptor_set_layout];
-                let ycbcr_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
+                let ycbcr_pipeline_layout_info = vk::PipelineLayoutCreateInfo::default()
                     .set_layouts(&ycbcr_layouts)
                     .push_constant_ranges(&ycbcr_push_constant_ranges);
                 self.ycbcr_pipeline_layout = self
@@ -613,7 +608,7 @@ impl PreviewPipeline {
                     .map(|chunk| u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]))
                     .collect();
                 let ycbcr_shader_info =
-                    vk::ShaderModuleCreateInfo::builder().code(&ycbcr_spv_words);
+                    vk::ShaderModuleCreateInfo::default().code(&ycbcr_spv_words);
                 let ycbcr_shader_module = self
                     .common
                     .device
@@ -621,19 +616,19 @@ impl PreviewPipeline {
                     .map_err(|e| format!("Failed to create YCbCr shader module: {:?}", e))?;
 
                 let ycbcr_main_name = c"main";
-                let ycbcr_stage_info = vk::PipelineShaderStageCreateInfo::builder()
+                let ycbcr_stage_info = vk::PipelineShaderStageCreateInfo::default()
                     .stage(vk::ShaderStageFlags::COMPUTE)
                     .module(ycbcr_shader_module)
                     .name(&ycbcr_main_name);
-                let ycbcr_pipeline_info = vk::ComputePipelineCreateInfo::builder()
-                    .stage(ycbcr_stage_info.build())
+                let ycbcr_pipeline_info = vk::ComputePipelineCreateInfo::default()
+                    .stage(ycbcr_stage_info)
                     .layout(self.ycbcr_pipeline_layout);
                 self.ycbcr_pipeline = self
                     .common
                     .device
                     .create_compute_pipelines(
                         vk::PipelineCache::null(),
-                        &[ycbcr_pipeline_info.build()],
+                        &[ycbcr_pipeline_info],
                         None,
                     )
                     .map_err(|e| format!("Failed to create YCbCr pipeline: {:?}", e))?[0];
@@ -646,65 +641,58 @@ impl PreviewPipeline {
             // Recreate DescriptorSetLayout
             let immutable_samplers = [self.ycbcr_sampler];
             let mut bindings = vec![
-                vk::DescriptorSetLayoutBinding::builder()
+                vk::DescriptorSetLayoutBinding::default()
                     .binding(crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_TEX)
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                     .descriptor_count(1)
-                    .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                    .build(),
-                vk::DescriptorSetLayoutBinding::builder()
+                    .stage_flags(vk::ShaderStageFlags::COMPUTE),
+                vk::DescriptorSetLayoutBinding::default()
                     .binding(crate::vulkan::shader_bindings::film_grade_image_preview::OUTPUT_TEX)
                     .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
                     .descriptor_count(1)
-                    .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                    .build(),
-                vk::DescriptorSetLayoutBinding::builder()
+                    .stage_flags(vk::ShaderStageFlags::COMPUTE),
+                vk::DescriptorSetLayoutBinding::default()
                     .binding(crate::vulkan::shader_bindings::film_grade_image_preview::LUT_TEX)
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                     .descriptor_count(1)
-                    .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                    .build(),
-                vk::DescriptorSetLayoutBinding::builder()
+                    .stage_flags(vk::ShaderStageFlags::COMPUTE),
+                vk::DescriptorSetLayoutBinding::default()
                     .binding(crate::vulkan::shader_bindings::film_grade_image_preview::LUT_SAMP)
                     .descriptor_type(vk::DescriptorType::SAMPLER)
                     .descriptor_count(1)
-                    .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                    .build(),
+                    .stage_flags(vk::ShaderStageFlags::COMPUTE),
             ];
 
             bindings.push(
-                vk::DescriptorSetLayoutBinding::builder()
+                vk::DescriptorSetLayoutBinding::default()
                     .binding(crate::vulkan::shader_bindings::film_grade_image_preview::FILM_SIM)
                     .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
                     .descriptor_count(1)
-                    .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                    .build(),
+                    .stage_flags(vk::ShaderStageFlags::COMPUTE),
             );
 
             // INPUT_SAMP is still needed for get_blurred_pixel_color's textureSampleLevel
             if external_format != 0 {
-                let mut b4 = vk::DescriptorSetLayoutBinding::builder()
+                let mut b4 = vk::DescriptorSetLayoutBinding::default()
                     .binding(crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_SAMP)
                     .descriptor_type(vk::DescriptorType::SAMPLER)
                     .descriptor_count(1)
-                    .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                    .build();
+                    .stage_flags(vk::ShaderStageFlags::COMPUTE);
                 b4.p_immutable_samplers = immutable_samplers.as_ptr();
                 bindings.push(b4);
             } else {
                 bindings.push(
-                    vk::DescriptorSetLayoutBinding::builder()
+                    vk::DescriptorSetLayoutBinding::default()
                         .binding(
                             crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_SAMP,
                         )
                         .descriptor_type(vk::DescriptorType::SAMPLER)
                         .descriptor_count(1)
-                        .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                        .build(),
+                        .stage_flags(vk::ShaderStageFlags::COMPUTE),
                 );
             }
 
-            let layout_info = vk::DescriptorSetLayoutCreateInfo::builder().bindings(&bindings);
+            let layout_info = vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings);
             self.descriptor_set_layout = self
                 .common
                 .device
@@ -712,14 +700,13 @@ impl PreviewPipeline {
                 .map_err(|e| format!("Failed to create descriptor set layout: {:?}", e))?;
 
             // Recreate PipelineLayout
-            let push_constant_ranges = [vk::PushConstantRange::builder()
+            let push_constant_ranges = [vk::PushConstantRange::default()
                 .stage_flags(vk::ShaderStageFlags::COMPUTE)
                 .offset(0)
-                .size(size_of::<PushConstants>() as u32)
-                .build()];
+                .size(size_of::<PushConstants>() as u32)];
 
             let layouts = [self.descriptor_set_layout];
-            let pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
+            let pipeline_layout_info = vk::PipelineLayoutCreateInfo::default()
                 .set_layouts(&layouts)
                 .push_constant_ranges(&push_constant_ranges);
             self.pipeline_layout = self
@@ -736,19 +723,19 @@ impl PreviewPipeline {
             .map_err(|e| format!("Failed to create shader module: {:?}", e))?;
 
             let main_name = c"main";
-            let shader_stage_info = vk::PipelineShaderStageCreateInfo::builder()
+            let shader_stage_info = vk::PipelineShaderStageCreateInfo::default()
                 .stage(vk::ShaderStageFlags::COMPUTE)
                 .module(shader_module.module())
                 .name(&main_name);
 
-            let pipeline_info = vk::ComputePipelineCreateInfo::builder()
-                .stage(shader_stage_info.build())
+            let pipeline_info = vk::ComputePipelineCreateInfo::default()
+                .stage(shader_stage_info)
                 .layout(self.pipeline_layout);
 
             self.pipeline = self
                 .common
                 .device
-                .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info.build()], None)
+                .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info], None)
                 .map_err(|e| format!("Failed to create Compute Pipeline: {:?}", e))?[0];
 
             self.current_external_format = external_format;
@@ -785,20 +772,20 @@ impl PreviewPipeline {
                 .map_err(|e| format!("Failed to compile specialized preview shader: {:?}", e))?;
 
         let main_name = c"main";
-        let shader_stage_info = vk::PipelineShaderStageCreateInfo::builder()
+        let shader_stage_info = vk::PipelineShaderStageCreateInfo::default()
             .stage(vk::ShaderStageFlags::COMPUTE)
             .module(shader_module.module())
             .name(&main_name);
 
-        let pipeline_info = vk::ComputePipelineCreateInfo::builder()
-            .stage(shader_stage_info.build())
+        let pipeline_info = vk::ComputePipelineCreateInfo::default()
+            .stage(shader_stage_info)
             .layout(self.pipeline_layout);
 
         // SAFETY: Valid device, pipeline layout, and shader module.
         let pipeline = unsafe {
             self.common
                 .device
-                .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info.build()], None)
+                .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info], None)
                 .map_err(|e| {
                     format!(
                         "Failed to create specialized preview compute pipeline: {:?}",

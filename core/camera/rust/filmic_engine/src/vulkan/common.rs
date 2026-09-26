@@ -9,12 +9,11 @@ macro_rules! compute_bindings {
     ($($binding:expr => $ty:expr),* $(,)?) => {
         [
             $(
-                vk::DescriptorSetLayoutBinding::builder()
+                vk::DescriptorSetLayoutBinding::default()
                     .binding($binding)
                     .descriptor_type($ty)
                     .descriptor_count(1)
                     .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                    .build()
             ),*
         ]
     };
@@ -50,34 +49,28 @@ impl VulkanCommon {
     ) -> Result<Self, String> {
         // Create a descriptor pool that is large enough for both pipelines
         let pool_sizes = [
-            vk::DescriptorPoolSize::builder()
+            vk::DescriptorPoolSize::default()
                 .ty(vk::DescriptorType::STORAGE_BUFFER)
-                .descriptor_count(20)
-                .build(),
-            vk::DescriptorPoolSize::builder()
+                .descriptor_count(20),
+            vk::DescriptorPoolSize::default()
                 .ty(vk::DescriptorType::STORAGE_IMAGE)
-                .descriptor_count(100)
-                .build(),
-            vk::DescriptorPoolSize::builder()
+                .descriptor_count(100),
+            vk::DescriptorPoolSize::default()
                 .ty(vk::DescriptorType::SAMPLED_IMAGE)
-                .descriptor_count(100)
-                .build(),
-            vk::DescriptorPoolSize::builder()
+                .descriptor_count(100),
+            vk::DescriptorPoolSize::default()
                 .ty(vk::DescriptorType::SAMPLER)
-                .descriptor_count(100)
-                .build(),
+                .descriptor_count(100),
             // Required for YCbCr conversion pass (GLSL shader with combined image sampler)
-            vk::DescriptorPoolSize::builder()
+            vk::DescriptorPoolSize::default()
                 .ty(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
-                .descriptor_count(10)
-                .build(),
+                .descriptor_count(10),
             // Required for FilmSimUniforms in the film_grade preview pipeline
-            vk::DescriptorPoolSize::builder()
+            vk::DescriptorPoolSize::default()
                 .ty(vk::DescriptorType::UNIFORM_BUFFER)
-                .descriptor_count(10)
-                .build(),
+                .descriptor_count(10),
         ];
-        let pool_info = vk::DescriptorPoolCreateInfo::builder()
+        let pool_info = vk::DescriptorPoolCreateInfo::default()
             .pool_sizes(&pool_sizes)
             .max_sets(100)
             .flags(vk::DescriptorPoolCreateFlags::FREE_DESCRIPTOR_SET);
@@ -98,7 +91,7 @@ impl VulkanCommon {
             }
         };
 
-        let sampler_info = vk::SamplerCreateInfo::builder()
+        let sampler_info = vk::SamplerCreateInfo::default()
             .mag_filter(vk::Filter::LINEAR)
             .min_filter(vk::Filter::LINEAR)
             .address_mode_u(vk::SamplerAddressMode::CLAMP_TO_EDGE)
@@ -154,7 +147,7 @@ impl VulkanCommon {
             demosaic::OUTPUT_TEX => vk::DescriptorType::STORAGE_IMAGE,
         ];
         let demosaic_layout_info =
-            vk::DescriptorSetLayoutCreateInfo::builder().bindings(&demosaic_bindings);
+            vk::DescriptorSetLayoutCreateInfo::default().bindings(&demosaic_bindings);
         // SAFETY: Valid device and layout create info.
         let demosaic_layout = unsafe {
             device
@@ -162,7 +155,7 @@ impl VulkanCommon {
                 .map_err(|e| format!("Failed to create demosaic layout: {e:?}"))?
         };
 
-        let demosaic_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
+        let demosaic_pipeline_layout_info = vk::PipelineLayoutCreateInfo::default()
             .set_layouts(std::slice::from_ref(&demosaic_layout))
             .push_constant_ranges(push_constant_ranges);
         // SAFETY: Valid device, descriptor set layout, and push constant ranges.
@@ -192,20 +185,16 @@ impl VulkanCommon {
             };
 
         let main_name = c"main";
-        let demosaic_stage = vk::PipelineShaderStageCreateInfo::builder()
+        let demosaic_stage = vk::PipelineShaderStageCreateInfo::default()
             .stage(vk::ShaderStageFlags::COMPUTE)
             .module(demosaic_shader.module())
             .name(main_name);
-        let demosaic_pipe_info = vk::ComputePipelineCreateInfo::builder()
-            .stage(demosaic_stage.build())
+        let demosaic_pipe_info = vk::ComputePipelineCreateInfo::default()
+            .stage(demosaic_stage)
             .layout(demosaic_pipeline_layout);
         // SAFETY: Valid device, pipeline layout, and shader module.
         let demosaic_pipeline = match unsafe {
-            device.create_compute_pipelines(
-                vk::PipelineCache::null(),
-                &[demosaic_pipe_info.build()],
-                None,
-            )
+            device.create_compute_pipelines(vk::PipelineCache::null(), &[demosaic_pipe_info], None)
         } {
             Ok(pipelines) => pipelines[0],
             Err((_, err)) => {
@@ -236,7 +225,7 @@ impl VulkanCommon {
             passthrough::OUTPUT_TEX => vk::DescriptorType::STORAGE_IMAGE,
         ];
         let passthrough_layout_info =
-            vk::DescriptorSetLayoutCreateInfo::builder().bindings(&passthrough_bindings);
+            vk::DescriptorSetLayoutCreateInfo::default().bindings(&passthrough_bindings);
         // SAFETY: Valid device and layout create info.
         let passthrough_layout = unsafe {
             device
@@ -244,7 +233,7 @@ impl VulkanCommon {
                 .map_err(|e| format!("Failed to create passthrough layout: {e:?}"))?
         };
 
-        let passthrough_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
+        let passthrough_pipeline_layout_info = vk::PipelineLayoutCreateInfo::default()
             .set_layouts(std::slice::from_ref(&passthrough_layout))
             .push_constant_ranges(push_constant_ranges);
         // SAFETY: Valid device, descriptor set layout, and push constant ranges.
@@ -277,18 +266,18 @@ impl VulkanCommon {
             };
 
         let main_name = c"main";
-        let passthrough_stage = vk::PipelineShaderStageCreateInfo::builder()
+        let passthrough_stage = vk::PipelineShaderStageCreateInfo::default()
             .stage(vk::ShaderStageFlags::COMPUTE)
             .module(passthrough_shader.module())
             .name(main_name);
-        let passthrough_pipe_info = vk::ComputePipelineCreateInfo::builder()
-            .stage(passthrough_stage.build())
+        let passthrough_pipe_info = vk::ComputePipelineCreateInfo::default()
+            .stage(passthrough_stage)
             .layout(passthrough_pipeline_layout);
         // SAFETY: Valid device, pipeline layout, and shader module.
         let passthrough_pipeline = match unsafe {
             device.create_compute_pipelines(
                 vk::PipelineCache::null(),
-                &[passthrough_pipe_info.build()],
+                &[passthrough_pipe_info],
                 None,
             )
         } {
@@ -325,7 +314,7 @@ impl VulkanCommon {
             blur::OUTPUT_TEXTURE => vk::DescriptorType::STORAGE_IMAGE, // OUTPUT
         ];
         let blur_layout_info =
-            vk::DescriptorSetLayoutCreateInfo::builder().bindings(&blur_bindings);
+            vk::DescriptorSetLayoutCreateInfo::default().bindings(&blur_bindings);
         // SAFETY: Valid device and layout create info.
         let blur_layout = unsafe {
             device
@@ -333,7 +322,7 @@ impl VulkanCommon {
                 .map_err(|e| format!("Failed to create blur layout: {e:?}"))?
         };
 
-        let blur_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
+        let blur_pipeline_layout_info = vk::PipelineLayoutCreateInfo::default()
             .set_layouts(std::slice::from_ref(&blur_layout))
             .push_constant_ranges(push_constant_ranges);
         // SAFETY: Valid device, descriptor set layout, and push constant ranges.
@@ -362,20 +351,16 @@ impl VulkanCommon {
             };
 
         let main_name = c"main";
-        let blur_stage = vk::PipelineShaderStageCreateInfo::builder()
+        let blur_stage = vk::PipelineShaderStageCreateInfo::default()
             .stage(vk::ShaderStageFlags::COMPUTE)
             .module(blur_shader.module())
             .name(main_name);
-        let blur_pipe_info = vk::ComputePipelineCreateInfo::builder()
-            .stage(blur_stage.build())
+        let blur_pipe_info = vk::ComputePipelineCreateInfo::default()
+            .stage(blur_stage)
             .layout(blur_pipeline_layout);
         // SAFETY: Valid device, pipeline layout, and shader module.
         let blur_pipeline = match unsafe {
-            device.create_compute_pipelines(
-                vk::PipelineCache::null(),
-                &[blur_pipe_info.build()],
-                None,
-            )
+            device.create_compute_pipelines(vk::PipelineCache::null(), &[blur_pipe_info], None)
         } {
             Ok(pipelines) => pipelines[0],
             Err((_, err)) => {
@@ -407,7 +392,7 @@ impl VulkanCommon {
         let main_bindings = Self::main_descriptor_bindings(is_preview);
 
         let main_layout_info =
-            vk::DescriptorSetLayoutCreateInfo::builder().bindings(&main_bindings);
+            vk::DescriptorSetLayoutCreateInfo::default().bindings(&main_bindings);
         // SAFETY: Valid device and layout create info.
         let main_layout = unsafe {
             device
@@ -415,7 +400,7 @@ impl VulkanCommon {
                 .map_err(|e| format!("Failed to create main layout: {e:?}"))?
         };
 
-        let main_pipeline_layout_info = vk::PipelineLayoutCreateInfo::builder()
+        let main_pipeline_layout_info = vk::PipelineLayoutCreateInfo::default()
             .set_layouts(std::slice::from_ref(&main_layout))
             .push_constant_ranges(push_constant_ranges);
         // SAFETY: Valid device, descriptor set layout, and push constant ranges.
@@ -443,20 +428,16 @@ impl VulkanCommon {
             };
 
         let main_name = c"main";
-        let main_stage = vk::PipelineShaderStageCreateInfo::builder()
+        let main_stage = vk::PipelineShaderStageCreateInfo::default()
             .stage(vk::ShaderStageFlags::COMPUTE)
             .module(main_shader.module())
             .name(main_name);
-        let main_pipe_info = vk::ComputePipelineCreateInfo::builder()
-            .stage(main_stage.build())
+        let main_pipe_info = vk::ComputePipelineCreateInfo::default()
+            .stage(main_stage)
             .layout(main_pipeline_layout);
         // SAFETY: Valid device, pipeline layout, and shader module.
         let main_pipeline = match unsafe {
-            device.create_compute_pipelines(
-                vk::PipelineCache::null(),
-                &[main_pipe_info.build()],
-                None,
-            )
+            device.create_compute_pipelines(vk::PipelineCache::null(), &[main_pipe_info], None)
         } {
             Ok(pipelines) => pipelines[0],
             Err((_, err)) => {
@@ -473,56 +454,49 @@ impl VulkanCommon {
     }
 
     /// Creates the descriptor set layout bindings for the main film-grade pipeline.
-    fn main_descriptor_bindings(is_preview: bool) -> Vec<vk::DescriptorSetLayoutBinding> {
+    fn main_descriptor_bindings(is_preview: bool) -> Vec<vk::DescriptorSetLayoutBinding<'static>> {
         use crate::vulkan::shader_bindings::film_grade_image_preview as bindings;
 
         let mut bindings_list = vec![
-            vk::DescriptorSetLayoutBinding::builder()
+            vk::DescriptorSetLayoutBinding::default()
                 .binding(bindings::INPUT_TEX)
                 .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                 .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
-            vk::DescriptorSetLayoutBinding::builder()
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
                 .binding(bindings::OUTPUT_TEX)
                 .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
                 .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
-            vk::DescriptorSetLayoutBinding::builder()
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
                 .binding(bindings::LUT_TEX)
                 .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                 .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
-            vk::DescriptorSetLayoutBinding::builder()
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
                 .binding(bindings::LUT_SAMP)
                 .descriptor_type(vk::DescriptorType::SAMPLER)
                 .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
-            vk::DescriptorSetLayoutBinding::builder()
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
                 .binding(bindings::BLURRED_TEX)
                 .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
                 .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
-            vk::DescriptorSetLayoutBinding::builder()
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
                 .binding(bindings::FILM_SIM)
                 .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
                 .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                .build(),
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
         ];
 
         if is_preview {
             bindings_list.push(
-                vk::DescriptorSetLayoutBinding::builder()
+                vk::DescriptorSetLayoutBinding::default()
                     .binding(bindings::INPUT_SAMP)
                     .descriptor_type(vk::DescriptorType::SAMPLER)
                     .descriptor_count(1)
-                    .stage_flags(vk::ShaderStageFlags::COMPUTE)
-                    .build(),
+                    .stage_flags(vk::ShaderStageFlags::COMPUTE),
             );
         }
 

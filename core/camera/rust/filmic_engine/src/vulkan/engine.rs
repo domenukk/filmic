@@ -18,7 +18,7 @@ impl VulkanEngine {
     }
 
     fn create_instance(entry: &Entry) -> Result<Instance, Box<dyn std::error::Error>> {
-        let app_info = vk::ApplicationInfo::builder()
+        let app_info = vk::ApplicationInfo::default()
             .application_name(APP_NAME)
             .application_version(0)
             .engine_name(ENGINE_NAME)
@@ -37,8 +37,8 @@ impl VulkanEngine {
         ];
         #[cfg(target_os = "android")]
         let extension_names = vec![
-            ash::extensions::khr::Surface::name().as_ptr(),
-            ash::extensions::khr::AndroidSurface::name().as_ptr(),
+            ash::khr::surface::NAME.as_ptr(),
+            ash::khr::android_surface::NAME.as_ptr(),
         ];
         #[cfg(not(any(target_vendor = "apple", target_os = "android")))]
         let extension_names = vec![];
@@ -48,7 +48,7 @@ impl VulkanEngine {
         #[cfg(not(target_vendor = "apple"))]
         let flags = vk::InstanceCreateFlags::empty();
 
-        let create_info = vk::InstanceCreateInfo::builder()
+        let create_info = vk::InstanceCreateInfo::default()
             .application_info(&app_info)
             .enabled_extension_names(&extension_names)
             .flags(flags);

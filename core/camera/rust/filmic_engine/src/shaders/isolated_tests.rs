@@ -20,11 +20,11 @@ mod tests {
         println!("Picked physical device: {name}");
 
         let queue_priorities = [1.0];
-        let queue_create_info = vk::DeviceQueueCreateInfo::builder()
+        let queue_create_info = vk::DeviceQueueCreateInfo::default()
             .queue_family_index(0)
             .queue_priorities(&queue_priorities);
 
-        let device_create_info = vk::DeviceCreateInfo::builder()
+        let device_create_info = vk::DeviceCreateInfo::default()
             .queue_create_infos(std::slice::from_ref(&queue_create_info));
 
         // SAFETY: `pdevice` is a valid physical device and `device_create_info` is properly initialized.
@@ -49,11 +49,11 @@ mod tests {
 
         let queue_family_index = 0;
         let queue_priorities = [1.0];
-        let queue_create_info = vk::DeviceQueueCreateInfo::builder()
+        let queue_create_info = vk::DeviceQueueCreateInfo::default()
             .queue_family_index(queue_family_index)
             .queue_priorities(&queue_priorities);
 
-        let device_create_info = vk::DeviceCreateInfo::builder()
+        let device_create_info = vk::DeviceCreateInfo::default()
             .queue_create_infos(std::slice::from_ref(&queue_create_info));
 
         // SAFETY: `p_device` is a valid physical device and `device_create_info` is properly initialized.
@@ -81,27 +81,6 @@ mod tests {
         .unwrap();
         gpu_buffer.write_data(&device, &original_pixels).unwrap();
 
-        let wgsl_code = r"
-@group(0) @binding(0) var<storage, read_write> data: array<f32>;
-
-fn srgb_to_linear(c: f32) -> f32 {
-    if (c <= 0.04045) {
-        return c / 12.92;
-    } else {
-        return pow((c + 0.055) / 1.055, 2.4);
-    }
-}
-
-@compute @workgroup_size(1)
-fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
-    let idx = global_id.x;
-    if (idx >= 4u) { return; }
-    data[idx] = srgb_to_linear(data[idx]);
-}
-";
-        let shader_module = crate::vulkan::pipeline::create_compute_shader(&device, wgsl_code)
-            .expect("Failed to create shader");
-
         if !device_supports_push_constants(&engine.instance, p_device) {
             eprintln!("SKIPPED: device push constants limit too small for PushConstants struct");
             gpu_buffer.destroy(&device);
@@ -112,6 +91,13 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
             return;
         }
 
+        let wgsl_code =
+            crate::shaders::shader_bindings::embedded::isolated_color_test::Params { mode: 0 }
+                .expand()
+                .expect("Failed to render isolated_color_test(mode=0)");
+        let shader_module = crate::vulkan::pipeline::create_compute_shader(&device, &wgsl_code)
+            .expect("Failed to create shader");
+
         let compute_dispatcher = crate::vulkan::pipeline::ComputeDispatcher::new(
             &engine.instance,
             p_device,
@@ -121,6 +107,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
             size_in_bytes,
         )
         .expect("Failed to build compute pipeline context");
+        drop(shader_module);
 
         let push_constants = crate::vulkan::pipeline::PushConstants::default();
 
@@ -160,11 +147,11 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
 
         let queue_family_index = 0;
         let queue_priorities = [1.0];
-        let queue_create_info = vk::DeviceQueueCreateInfo::builder()
+        let queue_create_info = vk::DeviceQueueCreateInfo::default()
             .queue_family_index(queue_family_index)
             .queue_priorities(&queue_priorities);
 
-        let device_create_info = vk::DeviceCreateInfo::builder()
+        let device_create_info = vk::DeviceCreateInfo::default()
             .queue_create_infos(std::slice::from_ref(&queue_create_info));
 
         // SAFETY: `p_device` is a valid physical device and `device_create_info` is properly initialized.
@@ -193,33 +180,6 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         .unwrap();
         gpu_buffer.write_data(&device, &original_pixels).unwrap();
 
-        let wgsl_code = r"
-@group(0) @binding(0) var<storage, read_write> data: array<f32>;
-
-fn apply_halation(color: vec3<f32>, blurred_luma: f32, amount: f32) -> vec3<f32> {
-    if (amount <= 0.0) {
-        return color;
-    }
-    if (blurred_luma > 0.6) {
-        let bloom = (blurred_luma - 0.6) * amount * 0.7;
-        return vec3<f32>(color.r + bloom, color.g + bloom * 0.25, color.b);
-    }
-    return color;
-}
-
-@compute @workgroup_size(1)
-fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
-    if (global_id.x > 0u) { return; }
-    let c = vec3<f32>(data[0], data[1], data[2]);
-    let halation = apply_halation(c, 0.9, 1.0);
-    data[0] = halation.r;
-    data[1] = halation.g;
-    data[2] = halation.b;
-}
-";
-        let shader_module = crate::vulkan::pipeline::create_compute_shader(&device, wgsl_code)
-            .expect("Failed to create shader");
-
         if !device_supports_push_constants(&engine.instance, p_device) {
             eprintln!("SKIPPED: device push constants limit too small for PushConstants struct");
             gpu_buffer.destroy(&device);
@@ -230,6 +190,13 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
             return;
         }
 
+        let wgsl_code =
+            crate::shaders::shader_bindings::embedded::isolated_color_test::Params { mode: 1 }
+                .expand()
+                .expect("Failed to render isolated_color_test(mode=1)");
+        let shader_module = crate::vulkan::pipeline::create_compute_shader(&device, &wgsl_code)
+            .expect("Failed to create shader");
+
         let compute_dispatcher = crate::vulkan::pipeline::ComputeDispatcher::new(
             &engine.instance,
             p_device,
@@ -239,6 +206,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
             size_in_bytes,
         )
         .expect("Failed to build compute pipeline context");
+        drop(shader_module);
 
         let push_constants = crate::vulkan::pipeline::PushConstants::default();
 
@@ -282,11 +250,11 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
 
         let queue_family_index = 0;
         let queue_priorities = [1.0];
-        let queue_create_info = vk::DeviceQueueCreateInfo::builder()
+        let queue_create_info = vk::DeviceQueueCreateInfo::default()
             .queue_family_index(queue_family_index)
             .queue_priorities(&queue_priorities);
 
-        let device_create_info = vk::DeviceCreateInfo::builder()
+        let device_create_info = vk::DeviceCreateInfo::default()
             .queue_create_infos(std::slice::from_ref(&queue_create_info));
 
         // SAFETY: `p_device` is a valid physical device and `device_create_info` is properly initialized.
@@ -314,27 +282,6 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
         .unwrap();
         gpu_buffer.write_data(&device, &original_pixels).unwrap();
 
-        let wgsl_code = r"
-@group(0) @binding(0) var<storage, read_write> data: array<f32>;
-
-fn apply_saturation(color: vec3<f32>, saturation: f32) -> vec3<f32> {
-    let luma = dot(color, vec3<f32>(0.2126, 0.7152, 0.0722));
-    return vec3<f32>(luma) + (color - vec3<f32>(luma)) * saturation;
-}
-
-@compute @workgroup_size(1)
-fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
-    if (global_id.x > 0u) { return; }
-    let c = vec3<f32>(data[0], data[1], data[2]);
-    let sat = apply_saturation(c, 2.0);
-    data[0] = sat.r;
-    data[1] = sat.g;
-    data[2] = sat.b;
-}
-";
-        let shader_module = crate::vulkan::pipeline::create_compute_shader(&device, wgsl_code)
-            .expect("Failed to create shader");
-
         if !device_supports_push_constants(&engine.instance, p_device) {
             eprintln!("SKIPPED: device push constants limit too small for PushConstants struct");
             gpu_buffer.destroy(&device);
@@ -345,6 +292,13 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
             return;
         }
 
+        let wgsl_code =
+            crate::shaders::shader_bindings::embedded::isolated_color_test::Params { mode: 2 }
+                .expand()
+                .expect("Failed to render isolated_color_test(mode=2)");
+        let shader_module = crate::vulkan::pipeline::create_compute_shader(&device, &wgsl_code)
+            .expect("Failed to create shader");
+
         let compute_dispatcher = crate::vulkan::pipeline::ComputeDispatcher::new(
             &engine.instance,
             p_device,
@@ -354,6 +308,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
             size_in_bytes,
         )
         .expect("Failed to build compute pipeline context");
+        drop(shader_module);
 
         let push_constants = crate::vulkan::pipeline::PushConstants::default();
 

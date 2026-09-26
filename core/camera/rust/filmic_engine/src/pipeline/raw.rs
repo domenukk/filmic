@@ -1,5 +1,54 @@
 use std::{borrow::Cow, mem};
 
+#[cfg(not(target_arch = "wasm32"))]
+use bayer::{BayerDepth, Demosaic, RasterDepth, RasterMut};
+#[cfg(target_arch = "wasm32")]
+mod bayer {
+    #[derive(Clone, Copy)]
+    pub enum BayerDepth {
+        Depth16LE,
+    }
+    #[derive(Clone, Copy)]
+    pub enum CFA {
+        BGGR,
+        GRBG,
+        GBRG,
+        RGGB,
+    }
+    #[derive(Clone, Copy)]
+    pub enum Demosaic {
+        Cubic,
+    }
+    #[derive(Clone, Copy)]
+    pub enum RasterDepth {
+        Depth16,
+    }
+    pub struct RasterMut<'a> {
+        pub buf: &'a mut [u8],
+    }
+    impl<'a> RasterMut<'a> {
+        pub fn new(_w: usize, _h: usize, _depth: RasterDepth, buf: &'a mut [u8]) -> Self {
+            Self { buf }
+        }
+    }
+    pub fn run_demosaic(
+        r: &mut dyn std::io::Read,
+        _depth: BayerDepth,
+        _cfa: CFA,
+        _alg: Demosaic,
+        dst: &mut RasterMut<'_>,
+    ) -> Result<(), String> {
+        let mut src = Vec::new();
+        r.read_to_end(&mut src).map_err(|e| e.to_string())?;
+        for (i, chunk) in dst.buf.chunks_exact_mut(6).enumerate() {
+            let b0 = src.get(i * 2).copied().unwrap_or(0);
+            let b1 = src.get(i * 2 + 1).copied().unwrap_or(0);
+            chunk.copy_from_slice(&[b0, b1, b0, b1, b0, b1]);
+        }
+        Ok(())
+    }
+}
+#[cfg(target_arch = "wasm32")]
 use bayer::{BayerDepth, Demosaic, RasterDepth, RasterMut};
 use rayon::prelude::*;
 
@@ -37,7 +86,9 @@ const MIN_PIXEL_VALUE_U16: u16 = 0;
 /// always yields a value in `[0, 255]`.
 fn scale_16bit_to_8bit(u16_bytes: &[u8]) -> Vec<u8> {
     u16_bytes
-        .chunks_exact(BYTES_PER_U16_USIZE)
+        .as_chunks::<BYTES_PER_U16_USIZE>()
+        .0
+        .iter()
         .map(|chunk| {
             let val = u16::from_le_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]);
             // Right-shift by 8 always produces a value in [0, 255]
@@ -208,18 +259,23 @@ pub fn demosaic_raw<'a>(
     .into())
 }
 
-/// Merges multiple RGBA frames into a single high-SNR frame via temporal averaging.
+/// Merges multiple RGBA or Bayer RAW frames into a single high-SNR frame via temporal averaging.
 ///
 /// # Input Format
 ///
-/// Each frame in `burst` must contain RGBA data (4 bytes per pixel) as produced by
-/// the camera hardware buffer. Raw Bayer data must be demosaiced to RGBA before
-/// calling this function.
+/// Supports:
+/// - RGBA frames (`width * height * 4` bytes) with spatial alignment
+/// - 16-bit LE Bayer frames (`width * height * 2` bytes)
+/// - 8-bit Bayer frames (`width * height` bytes)
 ///
 /// # Errors
 ///
 /// Returns an error if any frame is shorter than the expected dimensions.
-#[allow(clippy::needless_pass_by_value)] // JNI caller constructs Vec at the boundary
+#[allow(
+    clippy::needless_pass_by_value,
+    clippy::too_many_lines,
+    clippy::cast_possible_truncation
+)] // JNI caller constructs Vec at the boundary
 pub fn merge_burst_frames(
     burst: Vec<&[u8]>,
     width: u32,
@@ -232,18 +288,59 @@ pub fn merge_burst_frames(
         return Ok(Cow::Borrowed(burst[FIRST_INDEX]));
     }
 
+    let pixel_count = (width as usize)
+        .checked_mul(height as usize)
+        .ok_or("Buffer size overflow")?;
+    let expected_16bit = pixel_count
+        .checked_mul(BYTES_PER_U16_USIZE)
+        .ok_or("Buffer size overflow")?;
     let chunk_size = (width as usize)
         .checked_mul(RGBA_CHANNELS)
         .ok_or("Buffer size overflow")?;
-    let expected_len = chunk_size
+    let expected_rgba = chunk_size
         .checked_mul(height as usize)
         .ok_or("Buffer size overflow")?;
 
+    let base_len = burst[FIRST_INDEX].len();
+    if base_len == expected_16bit && burst.iter().all(|f| f.len() == expected_16bit) {
+        let count = burst.len() as u32;
+        let mut accum = vec![0u32; pixel_count];
+        for frame in &burst {
+            for (acc, chunk) in accum
+                .iter_mut()
+                .zip(frame.as_chunks::<BYTES_PER_U16_USIZE>().0)
+            {
+                *acc += u32::from(u16::from_le_bytes([
+                    chunk[FIRST_INDEX],
+                    chunk[SECOND_INDEX],
+                ]));
+            }
+        }
+        let mut merged = Vec::with_capacity(expected_16bit);
+        for sum in accum {
+            let avg = (sum / count).min(u32::from(u16::MAX)) as u16;
+            merged.extend_from_slice(&avg.to_le_bytes());
+        }
+        return Ok(Cow::Owned(merged));
+    }
+
+    if base_len == pixel_count && burst.iter().all(|f| f.len() == pixel_count) {
+        let count = burst.len() as u16;
+        let mut accum = vec![0u16; pixel_count];
+        for frame in &burst {
+            for (acc, &val) in accum.iter_mut().zip(frame.iter()) {
+                *acc += u16::from(val);
+            }
+        }
+        let merged: Vec<u8> = accum.into_iter().map(|sum| (sum / count) as u8).collect();
+        return Ok(Cow::Owned(merged));
+    }
+
     for (idx, frame) in burst.iter().enumerate() {
-        if frame.len() < expected_len {
+        if frame.len() < expected_rgba {
             let frame_len = frame.len();
             return Err(format!(
-                "Burst frame at index {idx} length {frame_len} is shorter than expected bounds {expected_len}"
+                "Burst frame at index {idx} length {frame_len} is shorter than expected bounds {expected_rgba}"
             )
             .into());
         }
@@ -254,7 +351,7 @@ pub fn merge_burst_frames(
     // Initialize accumulator from base frame pixel values
     let mut accumulator: Vec<u16> = base_frame
         .iter()
-        .take(expected_len)
+        .take(expected_rgba)
         .map(|&v| u16::from(v))
         .collect();
 
@@ -361,7 +458,9 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
         )?;
 
         let u16_data: Vec<u16> = raw_data
-            .chunks_exact(BYTES_PER_U16_USIZE)
+            .as_chunks::<BYTES_PER_U16_USIZE>()
+            .0
+            .iter()
             .map(|chunk| u16::from_le_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]))
             .collect();
         image.write_data(&u16_data)?;

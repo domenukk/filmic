@@ -26,9 +26,7 @@ fn test_encode_jpeg_embeds_icc_profile() {
     const QUALITY: u8 = 95;
 
     let mut buffer = RgbBuffer::try_new_rgb(WIDTH, HEIGHT).expect("allocation must succeed");
-    for byte in &mut buffer.pixels {
-        *byte = 180;
-    }
+    buffer.pixels.fill(180);
 
     let jpeg = encode_jpeg(&buffer, QUALITY).expect("JPEG encoding must succeed");
 

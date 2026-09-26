@@ -20,7 +20,7 @@ impl GpuBuffer {
         size: u64,
         usage: vk::BufferUsageFlags,
     ) -> Result<Self, Box<dyn std::error::Error>> {
-        let buffer_info = vk::BufferCreateInfo::builder()
+        let buffer_info = vk::BufferCreateInfo::default()
             .size(size)
             .usage(usage)
             .sharing_mode(vk::SharingMode::EXCLUSIVE);
@@ -46,7 +46,7 @@ impl GpuBuffer {
             return Err("Failed to find suitable GPU memory type".into());
         };
 
-        let alloc_info = vk::MemoryAllocateInfo::builder()
+        let alloc_info = vk::MemoryAllocateInfo::default()
             .allocation_size(mem_requirements.size)
             .memory_type_index(memory_type_index);
 
@@ -174,6 +174,36 @@ pub struct GpuImage3D {
     pub view: vk::ImageView,
 }
 
+impl gpu_compute::vulkan::Binding for GpuImage3D {
+    fn binding_type(&self) -> gpu_compute::layout::BindingType {
+        gpu_compute::layout::BindingType::SampledImage3D
+    }
+
+    fn raw_buffer(&self) -> vk::Buffer {
+        vk::Buffer::null()
+    }
+
+    fn raw_image_view(&self) -> vk::ImageView {
+        self.view
+    }
+
+    fn image_layout(&self) -> vk::ImageLayout {
+        vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL
+    }
+
+    fn size_bytes(&self) -> u64 {
+        0
+    }
+
+    fn element_count(&self) -> usize {
+        1
+    }
+
+    fn element_type_name(&self) -> &'static str {
+        "Image3D"
+    }
+}
+
 pub struct UploadContext<'a> {
     pub instance: &'a Instance,
     pub p_device: vk::PhysicalDevice,
@@ -218,7 +248,7 @@ impl GpuImage3D {
             vk::ImageLayout::UNDEFINED
         };
 
-        let image_info = vk::ImageCreateInfo::builder()
+        let image_info = vk::ImageCreateInfo::default()
             .image_type(vk::ImageType::TYPE_3D)
             .format(vk::Format::R32G32B32A32_SFLOAT)
             .extent(vk::Extent3D {
@@ -265,7 +295,7 @@ impl GpuImage3D {
             return Err("Failed to find suitable GPU memory type".into());
         };
 
-        let alloc_info = vk::MemoryAllocateInfo::builder()
+        let alloc_info = vk::MemoryAllocateInfo::default()
             .allocation_size(mem_requirements.size)
             .memory_type_index(memory_type_index);
 
@@ -289,7 +319,7 @@ impl GpuImage3D {
             return Err(e.into());
         }
 
-        let view_info = vk::ImageViewCreateInfo::builder()
+        let view_info = vk::ImageViewCreateInfo::default()
             .image(image)
             .view_type(vk::ImageViewType::TYPE_3D)
             .format(vk::Format::R32G32B32A32_SFLOAT)
@@ -372,7 +402,7 @@ impl GpuImage3D {
 
         staging_buffer.write_data(ctx.device, data)?;
 
-        let alloc_info = vk::CommandBufferAllocateInfo::builder()
+        let alloc_info = vk::CommandBufferAllocateInfo::default()
             .command_pool(ctx.command_pool)
             .level(vk::CommandBufferLevel::PRIMARY)
             .command_buffer_count(1);
@@ -381,7 +411,7 @@ impl GpuImage3D {
         let command_buffers = unsafe { ctx.device.allocate_command_buffers(&alloc_info) }?;
         let command_buffer = command_buffers[0];
 
-        let begin_info = vk::CommandBufferBeginInfo::builder()
+        let begin_info = vk::CommandBufferBeginInfo::default()
             .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
 
         // SAFETY: Records Vulkan barriers and buffer-to-image copy into command_buffer.
@@ -394,7 +424,7 @@ impl GpuImage3D {
         }
 
         let submit_info =
-            vk::SubmitInfo::builder().command_buffers(std::slice::from_ref(&command_buffer));
+            vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&command_buffer));
 
         // SAFETY: Submits the recorded command buffer, waits for completion, then frees it.
         // The fence-less submit is safe because we immediately wait for the queue to drain.
@@ -440,7 +470,7 @@ impl GpuImage3D {
                 layer_count: 1,
             };
 
-            let barrier_to_dst = vk::ImageMemoryBarrier::builder()
+            let barrier_to_dst = vk::ImageMemoryBarrier::default()
                 .old_layout(vk::ImageLayout::UNDEFINED)
                 .new_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
                 .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
@@ -460,7 +490,7 @@ impl GpuImage3D {
                 std::slice::from_ref(&barrier_to_dst),
             );
 
-            let copy_region = vk::BufferImageCopy::builder()
+            let copy_region = vk::BufferImageCopy::default()
                 .buffer_offset(0)
                 .buffer_row_length(0)
                 .buffer_image_height(0)
@@ -485,7 +515,7 @@ impl GpuImage3D {
                 std::slice::from_ref(&copy_region),
             );
 
-            let barrier_to_shader = vk::ImageMemoryBarrier::builder()
+            let barrier_to_shader = vk::ImageMemoryBarrier::default()
                 .old_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
                 .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
                 .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)

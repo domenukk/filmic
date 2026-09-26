@@ -16,7 +16,8 @@ pub const IDENTITY_COLOR_MATRIX: [f32; COLOR_MATRIX_LEN] = [
 /// Complete set of user-adjustable parameters for the filmic image processing pipeline.
 ///
 /// Each field maps 1:1 to a UI control and is serialized as flat JSON for `UniFFI` bindings.
-#[derive(Clone, PartialEq, Serialize, Deserialize, Debug, uniffi::Record)]
+#[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
+#[cfg_attr(not(target_arch = "wasm32"), derive(uniffi::Record))]
 // Recipe fields map directly to UI toggles.
 #[allow(clippy::struct_excessive_bools)]
 pub struct FilmRecipe {
@@ -25,182 +26,182 @@ pub struct FilmRecipe {
     // Combining them into a sub-struct would break the flat JSON serialization
     // contract and the UniFFI foreign-language bindings.
     //
-    // IMPORTANT: The `#[uniffi(default = ...)]` values below are the single
+    // IMPORTANT: The `#[cfg_attr(not(target_arch = "wasm32"), uniffi(default = ...))]` values below are the single
     // source of truth for the foreign-language (Kotlin) constructor defaults and
     // MUST stay in sync with the `Default` impl further down. The Kotlin
     // `RecipeDefaultsTest` asserts a no-arg `FilmRecipe()` matches these values.
-    #[uniffi(default = true)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = true))]
     pub smart_awb: bool,
-    #[uniffi(default = 5500.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 5500.0))]
     pub temperature: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub tint: f32,
 
-    #[uniffi(default = true)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = true))]
     pub smart_exposure: bool,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub shadow_lift: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub highlight_rolloff: f32,
-    #[uniffi(default = 1.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 1.0))]
     pub saturation: f32,
-    #[uniffi(default = 1.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 1.0))]
     pub contrast: f32,
 
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub clarity: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub sharpening: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub denoise_chroma: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub denoise_luma: f32,
-    #[uniffi(default = 1.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 1.0))]
     pub face_priority_weight: f32,
 
     // Advanced Rendering Filters
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub vignette_amount: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hdr_intensity: f32,
-    #[uniffi(default = 0.5)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.5))]
     pub curves_midpoint: f32,
     // Artistic Lens Defects
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub light_leak_intensity: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub halation_amount: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub grain_amount: f32,
-    #[uniffi(default = 1.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 1.0))]
     pub grain_roughness: f32,
-    #[uniffi(default = 1.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 1.0))]
     pub grain_color_correlation: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub chromatic_aberration_amount: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub lens_distortion_amount: f32,
 
-    #[uniffi(default = 400)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 400))]
     pub iso: u32,
-    #[uniffi(default = 16_666_666)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 16_666_666))]
     pub exposure_time_ns: u64,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub exposure_compensation: f32,
 
-    #[uniffi(default = "Standard")]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = "Standard"))]
     pub film_stock: String,
     /// Row-major 4×4 color-correction matrix. An empty vector is treated as the
     /// [`IDENTITY_COLOR_MATRIX`]; see [`FilmRecipe::color_matrix_array`].
-    #[uniffi(default = [])]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = []))]
     pub color_matrix: Vec<f32>,
 
     // Metadata
-    #[uniffi(default = "Default Pro")]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = "Default Pro"))]
     pub name: String,
-    #[uniffi(default = "Camera Zero")]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = "Camera Zero"))]
     pub author: String,
-    #[uniffi(default = "")]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = ""))]
     pub description: String,
 
     // Monitoring Aids
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub peaking_sensitivity: f32,
-    #[uniffi(default = 0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0))]
     pub peaking_color: i32,
-    #[uniffi(default = false)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = false))]
     pub zebra_stripes_enabled: bool,
-    #[uniffi(default = false)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = false))]
     pub false_color_enabled: bool,
-    #[uniffi(default = false)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = false))]
     pub waveform_enabled: bool,
 
     // Per-channel tone curves
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub curves_toe_r: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub curves_toe_g: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub curves_toe_b: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub curves_shoulder_r: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub curves_shoulder_g: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub curves_shoulder_b: f32,
 
     // HSL selective color — saturation adjustments
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_sat_reds: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_sat_oranges: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_sat_yellows: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_sat_greens: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_sat_cyans: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_sat_blues: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_sat_purples: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_sat_magentas: f32,
 
     // HSL selective color — luminance adjustments
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_lum_reds: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_lum_oranges: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_lum_yellows: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_lum_greens: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_lum_cyans: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_lum_blues: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_lum_purples: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub hsl_lum_magentas: f32,
 
     // Split toning
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub split_shadow_hue: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub split_shadow_saturation: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub split_highlight_hue: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub split_highlight_saturation: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub split_balance: f32,
 
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub time: f32,
-    #[uniffi(default = 0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0))]
     pub log_mode: i32, // 0=Off, 1=Encode (Strategy B), 2=Decode (Strategy C)
-    #[uniffi(default = 0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0))]
     pub tonemap_mode: i32, // 0=AgX, 1=ACES, 2=Reinhard
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub black_level: f32,
-    #[uniffi(default = 1)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 1))]
     pub is_raw: i32, // 0=False, 1=True
-    #[uniffi(default = "sRGB")]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = "sRGB"))]
     pub color_space: String,
 
-    #[uniffi(default = 0.1)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.1))]
     pub dpc_threshold: f32,
-    #[uniffi(default = 0.1)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.1))]
     pub gic_threshold: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub lens_shading_r: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub lens_shading_g: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub lens_shading_b: f32,
-    #[uniffi(default = 0.0)]
+    #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub local_tonemap_strength: f32,
 }
 
@@ -364,20 +365,20 @@ pub fn get_active_recipe() -> MutexGuard<'static, FilmRecipe> {
 /// This is the type-safe production entry point used by the camera pipeline to
 /// push a user-edited recipe to the rendering engine: the live preview reads the
 /// active recipe every frame, so the new values take effect immediately.
-#[uniffi::export]
+#[cfg_attr(not(target_arch = "wasm32"), uniffi::export)]
 pub fn set_film_recipe(recipe: FilmRecipe) {
     *get_active_recipe() = recipe;
 }
 
 /// Sets the `film_stock` name on the global active recipe.
-#[uniffi::export]
+#[cfg_attr(not(target_arch = "wasm32"), uniffi::export)]
 pub fn set_film_stock(name: String) {
     get_active_recipe().film_stock = name;
 }
 
 /// Returns the `film_stock` name of the global active recipe.
 #[must_use]
-#[uniffi::export]
+#[cfg_attr(not(target_arch = "wasm32"), uniffi::export)]
 pub fn get_active_film_stock() -> String {
     get_active_recipe().film_stock.clone()
 }

@@ -28,11 +28,11 @@ fn test_pass_through_compute_shader_compilation() {
     // Initialize a dummy ash::Device to test compilation
     let queue_family_index = 0;
     let queue_priorities = [1.0];
-    let queue_create_info = ash::vk::DeviceQueueCreateInfo::builder()
+    let queue_create_info = ash::vk::DeviceQueueCreateInfo::default()
         .queue_family_index(queue_family_index)
         .queue_priorities(&queue_priorities);
 
-    let device_create_info = ash::vk::DeviceCreateInfo::builder()
+    let device_create_info = ash::vk::DeviceCreateInfo::default()
         .queue_create_infos(std::slice::from_ref(&queue_create_info));
 
     let device = unsafe {
@@ -42,17 +42,32 @@ fn test_pass_through_compute_shader_compilation() {
             .expect("Device creation failed")
     };
 
-    let wgsl_source = "
-        @compute @workgroup_size(1, 1, 1)
-        fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
-            // Pass-through
-        }
-    ";
-
-    // Test that WGSL properly translates to Vulkan SPIR-V for surface rendering
-    let shader = create_compute_shader(&device, wgsl_source).expect("Failed to create shader");
-
+    // Test that WGSL from `passthrough.tmpl.wgsl` properly translates to Vulkan SPIR-V
+    let shader = create_compute_shader(
+        &device,
+        filmic_engine::shaders::shader_bindings::passthrough::SOURCE,
+    )
+    .expect("Failed to create shader");
     drop(shader);
+
+    // Also verify that `ycbcr_convert.tmpl.wgsl` combined-image-sampler SPIR-V loads cleanly
+    let ycbcr_spv = include_bytes!(concat!(env!("OUT_DIR"), "/ycbcr_convert.spv"));
+    let ycbcr_words: Vec<u32> = ycbcr_spv
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .copied()
+        .map(u32::from_le_bytes)
+        .collect();
+    let ycbcr_info = ash::vk::ShaderModuleCreateInfo::default().code(&ycbcr_words);
+    let ycbcr_module = unsafe {
+        device
+            .create_shader_module(&ycbcr_info, None)
+            .expect("Failed to create YCbCr VkShaderModule from ycbcr_convert.tmpl.wgsl")
+    };
+    unsafe {
+        device.destroy_shader_module(ycbcr_module, None);
+    }
 
     unsafe {
         device.destroy_device(None);
@@ -69,11 +84,11 @@ fn test_gpu_image_3d_allocation() {
 
     let queue_family_index = 0;
     let queue_priorities = [1.0];
-    let queue_create_info = ash::vk::DeviceQueueCreateInfo::builder()
+    let queue_create_info = ash::vk::DeviceQueueCreateInfo::default()
         .queue_family_index(queue_family_index)
         .queue_priorities(&queue_priorities);
 
-    let device_create_info = ash::vk::DeviceCreateInfo::builder()
+    let device_create_info = ash::vk::DeviceCreateInfo::default()
         .queue_create_infos(std::slice::from_ref(&queue_create_info));
 
     let device = unsafe {
@@ -98,7 +113,7 @@ fn test_gpu_image_3d_allocation() {
     #[cfg(target_vendor = "apple")]
     let write_result = {
         let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
-        let pool_info = ash::vk::CommandPoolCreateInfo::builder()
+        let pool_info = ash::vk::CommandPoolCreateInfo::default()
             .queue_family_index(queue_family_index)
             .flags(ash::vk::CommandPoolCreateFlags::TRANSIENT);
         let command_pool = unsafe { device.create_command_pool(&pool_info, None).unwrap() };

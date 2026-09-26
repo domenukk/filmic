@@ -1,3 +1,4 @@
+#[cfg(not(target_arch = "wasm32"))]
 uniffi::setup_scaffolding!("filmic_engine");
 use std::{
     collections::VecDeque,
@@ -21,7 +22,8 @@ unsafe impl Sync for ZslFrame {}
 
 static ZSL_BUFFER: OnceLock<Mutex<VecDeque<ZslFrame>>> = OnceLock::new();
 
-#[derive(Debug, thiserror::Error, uniffi::Error)]
+#[derive(Debug, thiserror::Error)]
+#[cfg_attr(not(target_arch = "wasm32"), derive(uniffi::Error))]
 pub enum EngineError {
     #[error("Processing error")]
     ProcessingError,
@@ -56,11 +58,14 @@ pub fn pop_burst_frames(count: usize) -> Vec<ZslFrame> {
 }
 
 pub mod color_science;
+pub mod gpu_compute_kernels;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod vulkan;
 
 pub mod shaders;
 
 pub mod alignment;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod jni;
 pub mod pipeline;
 pub mod recipe;
@@ -82,7 +87,7 @@ const DEFAULT_JPEG_QUALITY: u8 = 95;
 ///
 /// Returns [`EngineError::ProcessingError`] if decoding, GPU processing, or JPEG
 /// encoding fails.
-#[uniffi::export]
+#[cfg_attr(not(target_arch = "wasm32"), uniffi::export)]
 #[allow(clippy::needless_pass_by_value)] // UniFFI requires owned values at the FFI boundary
 pub fn process_external_raw_bytes(
     file_bytes: Vec<u8>,

@@ -52,6 +52,11 @@ tasks.register("printModulePaths") {
     }
 }
 
+tasks.register<Delete>("clean") {
+    delete(rootProject.layout.buildDirectory)
+}
+
+
 subprojects {
     tasks.withType<Test> {
         systemProperty("java.io.tmpdir", "/usr/local/google/home/dmnk/tmp/jetski_gradle_tmp")

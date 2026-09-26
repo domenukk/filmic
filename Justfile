@@ -1,5 +1,11 @@
 set unstable
 
+# Configuration
+APP_ID := "co.dmnk.filmic"
+MAIN_ACTIVITY := "co.dmnk.filmic.MainActivity"
+APK_PATH := "app/build/outputs/apk/stable/debug/app-stable-debug.apk"
+RELEASE_APK_PATH := "app/build/outputs/apk/stable/release/app-stable-release-unsigned.apk"
+
 # Default recipe to list all available tasks
 default:
     @just --list
@@ -31,7 +37,7 @@ fmt-justfile:
 
 # Format Kotlin and Java code using Spotless
 fmt-kotlin-java:
-    ./gradlew --init-script gradle/init.gradle.kts spotlessApply
+    ./gradlew --no-configuration-cache --init-script gradle/init.gradle.kts spotlessApply
 
 # Format WGSL files (requires cargo install wgslfmt)
 fmt-wgsl:
@@ -55,7 +61,7 @@ lint-rust:
 
 # Lint Kotlin and Java code using Spotless
 lint-kotlin-java:
-    ./gradlew --init-script gradle/init.gradle.kts spotlessCheck
+    ./gradlew --no-configuration-cache --init-script gradle/init.gradle.kts spotlessCheck
 
 # Lint TOML files
 lint-toml:
@@ -71,7 +77,71 @@ lint-sh:
 
 # Build the camera app (Debug APK)
 build:
-    ./gradlew assembleDebug
+    ./gradlew :app:assembleStableDebug
+
+# Build Release APK
+build-release:
+    ./gradlew :app:assembleStableRelease
+
+# Build and install the debug APK to the connected device
+install: build
+    adb install -r -d {{ APK_PATH }}
+    @just grant-permissions
+
+# Grant required runtime permissions (Camera and Audio)
+grant-permissions:
+    adb shell pm grant {{ APP_ID }} android.permission.CAMERA
+    adb shell pm grant {{ APP_ID }} android.permission.RECORD_AUDIO
+
+# Launch the app on the connected device
+launch:
+    adb shell am start -n {{ APP_ID }}/{{ MAIN_ACTIVITY }}
+
+# Stop the app on the connected device
+stop:
+    adb shell am force-stop {{ APP_ID }}
+
+# Restart the app on the connected device
+restart: stop launch
+
+# Build, install, grant permissions, and run the app on the connected device
+run: install launch
+
+# Follow filtered logcat output for the app and rendering pipeline
+logs:
+    adb logcat -v color -s filmic_engine Filmic VulkanContext GpuPipeline RawProcessingService AndroidRuntime System.err
+
+# Trigger camera shutter / photo capture on the connected device
+shutter:
+    adb shell input keyevent KEYCODE_VOLUME_DOWN
+
+# Capture a screenshot from the connected device into captures/
+screenshot:
+    @mkdir -p captures
+    adb exec-out screencap -p > "captures/screenshot_$(date +%Y%m%d_%H%M%S).png"
+    @echo "Saved screenshot to captures/"
+
+# Pull captured photos from device DCIM directory into captures/
+pull-photos:
+    @mkdir -p captures
+    adb shell "ls -t /sdcard/DCIM/Camera/JCA-*.jpg /sdcard/DCIM/Filmic/*.jpg 2>/dev/null | head -n 10" | tr -d '\r' | while read -r f; do [ -n "$f" ] && adb pull "$f" captures/; done || true
+
+# Clean all build artifacts (Cargo, Gradle, Android/NDK, UniFFI, and caches)
+clean: clean-cargo clean-gradle clean-artifacts
+
+# Clean Cargo build artifacts
+clean-cargo:
+    cargo clean
+    rm -rf target core/camera/rust/filmic_engine/target
+
+# Stop running Gradle daemons
+clean-gradle:
+    ./gradlew --stop >/dev/null 2>&1 || true
+
+# Remove all generated build artifacts, native binaries, and caches
+clean-artifacts:
+    find . -name ".git" -prune -o -type d \( -name "build" -o -name ".cxx" -o -name ".externalNativeBuild" -o -name ".gradle" -o -name ".kotlin" -o -name "target" -o -name "captures" -o -name "jniLibs" \) -prune -exec rm -rf {} +
+    find . -name ".git" -prune -o -type f \( -name "*.so" -o -name "*.wgsl.processed" -o -name "*.iml" -o -name "diff.jpeg" \) -exec rm -f {} +
 
 # Launch unit tests (Kotlin and Rust)
 test: test-kotlin test-rust test-shaders
@@ -110,21 +180,21 @@ test-frame-dump:
 # Run Rust tests on a connected Android device
 test-rust-phone:
     #!/bin/sh
-    export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$HOME/Library/Android/sdk/ndk/27.0.12077973}"
+    export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$(ls -td "$HOME/Library/Android/sdk/ndk"/* 2>/dev/null | head -n 1)}"
     cargo ndk -t arm64-v8a test --no-run --manifest-path core/camera/rust/filmic_engine/Cargo.toml
     BINARY=$(find target/aarch64-linux-android/debug/deps -name "pipeline_test-*" -type f -exec ls -t {} + | while read -r file; do [ -x "$file" ] && echo "$file" && break; done)
     echo "Pushing $BINARY to device..."
-    adb push $BINARY /data/local/tmp/
+    adb push "$BINARY" /data/local/tmp/
     echo "Running tests on device..."
-    adb shell /data/local/tmp/$(basename $BINARY)
+    adb shell /data/local/tmp/$(basename "$BINARY")
 
 # Run a specific Rust test on a connected Android device by name
 test-rust-phone-name name:
     #!/bin/sh
-    export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$HOME/Library/Android/sdk/ndk/27.0.12077973}"
+    export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$(ls -td "$HOME/Library/Android/sdk/ndk"/* 2>/dev/null | head -n 1)}"
     cargo ndk -t arm64-v8a test --no-run --manifest-path core/camera/rust/filmic_engine/Cargo.toml
     BINARY=$(find target/aarch64-linux-android/debug/deps -name "{{ name }}-*" -type f -exec ls -t {} + | while read -r file; do [ -x "$file" ] && echo "$file" && break; done)
     echo "Pushing $BINARY to device..."
-    adb push $BINARY /data/local/tmp/
+    adb push "$BINARY" /data/local/tmp/
     echo "Running tests on device..."
-    adb shell /data/local/tmp/$(basename $BINARY)
+    adb shell /data/local/tmp/$(basename "$BINARY")

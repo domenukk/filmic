@@ -6,15 +6,14 @@ fn setup_vulkan() -> Option<(VulkanEngine, ash::Device, vk::PhysicalDevice)> {
     let engine = VulkanEngine::new().ok()?;
     let (p_device, _) = engine.pick_physical_device().ok()?;
 
-    let queue_info = vk::DeviceQueueCreateInfo::builder()
+    let queue_info = vk::DeviceQueueCreateInfo::default()
         .queue_family_index(0)
-        .queue_priorities(&[1.0])
-        .build();
+        .queue_priorities(&[1.0]);
 
     let extension_names: Vec<*const std::ffi::c_char> = {
         #[cfg(target_vendor = "apple")]
         {
-            vec![c"VK_KHR_portability_subset".as_ptr() as *const std::ffi::c_char]
+            vec![c"VK_KHR_portability_subset".as_ptr()]
         }
         #[cfg(not(target_vendor = "apple"))]
         {
@@ -22,7 +21,7 @@ fn setup_vulkan() -> Option<(VulkanEngine, ash::Device, vk::PhysicalDevice)> {
         }
     };
 
-    let create_info = vk::DeviceCreateInfo::builder()
+    let create_info = vk::DeviceCreateInfo::default()
         .queue_create_infos(std::slice::from_ref(&queue_info))
         .enabled_extension_names(&extension_names);
 

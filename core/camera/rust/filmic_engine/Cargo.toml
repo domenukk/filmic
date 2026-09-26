@@ -19,18 +19,22 @@ path = "src/bin/uniffi-bindgen.rs"
 clap = { version = "4", features = ["derive"] }
 log = "0.4"
 thiserror = "2"
-uniffi = { version = "0.31.1", features = ["cli"] }
-ash = "0.37"
-jni = "0.21.1"
-naga = { version = "0.12", features = ["wgsl-in", "spv-out"] }
+gpu-compute = { workspace = true }
+wgsl-tmpl = { workspace = true }
+naga = { workspace = true, features = ["wgsl-in", "spv-out"] }
 image = "0.25.10"
-bayer = { version = "0.1.5", features = ["rayon"] }
 rayon = "1.12.0"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"
 tiff = "0.11.3"
 rawloader = "0.37.1"
-bytemuck = { version = "1", features = ["derive"] }
+bytemuck = { workspace = true, features = ["derive"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ash = { workspace = true }
+bayer = { version = "0.1.5", features = ["rayon"] }
+jni = "0.21.1"
+uniffi = { version = "0.31.1", features = ["cli"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 ndk = "0.8.0"
@@ -40,13 +44,11 @@ ndk-sys = "0.5.0"
 uniffi = { version = "0.31.1", features = ["build", "bindgen"] }
 uniffi_bindgen = "0.31.1"
 camino = "1.1"
-naga = { version = "0.12", features = ["wgsl-in"] }
-shader_preprocessor = { path = "../shader_preprocessor" }
-
+naga = { workspace = true, features = ["wgsl-in"] }
+wgsl-tmpl = { workspace = true }
 
 [dev-dependencies]
 rand = "0.10.1"
-shader_preprocessor = { path = "../shader_preprocessor" }
 
 [[test]]
 name = "overflow_stress_test"

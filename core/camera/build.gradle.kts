@@ -267,3 +267,7 @@ tasks.withType<Test> {
 
 dependencies {
 }
+
+tasks.named<Delete>("clean") {
+    delete(file("src/main/jniLibs"))
+}
