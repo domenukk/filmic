@@ -269,6 +269,21 @@ impl PreviewPipeline {
                 .descriptor_type(vk::DescriptorType::SAMPLER)
                 .descriptor_count(1)
                 .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(crate::vulkan::shader_bindings::film_grade_image_preview::BLURRED_TEX)
+                .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(crate::vulkan::shader_bindings::film_grade_image_preview::FILM_SIM)
+                .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_SAMP)
+                .descriptor_type(vk::DescriptorType::SAMPLER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
         ];
 
         let descriptor_set_layout_info =
@@ -639,8 +654,7 @@ impl PreviewPipeline {
             }
 
             // Recreate DescriptorSetLayout
-            let immutable_samplers = [self.ycbcr_sampler];
-            let mut bindings = vec![
+            let bindings = [
                 vk::DescriptorSetLayoutBinding::default()
                     .binding(crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_TEX)
                     .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
@@ -661,36 +675,22 @@ impl PreviewPipeline {
                     .descriptor_type(vk::DescriptorType::SAMPLER)
                     .descriptor_count(1)
                     .stage_flags(vk::ShaderStageFlags::COMPUTE),
-            ];
-
-            bindings.push(
+                vk::DescriptorSetLayoutBinding::default()
+                    .binding(crate::vulkan::shader_bindings::film_grade_image_preview::BLURRED_TEX)
+                    .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
+                    .descriptor_count(1)
+                    .stage_flags(vk::ShaderStageFlags::COMPUTE),
                 vk::DescriptorSetLayoutBinding::default()
                     .binding(crate::vulkan::shader_bindings::film_grade_image_preview::FILM_SIM)
                     .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
                     .descriptor_count(1)
                     .stage_flags(vk::ShaderStageFlags::COMPUTE),
-            );
-
-            // INPUT_SAMP is still needed for get_blurred_pixel_color's textureSampleLevel
-            if external_format != 0 {
-                let mut b4 = vk::DescriptorSetLayoutBinding::default()
+                vk::DescriptorSetLayoutBinding::default()
                     .binding(crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_SAMP)
                     .descriptor_type(vk::DescriptorType::SAMPLER)
                     .descriptor_count(1)
-                    .stage_flags(vk::ShaderStageFlags::COMPUTE);
-                b4.p_immutable_samplers = immutable_samplers.as_ptr();
-                bindings.push(b4);
-            } else {
-                bindings.push(
-                    vk::DescriptorSetLayoutBinding::default()
-                        .binding(
-                            crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_SAMP,
-                        )
-                        .descriptor_type(vk::DescriptorType::SAMPLER)
-                        .descriptor_count(1)
-                        .stage_flags(vk::ShaderStageFlags::COMPUTE),
-                );
-            }
+                    .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            ];
 
             let layout_info = vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings);
             self.descriptor_set_layout = self

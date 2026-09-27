@@ -777,19 +777,7 @@ impl VulkanContext {
                 command_pool: self.command_pool,
             };
 
-            let rgba_bytes = pipeline.process(&ctx, raw_bytes, width, height, recipe, None)?;
-
-            // GPU pipeline outputs RGBA (4 bytes/pixel) — strip alpha for RGB JPEG encoding
-            let pixel_count = (width as usize)
-                .checked_mul(height as usize)
-                .ok_or_else(|| "Buffer size overflow".to_string())?;
-            let capacity = pixel_count
-                .checked_mul(3)
-                .ok_or_else(|| "Buffer size overflow".to_string())?;
-            let mut rgb_pixels = Vec::with_capacity(capacity);
-            for rgba in rgba_bytes.chunks_exact(4) {
-                rgb_pixels.extend_from_slice(&rgba[..3]);
-            }
+            let rgb_pixels = pipeline.process(&ctx, raw_bytes, width, height, recipe, None)?;
 
             let buffer = crate::pipeline::RgbBuffer {
                 width,

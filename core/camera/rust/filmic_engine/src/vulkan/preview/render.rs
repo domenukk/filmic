@@ -346,23 +346,21 @@ impl PreviewPipeline {
                     .dst_binding(crate::vulkan::shader_bindings::film_grade_image_preview::LUT_SAMP)
                     .descriptor_type(vk::DescriptorType::SAMPLER)
                     .image_info(&samp_info),
-            ];
-
-            let input_sampler = if self.current_external_format != 0 {
-                self.ycbcr_sampler
-            } else {
-                self.common.lut_sampler
-            };
-            let input_samp_info = [vk::DescriptorImageInfo::default().sampler(input_sampler)];
-            writes.push(
+                vk::WriteDescriptorSet::default()
+                    .dst_set(descriptor_guard.descriptor_set())
+                    .dst_binding(
+                        crate::vulkan::shader_bindings::film_grade_image_preview::BLURRED_TEX,
+                    )
+                    .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
+                    .image_info(&input_image_info),
                 vk::WriteDescriptorSet::default()
                     .dst_set(descriptor_guard.descriptor_set())
                     .dst_binding(
                         crate::vulkan::shader_bindings::film_grade_image_preview::INPUT_SAMP,
                     )
                     .descriptor_type(vk::DescriptorType::SAMPLER)
-                    .image_info(&input_samp_info),
-            );
+                    .image_info(&samp_info),
+            ];
 
             // Create FilmSimUniforms buffer for this frame (the old one was freed with frame_data above)
             let film_sim_buffer = crate::vulkan::memory::GpuBuffer::new(
@@ -397,6 +395,9 @@ impl PreviewPipeline {
             );
 
             self.common.device.update_descriptor_sets(&writes, &[]);
+
+            let render_width = desc.width.min(self.swapchain_extent.width);
+            let render_height = desc.height.min(self.swapchain_extent.height);
 
             let cmdbuf = self.command_buffers[self.current_frame];
             let begin_info = vk::CommandBufferBeginInfo::default()
@@ -475,8 +476,8 @@ impl PreviewPipeline {
 
                 // Push width/height for YCbCr shader (2x u32 = 8 bytes)
                 let ycbcr_pc = super::YcbcrPushConstants {
-                    width: desc.width,
-                    height: desc.height,
+                    width: render_width,
+                    height: render_height,
                 };
                 self.common.device.cmd_push_constants(
                     cmdbuf,
@@ -488,8 +489,8 @@ impl PreviewPipeline {
 
                 self.common.device.cmd_dispatch(
                     cmdbuf,
-                    desc.width.div_ceil(16),
-                    desc.height.div_ceil(16),
+                    render_width.div_ceil(16),
+                    render_height.div_ceil(16),
                     1,
                 );
 
@@ -549,8 +550,8 @@ impl PreviewPipeline {
                 .as_secs_f32()
                 % 1000.0;
             let mut pc = crate::vulkan::gpu_pipeline::GpuPipeline::create_push_constants(
-                desc.width,
-                desc.height,
+                render_width,
+                render_height,
                 &recipe,
                 time,
                 lut.is_some(),
@@ -609,8 +610,8 @@ impl PreviewPipeline {
 
             self.common.device.cmd_dispatch(
                 cmdbuf,
-                desc.width.div_ceil(8),
-                desc.height.div_ceil(8),
+                render_width.div_ceil(8),
+                render_height.div_ceil(8),
                 1,
             );
 
