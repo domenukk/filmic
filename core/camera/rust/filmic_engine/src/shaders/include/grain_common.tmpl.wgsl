@@ -17,7 +17,11 @@ const GRAIN_MIDTONE_SHARPNESS: f32 = 3.5;
 const GRAIN_SHADOW_FLOOR: f32 = 0.15;
 const GRAIN_SHADOW_CUTOFF: f32 = 0.15;
 const GRAIN_BLUE_CHANNEL_OFFSET: vec2<i32> = vec2<i32>(10, 10);
-const INV_THREE: f32 = 0.33333334;
+const INV_SQRT_THREE: f32 = 0.57735027;
+const GRAIN_COARSE_ENERGY_COMP: f32 = 1.35;
+const GRAIN_AMPLITUDE_SCALE: f32 = 0.42;
+const GRAIN_LINEAR_PORTION: f32 = 0.35;
+const GRAIN_QUADRATIC_PORTION: f32 = 0.65;
 
 fn get_luma(c: vec3<f32>) -> f32 {
     return dot(c, LUMINANCE_COEFF);
@@ -55,6 +59,16 @@ fn grain_luma_curve(luma: f32) -> f32 {
     return midtone_grain + shadow_floor;
 }
 
+fn sample_smooth_gaussian(pos: vec2<f32>, time: f32) -> vec2<f32> {
+    let base = vec2<i32>(floor(pos));
+    let frac = smoothstep(vec2<f32>(0.0), vec2<f32>(1.0), fract(pos));
+    let n00 = gaussian_noise(base, time);
+    let n10 = gaussian_noise(base + vec2<i32>(1, 0), time);
+    let n01 = gaussian_noise(base + vec2<i32>(0, 1), time);
+    let n11 = gaussian_noise(base + vec2<i32>(1, 1), time);
+    return mix(mix(n00, n10, frac.x), mix(n01, n11, frac.x), frac.y);
+}
+
 fn apply_film_grain(
     color: vec3<f32>,
     coords: vec2<i32>,
@@ -68,18 +82,27 @@ fn apply_film_grain(
     }
     let luma = get_luma(color);
 
-    let scaled_coords = vec2<i32>(vec2<f32>(coords) * roughness);
-    let g_noise = gaussian_noise(scaled_coords, time);
+    let fine_rg = gaussian_noise(coords, time);
+    let fine_b = gaussian_noise(coords + GRAIN_BLUE_CHANNEL_OFFSET, time).x;
+    let clump_scale = clamp(1.0 / (1.0 + roughness * 1.35), 0.22, 1.0);
+    let coarse_pos = vec2<f32>(coords) * clump_scale;
+    let coarse_rg = sample_smooth_gaussian(coarse_pos, time) * GRAIN_COARSE_ENERGY_COMP;
+    let coarse_b =
+        sample_smooth_gaussian(coarse_pos + vec2<f32>(GRAIN_BLUE_CHANNEL_OFFSET), time).x
+        * GRAIN_COARSE_ENERGY_COMP;
+
+    let clump_mix = clamp(roughness * 0.55, 0.0, 0.88);
+    let noise_r = mix(fine_rg.x, coarse_rg.x, clump_mix);
+    let noise_g = mix(fine_rg.y, coarse_rg.y, clump_mix);
+    let noise_b = mix(fine_b, coarse_b, clump_mix);
+
     let luma_scale = grain_luma_curve(luma);
-
-    let noise_r = g_noise.x;
-    let noise_g = g_noise.y;
-    let noise_b = gaussian_noise(scaled_coords + GRAIN_BLUE_CHANNEL_OFFSET, time).x;
-
-    let shared_noise = (noise_r + noise_g + noise_b) * INV_THREE;
+    let shared_noise = (noise_r + noise_g + noise_b) * INV_SQRT_THREE;
     let independent = vec3<f32>(noise_r, noise_g, noise_b);
     let final_noise = mix(independent, vec3<f32>(shared_noise), vec3<f32>(color_correlation));
-    let grain = final_noise * (amount * luma_scale);
+    let effective_amount =
+        amount * (GRAIN_LINEAR_PORTION + GRAIN_QUADRATIC_PORTION * clamp(amount, 0.0, 1.0));
+    let grain = final_noise * (effective_amount * luma_scale * GRAIN_AMPLITUDE_SCALE);
 
     return clamp(color + grain, vec3<f32>(0.0), vec3<f32>(1.0));
 }

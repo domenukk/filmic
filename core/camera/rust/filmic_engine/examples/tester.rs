@@ -5,6 +5,17 @@ use filmic_engine::{
     pipeline::{formats::OutputFormat, process_external_raw_bytes},
 };
 
+const FALLBACK_DNG_WIDTH: u32 = 1012;
+const FALLBACK_DNG_HEIGHT: u32 = 759;
+const DEFAULT_JPEG_QUALITY: u8 = 95;
+const HALATION_TEST_AMOUNT: f32 = 0.8;
+const HALATION_TEST_DENOISE_CHROMA: f32 = 0.5;
+const CLARITY_TEST_AMOUNT: f32 = 1.5;
+const CLARITY_TEST_GRAIN: f32 = 0.6;
+const CLARITY_TEST_VIGNETTE: f32 = 0.5;
+const VINTAGE_TEST_LIGHT_LEAK: f32 = 0.7;
+const VINTAGE_TEST_TEMPERATURE_K: f32 = 7500.0;
+
 struct DecodedRaw {
     width: u32,
     height: u32,
@@ -12,22 +23,15 @@ struct DecodedRaw {
 }
 
 fn decode_dng(file_bytes: &[u8]) -> DecodedRaw {
-    let mut width: u32 = 1012;
-    let mut height: u32 = 759;
+    let mut width: u32 = FALLBACK_DNG_WIDTH;
+    let mut height: u32 = FALLBACK_DNG_HEIGHT;
     let mut raw_bytes = file_bytes.to_vec();
 
     let mut cursor = std::io::Cursor::new(file_bytes);
     match rawloader::decode(&mut cursor) {
         Ok(mut raw) => {
-            // Raw image dimensions from rawloader are always small enough for u32
-            #[allow(clippy::cast_possible_truncation)]
-            {
-                width = raw.width as u32;
-            }
-            #[allow(clippy::cast_possible_truncation)]
-            {
-                height = raw.height as u32;
-            }
+            width = u32::try_from(raw.width).unwrap_or(FALLBACK_DNG_WIDTH);
+            height = u32::try_from(raw.height).unwrap_or(FALLBACK_DNG_HEIGHT);
             match &mut raw.data {
                 rawloader::RawImageData::Integer(data) => {
                     filmic_engine::pipeline::raw::normalize_raw_image(
@@ -72,7 +76,7 @@ fn main() {
         default_recipe,
         width,
         height,
-        95,
+        DEFAULT_JPEG_QUALITY,
         OutputFormat::Jpeg,
     )
     .expect("default recipe processing failed")
@@ -83,8 +87,8 @@ fn main() {
 
     println!("Testing Cinematic Halation...");
     let halation_recipe = FilmRecipe {
-        halation_amount: 0.8,
-        denoise_chroma: 0.5, // test chroma preserve
+        halation_amount: HALATION_TEST_AMOUNT,
+        denoise_chroma: HALATION_TEST_DENOISE_CHROMA, // test chroma preserve
         ..Default::default()
     };
     let halation_jpg = process_external_raw_bytes(
@@ -92,7 +96,7 @@ fn main() {
         halation_recipe,
         width,
         height,
-        95,
+        DEFAULT_JPEG_QUALITY,
         OutputFormat::Jpeg,
     )
     .expect("halation recipe processing failed")
@@ -103,18 +107,17 @@ fn main() {
 
     println!("Testing Clarity & Grain (B&W Analog style)...");
     let clarity_recipe = FilmRecipe {
-        clarity: 1.5,
-        grain_amount: 0.6,
-        vignette_amount: 0.5,
+        clarity: CLARITY_TEST_AMOUNT,
+        grain_amount: CLARITY_TEST_GRAIN,
+        vignette_amount: CLARITY_TEST_VIGNETTE,
         ..Default::default()
     };
-    // BW emulation via extreme tint drop could be done but we'll just test the spatial effects
     let clarity_jpg = process_external_raw_bytes(
         raw_bytes.clone(),
         clarity_recipe,
         width,
         height,
-        95,
+        DEFAULT_JPEG_QUALITY,
         OutputFormat::Jpeg,
     )
     .expect("clarity recipe processing failed")
@@ -125,8 +128,8 @@ fn main() {
 
     println!("Testing Light Leaks & Warm Tone...");
     let vintage_recipe = FilmRecipe {
-        light_leak_intensity: 0.7,
-        temperature: 7500.0, // Warm
+        light_leak_intensity: VINTAGE_TEST_LIGHT_LEAK,
+        temperature: VINTAGE_TEST_TEMPERATURE_K,
         smart_awb: false,
         ..Default::default()
     };
@@ -135,7 +138,7 @@ fn main() {
         vintage_recipe,
         width,
         height,
-        95,
+        DEFAULT_JPEG_QUALITY,
         OutputFormat::Jpeg,
     )
     .expect("vintage recipe processing failed")

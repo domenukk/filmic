@@ -3,13 +3,16 @@
 //! Each test documents a specific bug or edge case discovered during code review
 //! and ensures it does not regress.
 
-use filmic_engine::pipeline::{
-    RgbBuffer, encode_jpeg, export_dng,
-    raw::{demosaic_raw, merge_burst_frames, normalize_raw_image},
+use filmic_engine::{
+    constants::{
+        BYTE_TO_U16_SCALE_U32, CFA_CHANNELS, JPEG_APP2_MARKER, JPEG_SOI_MARKER, RGBA_CHANNELS,
+        U8_MODULUS, U16_MODULUS_U32,
+    },
+    pipeline::{
+        RgbBuffer, encode_jpeg, export_dng,
+        raw::{demosaic_raw, merge_burst_frames, normalize_raw_image},
+    },
 };
-
-const CFA_CHANNELS: usize = 4;
-const RGBA_CHANNELS: usize = 4;
 
 // ---------------------------------------------------------------------------
 // 1. ICC segment_len overflow
@@ -28,12 +31,14 @@ fn regression_icc_segment_len_within_bounds() {
     let jpeg = encode_jpeg(&buffer, 90).expect("encode_jpeg with ICC profile must succeed");
 
     assert!(
-        jpeg.starts_with(&[0xFF, 0xD8]),
+        jpeg.starts_with(&JPEG_SOI_MARKER),
         "JPEG must start with SOI marker"
     );
 
     // Verify APP2 marker is present (ICC profile was embedded)
-    let has_app2 = jpeg.windows(2).any(|w| w == [0xFF, 0xE2]);
+    let has_app2 = jpeg
+        .windows(JPEG_APP2_MARKER.len())
+        .any(|w| w == JPEG_APP2_MARKER);
     assert!(has_app2, "JPEG must contain APP2 marker for ICC profile");
 }
 
@@ -124,8 +129,8 @@ fn regression_demosaic_16bit_byte_order_consistency() {
     // We use little-endian byte order (matching the platform).
     let bayer_16: Vec<u8> = (0..width * height)
         .flat_map(|i| {
-            #[allow(clippy::cast_possible_truncation)] // Masked to u16 range by % 65536.
-            let val = ((i * 257) % 65536) as u16;
+            let val = u16::try_from((i * BYTE_TO_U16_SCALE_U32) % U16_MODULUS_U32)
+                .expect("modulo U16_MODULUS_U32 fits in u16");
             val.to_le_bytes().to_vec()
         })
         .collect();
@@ -212,8 +217,9 @@ fn regression_merge_burst_frames_single() {
     let width: u32 = 4;
     let height: u32 = 4;
     let frame_len = width as usize * height as usize * RGBA_CHANNELS;
-    #[allow(clippy::cast_possible_truncation)] // Masked to u8 range by % 256.
-    let frame: Vec<u8> = (0..frame_len).map(|i| (i % 256) as u8).collect();
+    let frame: Vec<u8> = (0..frame_len)
+        .map(|i| u8::try_from(i % U8_MODULUS).expect("modulo U8_MODULUS fits in u8"))
+        .collect();
 
     let burst = vec![frame.as_slice()];
     let result = merge_burst_frames(burst, width, height).expect("single frame must not error");

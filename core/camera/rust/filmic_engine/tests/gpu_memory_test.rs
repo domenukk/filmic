@@ -1,14 +1,42 @@
 use ash::vk;
 use filmic_engine::vulkan::{engine::VulkanEngine, memory::GpuBuffer};
 
-// Helper to quickly bootstrap a test context
-fn setup_vulkan() -> Option<(VulkanEngine, ash::Device, vk::PhysicalDevice)> {
-    let engine = VulkanEngine::new().ok()?;
-    let (p_device, _) = engine.pick_physical_device().ok()?;
+const DEFAULT_QUEUE_PRIORITY: f32 = 1.0;
+const TEST_BUFFER_FLOATS: [f32; 6] = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0];
+const TWO_FLOATS: usize = 2;
+const THREE_FLOATS: usize = 3;
+const OVERFLOW_FLOATS: [f32; 3] = [1.0, 2.0, 3.0];
+const CONCURRENT_BUFFER_BYTES: u64 = 1024;
+const CONCURRENT_BUFFER_COUNT: usize = 10;
+const CONCURRENT_PATTERN_LEN: usize = 10;
+const LAST_PATTERN_INDEX: usize = 9;
+const IDX_POS_INF: usize = 0;
+const IDX_NEG_INF: usize = 1;
+const IDX_F32_MAX: usize = 2;
+const IDX_MIN_POS: usize = 3;
+const IDX_POS_ZERO: usize = 4;
+const IDX_NEG_ZERO: usize = 5;
 
+fn setup_vulkan() -> Option<(VulkanEngine, ash::Device, vk::PhysicalDevice)> {
+    let engine = match VulkanEngine::new() {
+        Ok(engine) => engine,
+        Err(err) => {
+            eprintln!("VulkanEngine::new unavailable: {err}");
+            return None;
+        }
+    };
+    let (p_device, _) = match engine.pick_physical_device() {
+        Ok(picked) => picked,
+        Err(err) => {
+            eprintln!("Vulkan physical device unavailable: {err}");
+            return None;
+        }
+    };
+
+    let priorities = [DEFAULT_QUEUE_PRIORITY];
     let queue_info = vk::DeviceQueueCreateInfo::default()
         .queue_family_index(0)
-        .queue_priorities(&[1.0]);
+        .queue_priorities(&priorities);
 
     let extension_names: Vec<*const std::ffi::c_char> = {
         #[cfg(target_vendor = "apple")]
@@ -25,7 +53,13 @@ fn setup_vulkan() -> Option<(VulkanEngine, ash::Device, vk::PhysicalDevice)> {
         .queue_create_infos(std::slice::from_ref(&queue_info))
         .enabled_extension_names(&extension_names);
 
-    let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.ok()?;
+    let device = match unsafe { engine.instance.create_device(p_device, &create_info, None) } {
+        Ok(dev) => dev,
+        Err(err) => {
+            eprintln!("Vulkan create_device failed: {err}");
+            return None;
+        }
+    };
 
     Some((engine, device, p_device))
 }
@@ -33,11 +67,10 @@ fn setup_vulkan() -> Option<(VulkanEngine, ash::Device, vk::PhysicalDevice)> {
 #[test]
 fn test_vulkan_buffer_allocation_and_mapping() {
     let Some((engine, device, p_device)) = setup_vulkan() else {
-        // NOTE: silently skips without GPU
         eprintln!("SKIPPED: Vulkan not available");
         return;
     };
-    let test_data: Vec<f32> = vec![0.5, 1.0, 1.5, 2.0, 2.5, 3.0];
+    let test_data: Vec<f32> = TEST_BUFFER_FLOATS.to_vec();
     let size_in_bytes = (test_data.len() * size_of::<f32>()) as u64;
 
     let gpu_buffer = GpuBuffer::new(
@@ -60,16 +93,13 @@ fn test_vulkan_buffer_allocation_and_mapping() {
 }
 
 #[test]
-
 fn test_memory_out_of_bounds_write_protection() {
     let Some((engine, device, p_device)) = setup_vulkan() else {
-        // NOTE: silently skips without GPU
         eprintln!("SKIPPED: Vulkan not available");
         return;
     };
 
-    // Allocate exactly enough space for 2 floats
-    let size_in_bytes = (2 * size_of::<f32>()) as u64;
+    let size_in_bytes = (TWO_FLOATS * size_of::<f32>()) as u64;
     let gpu_buffer = GpuBuffer::new(
         &engine.instance,
         p_device,
@@ -79,20 +109,13 @@ fn test_memory_out_of_bounds_write_protection() {
     )
     .unwrap();
 
-    // Try to write 3 floats - MUST FAIL gracefully, not segfault
-    let overflow_data: Vec<f32> = vec![1.0, 2.0, 3.0];
+    let overflow_data: Vec<f32> = OVERFLOW_FLOATS.to_vec();
     let result = gpu_buffer.write_data(&device, &overflow_data);
 
-    {
-        let err = result
-            .as_ref()
-            .expect_err("Vulkan engine MUST block out of bounds writes!");
-        log::debug!(
-            "Expected error {}: {:?}",
-            "Vulkan engine MUST block out of bounds writes!",
-            err
-        );
-    }
+    let err = result
+        .as_ref()
+        .expect_err("Vulkan engine MUST block out of bounds writes!");
+    log::debug!("Expected error: {err:?}");
     assert_eq!(
         result.unwrap_err().to_string(),
         "Input data exceeds capacity of GPU buffer!"
@@ -105,15 +128,13 @@ fn test_memory_out_of_bounds_write_protection() {
 }
 
 #[test]
-
 fn test_memory_out_of_bounds_read_protection() {
     let Some((engine, device, p_device)) = setup_vulkan() else {
-        // NOTE: silently skips without GPU
         eprintln!("SKIPPED: Vulkan not available");
         return;
     };
 
-    let size_in_bytes = (2 * size_of::<f32>()) as u64;
+    let size_in_bytes = (TWO_FLOATS * size_of::<f32>()) as u64;
     let gpu_buffer = GpuBuffer::new(
         &engine.instance,
         p_device,
@@ -123,13 +144,10 @@ fn test_memory_out_of_bounds_read_protection() {
     )
     .unwrap();
 
-    // Try to read 3 floats - MUST FAIL gracefully
-    let result = gpu_buffer.read_data::<f32>(&device, 3);
+    let result = gpu_buffer.read_data::<f32>(&device, THREE_FLOATS);
 
-    {
-        let err = result.as_ref().unwrap_err();
-        log::debug!("Expected error: {err:?}");
-    }
+    let err = result.as_ref().unwrap_err();
+    log::debug!("Expected error: {err:?}");
     assert_eq!(
         result.unwrap_err().to_string(),
         "Read request exceeds GPU buffer capacity."
@@ -142,42 +160,37 @@ fn test_memory_out_of_bounds_read_protection() {
 }
 
 #[test]
-// Exact bit-pattern comparison is intentional.
-#[allow(clippy::cast_precision_loss, clippy::float_cmp)]
 fn test_concurrent_buffer_lifecycles() {
     let Some((engine, device, p_device)) = setup_vulkan() else {
-        // NOTE: silently skips without GPU
         eprintln!("SKIPPED: Vulkan not available");
         return;
     };
-    let size_in_bytes = 1024; // 1 KB
 
-    // Allocate 10 separate VRAM buffers
     let mut buffers = Vec::new();
-    for _ in 0..10 {
+    for _ in 0..CONCURRENT_BUFFER_COUNT {
         buffers.push(
             GpuBuffer::new(
                 &engine.instance,
                 p_device,
                 &device,
-                size_in_bytes,
+                CONCURRENT_BUFFER_BYTES,
                 vk::BufferUsageFlags::STORAGE_BUFFER,
             )
             .unwrap(),
         );
     }
 
-    // Write distinct data to each buffer without crosstalk
     for (i, buffer) in buffers.iter().enumerate() {
-        let pattern = vec![i as f32; 10]; // Fill with buffer index
+        let idx_f32 = f32::from(u16::try_from(i).expect("index fits in u16"));
+        let pattern = vec![idx_f32; CONCURRENT_PATTERN_LEN];
         buffer.write_data(&device, &pattern).unwrap();
     }
 
-    // Verify each buffer retained its isolated chunk
     for (i, buffer) in buffers.iter().enumerate() {
-        let downloaded: Vec<f32> = buffer.read_data(&device, 10).unwrap();
-        assert_eq!(downloaded[0], i as f32);
-        assert_eq!(downloaded[9], i as f32);
+        let idx_f32 = f32::from(u16::try_from(i).expect("index fits in u16"));
+        let downloaded: Vec<f32> = buffer.read_data(&device, CONCURRENT_PATTERN_LEN).unwrap();
+        assert_eq!(downloaded[0].to_bits(), idx_f32.to_bits());
+        assert_eq!(downloaded[LAST_PATTERN_INDEX].to_bits(), idx_f32.to_bits());
         buffer.destroy(&device);
     }
 
@@ -187,11 +200,8 @@ fn test_concurrent_buffer_lifecycles() {
 }
 
 #[test]
-// Exact bit-pattern comparison is intentional.
-#[allow(clippy::float_cmp)]
 fn test_extreme_floating_point_preservation() {
     let Some((engine, device, p_device)) = setup_vulkan() else {
-        // NOTE: silently skips without GPU
         eprintln!("SKIPPED: Vulkan not available");
         return;
     };
@@ -218,27 +228,34 @@ fn test_extreme_floating_point_preservation() {
 
     let downloaded: Vec<f32> = gpu_buffer.read_data(&device, extreme_data.len()).unwrap();
 
-    // Verify +infinity preserved with correct sign
     assert!(
-        downloaded[0].is_infinite() && downloaded[0].is_sign_positive(),
+        downloaded[IDX_POS_INF].is_infinite() && downloaded[IDX_POS_INF].is_sign_positive(),
         "index 0 must be +infinity, got {}",
-        downloaded[0]
+        downloaded[IDX_POS_INF]
     );
-    // Verify -infinity preserved with correct sign
     assert!(
-        downloaded[1].is_infinite() && downloaded[1].is_sign_negative(),
+        downloaded[IDX_NEG_INF].is_infinite() && downloaded[IDX_NEG_INF].is_sign_negative(),
         "index 1 must be -infinity, got {}",
-        downloaded[1]
+        downloaded[IDX_NEG_INF]
     );
-    // f32::MAX and MIN_POSITIVE exact match
-    assert_eq!(extreme_data[2], downloaded[2], "f32::MAX must roundtrip");
     assert_eq!(
-        extreme_data[3], downloaded[3],
+        extreme_data[IDX_F32_MAX].to_bits(),
+        downloaded[IDX_F32_MAX].to_bits(),
+        "f32::MAX must roundtrip"
+    );
+    assert_eq!(
+        extreme_data[IDX_MIN_POS].to_bits(),
+        downloaded[IDX_MIN_POS].to_bits(),
         "f32::MIN_POSITIVE must roundtrip"
     );
-    // Zero values
-    assert_eq!(downloaded[4], 0.0, "0.0 must roundtrip");
-    assert_eq!(downloaded[5], 0.0, "-0.0 must roundtrip as 0.0");
+    assert!(
+        (downloaded[IDX_POS_ZERO] - 0.0).abs() <= f32::EPSILON,
+        "0.0 must roundtrip"
+    );
+    assert!(
+        (downloaded[IDX_NEG_ZERO] - 0.0).abs() <= f32::EPSILON,
+        "-0.0 must roundtrip as 0.0"
+    );
 
     gpu_buffer.destroy(&device);
     unsafe {
@@ -249,7 +266,6 @@ fn test_extreme_floating_point_preservation() {
 #[test]
 fn test_nan_gpu_roundtrip() {
     let Some((engine, device, p_device)) = setup_vulkan() else {
-        // NOTE: silently skips without GPU
         eprintln!("SKIPPED: Vulkan not available");
         return;
     };

@@ -75,6 +75,6 @@ fn main(
 
     let out_idx = u32(coords.y) * u32(dims.x) + u32(coords.x);
     let denoised_val = sum_val / max(sum_weight, WEIGHT_EPSILON);
-    let divisor = select(1.0 - pc.black_level, 1.0, pc.black_level >= 1.0);
+    let divisor = max(1.0 - pc.black_level, 1e-5);
     output_pixels[out_idx] = denoised_val * divisor + pc.black_level;
 }

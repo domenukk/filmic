@@ -281,7 +281,7 @@ impl GpuPipeline {
             .map_err(|e| format!("Failed to record demosaic dispatch: {e}"))?;
         }
 
-        self.execute_blur_and_grade(cmd, &intermediate_img, width, height, recipe, lut, &pc)
+        self.execute_blur_and_grade(cmd, &intermediate_img, (width, height), recipe, lut, &pc)
     }
 
     /// Processes pre-demosaiced RGB image data through `passthrough`, separable Gaussian `blur`,
@@ -349,16 +349,14 @@ impl GpuPipeline {
         )
         .map_err(|e| format!("Failed to record passthrough dispatch: {e}"))?;
 
-        self.execute_blur_and_grade(cmd, &intermediate_img, width, height, recipe, lut, &pc)
+        self.execute_blur_and_grade(cmd, &intermediate_img, (width, height), recipe, lut, &pc)
     }
 
-    #[allow(clippy::too_many_arguments, clippy::cast_precision_loss)]
     fn execute_blur_and_grade(
         &self,
         mut cmd: gpu_compute::vulkan::CommandList,
         intermediate_img: &Image2D,
-        width: u32,
-        height: u32,
+        (width, height): (u32, u32),
         recipe: &FilmRecipe,
         lut: Option<&dyn Binding>,
         pc: &PushConstants,
@@ -380,12 +378,7 @@ impl GpuPipeline {
             .map_err(|e| format!("Failed to transition output image: {e}"))?;
 
         let sampled_inter = intermediate_img.as_sampled_optimal();
-        let blur_pc_h = BlurPushConstants {
-            width: width as f32,
-            height: height as f32,
-            direction_x: 1,
-            direction_y: 0,
-        };
+        let blur_pc_h = BlurPushConstants::horizontal(width, height);
         cmd.dispatch_pushed(
             &self.kernels.blur,
             self.kernels.blur.grid(width, height),
@@ -397,12 +390,7 @@ impl GpuPipeline {
             .map_err(|e| format!("Failed to transition temp blur image to shader read: {e}"))?;
 
         let sampled_temp = temp_blur_img.as_sampled_optimal();
-        let blur_pc_v = BlurPushConstants {
-            width: width as f32,
-            height: height as f32,
-            direction_x: 0,
-            direction_y: 1,
-        };
+        let blur_pc_v = BlurPushConstants::vertical(width, height);
         cmd.dispatch_pushed(
             &self.kernels.blur,
             self.kernels.blur.grid(width, height),
@@ -494,15 +482,12 @@ mod tests {
             ..FilmRecipe::default()
         };
         let pc = GpuPipeline::create_push_constants(1920, 1080, &recipe, 123.45, false);
-        #[allow(clippy::float_cmp)]
-        {
-            assert_eq!(pc.width, 1920.0);
-            assert_eq!(pc.height, 1080.0);
-            assert_eq!(pc.time, 123.45);
-            assert_eq!(pc.curves_midpoint, 0.5);
-            assert_eq!(pc.vignette_amount, 0.2);
-            assert_eq!(pc.grain_amount, 0.1);
-        }
+        assert_eq!(pc.width.to_bits(), 1920.0_f32.to_bits());
+        assert_eq!(pc.height.to_bits(), 1080.0_f32.to_bits());
+        assert_eq!(pc.time.to_bits(), 123.45_f32.to_bits());
+        assert_eq!(pc.curves_midpoint.to_bits(), 0.5_f32.to_bits());
+        assert_eq!(pc.vignette_amount.to_bits(), 0.2_f32.to_bits());
+        assert_eq!(pc.grain_amount.to_bits(), 0.1_f32.to_bits());
     }
 
     #[test]

@@ -1,0 +1,26 @@
+name: filmic_flutter
+description: Cross-platform Rangefinder Camera & RAW Darkroom Studio powered by filmic_engine and flutter_rust_bridge.
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+  flutter: '>=3.24.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_rust_bridge: 2.8.0
+  flutter_riverpod: ^2.6.1
+  collection: any
+  file_picker: '>=8.0.7 <14.0.0'
+  web: '>=0.5.1 <2.0.0'
+  url_launcher: '>=6.3.0 <7.0.0'
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: '>=5.0.0 <7.0.0'
+
+flutter:
+  uses-material-design: true

@@ -98,21 +98,21 @@ fn test_uniform_color_jpeg_roundtrip_fidelity() {
 /// Gradient images should encode to larger JPEG files than uniform images
 /// because there is more high-frequency content for the DCT to preserve.
 #[test]
-#[allow(clippy::cast_possible_truncation)] // i % 256 always fits in u8.
 fn test_gradient_image_produces_larger_jpeg_than_uniform() {
+    use filmic_engine::constants::{MID_GRAY_U8, U8_MODULUS};
     const WIDTH: u32 = 64;
     const HEIGHT: u32 = 64;
     const QUALITY: u8 = 95;
 
     // Uniform image
     let mut uniform_buf = RgbBuffer::try_new_rgb(WIDTH, HEIGHT).expect("alloc");
-    uniform_buf.pixels.fill(128);
+    uniform_buf.pixels.fill(MID_GRAY_U8);
     let uniform_jpeg = encode_jpeg(&uniform_buf, QUALITY).expect("encode uniform");
 
     // Gradient image with varying content
     let mut gradient_buf = RgbBuffer::try_new_rgb(WIDTH, HEIGHT).expect("alloc");
     for (i, byte) in gradient_buf.pixels.iter_mut().enumerate() {
-        *byte = (i % 256) as u8;
+        *byte = u8::try_from(i % U8_MODULUS).expect("modulo U8_MODULUS fits in u8");
     }
     let gradient_jpeg = encode_jpeg(&gradient_buf, QUALITY).expect("encode gradient");
 

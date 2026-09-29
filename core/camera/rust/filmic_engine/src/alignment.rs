@@ -11,6 +11,8 @@ use rayon::prelude::*;
 
 /// Search window half-size in pixels.
 const SEARCH_RANGE: i32 = 16;
+/// Search window half-size in pixels as `usize`.
+const SEARCH_RANGE_PX: usize = 16;
 /// Side length of the central matching block in pixels.
 const BLOCK_SIZE: usize = 64;
 /// Bytes per pixel (RGBA).
@@ -37,6 +39,8 @@ unsafe fn block_sad(
     dy: i32,
     stride: usize,
 ) -> u64 {
+    let offset_x = isize::try_from(dx).unwrap_or(0);
+    let offset_y = isize::try_from(dy).unwrap_or(0);
     let mut sad: u64 = 0;
     for by in 0..BLOCK_SIZE {
         for bx in 0..BLOCK_SIZE {
@@ -44,20 +48,8 @@ unsafe fn block_sad(
             let x = cx + bx;
             let base_idx = (y * stride + x) * BPP + GREEN;
 
-            // Target coordinates: guaranteed non-negative and in-bounds by caller.
-            // Image dimensions are always well under i32::MAX.
-            #[allow(
-                clippy::cast_sign_loss,
-                clippy::cast_possible_truncation,
-                clippy::cast_possible_wrap
-            )]
-            let ty = (y as i32 + dy) as usize;
-            #[allow(
-                clippy::cast_sign_loss,
-                clippy::cast_possible_truncation,
-                clippy::cast_possible_wrap
-            )]
-            let tx = (x as i32 + dx) as usize;
+            let ty = y.wrapping_add_signed(offset_y);
+            let tx = x.wrapping_add_signed(offset_x);
             let target_idx = (ty * stride + tx) * BPP + GREEN;
 
             // SAFETY: caller guarantees all indices are in-bounds.
@@ -85,8 +77,7 @@ pub fn calculate_alignment(
     height: u32,
 ) -> AlignmentOffset {
     // Minimum dimensions: the central block plus the search range on both sides.
-    #[allow(clippy::cast_sign_loss)] // SEARCH_RANGE is a positive constant
-    let min_extent = BLOCK_SIZE + SEARCH_RANGE as usize;
+    let min_extent = BLOCK_SIZE + SEARCH_RANGE_PX;
     let min_dim = min_extent * 2;
     if (width as usize) < min_dim || (height as usize) < min_dim {
         return AlignmentOffset { dx: 0, dy: 0 };
@@ -162,11 +153,15 @@ pub fn calculate_alignment(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::constants::U8_MODULUS;
 
     /// Width and height for test frames. Must be large enough to accommodate the
     /// central block (64×64 starting at center) plus the search range (±16).
     const TEST_WIDTH: u32 = 256;
     const TEST_HEIGHT: u32 = 256;
+    const HASH_PRIME_X: usize = 137;
+    const HASH_PRIME_Y: usize = 97;
+    const HASH_PRIME_XY: usize = 13;
 
     /// Creates a test frame with a hash-based pattern on the green channel.
     /// Uses a multiplicative hash to ensure each pixel has a unique value,
@@ -180,13 +175,10 @@ mod tests {
                 // Channel 1 (green) carries the pattern that alignment reads.
                 // Multiplicative hash ensures each pixel position has a distinct value.
                 let hash = x
-                    .wrapping_mul(137)
-                    .wrapping_add(y.wrapping_mul(97))
-                    .wrapping_add(x.wrapping_mul(y).wrapping_mul(13));
-                #[allow(clippy::cast_possible_truncation)] // % 256 guarantees value fits in u8
-                {
-                    frame[idx + 1] = (hash % 256) as u8;
-                }
+                    .wrapping_mul(HASH_PRIME_X)
+                    .wrapping_add(y.wrapping_mul(HASH_PRIME_Y))
+                    .wrapping_add(x.wrapping_mul(y).wrapping_mul(HASH_PRIME_XY));
+                frame[idx + 1] = u8::try_from(hash % U8_MODULUS).expect("modulo 256 fits in u8");
             }
         }
         frame
@@ -208,21 +200,16 @@ mod tests {
         // copy from (x-3, y-2) in base. This means the alignment should detect
         // offset = (3, 2) (target is shifted right and down relative to base).
         let (expected_x, expected_y) = (3_i32, 2_i32);
-        #[allow(clippy::cast_possible_wrap)] // test constants fit in i32
-        let (test_w, test_h) = (TEST_WIDTH as i32, TEST_HEIGHT as i32);
+        let (shift_x, shift_y) = (3_usize, 2_usize);
+        let (test_w, test_h) = (TEST_WIDTH as usize, TEST_HEIGHT as usize);
         let mut target = vec![0u8; base.len()];
-        for y in 0..test_h {
-            for x in 0..test_w {
-                let src_x = x - expected_x;
-                let src_y = y - expected_y;
-                if src_x >= 0 && src_x < test_w && src_y >= 0 && src_y < test_h {
-                    // All values are non-negative per the loop range and if condition
-                    #[allow(clippy::cast_sign_loss)]
-                    let dst_idx = (y as usize * TEST_WIDTH as usize + x as usize) * BPP;
-                    #[allow(clippy::cast_sign_loss)]
-                    let src_idx = (src_y as usize * TEST_WIDTH as usize + src_x as usize) * BPP;
-                    target[dst_idx + 1] = base[src_idx + 1];
-                }
+        for y in shift_y..test_h {
+            for x in shift_x..test_w {
+                let src_x = x - shift_x;
+                let src_y = y - shift_y;
+                let dst_idx = (y * test_w + x) * BPP;
+                let src_idx = (src_y * test_w + src_x) * BPP;
+                target[dst_idx + 1] = base[src_idx + 1];
             }
         }
 

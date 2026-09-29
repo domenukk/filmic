@@ -1,82 +1,92 @@
-use filmic_engine::{alignment::calculate_alignment, pipeline::raw::merge_burst_frames};
+use filmic_engine::{
+    alignment::calculate_alignment, constants::RGBA_CHANNELS, pipeline::raw::merge_burst_frames,
+};
+
+const ALIGN_DIM: u32 = 256;
+const ALIGN_FEATURE_POS: usize = 128;
+const SHIFT_X: usize = 2;
+const SHIFT_Y: usize = 3;
+const EXPECTED_DX: i32 = 2;
+const EXPECTED_DY: i32 = 3;
+const BURST_DIM: u32 = 64;
+const BURST_FEATURE_POS: usize = 32;
+const BURST_MID_POS: usize = 16;
+const BURST_END_POS: usize = 63;
+const BASE_VAL: u8 = 128;
+const PEAK_VAL: u8 = 255;
+const FRAME1_VAL: u8 = 100;
+const FRAME2_VAL: u8 = 200;
+const EXPECTED_AVG_VAL: u8 = 150;
+const GREEN_CH: usize = 1;
+const ALPHA_CH: usize = 3;
 
 #[test]
 fn test_calculate_alignment_identity() {
-    let width = 256;
-    let height = 256;
-    let mut frame = vec![128u8; (width * height * 4) as usize];
-    // Add a feature
-    frame[(128 * width as usize + 128) * 4 + 1] = 255;
+    let mut frame = vec![BASE_VAL; (ALIGN_DIM * ALIGN_DIM) as usize * RGBA_CHANNELS];
+    frame
+        [(ALIGN_FEATURE_POS * ALIGN_DIM as usize + ALIGN_FEATURE_POS) * RGBA_CHANNELS + GREEN_CH] =
+        PEAK_VAL;
 
-    let offset = calculate_alignment(&frame, &frame, width, height);
+    let offset = calculate_alignment(&frame, &frame, ALIGN_DIM, ALIGN_DIM);
     assert_eq!(offset.dx, 0);
     assert_eq!(offset.dy, 0);
 }
 
 #[test]
 fn test_calculate_alignment_shift() {
-    let width = 256;
-    let height = 256;
-    let mut frame1 = vec![128u8; (width * height * 4) as usize];
-    let mut frame2 = vec![128u8; (width * height * 4) as usize];
+    let mut frame1 = vec![BASE_VAL; (ALIGN_DIM * ALIGN_DIM) as usize * RGBA_CHANNELS];
+    let mut frame2 = vec![BASE_VAL; (ALIGN_DIM * ALIGN_DIM) as usize * RGBA_CHANNELS];
 
-    // Create a feature in frame1
-    let fx = 128;
-    let fy = 128;
-    frame1[(fy * width as usize + fx) * 4 + 1] = 255; // Green dot
+    let fx = ALIGN_FEATURE_POS;
+    let fy = ALIGN_FEATURE_POS;
+    frame1[(fy * ALIGN_DIM as usize + fx) * RGBA_CHANNELS + GREEN_CH] = PEAK_VAL;
+    frame2[((fy + SHIFT_Y) * ALIGN_DIM as usize + (fx + SHIFT_X)) * RGBA_CHANNELS + GREEN_CH] =
+        PEAK_VAL;
 
-    // Shift feature in frame2 by (2, 3)
-    let shift_x: usize = 2;
-    let shift_y: usize = 3;
-    frame2[((fy + shift_y) * width as usize + (fx + shift_x)) * 4 + 1] = 255;
-
-    let offset = calculate_alignment(&frame1, &frame2, width, height);
-    assert_eq!(offset.dx, 2);
-    assert_eq!(offset.dy, 3);
+    let offset = calculate_alignment(&frame1, &frame2, ALIGN_DIM, ALIGN_DIM);
+    assert_eq!(offset.dx, EXPECTED_DX);
+    assert_eq!(offset.dy, EXPECTED_DY);
 }
 
 #[test]
 fn test_merge_burst_frames_averaging() {
-    let width: u32 = 64;
-    let height: u32 = 64;
-    let mut frame1 = vec![100u8; (width * height * 4) as usize];
-    let mut frame2 = vec![200u8; (width * height * 4) as usize];
+    let mut frame1 = vec![FRAME1_VAL; (BURST_DIM * BURST_DIM) as usize * RGBA_CHANNELS];
+    let mut frame2 = vec![FRAME2_VAL; (BURST_DIM * BURST_DIM) as usize * RGBA_CHANNELS];
 
-    // Add same feature to avoid shift issues in this test
-    frame1[(32 * width as usize + 32) * 4 + 1] = 255;
-    frame2[(32 * width as usize + 32) * 4 + 1] = 255;
+    let feature_idx =
+        (BURST_FEATURE_POS * BURST_DIM as usize + BURST_FEATURE_POS) * RGBA_CHANNELS + GREEN_CH;
+    frame1[feature_idx] = PEAK_VAL;
+    frame2[feature_idx] = PEAK_VAL;
 
     let burst = vec![frame1.as_slice(), frame2.as_slice()];
-    let merged = merge_burst_frames(burst, width, height)
+    let merged = merge_burst_frames(burst, BURST_DIM, BURST_DIM)
         .unwrap()
         .into_owned();
 
-    // Average of 100 and 200 should be 150
-    assert_eq!(merged[0], 150);
-
-    // Check multiple positions across the buffer
-    assert_eq!(merged[1], 150, "second byte should also average to 150");
-    assert_eq!(merged[3], 150, "alpha channel should average to 150");
-
-    // Check a position in the middle of the buffer
-    let mid_idx = (16 * width as usize + 16) * 4;
+    assert_eq!(merged[0], EXPECTED_AVG_VAL);
     assert_eq!(
-        merged[mid_idx], 150,
+        merged[GREEN_CH], EXPECTED_AVG_VAL,
+        "second byte should also average to 150"
+    );
+    assert_eq!(
+        merged[ALPHA_CH], EXPECTED_AVG_VAL,
+        "alpha channel should average to 150"
+    );
+
+    let mid_idx = (BURST_MID_POS * BURST_DIM as usize + BURST_MID_POS) * RGBA_CHANNELS;
+    assert_eq!(
+        merged[mid_idx], EXPECTED_AVG_VAL,
         "mid-buffer pixel R should average to 150"
     );
 
-    // Check the feature pixel at (32,32) green channel
-    let feature_idx = (32 * width as usize + 32) * 4 + 1;
-    // Both frames have 255 at this position, so average = (255+255)/2 = 255
     assert_eq!(
-        merged[feature_idx], 255,
+        merged[feature_idx], PEAK_VAL,
         "feature pixel green channel should be 255 (both frames have 255)"
     );
 
-    // Check near the end of the buffer
-    let near_end = (63 * width as usize + 63) * 4;
+    let near_end = (BURST_END_POS * BURST_DIM as usize + BURST_END_POS) * RGBA_CHANNELS;
     assert_eq!(
-        merged[near_end], 150,
+        merged[near_end], EXPECTED_AVG_VAL,
         "near-end pixel should average to 150"
     );
 }

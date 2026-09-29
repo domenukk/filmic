@@ -128,6 +128,13 @@ const S_CURVE_NEUTRAL_MIDPOINT: f32 = 0.5;
 const S_CURVE_EPSILON: f32 = 0.01;
 const S_CURVE_MIN_DENOM: f32 = 0.001;
 
+fn apply_s_curve_scalar(v: f32, k: f32) -> f32 {
+    if (v < S_CURVE_NEUTRAL_MIDPOINT) {
+        return S_CURVE_NEUTRAL_MIDPOINT * pow(max(2.0 * v, 1e-6), k);
+    }
+    return 1.0 - S_CURVE_NEUTRAL_MIDPOINT * pow(max(2.0 * (1.0 - v), 1e-6), k);
+}
+
 fn apply_s_curve(color: vec3<f32>, midpoint: f32) -> vec3<f32> {
     if (abs(midpoint - S_CURVE_NEUTRAL_MIDPOINT) <= S_CURVE_EPSILON) {
         return color;
@@ -135,13 +142,11 @@ fn apply_s_curve(color: vec3<f32>, midpoint: f32) -> vec3<f32> {
 
     let c = clamp(color, vec3<f32>(0.0), vec3<f32>(1.0));
     let k = midpoint / max(1.0 - midpoint, S_CURVE_MIN_DENOM);
-
-    let condition = c < vec3<f32>(S_CURVE_NEUTRAL_MIDPOINT);
-
-    let toe = S_CURVE_NEUTRAL_MIDPOINT * pow(2.0 * c, vec3<f32>(k));
-    let shoulder = 1.0 - S_CURVE_NEUTRAL_MIDPOINT * pow(2.0 * (1.0 - c), vec3<f32>(k));
-
-    return select(shoulder, toe, condition);
+    return vec3<f32>(
+        apply_s_curve_scalar(c.r, k),
+        apply_s_curve_scalar(c.g, k),
+        apply_s_curve_scalar(c.b, k)
+    );
 }
 
 fn get_pixel_color(coords: vec2<i32>) -> vec3<f32> {
@@ -230,7 +235,8 @@ fn apply_light_leak(color: vec3<f32>, uv: vec2<f32>, intensity: f32) -> vec3<f32
     if (intensity <= 0.0) {
         return color;
     }
-    let leak_factor = pow(1.0 - uv.x, 2.0);
+    let one_minus_u = max(1.0 - uv.x, 0.0);
+    let leak_factor = one_minus_u * one_minus_u;
     var result = color;
     result.r += LIGHT_LEAK_RED * leak_factor * intensity;
     result.g += LIGHT_LEAK_GREEN * leak_factor * intensity;
@@ -247,13 +253,13 @@ fn apply_channel_curve(value: f32, toe: f32, shoulder: f32) -> f32 {
     var v = clamp(value, 0.0, 1.0);
     // Toe: compress shadows (value < 0.5) — higher toe = darker shadows
     if (toe > 0.0 && v < 0.5) {
-        let t = v / 0.5;
+        let t = max(v / 0.5, 1e-6);
         v = 0.5 * pow(t, 1.0 + toe * 2.0);
     }
     // Shoulder: compress highlights (value >= 0.5) — higher shoulder = softer highlights
     if (shoulder > 0.0 && v >= 0.5) {
-        let t = (v - 0.5) / 0.5;
-        v = 0.5 + 0.5 * (1.0 - pow(1.0 - t, 1.0 + shoulder * 2.0));
+        let t = clamp((v - 0.5) / 0.5, 0.0, 1.0);
+        v = 0.5 + 0.5 * (1.0 - pow(max(1.0 - t, 1e-6), 1.0 + shoulder * 2.0));
     }
     return v;
 }
@@ -290,14 +296,20 @@ fn rgb_to_hsl(c: vec3<f32>) -> vec3<f32> {
     let mx = max(max(c.r, c.g), c.b);
     let mn = min(min(c.r, c.g), c.b);
     let l = (mx + mn) * 0.5;
-    if (mx == mn) {
+    let d = mx - mn;
+    if (d <= 1e-5) {
         return vec3<f32>(0.0, 0.0, l);
     }
-    let d = mx - mn;
-    let s = select(d / (2.0 - mx - mn), d / (mx + mn), l < 0.5);
+    var s = d / max(2.0 - mx - mn, 1e-5);
+    if (l < 0.5) {
+        s = d / max(mx + mn, 1e-5);
+    }
     var h = 0.0;
     if (mx == c.r) {
-        h = (c.g - c.b) / d + select(0.0, 6.0, c.g < c.b);
+        h = (c.g - c.b) / d;
+        if (c.g < c.b) {
+            h += 6.0;
+        }
     } else if (mx == c.g) {
         h = (c.b - c.r) / d + 2.0;
     } else {
@@ -307,6 +319,20 @@ fn rgb_to_hsl(c: vec3<f32>) -> vec3<f32> {
     return vec3<f32>(h, s, l);
 }
 
+fn hue_to_rgb(p: f32, q: f32, t_in: f32) -> f32 {
+    let t = fract(t_in + 1.0);
+    if (t < 1.0 / 6.0) {
+        return p + (q - p) * 6.0 * t;
+    }
+    if (t < 0.5) {
+        return q;
+    }
+    if (t < 2.0 / 3.0) {
+        return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+    }
+    return p;
+}
+
 fn hsl_to_rgb(hsl: vec3<f32>) -> vec3<f32> {
     let h = hsl.x;
     let s = hsl.y;
@@ -314,17 +340,16 @@ fn hsl_to_rgb(hsl: vec3<f32>) -> vec3<f32> {
     if (s <= 0.0) {
         return vec3<f32>(l, l, l);
     }
-    let q = select(l * (1.0 + s), l + s - l * s, l < 0.5);
+    var q = l + s - l * s;
+    if (l < 0.5) {
+        q = l * (1.0 + s);
+    }
     let p = 2.0 * l - q;
-    let h_norm = h / 360.0;
+    let h_norm = clamp(h / 360.0, 0.0, 1.0);
 
-    let tr = fract(h_norm + 1.0 / 3.0);
-    let tg = fract(h_norm);
-    let tb = fract(h_norm - 1.0 / 3.0);
-
-    let r = select(select(p, q - (q - p) * (2.0 / 3.0 - tr) * 6.0, tr < 2.0 / 3.0), select(q, p + (q - p) * 6.0 * tr, tr < 1.0 / 6.0), tr < 0.5);
-    let g = select(select(p, q - (q - p) * (2.0 / 3.0 - tg) * 6.0, tg < 2.0 / 3.0), select(q, p + (q - p) * 6.0 * tg, tg < 1.0 / 6.0), tg < 0.5);
-    let b = select(select(p, q - (q - p) * (2.0 / 3.0 - tb) * 6.0, tb < 2.0 / 3.0), select(q, p + (q - p) * 6.0 * tb, tb < 1.0 / 6.0), tb < 0.5);
+    let r = hue_to_rgb(p, q, h_norm + 1.0 / 3.0);
+    let g = hue_to_rgb(p, q, h_norm);
+    let b = hue_to_rgb(p, q, h_norm + 2.0 / 3.0);
     return vec3<f32>(r, g, b);
 }
 
@@ -361,8 +386,9 @@ fn apply_hsl_selective_color(color: vec3<f32>) -> vec3<f32> {
         return color;
     }
 
-    hsl.y = clamp(hsl.y + sat_adj, 0.0, 1.0);
-    hsl.z = clamp(hsl.z + lum_adj, 0.0, 1.0);
+    let chroma_mask = smoothstep(0.0, 0.15, hsl.y);
+    hsl.y = clamp(hsl.y + sat_adj * chroma_mask, 0.0, 1.0);
+    hsl.z = clamp(hsl.z + lum_adj * chroma_mask, 0.0, 1.0);
     return hsl_to_rgb(hsl);
 }
 
@@ -966,15 +992,6 @@ fn process_pixel(coords: vec2<i32>) -> RgbaPixel {
 
     if (is_raw_mode > 0) {
         color = (film_sim.color_matrix * vec4<f32>(color, OPAQUE_ALPHA)).rgb;
-
-        // Sample LUT post-transform against linear pixels
-        if (active_lut_enabled() > 0) {
-//!if BUFFER_MODE
-            color = apply_lut(color);
-//!else
-            color = textureSampleLevel(lut_tex, lut_samp, clamp(color, vec3<f32>(0.0), vec3<f32>(1.0)), 0.0).rgb;
-//!endif
-        }
     }
 
     if (log_m == LOG_MODE_ENCODE) {
@@ -985,6 +1002,15 @@ fn process_pixel(coords: vec2<i32>) -> RgbaPixel {
     if (is_raw_mode > 0) {
         let current_luma = get_luma(color);
         color = apply_capture_effects(color, coords, current_luma);
+
+        // Sample 3D LUT in post-tonemapped [0.0, 1.0] display space
+        if (active_lut_enabled() > 0) {
+//!if BUFFER_MODE
+            color = apply_lut(color);
+//!else
+            color = textureSampleLevel(lut_tex, lut_samp, clamp(color, vec3<f32>(0.0), vec3<f32>(1.0)), 0.0).rgb;
+//!endif
+        }
     }
 
     color = apply_per_channel_curves(color);

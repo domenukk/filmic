@@ -7,14 +7,22 @@ const API_VERSION: u32 = vk::make_api_version(0, 1, 1, 0);
 /// The core graphics context for the Filmic camera.
 /// Capable of initializing identically on Android's Surface and Linux's headless compute modes.
 pub struct VulkanEngine {
-    pub entry: Entry,
     pub instance: Instance,
+    pub entry: Entry,
 }
 
 impl VulkanEngine {
     fn load_entry() -> Result<Entry, Box<dyn std::error::Error>> {
+        static CACHED_ENTRY: std::sync::OnceLock<Entry> = std::sync::OnceLock::new();
+        if let Some(entry) = CACHED_ENTRY.get() {
+            return Ok(entry.clone());
+        }
         // SAFETY: Loading a dynamic library is unsafe, but necessary for Vulkan initialization.
-        unsafe { Entry::load().map_err(Into::into) }
+        let entry = unsafe { Entry::load() }?;
+        if CACHED_ENTRY.set(entry.clone()).is_err() {
+            log::debug!("Vulkan Entry cache was concurrently initialized");
+        }
+        Ok(entry)
     }
 
     fn create_instance(entry: &Entry) -> Result<Instance, Box<dyn std::error::Error>> {
@@ -70,7 +78,7 @@ impl VulkanEngine {
     pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
         let entry = Self::load_entry()?;
         let instance = Self::create_instance(&entry)?;
-        Ok(Self { entry, instance })
+        Ok(Self { instance, entry })
     }
 
     fn enumerate_physical_devices(

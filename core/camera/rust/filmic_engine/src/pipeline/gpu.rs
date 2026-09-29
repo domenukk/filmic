@@ -1,9 +1,87 @@
-use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::{Mutex, OnceLock};
+use std::{borrow::Cow, sync::Arc};
 
 use super::{RgbBuffer, encode_jpeg};
 use crate::{gpu_compute_kernels::FilmicComputePipeline, recipe::FilmRecipe};
+
+const JPEG_SOI: [u8; 2] = [0xFF, 0xD8];
+
+pub(crate) enum DecodedGpuInput<'a> {
+    Rgb {
+        bytes: Cow<'a, [u8]>,
+        width: u32,
+        height: u32,
+        label: &'static str,
+    },
+    RawBayer {
+        bytes: &'a [u8],
+        width: u32,
+        height: u32,
+    },
+}
+
+pub(crate) fn classify_gpu_input(
+    file_bytes: &[u8],
+    width: u32,
+    height: u32,
+) -> Result<DecodedGpuInput<'_>, String> {
+    if file_bytes.starts_with(&JPEG_SOI) {
+        let img = image::load_from_memory(file_bytes)
+            .map_err(|e| format!("Failed to decode input JPEG: {e}"))?;
+        let rgb = img.to_rgb8();
+        let actual_width = rgb.width();
+        let actual_height = rgb.height();
+        return Ok(DecodedGpuInput::Rgb {
+            bytes: Cow::Owned(rgb.into_raw()),
+            width: actual_width,
+            height: actual_height,
+            label: "RGB",
+        });
+    }
+
+    let w_usize = width as usize;
+    let h_usize = height as usize;
+    let expected_8bit = w_usize.checked_mul(h_usize).ok_or("Buffer size overflow")?;
+    let expected_16bit = expected_8bit.checked_mul(2).ok_or("Buffer size overflow")?;
+    let expected_rgb = expected_8bit.checked_mul(3).ok_or("Buffer size overflow")?;
+    let expected_rgba = expected_8bit.checked_mul(4).ok_or("Buffer size overflow")?;
+
+    if file_bytes.len() == expected_rgb {
+        Ok(DecodedGpuInput::Rgb {
+            bytes: Cow::Borrowed(file_bytes),
+            width,
+            height,
+            label: "RGB",
+        })
+    } else if file_bytes.len() == expected_rgba {
+        let rgb: Vec<u8> = file_bytes
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|rgba| [rgba[0], rgba[1], rgba[2]])
+            .collect();
+        Ok(DecodedGpuInput::Rgb {
+            bytes: Cow::Owned(rgb),
+            width,
+            height,
+            label: "RGBA",
+        })
+    } else if file_bytes.len() == expected_8bit || file_bytes.len() == expected_16bit {
+        Ok(DecodedGpuInput::RawBayer {
+            bytes: file_bytes,
+            width,
+            height,
+        })
+    } else {
+        Err(format!(
+            "Mismatched Bayer buffer size: {} bytes (expected {} or {})",
+            file_bytes.len(),
+            expected_8bit,
+            expected_16bit
+        ))
+    }
+}
 
 /// Runs the cross-platform [`FilmicComputePipeline`] asynchronously on `file_bytes`
 /// (compatible with both native `wgpu`/`Vulkan` and `wasm32-unknown-unknown` WebGPU).
@@ -19,56 +97,30 @@ pub async fn gpu_processing_with_compute_pipeline(
     height: u32,
     quality: u8,
 ) -> Result<Vec<u8>, String> {
-    let mut actual_width = width;
-    let mut actual_height = height;
-
-    let result = if file_bytes.starts_with(&[0xFF, 0xD8]) {
-        let img = image::load_from_memory(file_bytes)
-            .map_err(|e| format!("Failed to decode input JPEG: {e}"))?;
-        let rgb = img.to_rgb8();
-        actual_width = rgb.width();
-        actual_height = rgb.height();
-
-        pipeline
-            .process_rgb_async(&rgb, actual_width, actual_height, recipe, None)
-            .await
-            .map_err(|e| format!("GPU RGB processing failed: {e}"))?
-    } else {
-        let w_usize = width as usize;
-        let h_usize = height as usize;
-        let expected_8bit = w_usize.checked_mul(h_usize).ok_or("Buffer size overflow")?;
-        let expected_16bit = expected_8bit.checked_mul(2).ok_or("Buffer size overflow")?;
-        let expected_rgb = expected_8bit.checked_mul(3).ok_or("Buffer size overflow")?;
-        let expected_rgba = expected_8bit.checked_mul(4).ok_or("Buffer size overflow")?;
-
-        if file_bytes.len() == expected_rgb {
-            pipeline
-                .process_rgb_async(file_bytes, width, height, recipe, None)
+    let (result, actual_width, actual_height) = match classify_gpu_input(file_bytes, width, height)?
+    {
+        DecodedGpuInput::Rgb {
+            bytes,
+            width: w,
+            height: h,
+            label,
+        } => {
+            let pixels = pipeline
+                .process_rgb_async(&bytes, w, h, recipe, None)
                 .await
-                .map_err(|e| format!("GPU RGB processing failed: {e}"))?
-        } else if file_bytes.len() == expected_rgba {
-            let rgb: Vec<u8> = file_bytes
-                .as_chunks::<4>()
-                .0
-                .iter()
-                .flat_map(|rgba| [rgba[0], rgba[1], rgba[2]])
-                .collect();
-            pipeline
-                .process_rgb_async(&rgb, width, height, recipe, None)
+                .map_err(|e| format!("GPU {label} processing failed: {e}"))?;
+            (pixels, w, h)
+        }
+        DecodedGpuInput::RawBayer {
+            bytes,
+            width: w,
+            height: h,
+        } => {
+            let pixels = pipeline
+                .process_async(bytes, w, h, recipe, None)
                 .await
-                .map_err(|e| format!("GPU RGBA processing failed: {e}"))?
-        } else if file_bytes.len() == expected_8bit || file_bytes.len() == expected_16bit {
-            pipeline
-                .process_async(file_bytes, width, height, recipe, None)
-                .await
-                .map_err(|e| format!("GPU RAW processing failed: {e}"))?
-        } else {
-            return Err(format!(
-                "Mismatched Bayer buffer size: {} bytes (expected {} or {})",
-                file_bytes.len(),
-                expected_8bit,
-                expected_16bit
-            ));
+                .map_err(|e| format!("GPU RAW processing failed: {e}"))?;
+            (pixels, w, h)
         }
     };
 
@@ -129,7 +181,9 @@ pub use native::gpu_processing;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod native {
-    use super::{FilmRecipe, Mutex, OnceLock, RgbBuffer, encode_jpeg};
+    use super::{
+        DecodedGpuInput, FilmRecipe, Mutex, OnceLock, RgbBuffer, classify_gpu_input, encode_jpeg,
+    };
     use crate::vulkan::gpu_pipeline::GpuPipeline;
 
     /// Global cache for the `gpu-compute` [`GpuPipeline`].
@@ -176,54 +230,30 @@ mod native {
             .lock()
             .map_err(|e| format!("GPU pipeline lock poisoned: {e}"))?;
 
-        let mut actual_width = width;
-        let mut actual_height = height;
-
-        let result = if file_bytes.starts_with(&[0xFF, 0xD8]) {
-            let img = image::load_from_memory(file_bytes)
-                .map_err(|e| format!("Failed to decode input JPEG: {e}"))?;
-            let rgb = img.to_rgb8();
-            actual_width = rgb.width();
-            actual_height = rgb.height();
-
-            pipeline
-                .process_rgb_with_lut_binding(&rgb, actual_width, actual_height, recipe, None)
-                .map_err(|e| format!("GPU RGB processing failed: {e}"))?
-        } else {
-            let w_usize = width as usize;
-            let h_usize = height as usize;
-            let expected_8bit = w_usize.checked_mul(h_usize).ok_or("Buffer size overflow")?;
-            let expected_16bit = expected_8bit.checked_mul(2).ok_or("Buffer size overflow")?;
-            let expected_rgb = expected_8bit.checked_mul(3).ok_or("Buffer size overflow")?;
-            let expected_rgba = expected_8bit.checked_mul(4).ok_or("Buffer size overflow")?;
-
-            if file_bytes.len() == expected_rgb {
-                pipeline
-                    .process_rgb_with_lut_binding(file_bytes, width, height, recipe, None)
-                    .map_err(|e| format!("GPU RGB processing failed: {e}"))?
-            } else if file_bytes.len() == expected_rgba {
-                let rgb: Vec<u8> = file_bytes
-                    .as_chunks::<4>()
-                    .0
-                    .iter()
-                    .flat_map(|rgba| [rgba[0], rgba[1], rgba[2]])
-                    .collect();
-                pipeline
-                    .process_rgb_with_lut_binding(&rgb, width, height, recipe, None)
-                    .map_err(|e| format!("GPU RGBA processing failed: {e}"))?
-            } else if file_bytes.len() == expected_8bit || file_bytes.len() == expected_16bit {
-                pipeline
-                    .process_with_lut_binding(file_bytes, width, height, recipe, None)
-                    .map_err(|e| format!("GPU RAW processing failed: {e}"))?
-            } else {
-                return Err(format!(
-                    "Mismatched Bayer buffer size: {} bytes (expected {} or {})",
-                    file_bytes.len(),
-                    expected_8bit,
-                    expected_16bit
-                ));
-            }
-        };
+        let (result, actual_width, actual_height) =
+            match classify_gpu_input(file_bytes, width, height)? {
+                DecodedGpuInput::Rgb {
+                    bytes,
+                    width: w,
+                    height: h,
+                    label,
+                } => {
+                    let pixels = pipeline
+                        .process_rgb_with_lut_binding(&bytes, w, h, recipe, None)
+                        .map_err(|e| format!("GPU {label} processing failed: {e}"))?;
+                    (pixels, w, h)
+                }
+                DecodedGpuInput::RawBayer {
+                    bytes,
+                    width: w,
+                    height: h,
+                } => {
+                    let pixels = pipeline
+                        .process_with_lut_binding(bytes, w, h, recipe, None)
+                        .map_err(|e| format!("GPU RAW processing failed: {e}"))?;
+                    (pixels, w, h)
+                }
+            };
 
         drop(pipeline);
 

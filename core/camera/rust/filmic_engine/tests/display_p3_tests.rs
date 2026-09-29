@@ -33,16 +33,22 @@ fn test_srgb_icc_profile_embedding() {
 }
 
 #[test]
-#[allow(clippy::cast_possible_truncation)] // `% 256` guarantees value fits in u8.
 fn test_jpeg_quality_affects_output_size() {
-    let mut buffer = RgbBuffer::try_new_rgb(8, 8).expect("8×8 buffer must allocate");
+    use filmic_engine::constants::U8_MODULUS;
+    const TEST_DIM: u32 = 8;
+    const GRADIENT_STRIDE: usize = 37;
+    const LOW_QUALITY: u8 = 10;
+    const HIGH_QUALITY: u8 = 100;
+
+    let mut buffer = RgbBuffer::try_new_rgb(TEST_DIM, TEST_DIM).expect("8×8 buffer must allocate");
     // Fill with non-trivial pattern to make quality differences visible
     for (i, pixel) in buffer.pixels.iter_mut().enumerate() {
-        *pixel = ((i * 37) % 256) as u8;
+        *pixel =
+            u8::try_from((i * GRADIENT_STRIDE) % U8_MODULUS).expect("modulo U8_MODULUS fits in u8");
     }
 
-    let low_quality = encode_jpeg(&buffer, 10).expect("Low quality encode failed");
-    let high_quality = encode_jpeg(&buffer, 100).expect("High quality encode failed");
+    let low_quality = encode_jpeg(&buffer, LOW_QUALITY).expect("Low quality encode failed");
+    let high_quality = encode_jpeg(&buffer, HIGH_QUALITY).expect("High quality encode failed");
 
     // Higher quality should produce larger files
     assert!(

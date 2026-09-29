@@ -1,3 +1,4 @@
+mod frb_generated;
 #[cfg(not(target_arch = "wasm32"))]
 uniffi::setup_scaffolding!("filmic_engine");
 use std::{
@@ -57,8 +58,11 @@ pub fn pop_burst_frames(count: usize) -> Vec<ZslFrame> {
     frames
 }
 
+pub mod api;
 pub mod color_science;
+pub mod constants;
 pub mod gpu_compute_kernels;
+pub mod gpu_compute_pipeline;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod vulkan;
 
@@ -68,10 +72,14 @@ pub mod alignment;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod jni;
 pub mod pipeline;
+pub mod presets;
 pub mod recipe;
+pub mod scopes;
 
 pub use pipeline::{encode_jpeg, export_dng};
+pub use presets::{FilmStockCategory, FilmStockId, FilmStockPreset, ToneCurveSamples};
 pub use recipe::FilmRecipe;
+pub use scopes::{FrameScopes, SyntheticScenePreset, WaveformColumn};
 
 /// Default JPEG quality (0–100) used by the FFI still-capture entry point.
 const DEFAULT_JPEG_QUALITY: u8 = 95;
@@ -88,7 +96,6 @@ const DEFAULT_JPEG_QUALITY: u8 = 95;
 /// Returns [`EngineError::ProcessingError`] if decoding, GPU processing, or JPEG
 /// encoding fails.
 #[cfg_attr(not(target_arch = "wasm32"), uniffi::export)]
-#[allow(clippy::needless_pass_by_value)] // UniFFI requires owned values at the FFI boundary
 pub fn process_external_raw_bytes(
     file_bytes: Vec<u8>,
     recipe: FilmRecipe,

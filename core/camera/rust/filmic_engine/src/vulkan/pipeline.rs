@@ -2,8 +2,11 @@ use ash::{Device, Instance, vk};
 
 const DESCRIPTOR_POOL_STORAGE_BUFFER_COUNT: u32 = 1;
 const DESCRIPTOR_POOL_MAX_SETS: u32 = 1;
-// Push constants size is well under u32::MAX
-#[allow(clippy::cast_possible_truncation)]
+// SAFETY-OF-CAST: PushConstants is a 256-byte repr(C) struct, well below u32::MAX.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "PushConstants is a 256-byte repr(C) struct, well below u32::MAX"
+)]
 const PUSH_CONSTANTS_SIZE: u32 = size_of::<PushConstants>() as u32;
 
 /// 5-second timeout for GPU fence waits to detect GPU hangs instead of stalling indefinitely.

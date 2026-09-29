@@ -132,6 +132,78 @@ impl VulkanCommon {
         }
     }
 
+    /// Creates a compute pipeline with its descriptor set layout and pipeline layout from `bindings` and `shader_source`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if any Vulkan object creation (descriptor set layout, pipeline layout, shader, or pipeline) fails.
+    fn create_compute_pipeline_with_bindings(
+        &self,
+        label: &str,
+        bindings: &[vk::DescriptorSetLayoutBinding<'_>],
+        push_constant_ranges: &[vk::PushConstantRange],
+        shader_source: &str,
+    ) -> Result<(vk::DescriptorSetLayout, vk::PipelineLayout, vk::Pipeline), String> {
+        let device = &self.device;
+        let layout_info = vk::DescriptorSetLayoutCreateInfo::default().bindings(bindings);
+        // SAFETY: Valid device and layout create info.
+        let desc_layout = unsafe {
+            device
+                .create_descriptor_set_layout(&layout_info, None)
+                .map_err(|e| format!("Failed to create {label} layout: {e:?}"))?
+        };
+
+        let pipeline_layout_info = vk::PipelineLayoutCreateInfo::default()
+            .set_layouts(std::slice::from_ref(&desc_layout))
+            .push_constant_ranges(push_constant_ranges);
+        // SAFETY: Valid device, descriptor set layout, and push constant ranges.
+        let pipeline_layout =
+            match unsafe { device.create_pipeline_layout(&pipeline_layout_info, None) } {
+                Ok(layout) => layout,
+                Err(e) => {
+                    // SAFETY: Layout was created above and must be cleaned up on error.
+                    unsafe { device.destroy_descriptor_set_layout(desc_layout, None) };
+                    return Err(format!("Failed to create {label} pipeline layout: {e:?}"));
+                }
+            };
+
+        let shader = match crate::vulkan::pipeline::create_compute_shader(device, shader_source) {
+            Ok(s) => s,
+            Err(e) => {
+                // SAFETY: Cleaning up pipeline layout and descriptor set layout on shader creation failure.
+                unsafe {
+                    device.destroy_pipeline_layout(pipeline_layout, None);
+                    device.destroy_descriptor_set_layout(desc_layout, None);
+                }
+                return Err(format!("Failed to create {label} shader: {e}"));
+            }
+        };
+
+        let stage = vk::PipelineShaderStageCreateInfo::default()
+            .stage(vk::ShaderStageFlags::COMPUTE)
+            .module(shader.module())
+            .name(c"main");
+        let pipe_info = vk::ComputePipelineCreateInfo::default()
+            .stage(stage)
+            .layout(pipeline_layout);
+        // SAFETY: Valid device, pipeline layout, and shader module.
+        let pipeline = match unsafe {
+            device.create_compute_pipelines(vk::PipelineCache::null(), &[pipe_info], None)
+        } {
+            Ok(pipelines) => pipelines[0],
+            Err((_, err)) => {
+                // SAFETY: Cleaning up pipeline and descriptor set layouts on pipeline creation failure.
+                unsafe {
+                    device.destroy_pipeline_layout(pipeline_layout, None);
+                    device.destroy_descriptor_set_layout(desc_layout, None);
+                }
+                return Err(format!("Failed to create {label} pipeline: {err:?}"));
+            }
+        };
+
+        Ok((desc_layout, pipeline_layout, pipeline))
+    }
+
     /// Creates the demosaic compute pipeline with its descriptor set layout and pipeline layout.
     ///
     /// # Errors
@@ -141,73 +213,16 @@ impl VulkanCommon {
         &self,
         push_constant_ranges: &[vk::PushConstantRange],
     ) -> Result<(vk::DescriptorSetLayout, vk::PipelineLayout, vk::Pipeline), String> {
-        let device = &self.device;
-        let demosaic_bindings = compute_bindings![
+        let bindings = compute_bindings![
             demosaic::INPUT_PIXELS => vk::DescriptorType::STORAGE_BUFFER,
             demosaic::OUTPUT_TEX => vk::DescriptorType::STORAGE_IMAGE,
         ];
-        let demosaic_layout_info =
-            vk::DescriptorSetLayoutCreateInfo::default().bindings(&demosaic_bindings);
-        // SAFETY: Valid device and layout create info.
-        let demosaic_layout = unsafe {
-            device
-                .create_descriptor_set_layout(&demosaic_layout_info, None)
-                .map_err(|e| format!("Failed to create demosaic layout: {e:?}"))?
-        };
-
-        let demosaic_pipeline_layout_info = vk::PipelineLayoutCreateInfo::default()
-            .set_layouts(std::slice::from_ref(&demosaic_layout))
-            .push_constant_ranges(push_constant_ranges);
-        // SAFETY: Valid device, descriptor set layout, and push constant ranges.
-        let demosaic_pipeline_layout =
-            match unsafe { device.create_pipeline_layout(&demosaic_pipeline_layout_info, None) } {
-                Ok(layout) => layout,
-                Err(e) => {
-                    // SAFETY: Layout was created above and must be cleaned up on error.
-                    unsafe { device.destroy_descriptor_set_layout(demosaic_layout, None) };
-                    return Err(format!("Failed to create demosaic pipeline layout: {e:?}"));
-                }
-            };
-
-        let shader_source = demosaic::SOURCE;
-
-        let demosaic_shader =
-            match crate::vulkan::pipeline::create_compute_shader(device, shader_source) {
-                Ok(s) => s,
-                Err(e) => {
-                    // SAFETY: Cleaning up pipeline layout and descriptor set layout on shader creation failure.
-                    unsafe {
-                        device.destroy_pipeline_layout(demosaic_pipeline_layout, None);
-                        device.destroy_descriptor_set_layout(demosaic_layout, None);
-                    }
-                    return Err(format!("Failed to create demosaic shader: {e}"));
-                }
-            };
-
-        let main_name = c"main";
-        let demosaic_stage = vk::PipelineShaderStageCreateInfo::default()
-            .stage(vk::ShaderStageFlags::COMPUTE)
-            .module(demosaic_shader.module())
-            .name(main_name);
-        let demosaic_pipe_info = vk::ComputePipelineCreateInfo::default()
-            .stage(demosaic_stage)
-            .layout(demosaic_pipeline_layout);
-        // SAFETY: Valid device, pipeline layout, and shader module.
-        let demosaic_pipeline = match unsafe {
-            device.create_compute_pipelines(vk::PipelineCache::null(), &[demosaic_pipe_info], None)
-        } {
-            Ok(pipelines) => pipelines[0],
-            Err((_, err)) => {
-                // SAFETY: Cleaning up pipeline and descriptor set layouts on pipeline creation failure.
-                unsafe {
-                    device.destroy_pipeline_layout(demosaic_pipeline_layout, None);
-                    device.destroy_descriptor_set_layout(demosaic_layout, None);
-                }
-                return Err(format!("Failed to create demosaic pipeline: {err:?}"));
-            }
-        };
-
-        Ok((demosaic_layout, demosaic_pipeline_layout, demosaic_pipeline))
+        self.create_compute_pipeline_with_bindings(
+            "demosaic",
+            &bindings,
+            push_constant_ranges,
+            demosaic::SOURCE,
+        )
     }
 
     /// Creates the passthrough compute pipeline with its descriptor set layout and pipeline layout.
@@ -219,84 +234,16 @@ impl VulkanCommon {
         &self,
         push_constant_ranges: &[vk::PushConstantRange],
     ) -> Result<(vk::DescriptorSetLayout, vk::PipelineLayout, vk::Pipeline), String> {
-        let device = &self.device;
-        let passthrough_bindings = compute_bindings![
+        let bindings = compute_bindings![
             passthrough::INPUT_PIXELS => vk::DescriptorType::STORAGE_BUFFER,
             passthrough::OUTPUT_TEX => vk::DescriptorType::STORAGE_IMAGE,
         ];
-        let passthrough_layout_info =
-            vk::DescriptorSetLayoutCreateInfo::default().bindings(&passthrough_bindings);
-        // SAFETY: Valid device and layout create info.
-        let passthrough_layout = unsafe {
-            device
-                .create_descriptor_set_layout(&passthrough_layout_info, None)
-                .map_err(|e| format!("Failed to create passthrough layout: {e:?}"))?
-        };
-
-        let passthrough_pipeline_layout_info = vk::PipelineLayoutCreateInfo::default()
-            .set_layouts(std::slice::from_ref(&passthrough_layout))
-            .push_constant_ranges(push_constant_ranges);
-        // SAFETY: Valid device, descriptor set layout, and push constant ranges.
-        let passthrough_pipeline_layout =
-            match unsafe { device.create_pipeline_layout(&passthrough_pipeline_layout_info, None) }
-            {
-                Ok(layout) => layout,
-                Err(e) => {
-                    // SAFETY: Layout was created above and must be cleaned up on error.
-                    unsafe { device.destroy_descriptor_set_layout(passthrough_layout, None) };
-                    return Err(format!(
-                        "Failed to create passthrough pipeline layout: {e:?}"
-                    ));
-                }
-            };
-
-        let shader_source = passthrough::SOURCE;
-
-        let passthrough_shader =
-            match crate::vulkan::pipeline::create_compute_shader(device, shader_source) {
-                Ok(s) => s,
-                Err(e) => {
-                    // SAFETY: Cleaning up pipeline layout and descriptor set layout on shader creation failure.
-                    unsafe {
-                        device.destroy_pipeline_layout(passthrough_pipeline_layout, None);
-                        device.destroy_descriptor_set_layout(passthrough_layout, None);
-                    }
-                    return Err(format!("Failed to create passthrough shader: {e}"));
-                }
-            };
-
-        let main_name = c"main";
-        let passthrough_stage = vk::PipelineShaderStageCreateInfo::default()
-            .stage(vk::ShaderStageFlags::COMPUTE)
-            .module(passthrough_shader.module())
-            .name(main_name);
-        let passthrough_pipe_info = vk::ComputePipelineCreateInfo::default()
-            .stage(passthrough_stage)
-            .layout(passthrough_pipeline_layout);
-        // SAFETY: Valid device, pipeline layout, and shader module.
-        let passthrough_pipeline = match unsafe {
-            device.create_compute_pipelines(
-                vk::PipelineCache::null(),
-                &[passthrough_pipe_info],
-                None,
-            )
-        } {
-            Ok(pipelines) => pipelines[0],
-            Err((_, err)) => {
-                // SAFETY: Cleaning up pipeline and descriptor set layouts on pipeline creation failure.
-                unsafe {
-                    device.destroy_pipeline_layout(passthrough_pipeline_layout, None);
-                    device.destroy_descriptor_set_layout(passthrough_layout, None);
-                }
-                return Err(format!("Failed to create passthrough pipeline: {err:?}"));
-            }
-        };
-
-        Ok((
-            passthrough_layout,
-            passthrough_pipeline_layout,
-            passthrough_pipeline,
-        ))
+        self.create_compute_pipeline_with_bindings(
+            "passthrough",
+            &bindings,
+            push_constant_ranges,
+            passthrough::SOURCE,
+        )
     }
 
     /// Creates the blur compute pipeline with its descriptor set layout and pipeline layout.
@@ -308,72 +255,16 @@ impl VulkanCommon {
         &self,
         push_constant_ranges: &[vk::PushConstantRange],
     ) -> Result<(vk::DescriptorSetLayout, vk::PipelineLayout, vk::Pipeline), String> {
-        let device = &self.device;
-        let blur_bindings = compute_bindings![
-            blur::INPUT_TEXTURE => vk::DescriptorType::SAMPLED_IMAGE, // INPUT
-            blur::OUTPUT_TEXTURE => vk::DescriptorType::STORAGE_IMAGE, // OUTPUT
+        let bindings = compute_bindings![
+            blur::INPUT_TEXTURE => vk::DescriptorType::SAMPLED_IMAGE,
+            blur::OUTPUT_TEXTURE => vk::DescriptorType::STORAGE_IMAGE,
         ];
-        let blur_layout_info =
-            vk::DescriptorSetLayoutCreateInfo::default().bindings(&blur_bindings);
-        // SAFETY: Valid device and layout create info.
-        let blur_layout = unsafe {
-            device
-                .create_descriptor_set_layout(&blur_layout_info, None)
-                .map_err(|e| format!("Failed to create blur layout: {e:?}"))?
-        };
-
-        let blur_pipeline_layout_info = vk::PipelineLayoutCreateInfo::default()
-            .set_layouts(std::slice::from_ref(&blur_layout))
-            .push_constant_ranges(push_constant_ranges);
-        // SAFETY: Valid device, descriptor set layout, and push constant ranges.
-        let blur_pipeline_layout =
-            match unsafe { device.create_pipeline_layout(&blur_pipeline_layout_info, None) } {
-                Ok(layout) => layout,
-                Err(e) => {
-                    // SAFETY: Layout was created above and must be cleaned up on error.
-                    unsafe { device.destroy_descriptor_set_layout(blur_layout, None) };
-                    return Err(format!("Failed to create blur pipeline layout: {e:?}"));
-                }
-            };
-
-        let shader_source = blur::SOURCE;
-        let blur_shader =
-            match crate::vulkan::pipeline::create_compute_shader(device, shader_source) {
-                Ok(s) => s,
-                Err(e) => {
-                    // SAFETY: Cleaning up pipeline layout and descriptor set layout on shader creation failure.
-                    unsafe {
-                        device.destroy_pipeline_layout(blur_pipeline_layout, None);
-                        device.destroy_descriptor_set_layout(blur_layout, None);
-                    }
-                    return Err(format!("Failed to create blur shader: {e}"));
-                }
-            };
-
-        let main_name = c"main";
-        let blur_stage = vk::PipelineShaderStageCreateInfo::default()
-            .stage(vk::ShaderStageFlags::COMPUTE)
-            .module(blur_shader.module())
-            .name(main_name);
-        let blur_pipe_info = vk::ComputePipelineCreateInfo::default()
-            .stage(blur_stage)
-            .layout(blur_pipeline_layout);
-        // SAFETY: Valid device, pipeline layout, and shader module.
-        let blur_pipeline = match unsafe {
-            device.create_compute_pipelines(vk::PipelineCache::null(), &[blur_pipe_info], None)
-        } {
-            Ok(pipelines) => pipelines[0],
-            Err((_, err)) => {
-                // SAFETY: Cleaning up pipeline and descriptor set layouts on pipeline creation failure.
-                unsafe {
-                    device.destroy_pipeline_layout(blur_pipeline_layout, None);
-                    device.destroy_descriptor_set_layout(blur_layout, None);
-                }
-                return Err(format!("Failed to create blur pipeline: {err:?}"));
-            }
-        };
-
-        Ok((blur_layout, blur_pipeline_layout, blur_pipeline))
+        self.create_compute_pipeline_with_bindings(
+            "blur",
+            &bindings,
+            push_constant_ranges,
+            blur::SOURCE,
+        )
     }
 
     /// Creates the main film-grade compute pipeline with its descriptor set layout and pipeline layout.
@@ -387,117 +278,33 @@ impl VulkanCommon {
         shader_source: &str,
         is_preview: bool,
     ) -> Result<(vk::DescriptorSetLayout, vk::PipelineLayout, vk::Pipeline), String> {
-        let device = &self.device;
-
-        let main_bindings = Self::main_descriptor_bindings(is_preview);
-
-        let main_layout_info =
-            vk::DescriptorSetLayoutCreateInfo::default().bindings(&main_bindings);
-        // SAFETY: Valid device and layout create info.
-        let main_layout = unsafe {
-            device
-                .create_descriptor_set_layout(&main_layout_info, None)
-                .map_err(|e| format!("Failed to create main layout: {e:?}"))?
-        };
-
-        let main_pipeline_layout_info = vk::PipelineLayoutCreateInfo::default()
-            .set_layouts(std::slice::from_ref(&main_layout))
-            .push_constant_ranges(push_constant_ranges);
-        // SAFETY: Valid device, descriptor set layout, and push constant ranges.
-        let main_pipeline_layout =
-            match unsafe { device.create_pipeline_layout(&main_pipeline_layout_info, None) } {
-                Ok(layout) => layout,
-                Err(e) => {
-                    // SAFETY: Layout was created above and must be cleaned up on error.
-                    unsafe { device.destroy_descriptor_set_layout(main_layout, None) };
-                    return Err(format!("Failed to create main pipeline layout: {e:?}"));
-                }
-            };
-
-        let main_shader =
-            match crate::vulkan::pipeline::create_compute_shader(device, shader_source) {
-                Ok(s) => s,
-                Err(e) => {
-                    // SAFETY: Cleaning up pipeline layout and descriptor set layout on shader creation failure.
-                    unsafe {
-                        device.destroy_pipeline_layout(main_pipeline_layout, None);
-                        device.destroy_descriptor_set_layout(main_layout, None);
-                    }
-                    return Err(format!("Failed to create main shader: {e}"));
-                }
-            };
-
-        let main_name = c"main";
-        let main_stage = vk::PipelineShaderStageCreateInfo::default()
-            .stage(vk::ShaderStageFlags::COMPUTE)
-            .module(main_shader.module())
-            .name(main_name);
-        let main_pipe_info = vk::ComputePipelineCreateInfo::default()
-            .stage(main_stage)
-            .layout(main_pipeline_layout);
-        // SAFETY: Valid device, pipeline layout, and shader module.
-        let main_pipeline = match unsafe {
-            device.create_compute_pipelines(vk::PipelineCache::null(), &[main_pipe_info], None)
-        } {
-            Ok(pipelines) => pipelines[0],
-            Err((_, err)) => {
-                // SAFETY: Cleaning up pipeline and descriptor set layouts on pipeline creation failure.
-                unsafe {
-                    device.destroy_pipeline_layout(main_pipeline_layout, None);
-                    device.destroy_descriptor_set_layout(main_layout, None);
-                }
-                return Err(format!("Failed to create main pipeline: {err:?}"));
-            }
-        };
-
-        Ok((main_layout, main_pipeline_layout, main_pipeline))
+        let bindings = Self::main_descriptor_bindings(is_preview);
+        self.create_compute_pipeline_with_bindings(
+            "main",
+            &bindings,
+            push_constant_ranges,
+            shader_source,
+        )
     }
 
     /// Creates the descriptor set layout bindings for the main film-grade pipeline.
     fn main_descriptor_bindings(is_preview: bool) -> Vec<vk::DescriptorSetLayoutBinding<'static>> {
         use crate::vulkan::shader_bindings::film_grade_image_preview as bindings;
 
-        let mut bindings_list = vec![
-            vk::DescriptorSetLayoutBinding::default()
-                .binding(bindings::INPUT_TEX)
-                .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
-                .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE),
-            vk::DescriptorSetLayoutBinding::default()
-                .binding(bindings::OUTPUT_TEX)
-                .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
-                .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE),
-            vk::DescriptorSetLayoutBinding::default()
-                .binding(bindings::LUT_TEX)
-                .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
-                .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE),
-            vk::DescriptorSetLayoutBinding::default()
-                .binding(bindings::LUT_SAMP)
-                .descriptor_type(vk::DescriptorType::SAMPLER)
-                .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE),
-            vk::DescriptorSetLayoutBinding::default()
-                .binding(bindings::BLURRED_TEX)
-                .descriptor_type(vk::DescriptorType::SAMPLED_IMAGE)
-                .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE),
-            vk::DescriptorSetLayoutBinding::default()
-                .binding(bindings::FILM_SIM)
-                .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
-                .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::COMPUTE),
-        ];
+        let mut bindings_list = compute_bindings![
+            bindings::INPUT_TEX => vk::DescriptorType::SAMPLED_IMAGE,
+            bindings::OUTPUT_TEX => vk::DescriptorType::STORAGE_IMAGE,
+            bindings::LUT_TEX => vk::DescriptorType::SAMPLED_IMAGE,
+            bindings::LUT_SAMP => vk::DescriptorType::SAMPLER,
+            bindings::BLURRED_TEX => vk::DescriptorType::SAMPLED_IMAGE,
+            bindings::FILM_SIM => vk::DescriptorType::UNIFORM_BUFFER,
+        ]
+        .to_vec();
 
         if is_preview {
-            bindings_list.push(
-                vk::DescriptorSetLayoutBinding::default()
-                    .binding(bindings::INPUT_SAMP)
-                    .descriptor_type(vk::DescriptorType::SAMPLER)
-                    .descriptor_count(1)
-                    .stage_flags(vk::ShaderStageFlags::COMPUTE),
-            );
+            bindings_list.extend(compute_bindings![
+                bindings::INPUT_SAMP => vk::DescriptorType::SAMPLER,
+            ]);
         }
 
         bindings_list

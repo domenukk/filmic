@@ -5,6 +5,7 @@
 //! skipped on software Vulkan (llvmpipe/lavapipe).
 
 use filmic_engine::{
+    constants::{JPEG_SOI_MARKER, U8_MODULUS},
     pipeline::{formats::OutputFormat, process_external_raw_bytes},
     recipe::FilmRecipe,
 };
@@ -28,7 +29,6 @@ fn is_software_vulkan() -> bool {
 /// Synthetic 8-bit Bayer → JPEG: the output must be a valid JPEG stream
 /// starting with the SOI marker (0xFF 0xD8).
 #[test]
-#[allow(clippy::cast_possible_truncation)]
 fn test_synthetic_bayer_produces_valid_jpeg() {
     const WIDTH: u32 = 8;
     const HEIGHT: u32 = 8;
@@ -42,7 +42,9 @@ fn test_synthetic_bayer_produces_valid_jpeg() {
     let bayer_len = (WIDTH * HEIGHT) as usize;
 
     // Gradient Bayer pattern
-    let raw_bytes: Vec<u8> = (0..bayer_len).map(|i| (i % 256) as u8).collect();
+    let raw_bytes: Vec<u8> = (0..bayer_len)
+        .map(|i| u8::try_from(i % U8_MODULUS).expect("modulo U8_MODULUS fits in u8"))
+        .collect();
     let recipe = FilmRecipe::default();
 
     let output = process_external_raw_bytes(
@@ -57,7 +59,7 @@ fn test_synthetic_bayer_produces_valid_jpeg() {
 
     let jpeg = output.jpeg.expect("JPEG output must be present");
     assert!(
-        jpeg.starts_with(&[0xFF, 0xD8]),
+        jpeg.starts_with(&JPEG_SOI_MARKER),
         "output must start with JPEG SOI marker"
     );
     assert!(

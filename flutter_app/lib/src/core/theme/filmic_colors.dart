@@ -1,0 +1,41 @@
+import 'package:flutter/material.dart';
+
+/// Calm, understated rangefinder & darkroom color palette inspired by machined anodized
+/// camera bodies, engraved brass dials, and silver-halide darkroom illumination.
+abstract final class FilmicColors {
+  // Chassis & surface layers.
+  static const Color obsidianChassis = Color(0xFF0E0E10);
+  static const Color vulcaniteSurface = Color(0xFF141418);
+  static const Color dialDeckSurface = Color(0xFF1A1A20);
+  static const Color elevatedRowSurface = Color(0xFF202027);
+
+  // Flat 1px divider hairlines.
+  static const Color hairlineDivider = Color(0xFF26262E);
+  static const Color subtleRule = Color(0xFF1D1D24);
+
+  // Engraved typography hierarchy.
+  static const Color silverHalidePrimary = Color(0xFFE8E6DF);
+  static const Color seleniumSecondary = Color(0xFF9E9C94);
+  static const Color engravingMuted = Color(0xFF68665F);
+
+  // Tactile mechanical accents.
+  static const Color brassDialAccent = Color(0xFFD49B35);
+  static const Color brassDialDim = Color(0xFF7A591E);
+  static const Color safelightRedAccent = Color(0xFFC83E32);
+  static const Color rangefinderGreenOk = Color(0xFF4CA96B);
+  static const Color tungstenBlueInfo = Color(0xFF4A8FD9);
+
+  // Scope & tone curve channel strokes.
+  static const Color scopeLumaSilver = Color(0xFFDAD8D0);
+  static const Color scopeRedChannel = Color(0xFFE05A52);
+  static const Color scopeGreenChannel = Color(0xFF56B870);
+  static const Color scopeBlueChannel = Color(0xFF5294E2);
+  static const Color scopeGraticuleLine = Color(0xFF2B2B34);
+
+  // False color IRE zone legend swatches (matching false_color.wgsl).
+  static const Color ireZoneClippedBlack = Color(0xFF8B3ECA);
+  static const Color ireZoneUnderexposed = Color(0xFF3A7BD5);
+  static const Color ireZoneMiddleGrey = Color(0xFF4CA96B);
+  static const Color ireZoneSkinHighlight = Color(0xFFE5A93B);
+  static const Color ireZoneClippedWhite = Color(0xFFD94338);
+}

@@ -17,6 +17,7 @@ wgsl-tmpl = { path = "../Edge0/crates/wgsl-tmpl" }
 ash = "0.38"
 blake3 = { version = "1.8", features = ["pure"] }
 bytemuck = { version = "1.25", features = ["derive", "min_const_generics"] }
+flutter_rust_bridge = "=2.8.0"
 futures = { version = "0.3", features = ["executor"] }
 half = { version = "2.7", features = ["bytemuck", "serde"] }
 libc = "0.2"
@@ -60,8 +61,9 @@ unused_allocation = "deny"
 unused_comparisons = "deny"
 unused_parens = "deny"
 deprecated = "deny"
-unexpected_cfgs = "forbid"
+unexpected_cfgs = { level = "forbid", check-cfg = ['cfg(frb_expand)'] }
 unused_must_use = "deny"
+let_underscore = { level = "deny", priority = -1 }
 unused_extern_crates = "deny"
 unused_import_braces = "deny"
 unused_qualifications = "deny"

@@ -12,11 +12,11 @@ pub mod gpu;
 #[cfg(test)]
 pub mod tests;
 
-// Shared constants
-pub const LUMA_R: f32 = 0.2126;
-pub const LUMA_G: f32 = 0.7152;
-pub const LUMA_B: f32 = 0.0722;
-pub const LUMINANCE_MAX: f32 = 255.0;
+// Re-export canonical luma constants from crate::constants for backwards compatibility.
+pub use crate::constants::{
+    ICC_MAX_CHUNK_DATA, ICC_PROFILE_HEADER, ICC_SEGMENT_OVERHEAD, JPEG_APP2_MARKER,
+    JPEG_SOI_MARKER, LUMA_B, LUMA_G, LUMA_R, LUMINANCE_MAX, RGB_CHANNELS,
+};
 
 /// Maximum buffer allocation in bytes (1 GiB). Prevents OOM-induced SIGABRT
 /// for dimensions that pass arithmetic checks but request impractical memory.
@@ -54,7 +54,7 @@ impl RgbBuffer {
     pub fn try_new_rgb(width: u32, height: u32) -> Result<Self, EngineError> {
         let size = (width as usize)
             .checked_mul(height as usize)
-            .and_then(|px| px.checked_mul(3))
+            .and_then(|px| px.checked_mul(RGB_CHANNELS))
             .ok_or_else(|| EngineError::ProcessingError("Buffer size overflow".into()))?;
         if size > MAX_BUFFER_BYTES {
             return Err(EngineError::ProcessingError(format!(
@@ -81,30 +81,22 @@ fn srgb_icc_profile() -> &'static [u8] {
 /// Wraps raw ICC profile bytes into one or more JPEG APP2 marker segments
 /// following the ICC specification for JPEG embedding.
 fn build_icc_app2_segments(profile: &[u8]) -> Vec<u8> {
-    // ICC spec: each APP2 chunk payload max is 65533 - 16 (header) = 65517
-    const ICC_HEADER: &[u8] = b"ICC_PROFILE\0";
-    const MAX_CHUNK_DATA: usize = 65517;
-
-    let num_chunks = profile.len().div_ceil(MAX_CHUNK_DATA);
+    let num_chunks = profile.len().div_ceil(ICC_MAX_CHUNK_DATA);
     assert!(
         u8::try_from(num_chunks).is_ok(),
         "ICC profile too large: {num_chunks} chunks exceeds the 255-chunk APP2 limit"
     );
-    let mut segments = Vec::with_capacity(profile.len() + num_chunks * 18);
+    let mut segments = Vec::with_capacity(profile.len() + num_chunks * ICC_SEGMENT_OVERHEAD);
 
-    for (i, chunk) in profile.chunks(MAX_CHUNK_DATA).enumerate() {
-        // Segment length is bounded: 2 + 14 + 2 + 65517 = 65535 = u16::MAX
-        #[allow(clippy::cast_possible_truncation)]
-        let segment_len = (2 + ICC_HEADER.len() + 2 + chunk.len()) as u16;
-        segments.extend_from_slice(&[0xFF, 0xE2]); // APP2 marker
+    for (i, chunk) in profile.chunks(ICC_MAX_CHUNK_DATA).enumerate() {
+        let segment_len = u16::try_from(2 + ICC_PROFILE_HEADER.len() + 2 + chunk.len())
+            .expect("ICC APP2 segment length bounded by 65535");
+        segments.extend_from_slice(&JPEG_APP2_MARKER);
         segments.extend_from_slice(&segment_len.to_be_bytes());
-        segments.extend_from_slice(ICC_HEADER);
-        // num_chunks asserted <= 255 above
-        #[allow(clippy::cast_possible_truncation)]
-        let chunk_num = (i + 1) as u8;
+        segments.extend_from_slice(ICC_PROFILE_HEADER);
+        let chunk_num = u8::try_from(i + 1).expect("ICC APP2 chunk index bounded by 255");
         segments.push(chunk_num);
-        #[allow(clippy::cast_possible_truncation)]
-        let total_chunks = num_chunks as u8;
+        let total_chunks = u8::try_from(num_chunks).expect("ICC APP2 chunk count bounded by 255");
         segments.push(total_chunks);
         segments.extend_from_slice(chunk);
     }
@@ -157,7 +149,11 @@ static ICC_SEGMENTS: LazyLock<Vec<u8>> =
 /// # Errors
 ///
 /// Returns an [`EngineError`] if GPU processing or JPEG encoding fails.
-#[allow(clippy::needless_pass_by_value)] // UniFFI requires owned values at the FFI boundary
+// NOLINT: UniFFI requires owned values at the FFI boundary.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "UniFFI requires owned values at the FFI boundary"
+)]
 pub fn process_external_raw_bytes(
     file_bytes: Vec<u8>,
     recipe: crate::recipe::FilmRecipe,
@@ -263,7 +259,11 @@ pub fn process_burst_internal(
 ///
 /// Returns an [`EngineError`](crate::EngineError) if DNG encoding fails.
 #[cfg_attr(not(target_arch = "wasm32"), uniffi::export)]
-#[allow(clippy::needless_pass_by_value)] // UniFFI requires owned `bytes` at the FFI boundary
+// NOLINT: UniFFI requires owned Vec<u8> at the FFI boundary.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "UniFFI requires owned Vec<u8> at the FFI boundary"
+)]
 pub fn export_dng(
     raw_data: Vec<u8>,
     width: u32,

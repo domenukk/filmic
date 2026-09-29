@@ -10,13 +10,19 @@ workspace = true
 testing = []
 
 [lib]
-crate-type = ["cdylib", "lib"]
+crate-type = ["cdylib", "staticlib", "rlib"]
 
 [[bin]]
 name = "uniffi-bindgen"
 path = "src/bin/uniffi-bindgen.rs"
+
+[[bin]]
+name = "filmic"
+path = "src/bin/filmic.rs"
+
 [dependencies]
 clap = { version = "4", features = ["derive"] }
+flutter_rust_bridge = { workspace = true }
 log = "0.4"
 thiserror = "2"
 gpu-compute = { workspace = true }

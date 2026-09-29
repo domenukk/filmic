@@ -38,8 +38,11 @@ fn gains_from_averages(avg_r: f64, avg_g: f64, avg_b: f64) -> AwbGains {
 
     let gain = |avg: f64| -> f32 {
         if avg > 0.0 {
-            // AWB gain precision is sufficient at f32
-            #[allow(clippy::cast_possible_truncation)]
+            // SAFETY-OF-CAST: AWB channel gain ratio fits in f32.
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "AWB channel gain ratio fits in f32"
+            )]
             {
                 (gray / avg) as f32
             }
@@ -85,8 +88,11 @@ fn gray_world_gains(
                 )
             },
         );
-        // Pixel count is always well within f64 precision for any real image.
-        #[allow(clippy::cast_precision_loss)]
+        // SAFETY-OF-CAST: Pixel count fits within f64 53-bit mantissa.
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "Pixel count fits within f64 53-bit mantissa"
+        )]
         let count = pixel_count as f64;
         return gains_from_averages(sum_r / count, sum_g / count, sum_b / count);
     }
@@ -96,11 +102,9 @@ fn gray_world_gains(
         .par_chunks_exact(3)
         .enumerate()
         .map(|(idx, pixel)| {
-            // Pixel index fits in u32 for any practical image
-            #[allow(clippy::cast_possible_truncation)]
-            let x = (idx as u32) % width;
-            #[allow(clippy::cast_possible_truncation)]
-            let y = (idx as u32) / width;
+            let idx_u32 = u32::try_from(idx).unwrap_or(0);
+            let x = idx_u32 % width;
+            let y = idx_u32 / width;
 
             let w = pixel_face_weight(x, y, bbox, face_weight);
             (
@@ -170,11 +174,9 @@ fn weighted_gray_world_gains(
             let chroma_w = 1.0 - sat;
 
             let face_w = if has_face {
-                // Pixel index fits in u32 for any practical image
-                #[allow(clippy::cast_possible_truncation)]
-                let px = (idx as u32) % width;
-                #[allow(clippy::cast_possible_truncation)]
-                let py = (idx as u32) / width;
+                let idx_u32 = u32::try_from(idx).unwrap_or(0);
+                let px = idx_u32 % width;
+                let py = idx_u32 / width;
                 pixel_face_weight(px, py, bbox, face_weight)
             } else {
                 1.0
@@ -215,13 +217,9 @@ fn white_patch_gains(raw_buffer: &[u8]) -> AwbGains {
             |a, b| (a.0.max(b.0), a.1.max(b.1), a.2.max(b.2)),
         );
 
-    // Exact zero-check is intentional: guards against division by zero
-    #[allow(clippy::float_cmp)]
-    let max_r = if max_r == 0.0 { 1.0 } else { max_r };
-    #[allow(clippy::float_cmp)]
-    let max_g = if max_g == 0.0 { 1.0 } else { max_g };
-    #[allow(clippy::float_cmp)]
-    let max_b = if max_b == 0.0 { 1.0 } else { max_b };
+    let max_r = if max_r <= 0.0 { 1.0 } else { max_r };
+    let max_g = if max_g <= 0.0 { 1.0 } else { max_g };
+    let max_b = if max_b <= 0.0 { 1.0 } else { max_b };
 
     let max_all = max_r.max(max_g).max(max_b);
 

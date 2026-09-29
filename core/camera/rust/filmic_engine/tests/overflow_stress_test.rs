@@ -8,6 +8,16 @@ use filmic_engine::{
     pipeline::{RgbBuffer, raw::merge_burst_frames},
 };
 
+const SECOND_OVERFLOW_DIM: u32 = 2;
+const OVERSIZED_DIM: u32 = 20_000;
+const JPEG_MAX_QUALITY: u8 = 100;
+const DUMMY_BURST_LEN: usize = 16;
+const SHORT_FRAME_WIDTH: u32 = 8;
+const SHORT_FRAME_HEIGHT: u32 = 8;
+const SHORT_FRAME_LEN: usize = 10;
+const SINGLE_FRAME_LEN: u8 = 128;
+const SINGLE_FRAME_DIM: u32 = 4;
+
 /// `RgbBuffer::try_new_rgb(u32::MAX, u32::MAX)` must return an overflow
 /// error — the product `MAX * MAX * 3` far exceeds `usize::MAX`.
 #[test]
@@ -25,7 +35,7 @@ fn test_rgb_buffer_max_dimensions_overflow() {
 /// must be caught: `u32::MAX × 2` overflows at the `* 3` multiplication.
 #[test]
 fn test_rgb_buffer_single_overflow_dimension() {
-    let result = RgbBuffer::try_new_rgb(u32::MAX, 2);
+    let result = RgbBuffer::try_new_rgb(u32::MAX, SECOND_OVERFLOW_DIM);
     let err = result.expect_err("u32::MAX × 2 × 3 overflows usize");
     let msg = err.to_string();
     assert!(
@@ -38,8 +48,7 @@ fn test_rgb_buffer_single_overflow_dimension() {
 /// guard must still be rejected.
 #[test]
 fn test_rgb_buffer_exceeds_max_allocation() {
-    // 20_000 × 20_000 × 3 = 1.2 GB > 1 GiB limit
-    let result = RgbBuffer::try_new_rgb(20_000, 20_000);
+    let result = RgbBuffer::try_new_rgb(OVERSIZED_DIM, OVERSIZED_DIM);
     let err = result.expect_err("1.2 GB allocation must be rejected by the 1 GiB guard");
     let msg = err.to_string();
     assert!(
@@ -52,7 +61,7 @@ fn test_rgb_buffer_exceeds_max_allocation() {
 /// an error instead of panicking.
 #[test]
 fn test_encode_to_jpeg_overflow_dimensions() {
-    let result = encode_to_jpeg(u32::MAX, u32::MAX, &[], 100);
+    let result = encode_to_jpeg(u32::MAX, u32::MAX, &[], JPEG_MAX_QUALITY);
     let err = result.expect_err("JPEG encoding with u32::MAX dims must fail");
     assert!(
         err.contains("overflow") || err.contains("does not match"),
@@ -64,8 +73,8 @@ fn test_encode_to_jpeg_overflow_dimensions() {
 /// height` and return an error.
 #[test]
 fn test_merge_burst_frames_overflow_dimensions() {
-    let frame1: &[u8] = &[0; 16];
-    let frame2: &[u8] = &[0; 16];
+    let frame1: &[u8] = &[0; DUMMY_BURST_LEN];
+    let frame2: &[u8] = &[0; DUMMY_BURST_LEN];
 
     let result = merge_burst_frames(vec![frame1, frame2], u32::MAX, u32::MAX);
     let err = result.expect_err("merge with u32::MAX dims must fail");
@@ -80,13 +89,14 @@ fn test_merge_burst_frames_overflow_dimensions() {
 /// valid (non-overflowing) dimensions must return a clear error.
 #[test]
 fn test_merge_burst_frames_short_frame_error() {
-    const WIDTH: u32 = 8;
-    const HEIGHT: u32 = 8;
-    // Expected: 8 * 4 * 8 = 256 bytes per frame (RGBA_CHANNELS = 4)
-    let short_frame: &[u8] = &[0; 10];
-    let another_short: &[u8] = &[0; 10];
+    let short_frame: &[u8] = &[0; SHORT_FRAME_LEN];
+    let another_short: &[u8] = &[0; SHORT_FRAME_LEN];
 
-    let result = merge_burst_frames(vec![short_frame, another_short], WIDTH, HEIGHT);
+    let result = merge_burst_frames(
+        vec![short_frame, another_short],
+        SHORT_FRAME_WIDTH,
+        SHORT_FRAME_HEIGHT,
+    );
     let err = result.expect_err("frames shorter than expected must be rejected");
     let msg = err.to_string();
     assert!(
@@ -99,10 +109,10 @@ fn test_merge_burst_frames_short_frame_error() {
 /// Verify it produces the exact same bytes.
 #[test]
 fn test_merge_burst_single_frame_passthrough() {
-    let frame: Vec<u8> = (0..128).collect();
+    let frame: Vec<u8> = (0..SINGLE_FRAME_LEN).collect();
 
-    let result =
-        merge_burst_frames(vec![frame.as_slice()], 4, 4).expect("single-frame merge must succeed");
+    let result = merge_burst_frames(vec![frame.as_slice()], SINGLE_FRAME_DIM, SINGLE_FRAME_DIM)
+        .expect("single-frame merge must succeed");
 
     assert_eq!(
         result.as_ref(),

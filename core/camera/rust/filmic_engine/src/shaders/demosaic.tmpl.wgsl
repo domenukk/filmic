@@ -21,6 +21,7 @@ const NEIGHBORHOOD_SIZE: u32 = 25u;
 const CENTER_IDX: u32 = 12u;
 const DPC_NEIGHBORS: u32 = 8u;
 const MHC_SCALE: f32 = 0.125;
+const MHC_OVERSHOOT_LIMIT: f32 = 0.04;
 const GIC_NEIGHBOR_WEIGHT: f32 = 0.25;
 const GIC_BLEND_FACTOR: f32 = 0.25;
 const OPAQUE_ALPHA: f32 = 1.0;
@@ -53,46 +54,58 @@ fn load_neighborhood_shared(lx: i32, ly: i32) -> array<f32, NEIGHBORHOOD_SIZE> {
 
 // MHC kernel for G at R/B location (5×5)
 fn mhc_green_at_rb(n: array<f32, NEIGHBORHOOD_SIZE>) -> f32 {
-    return (
+    let raw_g = (
         -n[2]
         + 2.0 * n[7]
         - n[10] + 2.0 * n[11] + 4.0 * n[CENTER_IDX] + 2.0 * n[13] - n[14]
         + 2.0 * n[17]
         - n[22]
     ) * MHC_SCALE;
+    let g_min = min(min(n[7], n[11]), min(n[13], n[17])) - MHC_OVERSHOOT_LIMIT;
+    let g_max = max(max(n[7], n[11]), max(n[13], n[17])) + MHC_OVERSHOOT_LIMIT;
+    return clamp(raw_g, g_min, g_max);
 }
 
 // MHC kernel for R at G in R row, B column (or B at G in B row, R column)
 fn mhc_rb_at_green_same_row(n: array<f32, NEIGHBORHOOD_SIZE>) -> f32 {
-    return (
+    let raw_rb = (
         0.5 * n[2]
         - n[6] - n[8]
         - n[10] + 4.0 * n[11] + 5.0 * n[CENTER_IDX] + 4.0 * n[13] - n[14]
         - n[16] - n[18]
         + 0.5 * n[22]
     ) * MHC_SCALE;
+    let rb_min = min(n[11], n[13]) - MHC_OVERSHOOT_LIMIT;
+    let rb_max = max(n[11], n[13]) + MHC_OVERSHOOT_LIMIT;
+    return clamp(raw_rb, rb_min, rb_max);
 }
 
 // MHC kernel for R at G in B row, R column (or B at G in R row, B column)
 fn mhc_rb_at_green_same_col(n: array<f32, NEIGHBORHOOD_SIZE>) -> f32 {
-    return (
+    let raw_rb = (
         -n[2]
         - n[6] + 4.0 * n[7] - n[8]
         + 0.5 * n[10] + 5.0 * n[CENTER_IDX] + 0.5 * n[14]
         - n[16] + 4.0 * n[17] - n[18]
         - n[22]
     ) * MHC_SCALE;
+    let rb_min = min(n[7], n[17]) - MHC_OVERSHOOT_LIMIT;
+    let rb_max = max(n[7], n[17]) + MHC_OVERSHOOT_LIMIT;
+    return clamp(raw_rb, rb_min, rb_max);
 }
 
 // MHC kernel for R at B location (or B at R location)
 fn mhc_rb_at_opposite(n: array<f32, NEIGHBORHOOD_SIZE>) -> f32 {
-    return (
+    let raw_rb = (
         -1.5 * n[2]
         + 2.0 * n[6] + 2.0 * n[8]
         - 1.5 * n[10] + 6.0 * n[CENTER_IDX] - 1.5 * n[14]
         + 2.0 * n[16] + 2.0 * n[18]
         - 1.5 * n[22]
     ) * MHC_SCALE;
+    let rb_min = min(min(n[6], n[8]), min(n[16], n[18])) - MHC_OVERSHOOT_LIMIT;
+    let rb_max = max(max(n[6], n[8]), max(n[16], n[18])) + MHC_OVERSHOOT_LIMIT;
+    return clamp(raw_rb, rb_min, rb_max);
 }
 
 @compute @workgroup_size(WG_WIDTH, WG_HEIGHT)
@@ -177,7 +190,7 @@ fn main(
         color = vec3<f32>(r, g, b);
     }
 
-    color = max(color, vec3<f32>(0.0));
+    color = clamp(color, vec3<f32>(0.0), vec3<f32>(1.0));
     let pixel = RgbaPixel(color, OPAQUE_ALPHA);
 //!if BUFFER_MODE
     output_pixels[u32(coords.y) * u32(pc.width) + u32(coords.x)] = pixel;

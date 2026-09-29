@@ -1,17 +1,27 @@
 use super::*;
-use crate::recipe::FilmRecipe;
+use crate::{
+    constants::{TIFF_BE_HEADER, TIFF_LE_HEADER, U8_MAX_MODULUS, U8_MODULUS},
+    recipe::FilmRecipe,
+};
+
+const GRADIENT_PRIME_A: usize = 13;
+const GRADIENT_PRIME_B: usize = 7;
+const GRADIENT_PRIME_C: usize = 3;
+const GRADIENT_PRIME_D: usize = 5;
+const GRADIENT_OFFSET_D: usize = 50;
 
 fn is_software_vulkan() -> bool {
-    if let Ok(engine) = crate::vulkan::engine::VulkanEngine::new() {
-        let Ok((_, name)) = engine.pick_physical_device() else {
-            return false;
-        };
-        let lower_name = name.to_lowercase();
-        if lower_name.contains("llvmpipe") || lower_name.contains("lavapipe") {
-            return true;
+    static IS_SW: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *IS_SW.get_or_init(|| {
+        if let Ok(engine) = crate::vulkan::engine::VulkanEngine::new() {
+            let Ok((_, name)) = engine.pick_physical_device() else {
+                return false;
+            };
+            let lower_name = name.to_lowercase();
+            return lower_name.contains("llvmpipe") || lower_name.contains("lavapipe");
         }
-    }
-    false
+        false
+    })
 }
 
 #[test]
@@ -36,7 +46,7 @@ fn test_process_burst_internal() {
     let jpeg_bytes = result.jpeg.unwrap();
 
     assert!(!jpeg_bytes.is_empty());
-    assert!(jpeg_bytes.starts_with(&[0xFF, 0xD8])); // JPEG SOI
+    assert!(jpeg_bytes.starts_with(&JPEG_SOI_MARKER));
 }
 
 #[test]
@@ -88,11 +98,7 @@ fn test_pixel_outputs_and_color_science() {
     let expected_bayer8_len = (width * height) as usize;
     let mut raw_bytes = vec![0u8; expected_bayer8_len];
     for (i, pixel) in raw_bytes.iter_mut().enumerate().take(expected_bayer8_len) {
-        // % 255 guarantees value fits in u8
-        #[allow(clippy::cast_possible_truncation)]
-        {
-            *pixel = ((i * 13) % 255) as u8;
-        }
+        *pixel = u8::try_from((i * GRADIENT_PRIME_A) % U8_MAX_MODULUS).expect("fits in u8");
     }
 
     let recipe1 = FilmRecipe {
@@ -135,8 +141,7 @@ fn test_export_dng_produces_valid_file() {
 
     let written_bytes = output.into_inner();
     assert!(!written_bytes.is_empty());
-    // Check for TIFF header (II or MM)
-    assert!(written_bytes.starts_with(b"II\x2A\x00") || written_bytes.starts_with(b"MM\x00\x2A"));
+    assert!(written_bytes.starts_with(TIFF_LE_HEADER) || written_bytes.starts_with(TIFF_BE_HEADER));
 }
 
 #[test]
@@ -151,7 +156,7 @@ fn test_export_dng_16bit() {
 
     let written_bytes = output.into_inner();
     assert!(!written_bytes.is_empty());
-    assert!(written_bytes.starts_with(b"II\x2A\x00") || written_bytes.starts_with(b"MM\x00\x2A"));
+    assert!(written_bytes.starts_with(TIFF_LE_HEADER) || written_bytes.starts_with(TIFF_BE_HEADER));
 }
 
 #[test]
@@ -169,11 +174,7 @@ fn test_tonemap_mode_processing() {
     let mut raw_bytes = vec![128u8; expected_bayer8_len];
     // Add some gradients
     for (i, pixel) in raw_bytes.iter_mut().enumerate() {
-        // % 255 guarantees value fits in u8
-        #[allow(clippy::cast_possible_truncation)]
-        {
-            *pixel = ((i * 7) % 255) as u8;
-        }
+        *pixel = u8::try_from((i * GRADIENT_PRIME_B) % U8_MAX_MODULUS).expect("fits in u8");
     }
 
     // AgX tonemap
@@ -255,11 +256,7 @@ fn test_preview_pipeline_skips_raw_grading() {
     let rgb_size = (width * height * 3) as usize;
     let mut rgb_bytes = vec![100u8; rgb_size];
     for (i, pixel) in rgb_bytes.iter_mut().enumerate() {
-        // % 255 guarantees value fits in u8
-        #[allow(clippy::cast_possible_truncation)]
-        {
-            *pixel = ((i * 3) % 255) as u8;
-        }
+        *pixel = u8::try_from((i * GRADIENT_PRIME_C) % U8_MAX_MODULUS).expect("fits in u8");
     }
 
     // Case 1: Preview with no raw processing (is_raw = 0). High black level set in recipe.
@@ -319,7 +316,7 @@ fn test_pre_demosaic_corrections_and_mhc() {
     // Create a background of 0s, with a single extremely hot/defective pixel (255) in the center (coords 8, 8)
     let mut raw_bytes = vec![0u8; expected_bayer8_len];
     let center_index = (8 * width + 8) as usize;
-    raw_bytes[center_index] = 255;
+    raw_bytes[center_index] = u8::MAX;
 
     // Recipe with DPC enabled (default) and is_raw = 1
     let recipe_with_dpc = FilmRecipe {
@@ -362,11 +359,8 @@ fn test_log_encode_decode_roundtrip() {
     let mut rgba_bytes = vec![128u8; rgba_size];
     // Create a simple gradient so we have non-trivial pixel values.
     for (i, pixel) in rgba_bytes.iter_mut().enumerate() {
-        // % 256 guarantees value fits in u8
-        #[allow(clippy::cast_possible_truncation)]
-        {
-            *pixel = ((i * 5 + 50) % 256) as u8;
-        }
+        *pixel = u8::try_from((i * GRADIENT_PRIME_D + GRADIENT_OFFSET_D) % U8_MODULUS)
+            .expect("fits in u8");
     }
 
     // Step 1: Process with log_mode=1 (encode) — applies LOG curve to output

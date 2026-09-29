@@ -25,3 +25,8 @@ target
 .agents/
 ORIGINAL_REQUEST.md
 *.wgsl.processed
+# Flutter / Dart generated artifacts
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+*.dill

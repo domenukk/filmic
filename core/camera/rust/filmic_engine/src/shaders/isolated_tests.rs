@@ -42,8 +42,11 @@ mod tests {
         }
     }
 
-    #[test]
-    fn test_color_space_transforms() {
+    fn run_isolated_color_test(
+        mode: u32,
+        original_pixels: &[f32],
+        workgroups_x: u32,
+    ) -> Option<Vec<f32>> {
         let engine = VulkanEngine::new().expect("Vulkan should be available on this host");
         let (p_device, _) = engine.pick_physical_device().unwrap();
 
@@ -66,10 +69,8 @@ mod tests {
         // SAFETY: `device` is valid and queue family 0 with index 0 was requested at creation.
         let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
 
-        let original_pixels: Vec<f32> = vec![0.2, 0.5, 0.8, 1.0];
-        // Test buffers are a handful of floats — always fits in u64.
-        #[allow(clippy::cast_possible_truncation)]
-        let size_in_bytes = (original_pixels.len() * size_of::<f32>()) as u64;
+        let size_in_bytes =
+            u64::try_from(size_of_val(original_pixels)).expect("buffer size fits in u64");
 
         let gpu_buffer = crate::vulkan::memory::GpuBuffer::new(
             &engine.instance,
@@ -79,7 +80,7 @@ mod tests {
             vk::BufferUsageFlags::STORAGE_BUFFER,
         )
         .unwrap();
-        gpu_buffer.write_data(&device, &original_pixels).unwrap();
+        gpu_buffer.write_data(&device, original_pixels).unwrap();
 
         if !device_supports_push_constants(&engine.instance, p_device) {
             eprintln!("SKIPPED: device push constants limit too small for PushConstants struct");
@@ -88,13 +89,13 @@ mod tests {
             unsafe {
                 device.destroy_device(None);
             }
-            return;
+            return None;
         }
 
         let wgsl_code =
-            crate::shaders::shader_bindings::embedded::isolated_color_test::Params { mode: 0 }
+            crate::shaders::shader_bindings::embedded::isolated_color_test::Params { mode }
                 .expand()
-                .expect("Failed to render isolated_color_test(mode=0)");
+                .expect("Failed to render isolated_color_test");
         let shader_module = crate::vulkan::pipeline::create_compute_shader(&device, &wgsl_code)
             .expect("Failed to create shader");
 
@@ -116,7 +117,11 @@ mod tests {
                 &device,
                 queue,
                 queue_family_index,
-                &crate::vulkan::pipeline::DispatchWorkgroups { x: 4, y: 1, z: 1 },
+                &crate::vulkan::pipeline::DispatchWorkgroups {
+                    x: workgroups_x,
+                    y: 1,
+                    z: 1,
+                },
                 &push_constants,
             )
             .expect("Failed to dispatch compute workload!");
@@ -124,13 +129,6 @@ mod tests {
         let output_pixels: Vec<f32> = gpu_buffer
             .read_data(&device, original_pixels.len())
             .unwrap();
-
-        let tolerance = 0.001;
-        assert!((output_pixels[0] - 0.0331).abs() < tolerance);
-        assert!((output_pixels[1] - 0.2140).abs() < tolerance);
-        assert!((output_pixels[2] - 0.6038).abs() < tolerance);
-
-        println!("SUCCESS! Color space transformation (sRGB to linear) verified on GPU!");
 
         compute_dispatcher.destroy(&device);
         gpu_buffer.destroy(&device);
@@ -138,92 +136,27 @@ mod tests {
         unsafe {
             device.destroy_device(None);
         }
+
+        Some(output_pixels)
+    }
+
+    #[test]
+    fn test_color_space_transforms() {
+        let Some(output_pixels) = run_isolated_color_test(0, &[0.2, 0.5, 0.8, 1.0], 4) else {
+            return;
+        };
+        let tolerance = 0.001;
+        assert!((output_pixels[0] - 0.0331).abs() < tolerance);
+        assert!((output_pixels[1] - 0.2140).abs() < tolerance);
+        assert!((output_pixels[2] - 0.6038).abs() < tolerance);
     }
 
     #[test]
     fn test_halation_blending() {
-        let engine = VulkanEngine::new().expect("Vulkan should be available on this host");
-        let (p_device, _) = engine.pick_physical_device().unwrap();
-
-        let queue_family_index = 0;
-        let queue_priorities = [1.0];
-        let queue_create_info = vk::DeviceQueueCreateInfo::default()
-            .queue_family_index(queue_family_index)
-            .queue_priorities(&queue_priorities);
-
-        let device_create_info = vk::DeviceCreateInfo::default()
-            .queue_create_infos(std::slice::from_ref(&queue_create_info));
-
-        // SAFETY: `p_device` is a valid physical device and `device_create_info` is properly initialized.
-        let device = unsafe {
-            engine
-                .instance
-                .create_device(p_device, &device_create_info, None)
-        }
-        .unwrap();
-        // SAFETY: `device` is valid and queue family 0 with index 0 was requested at creation.
-        let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
-
         // Test a highlight pixel (0.9, 0.9, 0.9) where luma > 0.6
-        let original_pixels: Vec<f32> = vec![0.9, 0.9, 0.9, 1.0];
-        // Test buffers are a handful of floats — always fits in u64.
-        #[allow(clippy::cast_possible_truncation)]
-        let size_in_bytes = (original_pixels.len() * size_of::<f32>()) as u64;
-
-        let gpu_buffer = crate::vulkan::memory::GpuBuffer::new(
-            &engine.instance,
-            p_device,
-            &device,
-            size_in_bytes,
-            vk::BufferUsageFlags::STORAGE_BUFFER,
-        )
-        .unwrap();
-        gpu_buffer.write_data(&device, &original_pixels).unwrap();
-
-        if !device_supports_push_constants(&engine.instance, p_device) {
-            eprintln!("SKIPPED: device push constants limit too small for PushConstants struct");
-            gpu_buffer.destroy(&device);
-            // SAFETY: No GPU work was submitted, safe to destroy.
-            unsafe {
-                device.destroy_device(None);
-            }
+        let Some(output_pixels) = run_isolated_color_test(1, &[0.9, 0.9, 0.9, 1.0], 1) else {
             return;
-        }
-
-        let wgsl_code =
-            crate::shaders::shader_bindings::embedded::isolated_color_test::Params { mode: 1 }
-                .expand()
-                .expect("Failed to render isolated_color_test(mode=1)");
-        let shader_module = crate::vulkan::pipeline::create_compute_shader(&device, &wgsl_code)
-            .expect("Failed to create shader");
-
-        let compute_dispatcher = crate::vulkan::pipeline::ComputeDispatcher::new(
-            &engine.instance,
-            p_device,
-            &device,
-            &shader_module,
-            gpu_buffer.buffer,
-            size_in_bytes,
-        )
-        .expect("Failed to build compute pipeline context");
-        drop(shader_module);
-
-        let push_constants = crate::vulkan::pipeline::PushConstants::default();
-
-        compute_dispatcher
-            .dispatch(
-                &device,
-                queue,
-                queue_family_index,
-                &crate::vulkan::pipeline::DispatchWorkgroups { x: 1, y: 1, z: 1 },
-                &push_constants,
-            )
-            .expect("Failed to dispatch compute workload!");
-
-        let output_pixels: Vec<f32> = gpu_buffer
-            .read_data(&device, original_pixels.len())
-            .unwrap();
-
+        };
         // blurred_luma = 0.9 -> bloom = (0.9 - 0.6) * 1.0 * 0.7 = 0.21
         // R = 0.9 + 0.21 = 1.11
         // G = 0.9 + 0.0525 = 0.9525
@@ -232,112 +165,16 @@ mod tests {
         assert!((output_pixels[0] - 1.11).abs() < tolerance);
         assert!((output_pixels[1] - 0.9525).abs() < tolerance);
         assert!((output_pixels[2] - 0.9).abs() < tolerance);
-
-        println!("SUCCESS! Halation blending (warm highlight bloom) verified on GPU!");
-
-        compute_dispatcher.destroy(&device);
-        gpu_buffer.destroy(&device);
-        // SAFETY: `device` is a valid logical device and all GPU work has completed.
-        unsafe {
-            device.destroy_device(None);
-        }
     }
 
     #[test]
     fn test_hsl_shifts() {
-        let engine = VulkanEngine::new().expect("Vulkan should be available on this host");
-        let (p_device, _) = engine.pick_physical_device().unwrap();
-
-        let queue_family_index = 0;
-        let queue_priorities = [1.0];
-        let queue_create_info = vk::DeviceQueueCreateInfo::default()
-            .queue_family_index(queue_family_index)
-            .queue_priorities(&queue_priorities);
-
-        let device_create_info = vk::DeviceCreateInfo::default()
-            .queue_create_infos(std::slice::from_ref(&queue_create_info));
-
-        // SAFETY: `p_device` is a valid physical device and `device_create_info` is properly initialized.
-        let device = unsafe {
-            engine
-                .instance
-                .create_device(p_device, &device_create_info, None)
-        }
-        .unwrap();
-        // SAFETY: `device` is valid and queue family 0 with index 0 was requested at creation.
-        let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
-
-        let original_pixels: Vec<f32> = vec![0.2, 0.4, 0.6, 1.0];
-        // Test buffers are a handful of floats — always fits in u64.
-        #[allow(clippy::cast_possible_truncation)]
-        let size_in_bytes = (original_pixels.len() * size_of::<f32>()) as u64;
-
-        let gpu_buffer = crate::vulkan::memory::GpuBuffer::new(
-            &engine.instance,
-            p_device,
-            &device,
-            size_in_bytes,
-            vk::BufferUsageFlags::STORAGE_BUFFER,
-        )
-        .unwrap();
-        gpu_buffer.write_data(&device, &original_pixels).unwrap();
-
-        if !device_supports_push_constants(&engine.instance, p_device) {
-            eprintln!("SKIPPED: device push constants limit too small for PushConstants struct");
-            gpu_buffer.destroy(&device);
-            // SAFETY: No GPU work was submitted, safe to destroy.
-            unsafe {
-                device.destroy_device(None);
-            }
+        let Some(output_pixels) = run_isolated_color_test(2, &[0.2, 0.4, 0.6, 1.0], 1) else {
             return;
-        }
-
-        let wgsl_code =
-            crate::shaders::shader_bindings::embedded::isolated_color_test::Params { mode: 2 }
-                .expand()
-                .expect("Failed to render isolated_color_test(mode=2)");
-        let shader_module = crate::vulkan::pipeline::create_compute_shader(&device, &wgsl_code)
-            .expect("Failed to create shader");
-
-        let compute_dispatcher = crate::vulkan::pipeline::ComputeDispatcher::new(
-            &engine.instance,
-            p_device,
-            &device,
-            &shader_module,
-            gpu_buffer.buffer,
-            size_in_bytes,
-        )
-        .expect("Failed to build compute pipeline context");
-        drop(shader_module);
-
-        let push_constants = crate::vulkan::pipeline::PushConstants::default();
-
-        compute_dispatcher
-            .dispatch(
-                &device,
-                queue,
-                queue_family_index,
-                &crate::vulkan::pipeline::DispatchWorkgroups { x: 1, y: 1, z: 1 },
-                &push_constants,
-            )
-            .expect("Failed to dispatch compute workload!");
-
-        let output_pixels: Vec<f32> = gpu_buffer
-            .read_data(&device, original_pixels.len())
-            .unwrap();
-
+        };
         // luma = 0.2*0.2126 + 0.4*0.7152 + 0.6*0.0722 = 0.0425 + 0.2861 + 0.0433 = 0.3719
         // R = 0.3719 + (0.2 - 0.3719)*2.0 = 0.3719 - 0.3438 = 0.028
         let tolerance = 0.005;
         assert!((output_pixels[0] - 0.028).abs() < tolerance);
-
-        println!("SUCCESS! HSL/Saturation shift verified on GPU!");
-
-        compute_dispatcher.destroy(&device);
-        gpu_buffer.destroy(&device);
-        // SAFETY: `device` is a valid logical device and all GPU work has completed.
-        unsafe {
-            device.destroy_device(None);
-        }
     }
 }

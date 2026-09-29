@@ -1,33 +1,38 @@
-use filmic_engine::vulkan::{engine::VulkanEngine, pipeline::create_compute_shader};
+use filmic_engine::{
+    constants::{RGBA_CHANNELS, SPIRV_WORD_BYTES},
+    vulkan::{
+        engine::VulkanEngine,
+        memory::{GpuImage3D, UploadContext},
+        pipeline::create_compute_shader,
+    },
+};
+
+const DEFAULT_QUEUE_PRIORITY: f32 = 1.0;
+const LUT_TEST_SIZE: u32 = 16;
+const UNIT_FLOAT: f32 = 1.0;
 
 #[test]
 fn test_headless_vulkan_init() {
-    // Attempt to bootstrap exactly the same way CameraX will inside Android
     let engine = VulkanEngine::new()
         .expect("Failed to create headless Vulkan Instance. Is Lavapipe missing?");
 
-    // Pick the device (We want it to gracefully lock onto CPU / Lavapipe without hanging)
     let (_device, name) = engine
         .pick_physical_device()
         .expect("Failed to locate any valid Vulkan Rendering Device!");
 
     println!("Successfully Bootstrapped Headless Vulkan Context!");
     println!("Selected Render Device: {name:?}");
-
-    // As long as this executes without panicking, the core `ash` boundary is completely safe!
 }
 
 #[test]
-
 fn test_pass_through_compute_shader_compilation() {
     let engine = VulkanEngine::new().expect("Failed to create Vulkan Engine");
     let (physical_device, _) = engine
         .pick_physical_device()
         .expect("Failed to pick device");
 
-    // Initialize a dummy ash::Device to test compilation
     let queue_family_index = 0;
-    let queue_priorities = [1.0];
+    let queue_priorities = [DEFAULT_QUEUE_PRIORITY];
     let queue_create_info = ash::vk::DeviceQueueCreateInfo::default()
         .queue_family_index(queue_family_index)
         .queue_priorities(&queue_priorities);
@@ -42,7 +47,6 @@ fn test_pass_through_compute_shader_compilation() {
             .expect("Device creation failed")
     };
 
-    // Test that WGSL from `passthrough.tmpl.wgsl` properly translates to Vulkan SPIR-V
     let shader = create_compute_shader(
         &device,
         filmic_engine::shaders::shader_bindings::passthrough::SOURCE,
@@ -50,10 +54,9 @@ fn test_pass_through_compute_shader_compilation() {
     .expect("Failed to create shader");
     drop(shader);
 
-    // Also verify that `ycbcr_convert.tmpl.wgsl` combined-image-sampler SPIR-V loads cleanly
     let ycbcr_spv = include_bytes!(concat!(env!("OUT_DIR"), "/ycbcr_convert.spv"));
     let ycbcr_words: Vec<u32> = ycbcr_spv
-        .as_chunks::<4>()
+        .as_chunks::<SPIRV_WORD_BYTES>()
         .0
         .iter()
         .copied()
@@ -75,15 +78,14 @@ fn test_pass_through_compute_shader_compilation() {
 }
 
 #[test]
-
-fn test_gpu_image_3d_allocation() {
+fn test_gpu_image_3d_allocation_and_staged_upload() {
     let engine = VulkanEngine::new().expect("Failed to create Vulkan Engine");
     let (physical_device, _) = engine
         .pick_physical_device()
         .expect("Failed to pick device");
 
     let queue_family_index = 0;
-    let queue_priorities = [1.0];
+    let queue_priorities = [DEFAULT_QUEUE_PRIORITY];
     let queue_create_info = ash::vk::DeviceQueueCreateInfo::default()
         .queue_family_index(queue_family_index)
         .queue_priorities(&queue_priorities);
@@ -98,50 +100,41 @@ fn test_gpu_image_3d_allocation() {
             .expect("Device creation failed")
     };
 
-    let size = 16;
-    let result = filmic_engine::vulkan::memory::GpuImage3D::new(
-        &engine.instance,
-        physical_device,
-        &device,
-        size,
-    );
-    result.as_ref().expect("Failed to allocate 3D Image");
-    let gpu_image = result.unwrap();
+    let gpu_image = GpuImage3D::new(&engine.instance, physical_device, &device, LUT_TEST_SIZE)
+        .expect("Failed to allocate 3D Image");
 
-    let dummy_floats = vec![1.0; (size * size * size * 4) as usize];
+    let dummy_floats =
+        vec![UNIT_FLOAT; (LUT_TEST_SIZE * LUT_TEST_SIZE * LUT_TEST_SIZE) as usize * RGBA_CHANNELS];
 
-    #[cfg(target_vendor = "apple")]
-    let write_result = {
-        let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
-        let pool_info = ash::vk::CommandPoolCreateInfo::default()
-            .queue_family_index(queue_family_index)
-            .flags(ash::vk::CommandPoolCreateFlags::TRANSIENT);
-        let command_pool = unsafe { device.create_command_pool(&pool_info, None).unwrap() };
+    let data_bytes = (dummy_floats.len() * size_of::<f32>()) as u64;
+    gpu_image
+        .write_data(&device, &dummy_floats, data_bytes)
+        .expect("Direct write_data to 3D Image should succeed");
 
-        let upload_ctx = filmic_engine::vulkan::memory::UploadContext {
-            instance: &engine.instance,
-            p_device: physical_device,
-            device: &device,
-            queue,
-            command_pool,
-        };
-        let res = gpu_image.write_data_staged(&upload_ctx, &dummy_floats, size);
-
-        unsafe {
-            device.destroy_command_pool(command_pool, None);
-        }
-        res
+    let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
+    let pool_info = ash::vk::CommandPoolCreateInfo::default()
+        .queue_family_index(queue_family_index)
+        .flags(ash::vk::CommandPoolCreateFlags::TRANSIENT);
+    let command_pool = unsafe {
+        device
+            .create_command_pool(&pool_info, None)
+            .expect("Command pool creation should succeed")
     };
 
-    #[cfg(not(target_vendor = "apple"))]
-    let write_result = {
-        let data_bytes = (dummy_floats.len() * 4) as u64;
-        gpu_image.write_data(&device, &dummy_floats, data_bytes)
+    let upload_ctx = UploadContext {
+        instance: &engine.instance,
+        p_device: physical_device,
+        device: &device,
+        queue,
+        command_pool,
     };
+    gpu_image
+        .write_data_staged(&upload_ctx, &dummy_floats, LUT_TEST_SIZE)
+        .expect("Staged write_data_staged to 3D Image should succeed");
 
-    write_result
-        .as_ref()
-        .expect("Failed to write data to 3D Image");
+    unsafe {
+        device.destroy_command_pool(command_pool, None);
+    }
 
     gpu_image.destroy(&device);
 

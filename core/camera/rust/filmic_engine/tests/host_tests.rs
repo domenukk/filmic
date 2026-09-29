@@ -55,19 +55,24 @@ fn test_encode_jpeg_embeds_icc_profile() {
 /// Different quality values must produce different-sized JPEG outputs —
 /// lower quality = smaller file, higher quality = larger file.
 #[test]
-#[allow(clippy::cast_possible_truncation)] // (i * 37 + 73) % 256 always fits in u8.
 fn test_encode_jpeg_quality_affects_output_size() {
+    use filmic_engine::constants::U8_MODULUS;
     const WIDTH: u32 = 32;
     const HEIGHT: u32 = 32;
+    const GRADIENT_STRIDE: usize = 37;
+    const GRADIENT_OFFSET: usize = 73;
+    const LOW_QUALITY: u8 = 10;
+    const HIGH_QUALITY: u8 = 100;
 
     let mut buffer = RgbBuffer::try_new_rgb(WIDTH, HEIGHT).expect("alloc");
     // Non-trivial content so compression differences are visible
     for (i, byte) in buffer.pixels.iter_mut().enumerate() {
-        *byte = ((i * 37 + 73) % 256) as u8;
+        *byte = u8::try_from((i * GRADIENT_STRIDE + GRADIENT_OFFSET) % U8_MODULUS)
+            .expect("modulo U8_MODULUS fits in u8");
     }
 
-    let jpeg_low = encode_jpeg(&buffer, 10).expect("low quality encode");
-    let jpeg_high = encode_jpeg(&buffer, 100).expect("high quality encode");
+    let jpeg_low = encode_jpeg(&buffer, LOW_QUALITY).expect("low quality encode");
+    let jpeg_high = encode_jpeg(&buffer, HIGH_QUALITY).expect("high quality encode");
 
     assert!(
         jpeg_high.len() > jpeg_low.len(),
@@ -117,8 +122,6 @@ fn test_export_dng_16bit() {
 /// `FilmRecipe` must survive a full JSON serialization roundtrip with all
 /// fields preserved exactly, including strings, integers, and floats.
 #[test]
-// Exact bit-pattern comparison is intentional.
-#[allow(clippy::float_cmp)]
 fn test_film_recipe_json_roundtrip() {
     let original = FilmRecipe {
         name: "Sunday Morning".to_string(),
@@ -142,11 +145,11 @@ fn test_film_recipe_json_roundtrip() {
     assert_eq!(restored.author, "Camera Zero");
     assert_eq!(restored.description, "Classic film emulation");
     assert_eq!(restored.iso, 400);
-    assert_eq!(restored.temperature, 5600.0);
-    assert_eq!(restored.tint, -3.5);
-    assert_eq!(restored.saturation, 0.95);
-    assert_eq!(restored.contrast, 1.1);
-    assert_eq!(restored.grain_amount, 0.3);
+    assert_eq!(restored.temperature.to_bits(), 5600.0_f32.to_bits());
+    assert_eq!(restored.tint.to_bits(), (-3.5_f32).to_bits());
+    assert_eq!(restored.saturation.to_bits(), 0.95_f32.to_bits());
+    assert_eq!(restored.contrast.to_bits(), 1.1_f32.to_bits());
+    assert_eq!(restored.grain_amount.to_bits(), 0.3_f32.to_bits());
     assert_eq!(restored.tonemap_mode, 1);
 }
 

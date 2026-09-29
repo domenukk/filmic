@@ -563,21 +563,35 @@ impl VulkanContext {
         // SAFETY: Queue family and index are within valid ranges.
         let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
 
-        let preview_pipeline = PreviewPipeline::new(
+        let preview_pipeline = match PreviewPipeline::new(
             &engine.entry,
             &engine.instance,
             &device,
             physical_device,
             surface,
-        )
-        .ok();
+        ) {
+            Ok(pipeline) => Some(pipeline),
+            Err(e) => {
+                log::warn!(
+                    "PreviewPipeline initialization failed (continuing without swapchain preview): {e}"
+                );
+                None
+            }
+        };
 
-        let gpu_pipeline = crate::vulkan::gpu_pipeline::GpuPipeline::new(
+        let gpu_pipeline = match crate::vulkan::gpu_pipeline::GpuPipeline::new(
             &engine.instance,
             physical_device,
             &device,
-        )
-        .ok();
+        ) {
+            Ok(pipeline) => Some(pipeline),
+            Err(e) => {
+                log::warn!(
+                    "GpuPipeline initialization failed (continuing without compute pipeline): {e}"
+                );
+                None
+            }
+        };
 
         Ok(Self {
             engine,

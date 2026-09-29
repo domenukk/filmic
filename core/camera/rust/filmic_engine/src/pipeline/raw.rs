@@ -84,19 +84,13 @@ const MIN_PIXEL_VALUE_U16: u16 = 0;
 /// The input is raw bytes from a `RasterDepth::Depth16` raster (little-endian u16
 /// values packed as `[lo, hi, lo, hi, …]`). Each u16 is right-shifted by 8, which
 /// always yields a value in `[0, 255]`.
+/// Scales a slice of 16-bit LE bytes down to 8-bit by taking the high byte (`[lo, hi] -> hi`).
 fn scale_16bit_to_8bit(u16_bytes: &[u8]) -> Vec<u8> {
     u16_bytes
         .as_chunks::<BYTES_PER_U16_USIZE>()
         .0
         .iter()
-        .map(|chunk| {
-            let val = u16::from_le_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]);
-            // Right-shift by 8 always produces a value in [0, 255]
-            #[allow(clippy::cast_possible_truncation)]
-            {
-                (val >> BITS_PER_BYTE) as u8
-            }
-        })
+        .map(|chunk| chunk[SECOND_INDEX])
         .collect()
 }
 
@@ -109,9 +103,6 @@ fn scale_16bit_to_8bit(u16_bytes: &[u8]) -> Vec<u8> {
 ///
 /// Returns an error if the input format is unrecognized or buffer dimensions
 /// don't match the expected Bayer layout.
-// Multi-format RAW decoding (DNG/TIFF, JPEG, 8-bit/16-bit Bayer) requires
-// handling each variant inline to avoid unnecessary allocations.
-#[allow(clippy::too_many_lines)]
 pub fn demosaic_raw<'a>(
     file_bytes: &'a [u8],
     width: u32,
@@ -129,66 +120,8 @@ pub fn demosaic_raw<'a>(
     }
 
     let mut cursor = std::io::Cursor::new(file_bytes);
-    if let Ok(mut image) = rawloader::decode(&mut cursor) {
-        #[allow(clippy::cast_possible_truncation)] // rawloader image dimensions are bounded
-        let w = image.width as u32;
-        #[allow(clippy::cast_possible_truncation)]
-        let h = image.height as u32;
-
-        // Resize the output buffer to match the actual decoded image dimensions
-        *buffer = RgbBuffer::try_new_rgb(w, h)?;
-
-        let bayer_cfa = match image.cfa.name.as_str() {
-            CFA_NAME_BGGR_STR => bayer::CFA::BGGR,
-            CFA_NAME_GRBG_STR => bayer::CFA::GRBG,
-            CFA_NAME_GBRG_STR => bayer::CFA::GBRG,
-            // RGGB is the most common Bayer pattern; use it as the default.
-            _ => bayer::CFA::RGGB,
-        };
-
-        match image.data {
-            rawloader::RawImageData::Integer(ref mut data) => {
-                normalize_raw_image(
-                    image.width,
-                    image.height,
-                    &image.cfa,
-                    &image.blacklevels,
-                    &image.whitelevels,
-                    data,
-                );
-
-                let u16_pixels_size = (w as usize)
-                    .checked_mul(h as usize)
-                    .and_then(|n| n.checked_mul(RGB_CHANNELS as usize))
-                    .and_then(|n| n.checked_mul(BYTES_PER_U16_U32 as usize))
-                    .ok_or("Buffer size overflow")?;
-                let mut u16_pixels = vec![DEFAULT_U8; u16_pixels_size];
-                let mut raster = RasterMut::new(
-                    w as usize,
-                    h as usize,
-                    RasterDepth::Depth16,
-                    &mut u16_pixels,
-                );
-
-                let bytes: &[u8] = bytemuck::cast_slice(data);
-                let mut input_cursor = std::io::Cursor::new(bytes);
-
-                bayer::run_demosaic(
-                    &mut input_cursor,
-                    BayerDepth::Depth16LE,
-                    bayer_cfa,
-                    Demosaic::Cubic,
-                    &mut raster,
-                )?;
-
-                buffer.pixels = scale_16bit_to_8bit(&u16_pixels);
-
-                return Ok(Cow::Owned(mem::take(&mut buffer.pixels)));
-            }
-            rawloader::RawImageData::Float(_) => {
-                return Err("Float raw data not supported".into());
-            }
-        }
+    if let Ok(image) = rawloader::decode(&mut cursor) {
+        return demosaic_decoded_raw_image(image, buffer);
     }
 
     // Direct Bayer CFA data: exactly width*height bytes (8-bit) or width*height*2 (16-bit)
@@ -200,55 +133,13 @@ pub fn demosaic_raw<'a>(
         .ok_or("Buffer size overflow")?;
 
     if file_bytes.len() == expected_16bit {
-        // 16-bit Bayer: demosaic via the bayer crate
-        let u16_pixels_size = (width as usize)
-            .checked_mul(height as usize)
-            .and_then(|n| n.checked_mul(RGB_CHANNELS as usize))
-            .and_then(|n| n.checked_mul(BYTES_PER_U16_U32 as usize))
-            .ok_or("Buffer size overflow")?;
-        let mut u16_pixels = vec![DEFAULT_U8; u16_pixels_size];
-        let mut raster = RasterMut::new(
-            width as usize,
-            height as usize,
-            RasterDepth::Depth16,
-            &mut u16_pixels,
-        );
-        let mut input_cursor = std::io::Cursor::new(file_bytes);
-        bayer::run_demosaic(
-            &mut input_cursor,
-            BayerDepth::Depth16LE,
-            bayer::CFA::RGGB,
-            Demosaic::Cubic,
-            &mut raster,
-        )?;
-        buffer.pixels = scale_16bit_to_8bit(&u16_pixels);
+        buffer.pixels = demosaic_bayer_u16_le(file_bytes, width, height, bayer::CFA::RGGB)?;
         return Ok(Cow::Owned(mem::take(&mut buffer.pixels)));
     } else if file_bytes.len() == expected_8bit {
-        // 8-bit Bayer: upscale to 16-bit and demosaic
         let mut data_16: Vec<u16> = Vec::with_capacity(expected_8bit);
         data_16.extend(file_bytes.iter().map(|&b| u16::from(b) << BITS_PER_BYTE));
         let bytes_16: &[u8] = bytemuck::cast_slice(&data_16);
-        let u16_pixels_size = (width as usize)
-            .checked_mul(height as usize)
-            .and_then(|n| n.checked_mul(RGB_CHANNELS as usize))
-            .and_then(|n| n.checked_mul(BYTES_PER_U16_U32 as usize))
-            .ok_or("Buffer size overflow")?;
-        let mut u16_pixels = vec![DEFAULT_U8; u16_pixels_size];
-        let mut raster = RasterMut::new(
-            width as usize,
-            height as usize,
-            RasterDepth::Depth16,
-            &mut u16_pixels,
-        );
-        let mut input_cursor = std::io::Cursor::new(bytes_16);
-        bayer::run_demosaic(
-            &mut input_cursor,
-            BayerDepth::Depth16LE,
-            bayer::CFA::RGGB,
-            Demosaic::Cubic,
-            &mut raster,
-        )?;
-        buffer.pixels = scale_16bit_to_8bit(&u16_pixels);
+        buffer.pixels = demosaic_bayer_u16_le(bytes_16, width, height, bayer::CFA::RGGB)?;
         return Ok(Cow::Owned(mem::take(&mut buffer.pixels)));
     }
 
@@ -257,6 +148,68 @@ pub fn demosaic_raw<'a>(
         "Unrecognized raw format: {input_len} bytes (expected DNG/TIFF header, JPEG SOI, or {width}×{height}={expected_8bit} Bayer bytes)"
     )
     .into())
+}
+
+fn demosaic_decoded_raw_image(
+    mut image: rawloader::RawImage,
+    buffer: &mut RgbBuffer,
+) -> Result<Cow<'static, [u8]>, Box<dyn std::error::Error>> {
+    let w = u32::try_from(image.width).map_err(|_| "RAW width overflows u32")?;
+    let h = u32::try_from(image.height).map_err(|_| "RAW height overflows u32")?;
+    *buffer = RgbBuffer::try_new_rgb(w, h)?;
+
+    let bayer_cfa = match image.cfa.name.as_str() {
+        CFA_NAME_BGGR_STR => bayer::CFA::BGGR,
+        CFA_NAME_GRBG_STR => bayer::CFA::GRBG,
+        CFA_NAME_GBRG_STR => bayer::CFA::GBRG,
+        _ => bayer::CFA::RGGB,
+    };
+
+    match image.data {
+        rawloader::RawImageData::Integer(ref mut data) => {
+            normalize_raw_image(
+                image.width,
+                image.height,
+                &image.cfa,
+                &image.blacklevels,
+                &image.whitelevels,
+                data,
+            );
+            let bytes: &[u8] = bytemuck::cast_slice(data);
+            buffer.pixels = demosaic_bayer_u16_le(bytes, w, h, bayer_cfa)?;
+            Ok(Cow::Owned(mem::take(&mut buffer.pixels)))
+        }
+        rawloader::RawImageData::Float(_) => Err("Float raw data not supported".into()),
+    }
+}
+
+fn demosaic_bayer_u16_le(
+    u16_le_bytes: &[u8],
+    width: u32,
+    height: u32,
+    bayer_cfa: bayer::CFA,
+) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    let u16_pixels_size = (width as usize)
+        .checked_mul(height as usize)
+        .and_then(|n| n.checked_mul(RGB_CHANNELS as usize))
+        .and_then(|n| n.checked_mul(BYTES_PER_U16_U32 as usize))
+        .ok_or("Buffer size overflow")?;
+    let mut u16_pixels = vec![DEFAULT_U8; u16_pixels_size];
+    let mut raster = RasterMut::new(
+        width as usize,
+        height as usize,
+        RasterDepth::Depth16,
+        &mut u16_pixels,
+    );
+    let mut input_cursor = std::io::Cursor::new(u16_le_bytes);
+    bayer::run_demosaic(
+        &mut input_cursor,
+        BayerDepth::Depth16LE,
+        bayer_cfa,
+        Demosaic::Cubic,
+        &mut raster,
+    )?;
+    Ok(scale_16bit_to_8bit(&u16_pixels))
 }
 
 /// Merges multiple RGBA or Bayer RAW frames into a single high-SNR frame via temporal averaging.
@@ -271,11 +224,11 @@ pub fn demosaic_raw<'a>(
 /// # Errors
 ///
 /// Returns an error if any frame is shorter than the expected dimensions.
-#[allow(
+// NOLINT: JNI and FFI callers construct an owned Vec<&[u8]> at the boundary.
+#[expect(
     clippy::needless_pass_by_value,
-    clippy::too_many_lines,
-    clippy::cast_possible_truncation
-)] // JNI caller constructs Vec at the boundary
+    reason = "JNI and FFI callers pass an owned Vec of frame slices at the boundary"
+)]
 pub fn merge_burst_frames(
     burst: Vec<&[u8]>,
     width: u32,
@@ -284,9 +237,6 @@ pub fn merge_burst_frames(
     if burst.is_empty() {
         return Ok(Cow::Owned(Vec::new()));
     }
-    if burst.len() == SINGLE_FRAME {
-        return Ok(Cow::Borrowed(burst[FIRST_INDEX]));
-    }
 
     let pixel_count = (width as usize)
         .checked_mul(height as usize)
@@ -294,47 +244,139 @@ pub fn merge_burst_frames(
     let expected_16bit = pixel_count
         .checked_mul(BYTES_PER_U16_USIZE)
         .ok_or("Buffer size overflow")?;
+
+    let mut first_cursor = std::io::Cursor::new(burst[FIRST_INDEX]);
+    if rawloader::decode(&mut first_cursor).is_ok() {
+        return merge_dng_burst_frames(&burst, pixel_count, expected_16bit).map(Cow::Owned);
+    }
+
+    if burst.len() == SINGLE_FRAME {
+        return Ok(Cow::Borrowed(burst[FIRST_INDEX]));
+    }
+
+    let base_len = burst[FIRST_INDEX].len();
+    if base_len == expected_16bit && burst.iter().all(|f| f.len() == expected_16bit) {
+        return Ok(Cow::Owned(merge_bayer_16bit_burst(
+            &burst,
+            pixel_count,
+            expected_16bit,
+        )));
+    }
+    if base_len == pixel_count && burst.iter().all(|f| f.len() == pixel_count) {
+        return Ok(Cow::Owned(merge_bayer_8bit_burst(&burst, pixel_count)));
+    }
+
+    merge_aligned_rgba_burst(&burst, width, height).map(Cow::Owned)
+}
+
+// SAFETY-OF-CAST: Averaged u32 sum divided by frame count is clamped to u16::MAX.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "averaged u32 sum is clamped to u16::MAX before casting to u16"
+)]
+fn merge_dng_burst_frames(
+    burst: &[&[u8]],
+    pixel_count: usize,
+    expected_16bit: usize,
+) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    let count = u32::try_from(burst.len()).unwrap_or(1).max(1);
+    let mut accum = vec![0u32; pixel_count];
+    for frame in burst {
+        let mut cursor = std::io::Cursor::new(*frame);
+        let mut decoded = rawloader::decode(&mut cursor)?;
+        let rawloader::RawImageData::Integer(ref mut data) = decoded.data else {
+            return Err("Floating-point DNG data not supported in burst merge".into());
+        };
+        if data.len() != pixel_count {
+            return Err(format!(
+                "DNG burst frame pixel count {} does not match expected {}",
+                data.len(),
+                pixel_count
+            )
+            .into());
+        }
+        normalize_raw_image(
+            decoded.width,
+            decoded.height,
+            &decoded.cfa,
+            &decoded.blacklevels,
+            &decoded.whitelevels,
+            data,
+        );
+        for (acc, &sample) in accum.iter_mut().zip(data.iter()) {
+            *acc += u32::from(sample);
+        }
+    }
+    let mut merged = Vec::with_capacity(expected_16bit);
+    for sum in accum {
+        let avg = (sum / count).min(u32::from(u16::MAX)) as u16;
+        merged.extend_from_slice(&avg.to_le_bytes());
+    }
+    Ok(merged)
+}
+
+// SAFETY-OF-CAST: Averaged u32 sum divided by frame count is clamped to u16::MAX.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "averaged u32 sum is clamped to u16::MAX before casting to u16"
+)]
+fn merge_bayer_16bit_burst(burst: &[&[u8]], pixel_count: usize, expected_16bit: usize) -> Vec<u8> {
+    let count = u32::try_from(burst.len()).unwrap_or(1).max(1);
+    let mut accum = vec![0u32; pixel_count];
+    for frame in burst {
+        for (acc, chunk) in accum
+            .iter_mut()
+            .zip(frame.as_chunks::<BYTES_PER_U16_USIZE>().0)
+        {
+            *acc += u32::from(u16::from_le_bytes([
+                chunk[FIRST_INDEX],
+                chunk[SECOND_INDEX],
+            ]));
+        }
+    }
+    let mut merged = Vec::with_capacity(expected_16bit);
+    for sum in accum {
+        let avg = (sum / count).min(u32::from(u16::MAX)) as u16;
+        merged.extend_from_slice(&avg.to_le_bytes());
+    }
+    merged
+}
+
+// SAFETY-OF-CAST: Averaged u16 sum of u8 samples divided by frame count is in [0, 255].
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "averaged u16 sum of u8 samples divided by frame count is in [0, 255]"
+)]
+fn merge_bayer_8bit_burst(burst: &[&[u8]], pixel_count: usize) -> Vec<u8> {
+    let count = u16::try_from(burst.len()).unwrap_or(1).max(1);
+    let mut accum = vec![0u16; pixel_count];
+    for frame in burst {
+        for (acc, &val) in accum.iter_mut().zip(frame.iter()) {
+            *acc += u16::from(val);
+        }
+    }
+    accum.into_iter().map(|sum| (sum / count) as u8).collect()
+}
+
+// SAFETY-OF-CAST: Bounded image coordinates and clamped [0.0, 255.0] pixel averages fit in i32/usize/u8.
+#[expect(
+    clippy::cast_possible_wrap,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss,
+    reason = "bounded image coordinates and clamped [0.0, 255.0] pixel averages fit in i32/usize/u8"
+)]
+fn merge_aligned_rgba_burst(
+    burst: &[&[u8]],
+    width: u32,
+    height: u32,
+) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let chunk_size = (width as usize)
         .checked_mul(RGBA_CHANNELS)
         .ok_or("Buffer size overflow")?;
     let expected_rgba = chunk_size
         .checked_mul(height as usize)
         .ok_or("Buffer size overflow")?;
-
-    let base_len = burst[FIRST_INDEX].len();
-    if base_len == expected_16bit && burst.iter().all(|f| f.len() == expected_16bit) {
-        let count = burst.len() as u32;
-        let mut accum = vec![0u32; pixel_count];
-        for frame in &burst {
-            for (acc, chunk) in accum
-                .iter_mut()
-                .zip(frame.as_chunks::<BYTES_PER_U16_USIZE>().0)
-            {
-                *acc += u32::from(u16::from_le_bytes([
-                    chunk[FIRST_INDEX],
-                    chunk[SECOND_INDEX],
-                ]));
-            }
-        }
-        let mut merged = Vec::with_capacity(expected_16bit);
-        for sum in accum {
-            let avg = (sum / count).min(u32::from(u16::MAX)) as u16;
-            merged.extend_from_slice(&avg.to_le_bytes());
-        }
-        return Ok(Cow::Owned(merged));
-    }
-
-    if base_len == pixel_count && burst.iter().all(|f| f.len() == pixel_count) {
-        let count = burst.len() as u16;
-        let mut accum = vec![0u16; pixel_count];
-        for frame in &burst {
-            for (acc, &val) in accum.iter_mut().zip(frame.iter()) {
-                *acc += u16::from(val);
-            }
-        }
-        let merged: Vec<u8> = accum.into_iter().map(|sum| (sum / count) as u8).collect();
-        return Ok(Cow::Owned(merged));
-    }
 
     for (idx, frame) in burst.iter().enumerate() {
         if frame.len() < expected_rgba {
@@ -347,37 +389,25 @@ pub fn merge_burst_frames(
     }
 
     let base_frame = &burst[FIRST_INDEX];
-
-    // Initialize accumulator from base frame pixel values
     let mut accumulator: Vec<u16> = base_frame
         .iter()
         .take(expected_rgba)
         .map(|&v| u16::from(v))
         .collect();
 
-    // Align and accumulate subsequent frames
     for target_frame in burst.iter().skip(SINGLE_FRAME) {
         let offset = crate::alignment::calculate_alignment(base_frame, target_frame, width, height);
 
-        // Multi-threaded accumulation
         accumulator
             .par_chunks_exact_mut(chunk_size)
             .enumerate()
             .for_each(|(y, row)| {
-                // Image dimensions are bounded by u32, so y fits in i32
-                #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
                 let ty = y as i32 + offset.dy;
-                // ty was just checked >= 0
-                #[allow(clippy::cast_sign_loss)]
                 if ty >= 0 && (ty as usize) < height as usize {
                     for x in 0..width as usize {
-                        #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
                         let tx = x as i32 + offset.dx;
-                        #[allow(clippy::cast_sign_loss)]
                         if tx >= 0 && (tx as usize) < width as usize {
                             let idx = x * RGBA_CHANNELS;
-                            // ty and tx verified non-negative above
-                            #[allow(clippy::cast_sign_loss)]
                             let target_idx =
                                 (ty as usize * width as usize + tx as usize) * RGBA_CHANNELS;
 
@@ -394,20 +424,14 @@ pub fn merge_burst_frames(
             });
     }
 
-    // Normalize and convert back to u8
-    #[allow(clippy::cast_precision_loss)] // burst count is always small (< 20 frames)
     let inv_count = 1.0 / burst.len() as f32;
     let merged: Vec<u8> = accumulator
         .into_par_iter()
         .map(|sum| {
-            // clamp guarantees value is in [0.0, 255.0]
-            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            {
-                (f32::from(sum) * inv_count).clamp(MIN_PIXEL_VALUE_F32, MAX_PIXEL_VALUE_F32) as u8
-            }
+            (f32::from(sum) * inv_count).clamp(MIN_PIXEL_VALUE_F32, MAX_PIXEL_VALUE_F32) as u8
         })
         .collect();
-    Ok(Cow::Owned(merged))
+    Ok(merged)
 }
 
 const DNG_VERSION_TAG: u16 = 0xC612;
@@ -418,6 +442,8 @@ const DNG_VERSION_VALUE: &[u8] = &[1, 4, 0, 0];
 const CFA_PATTERN_RGGB: &[u8] = &[0, 1, 1, 2];
 const WHITE_LEVEL_16BIT: u32 = 65535;
 const WHITE_LEVEL_8BIT: u32 = 255;
+const DNG_CAMERA_MAKE: &str = "Filmic";
+const DNG_CAMERA_MODEL: &str = "Filmic Digital Negative";
 
 /// Exports raw Bayer data as a DNG file.
 ///
@@ -446,7 +472,9 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
         let mut image = encoder.new_image::<colortype::Gray16>(width, height)?;
         let dir = image.encoder();
 
-        // DNG specific tags
+        // DNG specific & required TIFF/DNG camera identification tags
+        dir.write_tag(tiff::tags::Tag::Make, DNG_CAMERA_MAKE)?;
+        dir.write_tag(tiff::tags::Tag::Model, DNG_CAMERA_MODEL)?;
         dir.write_tag(tiff::tags::Tag::Unknown(DNG_VERSION_TAG), DNG_VERSION_VALUE)?;
         dir.write_tag(tiff::tags::Tag::Unknown(CFA_PATTERN_TAG), CFA_PATTERN_RGGB)?;
         dir.write_tag(tiff::tags::Tag::Unknown(WHITE_LEVEL_TAG), WHITE_LEVEL_16BIT)?;
@@ -468,7 +496,9 @@ pub fn export_dng<W: std::io::Write + std::io::Seek>(
         let mut image = encoder.new_image::<colortype::Gray8>(width, height)?;
         let dir = image.encoder();
 
-        // DNG specific tags
+        // DNG specific & required TIFF/DNG camera identification tags
+        dir.write_tag(tiff::tags::Tag::Make, DNG_CAMERA_MAKE)?;
+        dir.write_tag(tiff::tags::Tag::Model, DNG_CAMERA_MODEL)?;
         dir.write_tag(tiff::tags::Tag::Unknown(DNG_VERSION_TAG), DNG_VERSION_VALUE)?;
         dir.write_tag(tiff::tags::Tag::Unknown(CFA_PATTERN_TAG), CFA_PATTERN_RGGB)?;
         dir.write_tag(tiff::tags::Tag::Unknown(WHITE_LEVEL_TAG), WHITE_LEVEL_8BIT)?;
@@ -536,11 +566,8 @@ pub fn normalize_raw_image(
                 } else {
                     let range = white - black;
                     if range > ZERO_U32 {
-                        // Normalized value is in [0, u16::MAX] by construction
-                        #[allow(clippy::cast_possible_truncation)]
-                        {
-                            ((val - black) * u32::from(u16::MAX) / range) as u16
-                        }
+                        u16::try_from((val - black) * u32::from(u16::MAX) / range)
+                            .unwrap_or(u16::MAX)
                     } else {
                         MIN_PIXEL_VALUE_U16
                     }

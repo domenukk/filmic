@@ -1,5 +1,7 @@
 use image::{ColorType, codecs::jpeg::JpegEncoder};
 
+use crate::constants::{RGB_CHANNELS, RGBA_CHANNELS};
+
 /// Encodes raw RGBA 8-bit pixels from the Vulkan buffer into a standardized JPEG binary blob.
 /// Relies on pure-Rust compilation to maintain strict hermetic Android builds without depending on NASM/CMake.
 ///
@@ -13,13 +15,11 @@ pub fn encode_to_jpeg(
     rgba_pixels: &[u8],
     quality: u8,
 ) -> Result<Vec<u8>, String> {
-    // Validate bounds — image dimensions fit in usize on 64-bit platforms
-    #[allow(clippy::cast_possible_truncation)]
     let pixel_count = (width as usize)
         .checked_mul(height as usize)
         .ok_or("Buffer size overflow".to_string())?;
     let expected_len = pixel_count
-        .checked_mul(4)
+        .checked_mul(RGBA_CHANNELS)
         .ok_or("Buffer size overflow".to_string())?;
     if rgba_pixels.len() != expected_len {
         return Err(
@@ -31,11 +31,11 @@ pub fn encode_to_jpeg(
     // The GPU mapped buffer is padded to RGBA for hardware alignment constraints.
     // We must manually strip out every 4th byte before triggering SIMD jpeg encoding!
     let cap = pixel_count
-        .checked_mul(3)
+        .checked_mul(RGB_CHANNELS)
         .ok_or("Buffer size overflow".to_string())?;
     let mut converted_pixels = Vec::with_capacity(cap);
-    for chunk in rgba_pixels.as_chunks::<4>().0 {
-        converted_pixels.extend_from_slice(&chunk[..3]);
+    for chunk in rgba_pixels.as_chunks::<RGBA_CHANNELS>().0 {
+        converted_pixels.extend_from_slice(&chunk[..RGB_CHANNELS]);
     }
 
     let mut jpeg_data = Vec::new();
@@ -52,24 +52,22 @@ pub fn encode_to_jpeg(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::constants::{JPEG_SOI_MARKER, U8_MODULUS};
 
     /// Smallest valid test image dimensions.
     const TEST_WIDTH: u32 = 4;
     const TEST_HEIGHT: u32 = 4;
     const JPEG_QUALITY: u8 = 90;
-
-    /// JPEG Start-Of-Image marker.
-    const JPEG_SOI: [u8; 2] = [0xFF, 0xD8];
+    const TEST_GRADIENT_STRIDE: usize = 17;
 
     /// Creates a 4×4 RGBA test buffer with a simple gradient.
     fn make_test_rgba(width: u32, height: u32) -> Vec<u8> {
         let pixel_count = (width as usize) * (height as usize);
-        let mut pixels = Vec::with_capacity(pixel_count * 4);
+        let mut pixels = Vec::with_capacity(pixel_count * RGBA_CHANNELS);
         for i in 0..pixel_count {
-            // Modulo 256 guarantees the value fits in u8
-            #[allow(clippy::cast_possible_truncation)]
-            let v = ((i * 17) % 256) as u8;
-            pixels.extend_from_slice(&[v, v / 2, 255 - v, 255]);
+            let v = u8::try_from((i * TEST_GRADIENT_STRIDE) % U8_MODULUS)
+                .expect("modulo 256 fits in u8");
+            pixels.extend_from_slice(&[v, v / 2, u8::MAX - v, u8::MAX]);
         }
         pixels
     }
@@ -80,7 +78,7 @@ mod tests {
         let jpeg = encode_to_jpeg(TEST_WIDTH, TEST_HEIGHT, &rgba, JPEG_QUALITY)
             .expect("encoding must succeed");
         assert!(
-            jpeg.starts_with(&JPEG_SOI),
+            jpeg.starts_with(&JPEG_SOI_MARKER),
             "JPEG output must start with SOI marker [0xFF, 0xD8]"
         );
     }

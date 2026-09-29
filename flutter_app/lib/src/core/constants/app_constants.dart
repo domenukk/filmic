@@ -1,0 +1,214 @@
+/// Centralized string, numeric, and camera domain constants for the Filmic Flutter UI.
+///
+/// All UI labels, FFI library paths, exposure stops, and protocol constants live here
+/// so feature widgets contain zero inline magic numbers or hardcoded strings.
+library;
+
+abstract final class AppConstants {
+  static const String appTitle = 'Filmic';
+  static const String appShortTitle = 'Filmic';
+  static const String appSubtitle = '16-Bit RAW Camera & Film Lab';
+
+  // FFI library candidate paths for Linux/macOS/Windows desktop & test environments.
+  static const String rustLibBaseName = 'filmic_engine';
+  static const String linuxSoName = 'libfilmic_engine.so';
+  static const String macosDylibName = 'libfilmic_engine.dylib';
+  static const String windowsDllName = 'filmic_engine.dll';
+
+  static const String envLibPathKey = 'FILMIC_ENGINE_LIB_PATH';
+
+  static const List<String> desktopLibrarySearchPaths = <String>[
+    '../target/release/libfilmic_engine.so',
+    '../target/debug/libfilmic_engine.so',
+    'target/release/libfilmic_engine.so',
+    'target/debug/libfilmic_engine.so',
+    '../target/release/libfilmic_engine.dylib',
+    '../target/debug/libfilmic_engine.dylib',
+    'target/release/libfilmic_engine.dylib',
+    'target/debug/libfilmic_engine.dylib',
+    '../target/release/filmic_engine.dll',
+    '../target/debug/filmic_engine.dll',
+  ];
+
+  // Live viewfinder rendering defaults (3:4 portrait smartphone sensor aspect ratio).
+  static const int viewfinderDefaultWidth = 360;
+  static const int viewfinderDefaultHeight = 480;
+  static const int darkroomRenderWidth = 480;
+  static const int darkroomRenderHeight = 640;
+  static const int defaultJpegQuality = 95;
+  static const int toneCurveSamplePoints = 64;
+  static const int burstFrameCount = 4;
+  static const int hdrBracketFrameCount = 3;
+
+  // Exposure & sensor bounds matching Rust sanitize_recipe.
+  static const int minIso = 25;
+  static const int maxIso = 25600;
+  static const int defaultIso = 100;
+
+  static const List<int> standardIsoStops = <int>[
+    25,
+    50,
+    100,
+    160,
+    200,
+    400,
+    800,
+    1600,
+    3200,
+    6400,
+    12800,
+  ];
+
+  static const List<double> standardShutterSeconds = <double>[
+    1.0 / 8000.0,
+    1.0 / 4000.0,
+    1.0 / 2000.0,
+    1.0 / 1000.0,
+    1.0 / 500.0,
+    1.0 / 250.0,
+    1.0 / 125.0,
+    1.0 / 60.0,
+    1.0 / 30.0,
+    1.0 / 15.0,
+    1.0 / 8.0,
+    1.0 / 4.0,
+    1.0 / 2.0,
+    1.0,
+  ];
+
+  static const double defaultShutterSpeedS = 1.0 / 125.0;
+  static const double minFocusDistanceM = 0.3;
+  static const double maxFocusDistanceM = 10.0;
+  static const double defaultFocusDistanceM = 1.2;
+
+  static const double minExposureCompEv = -3.0;
+  static const double maxExposureCompEv = 3.0;
+  static const double minTemperatureK = 2200.0;
+  static const double maxTemperatureK = 10000.0;
+  static const double minTint = -80.0;
+  static const double maxTint = 80.0;
+
+  static const double defaultSplitCompareRatio = 0.5;
+  static const double minSplitCompareRatio = 0.05;
+  static const double maxSplitCompareRatio = 0.95;
+
+  // Deep link & .filmic file format constants.
+  static const String filmicFileExtension = '.filmic';
+  static const String filmicFormatVersion = 'filmic-recipe-v1';
+  static const String defaultRecipeAuthor = 'Camera Zero';
+  static const String defaultFilmicRecipesDir = '/tmp/jetski/filmic_recipes';
+  static const String defaultFilmicExportsDir = '/tmp/jetski/filmic_exports';
+  static const String recipeDeepLinkSchemePrefix = 'filmic://recipe?json=';
+
+  /// Ensures a file path ends with `.filmic`.
+  static String ensureFilmicExtension(String path) {
+    final trimmed = path.trim();
+    if (trimmed.isEmpty) {
+      return 'custom-recipe$filmicFileExtension';
+    }
+    if (trimmed.toLowerCase().endsWith(filmicFileExtension)) {
+      return trimmed;
+    }
+    return '$trimmed$filmicFileExtension';
+  }
+
+  /// Converts a recipe name into a canonical `<slug>.filmic` filename.
+  static String slugifyFilmicFilename(String recipeName) {
+    final buffer = StringBuffer();
+    var lastWasDash = false;
+    for (final rune in recipeName.trim().runes) {
+      final ch = String.fromCharCode(rune).toLowerCase();
+      final isAlphaNum = (rune >= 48 && rune <= 57) ||
+          (rune >= 65 && rune <= 90) ||
+          (rune >= 97 && rune <= 122);
+      if (isAlphaNum) {
+        buffer.write(ch);
+        lastWasDash = false;
+      } else if (!lastWasDash && buffer.isNotEmpty) {
+        buffer.write('-');
+        lastWasDash = true;
+      }
+    }
+    var slug = buffer.toString();
+    while (slug.endsWith('-')) {
+      slug = slug.substring(0, slug.length - 1);
+    }
+    if (slug.isEmpty) {
+      slug = 'custom-recipe';
+    }
+    return '$slug$filmicFileExtension';
+  }
+
+  static const String sampleWarmCineCubeLut = '''
+TITLE "Filmic Warm Amber 2x2x2"
+LUT_3D_SIZE 2
+DOMAIN_MIN 0.0 0.0 0.0
+DOMAIN_MAX 1.0 1.0 1.0
+0.02 0.01 0.00
+0.95 0.04 0.02
+0.02 0.92 0.03
+0.98 0.94 0.05
+0.03 0.02 0.88
+0.96 0.06 0.90
+0.04 0.94 0.92
+1.00 0.97 0.92
+''';
+
+  // WGSL kernel descriptors for the pipeline info view.
+  static const List<(String, String, String)> wgslPipelineStages =
+      <(String, String, String)>[
+    (
+      'bayer_denoise.wgsl',
+      '1. Bayer Conditioning',
+      'Hot-pixel suppression, green channel balance, and 5×5 bilateral RAW denoise.'
+    ),
+    (
+      'demosaic.wgsl',
+      '2. Malvar-He-Cutler Demosaic',
+      'Gradient-corrected 5×5 RGGB demosaicing with high-frequency edge recovery.'
+    ),
+    (
+      'film_grade_image.wgsl',
+      '3. Color Matrix & Tone Curve',
+      'Black-level subtraction, lens shading, white balance, S-curve, and 8-band HSL.'
+    ),
+    (
+      'film_grade.wgsl',
+      '4. 3D LUT & Emulsion',
+      'Tetrahedral 33³ .cube 3D LUT interpolation, split toning, halation, and film grain.'
+    ),
+    (
+      'false_color.wgsl',
+      '5. Exposure Diagnostics',
+      'Rec.709 luminance IRE false-color zones and highlight clipping zebras.'
+    ),
+    (
+      'focus_peaking.wgsl',
+      '6. Focus Peaking',
+      '3×3 Sobel gradient edge detector for manual focus assistance.'
+    ),
+  ];
+
+  /// Formats a shutter speed in seconds into traditional camera notation (`1/125`, `1/2000`, `1"`).
+  static String formatShutterSpeed(double seconds) {
+    if (seconds >= 0.95) {
+      return '${seconds.toStringAsFixed(0)}"';
+    }
+    final denom = (1.0 / seconds).round();
+    return '1/$denom';
+  }
+
+  /// Formats signed exposure compensation in EV (`+0.7 EV`, `-1.3 EV`, `0.0 EV`).
+  static String formatSignedEv(double ev) {
+    final sign = ev > 0.001 ? '+' : '';
+    return '$sign${ev.toStringAsFixed(1)} EV';
+  }
+
+  /// Formats focus distance in meters (`1.2m`, `∞`).
+  static String formatFocusDistance(double meters) {
+    if (meters >= 9.5) {
+      return '∞';
+    }
+    return '${meters.toStringAsFixed(2)}m';
+  }
+}

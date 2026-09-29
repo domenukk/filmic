@@ -18,8 +18,11 @@ pub const IDENTITY_COLOR_MATRIX: [f32; COLOR_MATRIX_LEN] = [
 /// Each field maps 1:1 to a UI control and is serialized as flat JSON for `UniFFI` bindings.
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
 #[cfg_attr(not(target_arch = "wasm32"), derive(uniffi::Record))]
-// Recipe fields map directly to UI toggles.
-#[allow(clippy::struct_excessive_bools)]
+// NOLINT: Recipe fields map directly to flat UniFFI/FRB/JSON UI toggles.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "Flat UniFFI/FRB/JSON serialization contract maps 1:1 to camera UI toggles"
+)]
 pub struct FilmRecipe {
     // NOTE: This struct intentionally has many boolean fields because each one
     // maps to an independent user-facing toggle in the camera recipe UI.
@@ -287,6 +290,29 @@ impl Default for FilmRecipe {
     }
 }
 
+/// Canonical file extension for saved/exported Filmic recipes (`.filmic`).
+pub const FILMIC_FILE_EXTENSION: &str = ".filmic";
+
+/// Canonical format identifier embedded in `.filmic` recipe documents.
+pub const FILMIC_FORMAT_VERSION: &str = "filmic-recipe-v1";
+
+/// Canonical `.filmic` document header + flattened [`FilmRecipe`] payload.
+#[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
+pub struct FilmicRecipeDocument {
+    /// Schema identifier (`"filmic-recipe-v1"`).
+    pub format: String,
+    /// Canonical file extension (`".filmic"`).
+    pub file_extension: String,
+    /// Complete [`FilmRecipe`] parameters.
+    #[serde(flatten)]
+    pub recipe: FilmRecipe,
+}
+
+#[derive(Deserialize)]
+struct FilmicRecipeEnvelope {
+    recipe: FilmRecipe,
+}
+
 impl FilmRecipe {
     /// Returns the [`color_matrix`](Self::color_matrix) as a fixed-size
     /// row-major 4×4 array for the GPU boundary.
@@ -301,46 +327,294 @@ impl FilmRecipe {
             .unwrap_or(IDENTITY_COLOR_MATRIX)
     }
 
-    /// Serializes this recipe to a pretty-printed JSON string.
+    /// Converts a recipe name into a canonical `<slug>.filmic` filename.
+    #[must_use]
+    pub fn slugify_filename(name: &str) -> String {
+        let mut slug = String::with_capacity(name.len());
+        let mut prev_dash = false;
+        for ch in name.chars() {
+            if ch.is_ascii_alphanumeric() {
+                slug.push(ch.to_ascii_lowercase());
+                prev_dash = false;
+            } else if !prev_dash && !slug.is_empty() {
+                slug.push('-');
+                prev_dash = true;
+            }
+        }
+        while slug.ends_with('-') {
+            slug.pop();
+        }
+        if slug.is_empty() {
+            slug.push_str("custom-recipe");
+        }
+        format!("{slug}{FILMIC_FILE_EXTENSION}")
+    }
+
+    /// Returns a clean `<slug>.filmic` filename derived from [`Self::name`].
+    #[must_use]
+    pub fn filmic_filename(&self) -> String {
+        Self::slugify_filename(&self.name)
+    }
+
+    /// Ensures a file path or filename ends with the canonical `.filmic` extension.
+    #[must_use]
+    pub fn ensure_filmic_extension(path: &str) -> String {
+        let trimmed = path.trim();
+        if trimmed.is_empty() {
+            return format!("recipe{FILMIC_FILE_EXTENSION}");
+        }
+        if trimmed
+            .rsplit('.')
+            .next()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("filmic"))
+        {
+            return trimmed.to_string();
+        }
+        let base = trimmed.strip_suffix(".json").unwrap_or(trimmed);
+        format!("{base}{FILMIC_FILE_EXTENSION}")
+    }
+
+    /// Sanitizes all numeric fields to valid physical pipeline ranges and guarantees
+    /// the color matrix has exactly 16 elements.
+    pub fn sanitize(&mut self) {
+        self.temperature = self.temperature.clamp(2000.0, 12000.0);
+        self.tint = self.tint.clamp(-100.0, 100.0);
+        self.shadow_lift = self.shadow_lift.clamp(-1.0, 1.0);
+        self.highlight_rolloff = self.highlight_rolloff.clamp(0.0, 1.0);
+        self.saturation = self.saturation.clamp(0.0, 2.5);
+        self.contrast = self.contrast.clamp(0.2, 2.5);
+        self.clarity = self.clarity.clamp(-1.0, 1.0);
+        self.sharpening = self.sharpening.clamp(0.0, 2.0);
+        self.denoise_chroma = self.denoise_chroma.clamp(0.0, 1.0);
+        self.denoise_luma = self.denoise_luma.clamp(0.0, 1.0);
+        self.face_priority_weight = self.face_priority_weight.clamp(0.0, 1.0);
+        self.vignette_amount = self.vignette_amount.clamp(0.0, 1.0);
+        self.hdr_intensity = self.hdr_intensity.clamp(0.0, 1.0);
+        self.curves_midpoint = self.curves_midpoint.clamp(0.1, 0.9);
+        self.light_leak_intensity = self.light_leak_intensity.clamp(0.0, 1.0);
+        self.halation_amount = self.halation_amount.clamp(0.0, 1.0);
+        self.grain_amount = self.grain_amount.clamp(0.0, 1.0);
+        self.grain_roughness = self.grain_roughness.clamp(0.0, 2.0);
+        self.grain_color_correlation = self.grain_color_correlation.clamp(0.0, 1.0);
+        self.chromatic_aberration_amount = self.chromatic_aberration_amount.clamp(0.0, 0.2);
+        self.lens_distortion_amount = self.lens_distortion_amount.clamp(-0.5, 0.5);
+        self.iso = self.iso.clamp(25, 25600);
+        self.exposure_compensation = self.exposure_compensation.clamp(-4.0, 4.0);
+        self.peaking_sensitivity = self.peaking_sensitivity.clamp(0.0, 1.0);
+        self.peaking_color = self.peaking_color.clamp(0, 3);
+        self.curves_toe_r = self.curves_toe_r.clamp(-1.0, 1.0);
+        self.curves_toe_g = self.curves_toe_g.clamp(-1.0, 1.0);
+        self.curves_toe_b = self.curves_toe_b.clamp(-1.0, 1.0);
+        self.curves_shoulder_r = self.curves_shoulder_r.clamp(-1.0, 1.0);
+        self.curves_shoulder_g = self.curves_shoulder_g.clamp(-1.0, 1.0);
+        self.curves_shoulder_b = self.curves_shoulder_b.clamp(-1.0, 1.0);
+        self.split_shadow_hue = self.split_shadow_hue.rem_euclid(360.0);
+        self.split_shadow_saturation = self.split_shadow_saturation.clamp(0.0, 1.0);
+        self.split_highlight_hue = self.split_highlight_hue.rem_euclid(360.0);
+        self.split_highlight_saturation = self.split_highlight_saturation.clamp(0.0, 1.0);
+        self.split_balance = self.split_balance.clamp(-1.0, 1.0);
+        self.log_mode = self.log_mode.clamp(0, 2);
+        self.tonemap_mode = self.tonemap_mode.clamp(0, 2);
+        self.black_level = self.black_level.clamp(0.0, 0.25);
+        self.dpc_threshold = self.dpc_threshold.clamp(0.0, 1.0);
+        self.gic_threshold = self.gic_threshold.clamp(0.0, 1.0);
+        self.lens_shading_r = self.lens_shading_r.clamp(0.0, 1.0);
+        self.lens_shading_g = self.lens_shading_g.clamp(0.0, 1.0);
+        self.lens_shading_b = self.lens_shading_b.clamp(0.0, 1.0);
+        self.local_tonemap_strength = self.local_tonemap_strength.clamp(0.0, 1.0);
+        if self.color_matrix.len() != COLOR_MATRIX_LEN {
+            self.color_matrix = IDENTITY_COLOR_MATRIX.to_vec();
+        }
+    }
+
+    /// Validates whether all parameters are within nominal physical ranges,
+    /// returning a list of any warnings or out-of-bound parameters.
+    #[must_use]
+    pub fn validate_parameters(&self) -> Vec<String> {
+        let mut warnings = Vec::new();
+        if !(2000.0..=12000.0).contains(&self.temperature) {
+            warnings.push(format!(
+                "Temperature {:.0}K outside [2000, 12000]K",
+                self.temperature
+            ));
+        }
+        if !(-100.0..=100.0).contains(&self.tint) {
+            warnings.push(format!("Tint {:.1} outside [-100, 100]", self.tint));
+        }
+        if !(0.0..=2.5).contains(&self.saturation) {
+            warnings.push(format!(
+                "Saturation {:.2} outside [0.0, 2.5]",
+                self.saturation
+            ));
+        }
+        if !(0.2..=2.5).contains(&self.contrast) {
+            warnings.push(format!("Contrast {:.2} outside [0.2, 2.5]", self.contrast));
+        }
+        if !(25..=25600).contains(&self.iso) {
+            warnings.push(format!("ISO {} outside [25, 25600]", self.iso));
+        }
+        if self.color_matrix.len() != COLOR_MATRIX_LEN {
+            warnings.push(format!(
+                "Color matrix length {} != {COLOR_MATRIX_LEN}",
+                self.color_matrix.len()
+            ));
+        }
+        warnings
+    }
+
+    /// Returns a structured multi-line human-readable summary of the recipe parameters.
+    #[must_use]
+    pub fn parameter_summary(&self) -> String {
+        let author_str = if self.author.is_empty() {
+            "Unknown"
+        } else {
+            &self.author
+        };
+        let desc_str = if self.description.is_empty() {
+            "None"
+        } else {
+            &self.description
+        };
+        format!(
+            "Recipe: {}\n\
+             Author: {author_str}\n\
+             Stock: {}\n\
+             Description: {desc_str}\n\
+             ─ White Balance & Exposure ─\n\
+               Temperature: {:.0}K | Tint: {:.1} | Smart AWB: {}\n\
+               ISO: {} | Exposure Time: {}ns | Exp Comp: {:.2} EV | Smart AE: {}\n\
+             ─ Tone & Contrast ─\n\
+               Contrast: {:.2}× | Midpoint Pivot: {:.2} | Shadows: {:.2} | Highlights: {:.2}\n\
+               Curves RGB Toe: [{:.2}, {:.2}, {:.2}] | Shoulder: [{:.2}, {:.2}, {:.2}]\n\
+               Tonemap Mode: {} | Local Tonemap: {:.0}%\n\
+             ─ Color & Split Toning ─\n\
+               Saturation: {:.2}× | Color Space: {} | Log Mode: {}\n\
+               Split Shadows: {:.0}° (Sat: {:.0}%) | Split Highlights: {:.0}° (Sat: {:.0}%) | Balance: {:.2}\n\
+             ─ Grain, Halation & Optics ─\n\
+               Grain: {:.0}% (Roughness: {:.2}, Correlation: {:.0}%)\n\
+               Halation: {:.0}% | Light Leak: {:.0}% | Vignette: {:.0}%\n\
+               Aberration: {:.3} | Distortion: {:.2} | Clarity: {:.2} | Sharpening: {:.2}\n\
+             ─ Sensor Calibration ─\n\
+               Black Level: {:.3} | Hot Pixel DPC: {:.2} | Green Balance: {:.2}\n\
+               Lens Shading: [{:.2}, {:.2}, {:.2}]",
+            self.name,
+            self.film_stock,
+            self.temperature,
+            self.tint,
+            self.smart_awb,
+            self.iso,
+            self.exposure_time_ns,
+            self.exposure_compensation,
+            self.smart_exposure,
+            self.contrast,
+            self.curves_midpoint,
+            self.shadow_lift,
+            self.highlight_rolloff,
+            self.curves_toe_r,
+            self.curves_toe_g,
+            self.curves_toe_b,
+            self.curves_shoulder_r,
+            self.curves_shoulder_g,
+            self.curves_shoulder_b,
+            self.tonemap_mode,
+            self.local_tonemap_strength * 100.0,
+            self.saturation,
+            self.color_space,
+            self.log_mode,
+            self.split_shadow_hue,
+            self.split_shadow_saturation * 100.0,
+            self.split_highlight_hue,
+            self.split_highlight_saturation * 100.0,
+            self.split_balance,
+            self.grain_amount * 100.0,
+            self.grain_roughness,
+            self.grain_color_correlation * 100.0,
+            self.halation_amount * 100.0,
+            self.light_leak_intensity * 100.0,
+            self.vignette_amount * 100.0,
+            self.chromatic_aberration_amount,
+            self.lens_distortion_amount,
+            self.clarity,
+            self.sharpening,
+            self.black_level,
+            self.dpc_threshold,
+            self.gic_threshold,
+            self.lens_shading_r,
+            self.lens_shading_g,
+            self.lens_shading_b
+        )
+    }
+
+    /// Serializes this recipe to a pretty-printed `.filmic` JSON document.
     ///
     /// # Errors
     ///
     /// Returns a [`serde_json::Error`] if serialization fails.
     pub fn to_json(&self) -> Result<String, serde_json::Error> {
-        serde_json::to_string_pretty(self)
+        let doc = FilmicRecipeDocument {
+            format: FILMIC_FORMAT_VERSION.to_string(),
+            file_extension: FILMIC_FILE_EXTENSION.to_string(),
+            recipe: self.clone(),
+        };
+        serde_json::to_string_pretty(&doc)
     }
 
-    /// Deserializes a recipe from a JSON string.
+    /// Deserializes a recipe from a `.filmic` or JSON string (supporting both flattened
+    /// `.filmic` documents and nested `{"recipe": ...}` envelopes).
     ///
     /// # Errors
     ///
-    /// Returns a [`serde_json::Error`] if the JSON is invalid or missing required fields.
+    /// Returns a [`serde_json::Error`] if the input is invalid or missing required fields.
     pub fn from_json(json: &str) -> Result<Self, serde_json::Error> {
-        serde_json::from_str(json)
+        match serde_json::from_str::<Self>(json) {
+            Ok(recipe) => Ok(recipe),
+            Err(primary_err) => serde_json::from_str::<FilmicRecipeEnvelope>(json)
+                .map(|env| env.recipe)
+                .map_err(|_| primary_err),
+        }
     }
 
-    /// Writes the recipe as JSON to the file at `path`.
+    /// Writes the recipe as a `.filmic` file at `path` (automatically enforcing `.filmic` extension).
     ///
     /// # Errors
     ///
     /// Returns an [`io::Error`](std::io::Error) if serialization or file I/O fails.
     pub fn save_to_file(&self, path: &str) -> std::io::Result<()> {
+        let target_path = Self::ensure_filmic_extension(path);
+        if let Some(parent) = std::path::Path::new(&target_path).parent()
+            && !parent.as_os_str().is_empty()
+        {
+            std::fs::create_dir_all(parent)?;
+        }
         let json = self
             .to_json()
             .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
-        std::fs::write(path, json)
+        std::fs::write(&target_path, json)
     }
 
-    /// Reads and deserializes a recipe from a JSON file at `path`.
+    /// Reads and deserializes a recipe from a `.filmic` (or legacy `.json`) file at `path`.
     ///
     /// # Errors
     ///
     /// Returns an [`io::Error`](std::io::Error) if the file cannot be read or contains invalid JSON.
     pub fn load_from_file(path: &str) -> std::io::Result<Self> {
-        let content = std::fs::read_to_string(path)?;
+        let content = if let Ok(text) = std::fs::read_to_string(path) {
+            text
+        } else {
+            let with_ext = Self::ensure_filmic_extension(path);
+            std::fs::read_to_string(with_ext)?
+        };
         Self::from_json(&content)
             .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
     }
+}
+
+/// Clamps all numeric fields of a [`FilmRecipe`] to valid physical pipeline ranges
+/// and ensures the color matrix has exactly 16 elements.
+#[must_use]
+pub fn sanitize_recipe(mut recipe: FilmRecipe) -> FilmRecipe {
+    recipe.sanitize();
+    recipe
 }
 
 static ACTIVE_RECIPE: OnceLock<Mutex<FilmRecipe>> = OnceLock::new();
@@ -501,8 +775,22 @@ mod tests {
             ..Default::default()
         };
 
+        assert_eq!(original.filmic_filename(), "file-roundtrip-test.filmic");
+        assert_eq!(
+            FilmRecipe::ensure_filmic_extension("my_look"),
+            "my_look.filmic"
+        );
+        assert_eq!(
+            FilmRecipe::ensure_filmic_extension("my_look.json"),
+            "my_look.filmic"
+        );
+        assert_eq!(
+            FilmRecipe::ensure_filmic_extension("my_look.filmic"),
+            "my_look.filmic"
+        );
+
         let dir = std::env::temp_dir();
-        let path = dir.join("filmic_recipe_test.json");
+        let path = dir.join("filmic_recipe_test.filmic");
         let path_str = path.to_str().expect("temp path must be valid UTF-8");
 
         original

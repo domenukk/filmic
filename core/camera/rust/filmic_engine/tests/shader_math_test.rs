@@ -5,26 +5,38 @@
 //! relies on — no GPU or Vulkan instance required.
 
 const NORMALIZATION_TOLERANCE: f32 = 1e-6;
+const SYMMETRIC_TAIL_FACTOR: f32 = 2.0;
+const UNIT_SUM: f32 = 1.0;
+const BLUR_CASES: &[(f32, u16)] = &[(1.0, 3), (2.0, 4), (3.5, 7), (0.5, 2)];
+const MONOTONIC_SIGMA: f32 = 2.0;
+const MONOTONIC_RADIUS: u16 = 6;
+const CENTER_TAP_SIGMA: f32 = 1.5;
+const CENTER_TAP_RADIUS: u16 = 4;
+const CONV_SIGMA: f32 = 2.0;
+const CONV_RADIUS_U16: u16 = 4;
+const CONV_RADIUS: usize = 4;
+const CONV_MARGIN_FACTOR: usize = 2;
+const NARROW_SIGMA: f32 = 0.3;
+const NARROW_RADIUS: u16 = 3;
+const NARROW_CENTER_MIN_WEIGHT: f32 = 0.9;
 
 /// Compute a normalized half-kernel for a 1-D Gaussian with given `sigma` and
 /// `radius`. Returns `radius + 1` weights where index 0 is the center tap.
 ///
 /// The full kernel is symmetric, so the total sum is:
 ///   `weights[0] + 2 * sum(weights[1..])`.
-fn gaussian_half_kernel(sigma: f32, radius: usize) -> Vec<f32> {
+fn gaussian_half_kernel(sigma: f32, radius: u16) -> Vec<f32> {
     assert!(sigma > 0.0, "sigma must be positive");
-    let two_sigma_sq = 2.0 * sigma * sigma;
+    let two_sigma_sq = SYMMETRIC_TAIL_FACTOR * sigma * sigma;
 
     let mut weights: Vec<f32> = (0..=radius)
         .map(|i| {
-            #[allow(clippy::cast_precision_loss)]
-            let dist_sq = (i * i) as f32;
+            let dist_sq = f32::from(i * i);
             (-dist_sq / two_sigma_sq).exp()
         })
         .collect();
 
-    // Normalize so the full (symmetric) kernel sums to 1.0.
-    let total: f32 = weights[0] + 2.0 * weights[1..].iter().sum::<f32>();
+    let total: f32 = weights[0] + SYMMETRIC_TAIL_FACTOR * weights[1..].iter().sum::<f32>();
     for w in &mut weights {
         *w /= total;
     }
@@ -33,23 +45,16 @@ fn gaussian_half_kernel(sigma: f32, radius: usize) -> Vec<f32> {
 
 /// Reconstruct the full symmetric kernel sum from a half-kernel.
 fn full_kernel_sum(half: &[f32]) -> f32 {
-    half[0] + 2.0 * half[1..].iter().sum::<f32>()
+    half[0] + SYMMETRIC_TAIL_FACTOR * half[1..].iter().sum::<f32>()
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 #[test]
 fn test_blur_kernel_weights_sum_to_one() {
-    // Several (sigma, radius) combinations used in different shader variants.
-    let cases: &[(f32, usize)] = &[(1.0, 3), (2.0, 4), (3.5, 7), (0.5, 2)];
-
-    for &(sigma, radius) in cases {
+    for &(sigma, radius) in BLUR_CASES {
         let kernel = gaussian_half_kernel(sigma, radius);
         let total = full_kernel_sum(&kernel);
         assert!(
-            (total - 1.0).abs() < NORMALIZATION_TOLERANCE,
+            (total - UNIT_SUM).abs() < NORMALIZATION_TOLERANCE,
             "Kernel weights must sum to 1.0 for sigma={sigma}, radius={radius}; got {total}",
         );
     }
@@ -57,7 +62,7 @@ fn test_blur_kernel_weights_sum_to_one() {
 
 #[test]
 fn test_blur_kernel_monotonically_decreasing() {
-    let kernel = gaussian_half_kernel(2.0, 6);
+    let kernel = gaussian_half_kernel(MONOTONIC_SIGMA, MONOTONIC_RADIUS);
     for i in 1..kernel.len() {
         assert!(
             kernel[i] <= kernel[i - 1],
@@ -72,7 +77,7 @@ fn test_blur_kernel_monotonically_decreasing() {
 
 #[test]
 fn test_blur_kernel_center_tap_is_largest() {
-    let kernel = gaussian_half_kernel(1.5, 4);
+    let kernel = gaussian_half_kernel(CENTER_TAP_SIGMA, CENTER_TAP_RADIUS);
     for (i, &w) in kernel.iter().enumerate().skip(1) {
         assert!(
             w < kernel[0],
@@ -84,31 +89,24 @@ fn test_blur_kernel_center_tap_is_largest() {
 
 #[test]
 fn test_blur_kernel_symmetry_via_convolution() {
-    // Convolve a delta spike (impulse) with the full kernel and verify the
-    // output is perfectly symmetric around the spike position.
-    let sigma = 2.0;
-    let radius = 4;
-    let half = gaussian_half_kernel(sigma, radius);
+    let half = gaussian_half_kernel(CONV_SIGMA, CONV_RADIUS_U16);
 
-    // Build a signal with a single impulse in the middle.
-    let signal_len = 2 * radius + 1 + 2 * radius; // enough room
-    let center = signal_len / 2;
+    let signal_len = CONV_MARGIN_FACTOR * CONV_RADIUS + 1 + CONV_MARGIN_FACTOR * CONV_RADIUS;
+    let center = signal_len / CONV_MARGIN_FACTOR;
     let mut signal = vec![0.0f32; signal_len];
-    signal[center] = 1.0;
+    signal[center] = UNIT_SUM;
 
-    // Convolve (1-D, separable style: half-kernel both directions).
     let mut output = vec![0.0f32; signal_len];
-    for i in radius..signal_len - radius {
+    for i in CONV_RADIUS..signal_len - CONV_RADIUS {
         let mut acc = signal[i] * half[0];
-        for k in 1..=radius {
+        for k in 1..=CONV_RADIUS {
             acc += signal[i - k] * half[k];
             acc += signal[i + k] * half[k];
         }
         output[i] = acc;
     }
 
-    // Check symmetry around the impulse center.
-    for d in 1..=radius {
+    for d in 1..=CONV_RADIUS {
         let left = output[center - d];
         let right = output[center + d];
         assert!(
@@ -120,10 +118,9 @@ fn test_blur_kernel_symmetry_via_convolution() {
 
 #[test]
 fn test_blur_kernel_narrow_sigma_concentrates_weight() {
-    // A very small sigma should place almost all weight on the center tap.
-    let kernel = gaussian_half_kernel(0.3, 3);
+    let kernel = gaussian_half_kernel(NARROW_SIGMA, NARROW_RADIUS);
     assert!(
-        kernel[0] > 0.9,
+        kernel[0] > NARROW_CENTER_MIN_WEIGHT,
         "Narrow sigma should concentrate weight at center: w[0]={}",
         kernel[0],
     );

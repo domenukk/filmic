@@ -4,9 +4,19 @@
 //! inputs, and JPEG encoding of minimal buffers.
 
 use filmic_engine::{
+    constants::{JPEG_SOI_MARKER, RGB_CHANNELS},
     pipeline::{RgbBuffer, encode_jpeg},
     recipe::FilmRecipe,
 };
+
+const MIN_DIM: u32 = 1;
+const OVERSIZED_DIM: u32 = 20_000;
+const TEST_QUALITY: u8 = 95;
+const NEGATIVE_EXPOSURE_EV: f32 = -100.0;
+const MAX_UNIT_PARAM: f32 = 1.0;
+const MAX_DOUBLE_PARAM: f32 = 2.0;
+const MISMATCH_DIM: u32 = 100;
+const MISMATCH_SHORT_LEN: usize = 10;
 
 // ---------------------------------------------------------------------------
 // T3 — Zero-size and boundary image dimensions
@@ -15,13 +25,16 @@ use filmic_engine::{
 /// A 1×1 RGB buffer must allocate successfully and produce valid JPEG output.
 #[test]
 fn test_1x1_image_produces_valid_jpeg() {
-    let buffer = RgbBuffer::try_new_rgb(1, 1).expect("1×1 buffer must allocate");
-    assert_eq!(buffer.pixels.len(), 3, "1×1 RGB buffer is 3 bytes");
+    let buffer = RgbBuffer::try_new_rgb(MIN_DIM, MIN_DIM).expect("1×1 buffer must allocate");
+    assert_eq!(
+        buffer.pixels.len(),
+        RGB_CHANNELS,
+        "1×1 RGB buffer is 3 bytes"
+    );
 
-    let jpeg = encode_jpeg(&buffer, 95).expect("encoding 1×1 JPEG must succeed");
-    // JPEG starts with SOI marker 0xFF 0xD8
+    let jpeg = encode_jpeg(&buffer, TEST_QUALITY).expect("encoding 1×1 JPEG must succeed");
     assert!(
-        jpeg.starts_with(&[0xFF, 0xD8]),
+        jpeg.starts_with(&JPEG_SOI_MARKER),
         "1×1 JPEG must start with SOI marker"
     );
 }
@@ -30,8 +43,7 @@ fn test_1x1_image_produces_valid_jpeg() {
 /// rather than causing an OOM panic.
 #[test]
 fn test_rgb_buffer_rejects_oversized_allocation() {
-    // 20000×20000×3 = 1.2 GB → exceeds the 1 GiB MAX_BUFFER_BYTES guard
-    let result = RgbBuffer::try_new_rgb(20_000, 20_000);
+    let result = RgbBuffer::try_new_rgb(OVERSIZED_DIM, OVERSIZED_DIM);
     let err_msg = result
         .expect_err("20000×20000 buffer must be rejected")
         .to_string();
@@ -48,8 +60,6 @@ fn test_rgb_buffer_rejects_oversized_allocation() {
 /// A recipe with extreme exposure compensation values must still serialize
 /// and deserialize without loss, proving the pipeline accepts boundary values.
 #[test]
-// Exact bit-pattern comparison is intentional.
-#[allow(clippy::float_cmp)]
 fn test_recipe_extreme_exposure_compensation_roundtrips() {
     let recipe = FilmRecipe {
         exposure_compensation: f32::MAX,
@@ -59,8 +69,8 @@ fn test_recipe_extreme_exposure_compensation_roundtrips() {
     let json = recipe.to_json().expect("serialization must succeed");
     let restored = FilmRecipe::from_json(&json).expect("deserialization must succeed");
     assert_eq!(
-        restored.exposure_compensation,
-        f32::MAX,
+        restored.exposure_compensation.to_bits(),
+        f32::MAX.to_bits(),
         "f32::MAX exposure_compensation must survive a JSON roundtrip"
     );
 }
@@ -68,11 +78,9 @@ fn test_recipe_extreme_exposure_compensation_roundtrips() {
 /// Negative `exposure_compensation` must survive a roundtrip — the pipeline uses
 /// negative values for underexposure.
 #[test]
-// Exact bit-pattern comparison is intentional.
-#[allow(clippy::float_cmp)]
 fn test_recipe_negative_exposure_compensation_roundtrips() {
     let recipe = FilmRecipe {
-        exposure_compensation: -100.0,
+        exposure_compensation: NEGATIVE_EXPOSURE_EV,
         ..Default::default()
     };
 
@@ -81,24 +89,23 @@ fn test_recipe_negative_exposure_compensation_roundtrips() {
         .expect("negative EV serialization must succeed");
     let restored = FilmRecipe::from_json(&json).expect("negative EV deserialization must succeed");
     assert_eq!(
-        restored.exposure_compensation, -100.0,
+        restored.exposure_compensation.to_bits(),
+        NEGATIVE_EXPOSURE_EV.to_bits(),
         "Negative exposure_compensation must survive a JSON roundtrip"
     );
 }
 
 /// A recipe with all parameters at their maximum sane values must roundtrip.
 #[test]
-// Exact bit-pattern comparison is intentional.
-#[allow(clippy::float_cmp)]
 fn test_recipe_max_sane_parameters_roundtrip() {
     let recipe = FilmRecipe {
-        grain_amount: 1.0,
-        grain_roughness: 1.0,
-        saturation: 2.0,
-        contrast: 2.0,
-        halation_amount: 1.0,
-        vignette_amount: 1.0,
-        hdr_intensity: 1.0,
+        grain_amount: MAX_UNIT_PARAM,
+        grain_roughness: MAX_UNIT_PARAM,
+        saturation: MAX_DOUBLE_PARAM,
+        contrast: MAX_DOUBLE_PARAM,
+        halation_amount: MAX_UNIT_PARAM,
+        vignette_amount: MAX_UNIT_PARAM,
+        hdr_intensity: MAX_UNIT_PARAM,
         ..Default::default()
     };
 
@@ -106,15 +113,13 @@ fn test_recipe_max_sane_parameters_roundtrip() {
         .to_json()
         .expect("max-params serialization must succeed");
     let restored = FilmRecipe::from_json(&json).expect("max-params deserialization must succeed");
-    assert_eq!(restored.grain_amount, 1.0);
-    assert_eq!(restored.halation_amount, 1.0);
-    assert_eq!(restored.saturation, 2.0);
+    assert_eq!(restored.grain_amount.to_bits(), MAX_UNIT_PARAM.to_bits());
+    assert_eq!(restored.halation_amount.to_bits(), MAX_UNIT_PARAM.to_bits());
+    assert_eq!(restored.saturation.to_bits(), MAX_DOUBLE_PARAM.to_bits());
 }
 
 /// Zero temperature and zero grain parameters must roundtrip without issue.
 #[test]
-// Exact bit-pattern comparison is intentional.
-#[allow(clippy::float_cmp)]
 fn test_recipe_zero_parameters_roundtrip() {
     let recipe = FilmRecipe {
         temperature: 0.0,
@@ -130,9 +135,9 @@ fn test_recipe_zero_parameters_roundtrip() {
         .expect("zero-params serialization must succeed");
     let restored = FilmRecipe::from_json(&json).expect("zero-params deserialization must succeed");
 
-    assert_eq!(restored.temperature, 0.0);
-    assert_eq!(restored.grain_amount, 0.0);
-    assert_eq!(restored.halation_amount, 0.0);
+    assert_eq!(restored.temperature.to_bits(), 0.0_f32.to_bits());
+    assert_eq!(restored.grain_amount.to_bits(), 0.0_f32.to_bits());
+    assert_eq!(restored.halation_amount.to_bits(), 0.0_f32.to_bits());
 }
 
 // ---------------------------------------------------------------------------
@@ -142,16 +147,13 @@ fn test_recipe_zero_parameters_roundtrip() {
 /// AWB on an empty buffer (zero pixels) must not panic.
 /// `WeightedGrayWorld` returns unity gains when `total_weight` < 1.0.
 #[test]
-// Exact bit-pattern comparison is intentional.
-#[allow(clippy::float_cmp)]
 fn test_awb_weighted_gray_world_empty_buffer() {
     use filmic_engine::color_science::awb::{AwbMethod, calculate_awb_gains};
 
-    let gains = calculate_awb_gains(&[], 0, AwbMethod::WeightedGrayWorld, None, 1.0);
-    // With zero qualifying pixels, total_weight < 1.0 → early return of unity gains
-    assert_eq!(gains.r, 1.0);
-    assert_eq!(gains.g, 1.0);
-    assert_eq!(gains.b, 1.0);
+    let gains = calculate_awb_gains(&[], 0, AwbMethod::WeightedGrayWorld, None, MAX_UNIT_PARAM);
+    assert_eq!(gains.r.to_bits(), MAX_UNIT_PARAM.to_bits());
+    assert_eq!(gains.g.to_bits(), MAX_UNIT_PARAM.to_bits());
+    assert_eq!(gains.b.to_bits(), MAX_UNIT_PARAM.to_bits());
 }
 
 /// JPEG encoding with a zero-pixel buffer must return an error (not panic).
@@ -162,7 +164,7 @@ fn test_encode_jpeg_zero_dimensions_returns_error() {
         height: 0,
         pixels: vec![],
     };
-    let result = encode_jpeg(&buffer, 95);
+    let result = encode_jpeg(&buffer, TEST_QUALITY);
     let err_msg = result.expect_err("JPEG encoding a 0×0 image must return an error");
     assert!(
         !err_msg.is_empty(),
@@ -176,11 +178,9 @@ fn test_encode_jpeg_zero_dimensions_returns_error() {
 #[should_panic(expected = "RgbBuffer pixel count does not match")]
 fn test_encode_jpeg_mismatched_dimensions_panics() {
     let buffer = RgbBuffer {
-        width: 100,
-        height: 100,
-        pixels: vec![0u8; 10], // Much too short for 100×100×3
+        width: MISMATCH_DIM,
+        height: MISMATCH_DIM,
+        pixels: vec![0u8; MISMATCH_SHORT_LEN],
     };
-    // The image crate's encoder hits a debug assertion on buffer length mismatch.
-    // The panic occurs before encode_jpeg returns, so the result is never produced.
-    drop(encode_jpeg(&buffer, 95));
+    drop(encode_jpeg(&buffer, TEST_QUALITY));
 }
