@@ -224,7 +224,7 @@ class DiagnosticsWorkspace extends ConsumerWidget {
                 _SummaryRow(
                   label: 'Sensor Mode',
                   value:
-                      '${studioState.useBayerRawPipeline ? "16-Bit RAW" : "Standard"} (${studioState.liveFrame.width}×${studioState.liveFrame.height})',
+                      '${studioState.useBayerRawPipeline ? "RAW" : "Standard"} (${studioState.liveFrame.width}×${studioState.liveFrame.height})',
                   valueColor: FilmicColors.rangefinderGreenOk,
                 ),
                 const Divider(height: 1),

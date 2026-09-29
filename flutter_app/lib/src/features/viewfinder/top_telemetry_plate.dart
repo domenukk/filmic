@@ -318,7 +318,7 @@ class TopTelemetryPlate extends StatelessWidget {
             const SizedBox(width: LayoutConstants.space6),
             _TopPill(
               pillKey: const Key('assist_toggle_bayer'),
-              label: studioState.useBayerRawPipeline ? '16-Bit' : '8-Bit',
+              label: studioState.useBayerRawPipeline ? 'RAW' : 'sRGB',
               isActive: studioState.useBayerRawPipeline,
               activeColor: FilmicColors.brassDialAccent,
               onTap: onToggleBayerRaw,

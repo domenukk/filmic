@@ -32,11 +32,11 @@ void main() {
         expect(vfSize.height, greaterThan(650.0));
         expect(vfSize.width, greaterThan(400.0));
 
-        // Verify clean, minimal exposure pill (Chrome 64 starts at native ISO 64) and active stock pill.
-        expect(find.textContaining('ISO 64'), findsOneWidget);
+        // Verify clean, minimal exposure pill and active stock pill.
+        expect(find.textContaining('ISO 400'), findsOneWidget);
         expect(find.text('KR-64'), findsOneWidget);
 
-        // Switch film stock via single-row strip to Tungsten 800T (native ISO 800).
+        // Switch film stock via single-row strip to Tungsten 800T.
         final cinestillQuickChip = find.byKey(
           const Key('quick_stock_tungsten-800t'),
         );
@@ -45,7 +45,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('CS-800T'), findsOneWidget);
-        expect(find.textContaining('ISO 800'), findsOneWidget);
+        expect(find.textContaining('ISO 400'), findsOneWidget);
 
         // Toggle manual dials strip via top exposure pill and verify all 12 parameters including Grain & Size.
         await tester.tap(find.byKey(const Key('toggle_manual_dials_button')));
@@ -103,7 +103,7 @@ void main() {
 
         await tester.tap(find.byKey(const Key('film_lab_section_HSL-8')));
         await tester.pumpAndSettle();
-        expect(find.text('Global Saturation'), findsOneWidget);
+        expect(find.text('Master Sat'), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('film_lab_section_SPLIT')));
         await tester.pumpAndSettle();

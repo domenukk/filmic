@@ -541,9 +541,12 @@ pub fn generate_synthetic_bayer_16bit_le(
                 (0, 1) | (1, 0) => rgb[1],
                 _ => rgb[2],
             };
-            // Map scene reflectance into balanced sensor photon counts for the RAW grading pipeline
-            let sensor_signal = (0.16 + 0.84 * cfa_val.max(0.0).powf(1.25)) * exposure_gain;
-            let normalized = (sensor_signal / (1.0 + 0.22 * sensor_signal)).clamp(0.0, 1.0);
+            // Map scene reflectance into balanced sensor photon counts for the RAW grading pipeline.
+            // The 0.16 ADC black pedestal is added after photon exposure so manual underexposure
+            // darkens smoothly without dropping below the sensor black level.
+            let exposed_cfa = (cfa_val.max(0.0).powf(1.25) * exposure_gain).max(0.0);
+            let compressed_cfa = exposed_cfa / (1.0 + 0.22 * exposed_cfa);
+            let normalized = (0.16 + 0.84 * compressed_cfa).clamp(0.0, 1.0);
             let sample_u16 = (normalized * U16_MAX_F32) as u16;
             raw_bytes.extend_from_slice(&sample_u16.to_le_bytes());
         }

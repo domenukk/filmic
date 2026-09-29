@@ -252,6 +252,7 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
     }
     final preset = _bridge.presetForStock(stockId);
     final mergedRecipe = preset.recipe.copyWith(
+      iso: state.activeRecipe.iso,
       falseColorEnabled: state.activeRecipe.falseColorEnabled,
       zebraStripesEnabled: state.activeRecipe.zebraStripesEnabled,
       peakingSensitivity: state.activeRecipe.peakingSensitivity,

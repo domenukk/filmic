@@ -530,7 +530,6 @@ fn preset_for_negative_color_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Nostalgic Sun".to_string(),
                 film_stock: "Nostalgic Sun".to_string(),
-                iso: 160,
                 color_matrix: color_matrix_3x3_to_vec16([
                     [1.05, 0.05, 0.0],
                     [0.0, 1.0, 0.0],
@@ -571,7 +570,6 @@ fn preset_for_negative_color_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Golden 200".to_string(),
                 film_stock: "Golden 200".to_string(),
-                iso: 200,
                 color_matrix: color_matrix_3x3_to_vec16([
                     [1.10, 0.05, 0.0],
                     [0.0, 1.05, 0.0],
@@ -611,7 +609,6 @@ fn preset_for_negative_color_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Standard".to_string(),
                 film_stock: "Standard".to_string(),
-                iso: 100,
                 ..FilmRecipe::default()
             },
         },
@@ -636,7 +633,6 @@ fn preset_for_slide_chrome_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Vivid 400".to_string(),
                 film_stock: "Vivid 400".to_string(),
-                iso: 400,
                 color_matrix: color_matrix_3x3_to_vec16([
                     [1.14, -0.04, -0.02],
                     [-0.02, 1.12, -0.04],
@@ -677,7 +673,6 @@ fn preset_for_slide_chrome_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Chrome 64".to_string(),
                 film_stock: "Chrome 64".to_string(),
-                iso: 64,
                 color_matrix: color_matrix_3x3_to_vec16([
                     [1.18, -0.04, -0.02],
                     [0.02, 1.06, -0.04],
@@ -727,7 +722,6 @@ fn preset_for_instant_and_cinema_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Sunday Morning".to_string(),
                 film_stock: "Sunday Morning".to_string(),
-                iso: 800,
                 color_matrix: color_matrix_3x3_to_vec16([
                     [1.15, 0.05, 0.0],
                     [0.0, 1.05, 0.0],
@@ -766,7 +760,6 @@ fn preset_for_instant_and_cinema_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Tungsten 800T".to_string(),
                 film_stock: "Tungsten 800T".to_string(),
-                iso: 800,
                 color_matrix: color_matrix_3x3_to_vec16([
                     [1.04, 0.02, -0.04],
                     [-0.02, 1.04, 0.04],
@@ -814,7 +807,6 @@ fn preset_for_bw_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Iron & Silver".to_string(),
                 film_stock: "Iron & Silver".to_string(),
-                iso: 400,
                 color_matrix: color_matrix_3x3_to_vec16([
                     [0.40, 0.50, 0.10],
                     [0.40, 0.50, 0.10],
@@ -852,7 +844,6 @@ fn preset_for_bw_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Classic B&W".to_string(),
                 film_stock: "Classic B&W".to_string(),
-                iso: 100,
                 color_matrix: color_matrix_3x3_to_vec16([
                     [0.299, 0.587, 0.114],
                     [0.299, 0.587, 0.114],

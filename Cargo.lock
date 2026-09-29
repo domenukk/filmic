@@ -1102,6 +1102,8 @@ dependencies = [
 [[package]]
 name = "gpu-compute"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d9af94177f5c2dcaa47183084dcb0db19e63830e6db24fbc9baba399d6a1053f"
 dependencies = [
  "ash",
  "blake3",
@@ -1122,6 +1124,8 @@ dependencies = [
 [[package]]
 name = "gpu-compute-derive"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "27806d5d94973b3d8b44d79a2dc3485d76779b76fd9a047fcd95a9d17295e233"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3137,6 +3141,8 @@ dependencies = [
 [[package]]
 name = "wgsl-tmpl"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f7bffb999e57777afc1ddaab5f465096b7eb01be015025ee761a3e58c45e0051"
 dependencies = [
  "thiserror 2.0.18",
  "tracing",
