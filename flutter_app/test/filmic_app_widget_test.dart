@@ -92,7 +92,7 @@ void main() {
         await tester.tap(applyLutBtn);
         await tester.pumpAndSettle();
         expect(
-          find.textContaining('Custom LUT · Filmic Warm Amber 2x2x2'),
+          find.textContaining('3D LUT: Filmic Warm Amber 2x2x2'),
           findsOneWidget,
         );
 

@@ -90,6 +90,7 @@ class _RotaryDialWheelState extends State<RotaryDialWheel> {
                       ? constraints.maxWidth
                       : 180.0;
                   return GestureDetector(
+                    key: const Key('rotary_dial_gesture_area'),
                     behavior: HitTestBehavior.opaque,
                     onTapDown: widget.onChangedNormalized == null
                         ? null
