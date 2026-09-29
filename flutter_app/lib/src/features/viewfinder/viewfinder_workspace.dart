@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/constants/app_constants.dart';
 import '../../core/constants/layout_constants.dart';
 import '../../core/models/camera_enums.dart';
 import '../../core/models/camera_state.dart';

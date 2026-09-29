@@ -226,7 +226,7 @@ class _StepMicroButton extends StatelessWidget {
         height: LayoutConstants.tactileDialStepButtonSize,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: FilmicColors.anodizedPanel,
+          color: FilmicColors.elevatedRowSurface,
           borderRadius: BorderRadius.circular(LayoutConstants.radiusSmall),
           border: Border.all(
             color: FilmicColors.hairlineDivider,

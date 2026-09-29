@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/constants/app_constants.dart';
 import '../../core/constants/layout_constants.dart';
 import '../../core/models/camera_enums.dart';
+import '../../core/models/recipe_extensions.dart';
 import '../../core/theme/filmic_colors.dart';
 import '../../core/theme/filmic_theme.dart';
+import '../../rust/scopes.dart';
 import '../../state/filmic_controller.dart';
+import '../dials/tactile_dial_row.dart';
 
-/// Compact Engine & Camera Source settings sheet with `← Camera` navigation.
+/// Photographer-centric Camera Settings workspace (`← Camera` navigation)
+/// with camera source selection, capture format, framing grid, color gamut,
+/// auto white balance mode, and quick emulsion dials.
 class DiagnosticsWorkspace extends ConsumerWidget {
   const DiagnosticsWorkspace({super.key});
 
@@ -17,6 +21,7 @@ class DiagnosticsWorkspace extends ConsumerWidget {
     final studioState = ref.watch(filmicStudioControllerProvider);
     final controller = ref.read(filmicStudioControllerProvider.notifier);
     final info = studioState.engineInfo;
+    final recipe = studioState.activeRecipe;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -58,7 +63,7 @@ class DiagnosticsWorkspace extends ConsumerWidget {
               ),
               const Spacer(),
               Text(
-                'Engine & Pipeline',
+                'Camera Settings',
                 style: FilmicTheme.bodyMonoStyle.copyWith(
                   color: FilmicColors.silverHalidePrimary,
                   fontWeight: FontWeight.w600,
@@ -75,35 +80,7 @@ class DiagnosticsWorkspace extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                _DiagRow(
-                  label: 'Engine',
-                  value: 'filmic_engine v${info.engineVersion}',
-                ),
-                const Divider(height: 1),
-                _DiagRow(
-                  label: 'Compute Backend',
-                  value: info.activeBackend,
-                  valueColor: FilmicColors.rangefinderGreenOk,
-                ),
-                const Divider(height: 1),
-                _DiagRow(
-                  label: 'WGSL Kernels',
-                  value: '${info.compiledKernelCount} Verified Shaders',
-                ),
-                const Divider(height: 1),
-                _DiagRow(
-                  label: 'Film Stocks',
-                  value:
-                      '${info.filmStockCount} Stocks · ${info.embeddedLutCount} 33³ LUTs',
-                ),
-                const Divider(height: 1),
-                _DiagRow(
-                  label: 'Frame Latency',
-                  value:
-                      '${studioState.liveFrame.processingTimeMs.toStringAsFixed(1)} ms (${studioState.liveFrame.width}×${studioState.liveFrame.height})',
-                  valueColor: FilmicColors.brassDialAccent,
-                ),
-                const Divider(height: 1),
+                const _SectionLabel(title: 'CAMERA SOURCE'),
                 for (final mode in CameraFeedSourceMode.values) ...<Widget>[
                   _FeedSourceRow(
                     mode: mode,
@@ -112,15 +89,150 @@ class DiagnosticsWorkspace extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                 ],
-                for (final (shaderFile, stageTitle, description)
-                    in AppConstants.wgslPipelineStages) ...<Widget>[
-                  _ShaderStageRow(
-                    shaderFile: shaderFile,
-                    stageTitle: stageTitle,
-                    description: description,
+                const _SectionLabel(title: 'CAPTURE & FRAMING'),
+                _SettingsPillRow(
+                  label: 'Format',
+                  children: <Widget>[
+                    for (final mode in CaptureMode.values)
+                      _ChoicePill(
+                        label: mode.code,
+                        isSelected: studioState.captureMode == mode,
+                        onTap: () => controller.selectCaptureMode(mode),
+                      ),
+                  ],
+                ),
+                const Divider(height: 1),
+                _SettingsPillRow(
+                  label: 'Framing Grid',
+                  children: <Widget>[
+                    for (final grid in ViewfinderGridMode.values)
+                      _ChoicePill(
+                        label: grid.code,
+                        isSelected: studioState.gridMode == grid,
+                        onTap: () => controller.selectGridMode(grid),
+                      ),
+                  ],
+                ),
+                const Divider(height: 1),
+                _SettingsPillRow(
+                  label: 'Color Space',
+                  children: <Widget>[
+                    for (final space in OutputColorSpace.values)
+                      _ChoicePill(
+                        label: space.code,
+                        isSelected: recipe.typedColorSpace == space,
+                        onTap: () => controller.updateRecipe(
+                          recipe.copyWith(colorSpace: space.rustKey),
+                        ),
+                      ),
+                  ],
+                ),
+                const Divider(height: 1),
+                _SettingsPillRow(
+                  label: 'Auto WB',
+                  children: <Widget>[
+                    for (final algo in AwbAlgorithm.values)
+                      _ChoicePill(
+                        label: algo.code,
+                        isSelected: studioState.awbAlgorithm == algo,
+                        onTap: () => controller.selectAwbAlgorithm(algo),
+                      ),
+                  ],
+                ),
+                const Divider(height: 1),
+                const _SectionLabel(title: 'EMULSION & OPTICS'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: LayoutConstants.space12,
+                    vertical: LayoutConstants.space2,
                   ),
-                  const Divider(height: 1),
-                ],
+                  child: TactileDialRow(
+                    label: 'Grain Strength',
+                    value: recipe.grainAmount,
+                    min: 0.0,
+                    max: 1.0,
+                    step: 0.02,
+                    defaultValue: 0.15,
+                    formatted: '${(recipe.grainAmount * 100).round()}%',
+                    onChanged: controller.setGrainAmount,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: LayoutConstants.space12,
+                    vertical: LayoutConstants.space2,
+                  ),
+                  child: TactileDialRow(
+                    label: 'Grain Size',
+                    value: recipe.grainRoughness,
+                    min: 0.0,
+                    max: 2.0,
+                    step: 0.05,
+                    defaultValue: 0.45,
+                    formatted: '${recipe.grainRoughness.toStringAsFixed(2)}×',
+                    onChanged: controller.setGrainRoughness,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: LayoutConstants.space12,
+                    vertical: LayoutConstants.space2,
+                  ),
+                  child: TactileDialRow(
+                    label: 'Halation',
+                    value: recipe.halationAmount,
+                    min: 0.0,
+                    max: 1.0,
+                    step: 0.02,
+                    defaultValue: 0.0,
+                    accentColor: FilmicColors.safelightRedAccent,
+                    formatted: '${(recipe.halationAmount * 100).round()}%',
+                    onChanged: controller.setHalationAmount,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: LayoutConstants.space12,
+                    vertical: LayoutConstants.space2,
+                  ),
+                  child: TactileDialRow(
+                    label: 'Vignette',
+                    value: recipe.vignetteAmount,
+                    min: 0.0,
+                    max: 1.0,
+                    step: 0.02,
+                    defaultValue: 0.18,
+                    formatted: '${(recipe.vignetteAmount * 100).round()}%',
+                    onChanged: controller.setVignetteAmount,
+                  ),
+                ),
+                const Divider(height: 1),
+                const _SectionLabel(title: 'STUDIO SUMMARY'),
+                _SummaryRow(
+                  label: 'Active Stock',
+                  value:
+                      '${studioState.activeStockPreset.name} · ISO ${studioState.activeStockPreset.isoNative}',
+                  valueColor: FilmicColors.brassDialAccent,
+                ),
+                const Divider(height: 1),
+                _SummaryRow(
+                  label: 'Film Library',
+                  value:
+                      '${info.filmStockCount} Stocks · ${info.embeddedLutCount} Built-in Color Profiles',
+                ),
+                const Divider(height: 1),
+                _SummaryRow(
+                  label: 'Sensor Mode',
+                  value:
+                      '${studioState.useBayerRawPipeline ? "16-Bit RAW" : "Standard"} (${studioState.liveFrame.width}×${studioState.liveFrame.height})',
+                  valueColor: FilmicColors.rangefinderGreenOk,
+                ),
+                const Divider(height: 1),
+                _SummaryRow(
+                  label: 'Captured Roll',
+                  value: '${studioState.capturedRoll.length} Frames',
+                ),
+                const Divider(height: 1),
               ],
             ),
           ),
@@ -130,8 +242,123 @@ class DiagnosticsWorkspace extends ConsumerWidget {
   }
 }
 
-class _DiagRow extends StatelessWidget {
-  const _DiagRow({
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: FilmicColors.obsidianChassis,
+      padding: const EdgeInsets.fromLTRB(
+        LayoutConstants.space12,
+        LayoutConstants.space10,
+        LayoutConstants.space12,
+        LayoutConstants.space6,
+      ),
+      child: Text(
+        title,
+        style: FilmicTheme.microEngravedStyle.copyWith(
+          color: FilmicColors.seleniumSecondary,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsPillRow extends StatelessWidget {
+  const _SettingsPillRow({
+    required this.label,
+    required this.children,
+  });
+
+  final String label;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: LayoutConstants.space12,
+        vertical: LayoutConstants.space8,
+      ),
+      child: Row(
+        children: <Widget>[
+          SizedBox(
+            width: 96.0,
+            child: Text(label, style: FilmicTheme.captionMonoStyle),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: <Widget>[
+                  for (final child in children)
+                    Padding(
+                      padding:
+                          const EdgeInsets.only(right: LayoutConstants.space6),
+                      child: child,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChoicePill extends StatelessWidget {
+  const _ChoicePill({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(LayoutConstants.radiusPill),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: LayoutConstants.space10,
+          vertical: LayoutConstants.space4,
+        ),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? FilmicColors.elevatedRowSurface
+              : FilmicColors.vulcaniteSurface,
+          borderRadius: BorderRadius.circular(LayoutConstants.radiusPill),
+          border: Border.all(
+            color: isSelected
+                ? FilmicColors.brassDialAccent
+                : FilmicColors.hairlineDivider,
+          ),
+        ),
+        child: Text(
+          label,
+          style: FilmicTheme.captionMonoStyle.copyWith(
+            color: isSelected
+                ? FilmicColors.brassDialAccent
+                : FilmicColors.seleniumSecondary,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow({
     required this.label,
     required this.value,
     this.valueColor = FilmicColors.silverHalidePrimary,
@@ -151,7 +378,7 @@ class _DiagRow extends StatelessWidget {
       child: Row(
         children: <Widget>[
           SizedBox(
-            width: 120.0,
+            width: 112.0,
             child: Text(label, style: FilmicTheme.captionMonoStyle),
           ),
           Expanded(
@@ -224,54 +451,6 @@ class _FeedSourceRow extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ShaderStageRow extends StatelessWidget {
-  const _ShaderStageRow({
-    required this.shaderFile,
-    required this.stageTitle,
-    required this.description,
-  });
-
-  final String shaderFile;
-  final String stageTitle;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: LayoutConstants.space12,
-        vertical: LayoutConstants.space8,
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  stageTitle,
-                  style: FilmicTheme.captionMonoStyle.copyWith(
-                    color: FilmicColors.silverHalidePrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(description, style: FilmicTheme.microEngravedStyle),
-              ],
-            ),
-          ),
-          const SizedBox(width: LayoutConstants.space8),
-          Text(
-            shaderFile,
-            style: FilmicTheme.microEngravedStyle.copyWith(
-              color: FilmicColors.brassDialAccent,
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -11,9 +11,9 @@ authors = ["ferrisLM authors"]
 repository = "https://github.com/ferrisLM-AI/ferrisLM"
 
 [workspace.dependencies]
-gpu-compute = { path = "../Edge0/crates/gpu-compute" }
-gpu-compute-derive = { path = "../Edge0/crates/gpu-compute-derive" }
-wgsl-tmpl = { path = "../Edge0/crates/wgsl-tmpl" }
+gpu-compute = "0.1.0"
+gpu-compute-derive = "0.1.0"
+wgsl-tmpl = "0.1.0"
 ash = "0.38"
 blake3 = { version = "1.8", features = ["pure"] }
 bytemuck = { version = "1.25", features = ["derive", "min_const_generics"] }

@@ -154,41 +154,6 @@ DOMAIN_MAX 1.0 1.0 1.0
 1.00 0.97 0.92
 ''';
 
-  // WGSL kernel descriptors for the pipeline info view.
-  static const List<(String, String, String)> wgslPipelineStages =
-      <(String, String, String)>[
-    (
-      'bayer_denoise.wgsl',
-      '1. Bayer Conditioning',
-      'Hot-pixel suppression, green channel balance, and 5×5 bilateral RAW denoise.'
-    ),
-    (
-      'demosaic.wgsl',
-      '2. Malvar-He-Cutler Demosaic',
-      'Gradient-corrected 5×5 RGGB demosaicing with high-frequency edge recovery.'
-    ),
-    (
-      'film_grade_image.wgsl',
-      '3. Color Matrix & Tone Curve',
-      'Black-level subtraction, lens shading, white balance, S-curve, and 8-band HSL.'
-    ),
-    (
-      'film_grade.wgsl',
-      '4. 3D LUT & Emulsion',
-      'Tetrahedral 33³ .cube 3D LUT interpolation, split toning, halation, and film grain.'
-    ),
-    (
-      'false_color.wgsl',
-      '5. Exposure Diagnostics',
-      'Rec.709 luminance IRE false-color zones and highlight clipping zebras.'
-    ),
-    (
-      'focus_peaking.wgsl',
-      '6. Focus Peaking',
-      '3×3 Sobel gradient edge detector for manual focus assistance.'
-    ),
-  ];
-
   /// Formats a shutter speed in seconds into traditional camera notation (`1/125`, `1/2000`, `1"`).
   static String formatShutterSpeed(double seconds) {
     if (seconds >= 0.95) {

@@ -344,7 +344,7 @@ void main() {
     await captureScreen('04_viewfinder_false_color_ire.png');
     controller.toggleFalseColor();
 
-    // 5. Viewfinder: Iron & Silver 400 + Architecture + Zebra 95% + Manual Exposure Dial (+0.7 EV)
+    // 5. Viewfinder: Iron & Silver 400 + Architecture + Zebra 95% + Manual Exposure & Grain Dials
     controller
       ..selectFilmStock(FilmStockId.ironAndSilver)
       ..selectScenePreset(SyntheticScenePreset.highContrastArchitecture)
@@ -358,6 +358,11 @@ void main() {
     await tester.tap(find.byKey(const Key('toggle_manual_dials_button')));
     for (final ev in const <double>[0.2, 0.5, 0.7]) {
       controller.setExposureCompensation(ev);
+      await captureVideoFrames(holdFrames: 2);
+    }
+    controller.selectManualDial(ManualDialParameter.grainAmount);
+    for (final grain in const <double>[0.35, 0.55, 0.42]) {
+      controller.setGrainAmount(grain);
       await captureVideoFrames(holdFrames: 2);
     }
     await captureScreen('05_viewfinder_zebra_arch_silver.png');
@@ -470,6 +475,11 @@ void main() {
       ..selectFilmStock(FilmStockId.cinestill800T)
       ..selectScenePreset(SyntheticScenePreset.neonNightStreet)
       ..selectFilmLabSection(FilmLabSection.grainAndOptics);
+    for (final grain in const <double>[0.0, 0.08, 0.24, 0.45, 0.32]) {
+      controller.setGrainAmount(grain);
+      await captureVideoFrames(holdFrames: 2);
+    }
+    controller.setGrainRoughness(0.65);
     await captureScreen('11_film_lab_optics_grain.png');
 
     // 12. Film Lab (Sensor): Pre-Demosaic Bayer RAW Conditioning & Tonemappers

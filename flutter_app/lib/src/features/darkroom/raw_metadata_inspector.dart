@@ -37,7 +37,7 @@ class RawMetadataInspector extends StatelessWidget {
             ),
             const Divider(height: 1),
             _MetaRow(
-              label: 'Bayer CFA',
+              label: 'Color Filter',
               value: meta.cfaPattern,
               valueColor: FilmicColors.brassDialAccent,
             ),

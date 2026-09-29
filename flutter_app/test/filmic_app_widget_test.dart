@@ -32,11 +32,11 @@ void main() {
         expect(vfSize.height, greaterThan(650.0));
         expect(vfSize.width, greaterThan(400.0));
 
-        // Verify clean, minimal exposure pill and active stock pill.
-        expect(find.textContaining('ISO 400'), findsOneWidget);
+        // Verify clean, minimal exposure pill (Chrome 64 starts at native ISO 64) and active stock pill.
+        expect(find.textContaining('ISO 64'), findsOneWidget);
         expect(find.text('KR-64'), findsOneWidget);
 
-        // Switch film stock via single-row strip to Tungsten 800T.
+        // Switch film stock via single-row strip to Tungsten 800T (native ISO 800).
         final cinestillQuickChip = find.byKey(
           const Key('quick_stock_tungsten-800t'),
         );
@@ -45,11 +45,23 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('CS-800T'), findsOneWidget);
+        expect(find.textContaining('ISO 800'), findsOneWidget);
 
-        // Toggle manual dials strip via top exposure pill.
+        // Toggle manual dials strip via top exposure pill and verify all 12 parameters including Grain & Size.
         await tester.tap(find.byKey(const Key('toggle_manual_dials_button')));
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('dial_tab_isoSensitivity')), findsOneWidget);
+        expect(find.byKey(const Key('dial_tab_grainAmount')), findsOneWidget);
+        expect(find.byKey(const Key('dial_tab_grainRoughness')), findsOneWidget);
+
+        // Select Grain dial in Viewfinder and step it up via rotary dial.
+        await tester.tap(find.byKey(const Key('dial_tab_grainAmount')));
+        await tester.pumpAndSettle();
+        await tester.drag(
+          find.byKey(const Key('rotary_dial_gesture_area')),
+          const Offset(-64, 0),
+        );
+        await tester.pumpAndSettle();
 
         // Close manual dials strip.
         await tester.tap(find.byKey(const Key('toggle_manual_dials_button')));
@@ -63,17 +75,24 @@ void main() {
         await tester.tap(find.byKey(const Key('workspace_nav_filmLab')));
         await tester.pumpAndSettle();
 
+        // Verify quick Emulsion Grain dial is directly accessible on the Stocks screen.
+        expect(find.byKey(const Key('stocks_quick_grain_dial')), findsOneWidget);
+
         // Open custom .cube LUT editor and validate in Rust.
-        await tester.tap(
-          find.byKey(const Key('toggle_custom_lut_editor_button')),
+        final customLutBtn = find.byKey(
+          const Key('toggle_custom_lut_editor_button'),
         );
+        await tester.ensureVisible(customLutBtn);
+        await tester.tap(customLutBtn);
         await tester.pumpAndSettle();
-        await tester.tap(
-          find.byKey(const Key('validate_and_apply_cube_lut_button')),
+        final applyLutBtn = find.byKey(
+          const Key('validate_and_apply_cube_lut_button'),
         );
+        await tester.ensureVisible(applyLutBtn);
+        await tester.tap(applyLutBtn);
         await tester.pumpAndSettle();
         expect(
-          find.textContaining('3D LUT: Filmic Warm Amber 2x2x2'),
+          find.textContaining('Custom LUT · Filmic Warm Amber 2x2x2'),
           findsOneWidget,
         );
 
@@ -84,7 +103,7 @@ void main() {
 
         await tester.tap(find.byKey(const Key('film_lab_section_HSL-8')));
         await tester.pumpAndSettle();
-        expect(find.text('Saturation'), findsOneWidget);
+        expect(find.text('Global Saturation'), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('film_lab_section_SPLIT')));
         await tester.pumpAndSettle();
@@ -92,16 +111,22 @@ void main() {
 
         await tester.tap(find.byKey(const Key('film_lab_section_OPTIC')));
         await tester.pumpAndSettle();
-        expect(find.text('Grain'), findsWidgets);
+        expect(find.text('Grain Strength'), findsOneWidget);
+        expect(find.byKey(const Key('optic_dial_grain_amount')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('grain_preset_Tri-X 45%')));
+        await tester.pumpAndSettle();
+        expect(find.text('45%'), findsWidgets);
 
         await tester.tap(find.byKey(const Key('film_lab_section_BAYER')));
         await tester.pumpAndSettle();
         expect(find.text('Tonemap'), findsOneWidget);
 
-        // Navigate to Engine Diagnostics from Film Lab top bar.
+        // Navigate to Camera Settings from Film Lab top bar and verify zero leaked WGSL details.
         await tester.tap(find.byKey(const Key('workspace_nav_diagnostics')));
         await tester.pumpAndSettle();
-        expect(find.text('Engine & Pipeline'), findsOneWidget);
+        expect(find.text('Camera Settings'), findsOneWidget);
+        expect(find.textContaining('.wgsl'), findsNothing);
+        expect(find.textContaining('Vulkan'), findsNothing);
 
         // Return to Camera viewfinder.
         await tester.tap(find.byKey(const Key('workspace_nav_viewfinder')));
@@ -111,10 +136,11 @@ void main() {
         await tester.tap(find.byKey(const Key('workspace_nav_darkroom')));
         await tester.pumpAndSettle();
 
-        // Open Info sheet in Darkroom and verify RGGB Bayer metadata.
+        // Open Info sheet in Darkroom and verify RGGB Color Filter metadata.
         await tester.tap(find.byKey(const Key('darkroom_toggle_info_button')));
         await tester.pumpAndSettle();
         expect(find.text('RGGB'), findsOneWidget);
+        expect(find.text('Color Filter'), findsOneWidget);
 
         // Trigger 4x Burst stack in Darkroom.
         await tester.tap(find.byKey(const Key('darkroom_burst_stack_button')));
