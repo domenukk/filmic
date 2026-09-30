@@ -269,6 +269,22 @@ pub(super) fn pde_ffi_dispatcher_sync_impl(
         35 => wire__crate__api__sanitize_recipe_impl(ptr, rust_vec_len, data_len),
         36 => wire__crate__api__serialize_recipe_to_json_impl(ptr, rust_vec_len, data_len),
         37 => wire__crate__api__set_active_engine_recipe_impl(ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__video__develop_log_video_frame_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
+
+impl SseDecode for crate::api::video::HardwareLogSource {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let inner = <i32>::sse_decode(deserializer);
+        match inner {
+            0 => crate::api::video::HardwareLogSource::None,
+            1 => crate::api::video::HardwareLogSource::AppleLog,
+            2 => crate::api::video::HardwareLogSource::Hlg10,
+            3 => crate::api::video::HardwareLogSource::FilmicLogFromRaw,
+            _ => unreachable!("Invalid variant for HardwareLogSource: {}", inner),
+        }
+    }
+}
+

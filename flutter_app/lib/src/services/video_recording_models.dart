@@ -252,6 +252,14 @@ String buildVideoRecipeXmpSidecar({
       '<?xpacket end="w"?>\n';
 }
 
+const int _bmpHeaderSizeBytes = 54;
+const int _bmpSignatureByte0 = 0x42; // 'B'
+const int _bmpSignatureByte1 = 0x4D; // 'M'
+const int _bmpInfoHeaderSizeBytes = 40;
+const int _bmpPlanes = 1;
+const int _bmpBitsPerPixel24 = 24;
+const int _rgbChannelsPerPixel = 3;
+
 /// Encodes a compact 24-bit uncompressed BMP poster thumbnail (`S7`).
 Uint8List encodeSolidPosterBmp({
   int width = 16,
@@ -262,34 +270,121 @@ Uint8List encodeSolidPosterBmp({
 }) {
   final safeWidth = width < 1 ? 1 : width;
   final safeHeight = height < 1 ? 1 : height;
-  final rowStride = ((safeWidth * 3 + 3) ~/ 4) * 4;
+  final rowStride =
+      ((safeWidth * _rgbChannelsPerPixel + 3) ~/ 4) * 4;
   final pixelArraySize = rowStride * safeHeight;
-  const headerSize = 54;
-  final fileSize = headerSize + pixelArraySize;
+  final fileSize = _bmpHeaderSizeBytes + pixelArraySize;
   final bytes = ByteData(fileSize);
 
   // 'BM' signature
-  bytes.setUint8(0, 0x42);
-  bytes.setUint8(1, 0x4D);
+  bytes.setUint8(0, _bmpSignatureByte0);
+  bytes.setUint8(1, _bmpSignatureByte1);
   bytes.setUint32(2, fileSize, Endian.little);
-  bytes.setUint32(10, headerSize, Endian.little);
+  bytes.setUint32(10, _bmpHeaderSizeBytes, Endian.little);
 
   // BITMAPINFOHEADER (40 bytes)
-  bytes.setUint32(14, 40, Endian.little);
+  bytes.setUint32(14, _bmpInfoHeaderSizeBytes, Endian.little);
   bytes.setInt32(18, safeWidth, Endian.little);
   bytes.setInt32(22, safeHeight, Endian.little);
-  bytes.setUint16(26, 1, Endian.little);
-  bytes.setUint16(28, 24, Endian.little);
+  bytes.setUint16(26, _bmpPlanes, Endian.little);
+  bytes.setUint16(28, _bmpBitsPerPixel24, Endian.little);
   bytes.setUint32(34, pixelArraySize, Endian.little);
 
   final out = bytes.buffer.asUint8List();
   for (var y = 0; y < safeHeight; y++) {
-    final rowOffset = headerSize + y * rowStride;
+    final rowOffset = _bmpHeaderSizeBytes + y * rowStride;
     for (var x = 0; x < safeWidth; x++) {
-      final px = rowOffset + x * 3;
+      final px = rowOffset + x * _rgbChannelsPerPixel;
       out[px] = (b + x) & 0xFF;
       out[px + 1] = (g + y) & 0xFF;
       out[px + 2] = (r + x + y) & 0xFF;
+    }
+  }
+  return out;
+}
+
+/// Decodes a 24-bit uncompressed BMP poster thumbnail into a 10-bit Log RGB frame (`S13.3`).
+///
+/// Returns `(Uint16List logFrame10Bit, int width, int height)` or `null` if the buffer is invalid.
+({Uint16List logFrame10Bit, int width, int height})? decodeBmpTo10BitLogFrame(
+  Uint8List bmpBytes,
+) {
+  if (bmpBytes.length < _bmpHeaderSizeBytes) {
+    return null;
+  }
+  if (bmpBytes[0] != _bmpSignatureByte0 || bmpBytes[1] != _bmpSignatureByte1) {
+    return null;
+  }
+  final bd = ByteData.sublistView(bmpBytes);
+  final width = bd.getInt32(18, Endian.little);
+  final height = bd.getInt32(22, Endian.little);
+  final bpp = bd.getUint16(28, Endian.little);
+  if (width <= 0 || height <= 0 || bpp != _bmpBitsPerPixel24) {
+    return null;
+  }
+  final rowStride =
+      ((width * _rgbChannelsPerPixel + 3) ~/ 4) * 4;
+  final expectedSize = _bmpHeaderSizeBytes + rowStride * height;
+  if (bmpBytes.length < expectedSize) {
+    return null;
+  }
+  final logFrame = Uint16List(width * height * _rgbChannelsPerPixel);
+  for (var y = 0; y < height; y++) {
+    final rowOffset = _bmpHeaderSizeBytes + y * rowStride;
+    for (var x = 0; x < width; x++) {
+      final pxOffset = rowOffset + x * _rgbChannelsPerPixel;
+      final b = bmpBytes[pxOffset];
+      final g = bmpBytes[pxOffset + 1];
+      final r = bmpBytes[pxOffset + 2];
+      final dstIdx = (y * width + x) * _rgbChannelsPerPixel;
+      logFrame[dstIdx] = (r << 2) | (r >> 6);
+      logFrame[dstIdx + 1] = (g << 2) | (g >> 6);
+      logFrame[dstIdx + 2] = (b << 2) | (b >> 6);
+    }
+  }
+  return (logFrame10Bit: logFrame, width: width, height: height);
+}
+
+/// Encodes an 8-bit RGB buffer into a 24-bit uncompressed BMP image buffer (`S13.3`).
+Uint8List encodeRgb8ToBmp({
+  required Uint8List rgbBytes,
+  required int width,
+  required int height,
+}) {
+  final safeWidth = width < 1 ? 1 : width;
+  final safeHeight = height < 1 ? 1 : height;
+  final rowStride =
+      ((safeWidth * _rgbChannelsPerPixel + 3) ~/ 4) * 4;
+  final pixelArraySize = rowStride * safeHeight;
+  final fileSize = _bmpHeaderSizeBytes + pixelArraySize;
+  final bytes = ByteData(fileSize);
+
+  bytes.setUint8(0, _bmpSignatureByte0);
+  bytes.setUint8(1, _bmpSignatureByte1);
+  bytes.setUint32(2, fileSize, Endian.little);
+  bytes.setUint32(10, _bmpHeaderSizeBytes, Endian.little);
+
+  bytes.setUint32(14, _bmpInfoHeaderSizeBytes, Endian.little);
+  bytes.setInt32(18, safeWidth, Endian.little);
+  bytes.setInt32(22, safeHeight, Endian.little);
+  bytes.setUint16(26, _bmpPlanes, Endian.little);
+  bytes.setUint16(28, _bmpBitsPerPixel24, Endian.little);
+  bytes.setUint32(34, pixelArraySize, Endian.little);
+
+  final out = bytes.buffer.asUint8List();
+  for (var y = 0; y < safeHeight; y++) {
+    final rowOffset = _bmpHeaderSizeBytes + y * rowStride;
+    for (var x = 0; x < safeWidth; x++) {
+      final srcPx = (y * safeWidth + x) * _rgbChannelsPerPixel;
+      final dstPx = rowOffset + x * _rgbChannelsPerPixel;
+      if (srcPx + 2 < rgbBytes.length) {
+        final r = rgbBytes[srcPx];
+        final g = rgbBytes[srcPx + 1];
+        final b = rgbBytes[srcPx + 2];
+        out[dstPx] = b;
+        out[dstPx + 1] = g;
+        out[dstPx + 2] = r;
+      }
     }
   }
   return out;

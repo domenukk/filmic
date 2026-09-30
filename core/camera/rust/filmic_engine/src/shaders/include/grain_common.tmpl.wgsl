@@ -12,16 +12,18 @@ const PCG_MUL_3: u32 = 0x31848babu;
 const PCG_NORM_DIVISOR: f32 = f32(0xffffffffu);
 const BOX_MULLER_MIN_U1: f32 = 1e-6;
 const TWO_PI: f32 = 6.28318530718;
-const GRAIN_MIDTONE_CENTER: f32 = 0.35;
-const GRAIN_MIDTONE_SHARPNESS: f32 = 3.5;
-const GRAIN_SHADOW_FLOOR: f32 = 0.15;
-const GRAIN_SHADOW_CUTOFF: f32 = 0.15;
-const GRAIN_BLUE_CHANNEL_OFFSET: vec2<i32> = vec2<i32>(10, 10);
-const INV_SQRT_THREE: f32 = 0.57735027;
+const GRAIN_PARABOLIC_PEAK_FACTOR: f32 = 4.0;
 const GRAIN_COARSE_ENERGY_COMP: f32 = 1.35;
 const GRAIN_AMPLITUDE_SCALE: f32 = 0.42;
 const GRAIN_LINEAR_PORTION: f32 = 0.35;
 const GRAIN_QUADRATIC_PORTION: f32 = 0.65;
+const GRAIN_ROUGHNESS_SCALE: f32 = 1.35;
+const GRAIN_MIN_CLUMP_SCALE: f32 = 0.22;
+const GRAIN_CLUMP_MIX_FACTOR: f32 = 0.55;
+const GRAIN_MAX_CLUMP_MIX: f32 = 0.88;
+const GRAIN_DYE_DISPERSION_RED: f32 = 1.02;
+const GRAIN_DYE_DISPERSION_GREEN: f32 = 1.00;
+const GRAIN_DYE_DISPERSION_BLUE: f32 = 0.98;
 
 fn get_luma(c: vec3<f32>) -> f32 {
     return dot(c, LUMINANCE_COEFF);
@@ -47,16 +49,12 @@ fn gaussian_noise(coords: vec2<i32>, time: f32) -> vec2<f32> {
     return vec2<f32>(r * cos(theta), r * sin(theta));
 }
 
-// Improved film grain response curve based on real silver halide behavior:
-// - Grain is strongest in midtones (density ~0.5)
-// - Present in shadows (unexposed film base has some grain)
-// - Absent in pure highlights (fully exposed, no grain structure visible)
-// - Asymmetric: shadows have more grain than equivalent highlights
+// Authentic silver-halide parabolic tonal distribution curve: W(L) = 4 * L * (1 - L).
+// Concentrates crystal clumping in midtones (peak at L = 0.5, W(0.5) = 1.0)
+// with smooth natural quadratic roll-off in shadows and highlights.
 fn grain_luma_curve(luma: f32) -> f32 {
-    let x = luma - GRAIN_MIDTONE_CENTER;
-    let midtone_grain = exp(-x * x * GRAIN_MIDTONE_SHARPNESS);
-    let shadow_floor = GRAIN_SHADOW_FLOOR * (1.0 - smoothstep(0.0, GRAIN_SHADOW_CUTOFF, luma));
-    return midtone_grain + shadow_floor;
+    let l = clamp(luma, 0.0, 1.0);
+    return GRAIN_PARABOLIC_PEAK_FACTOR * l * (1.0 - l);
 }
 
 fn sample_smooth_gaussian(pos: vec2<f32>, time: f32) -> vec2<f32> {
@@ -82,24 +80,28 @@ fn apply_film_grain(
     }
     let luma = get_luma(color);
 
-    let fine_rg = gaussian_noise(coords, time);
-    let fine_b = gaussian_noise(coords + GRAIN_BLUE_CHANNEL_OFFSET, time).x;
-    let clump_scale = clamp(1.0 / (1.0 + roughness * 1.35), 0.22, 1.0);
+    // Authentic monochromatic silver-halide crystal density:
+    // Physical metallic silver crystals attenuate light monochromatically.
+    let fine_noise = gaussian_noise(coords, time).x;
+    let clump_scale = clamp(1.0 / (1.0 + roughness * GRAIN_ROUGHNESS_SCALE), GRAIN_MIN_CLUMP_SCALE, 1.0);
     let coarse_pos = vec2<f32>(coords) * clump_scale;
-    let coarse_rg = sample_smooth_gaussian(coarse_pos, time) * GRAIN_COARSE_ENERGY_COMP;
-    let coarse_b =
-        sample_smooth_gaussian(coarse_pos + vec2<f32>(GRAIN_BLUE_CHANNEL_OFFSET), time).x
-        * GRAIN_COARSE_ENERGY_COMP;
+    let coarse_noise = sample_smooth_gaussian(coarse_pos, time).x * GRAIN_COARSE_ENERGY_COMP;
 
-    let clump_mix = clamp(roughness * 0.55, 0.0, 0.88);
-    let noise_r = mix(fine_rg.x, coarse_rg.x, clump_mix);
-    let noise_g = mix(fine_rg.y, coarse_rg.y, clump_mix);
-    let noise_b = mix(fine_b, coarse_b, clump_mix);
+    let clump_mix = clamp(roughness * GRAIN_CLUMP_MIX_FACTOR, 0.0, GRAIN_MAX_CLUMP_MIX);
+    let mono_noise = mix(fine_noise, coarse_noise, clump_mix);
 
     let luma_scale = grain_luma_curve(luma);
-    let shared_noise = (noise_r + noise_g + noise_b) * INV_SQRT_THREE;
-    let independent = vec3<f32>(noise_r, noise_g, noise_b);
-    let final_noise = mix(independent, vec3<f32>(shared_noise), vec3<f32>(color_correlation));
+
+    // Subtle organic warm dye cloud dispersion without independent green noise:
+    // Red layer is gently warmed, green is pure monochromatic, blue is slightly cooled.
+    let warm_dispersion = vec3<f32>(
+        mono_noise * GRAIN_DYE_DISPERSION_RED,
+        mono_noise * GRAIN_DYE_DISPERSION_GREEN,
+        mono_noise * GRAIN_DYE_DISPERSION_BLUE
+    );
+    let clamped_correlation = clamp(color_correlation, 0.0, 1.0);
+    let final_noise = mix(warm_dispersion, vec3<f32>(mono_noise), clamped_correlation);
+
     let effective_amount =
         amount * (GRAIN_LINEAR_PORTION + GRAIN_QUADRATIC_PORTION * clamp(amount, 0.0, 1.0));
     let grain = final_noise * (effective_amount * luma_scale * GRAIN_AMPLITUDE_SCALE);

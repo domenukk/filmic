@@ -29,8 +29,8 @@ class NativeShareService {
       final success = await _channel.invokeMethod<bool>(
         AppConstants.methodShareFiles,
         <String, dynamic>{
-          'paths': paths,
-          if (text != null && text.isNotEmpty) 'text': text,
+          AppConstants.argSharePaths: paths,
+          if (text != null && text.isNotEmpty) AppConstants.argShareText: text,
         },
       );
       return success ?? false;
@@ -51,8 +51,9 @@ class NativeShareService {
       final success = await _channel.invokeMethod<bool>(
         AppConstants.methodShareText,
         <String, dynamic>{
-          'text': text,
-          if (subject != null && subject.isNotEmpty) 'subject': subject,
+          AppConstants.argShareText: text,
+          if (subject != null && subject.isNotEmpty)
+            AppConstants.argShareSubject: subject,
         },
       );
       return success ?? false;
@@ -69,7 +70,7 @@ class NativeShareService {
     try {
       final success = await _channel.invokeMethod<bool>(
         AppConstants.methodSaveImageToPhotos,
-        <String, dynamic>{'path': path},
+        <String, dynamic>{AppConstants.argShareSavePath: path},
       );
       return success ?? false;
     } on Object {

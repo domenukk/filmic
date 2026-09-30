@@ -109,7 +109,7 @@ struct FilmicCaptureCache {
 
 /// Replaces the orientation tag of the written file. DNGs carry the
 /// Rust-computed TIFF orientation; JPEGs stay sensor-native (`.up`).
-@available(macOS 10.15, *)
+#if os(iOS)
 final class OrientationMetadataCustomizer: NSObject,
   AVCapturePhotoFileDataRepresentationCustomizer
 {
@@ -129,6 +129,7 @@ final class OrientationMetadataCustomizer: NSObject,
     return metadata
   }
 }
+#endif
 
 /// Blocks the session queue until camera access is decided.
 enum FilmicCameraPermission {
@@ -193,9 +194,15 @@ final class StillCaptureProcessor: NSObject, AVCapturePhotoCaptureDelegate {
       failure = .captureFailed("Frame \(negatives.count): \(error.localizedDescription)")
       return
     }
-    let fileOrientation: CGImagePropertyOrientation = kind == .dng ? orientation : .up
-    let customizer = OrientationMetadataCustomizer(orientation: fileOrientation)
-    guard let data = photo.fileDataRepresentation(with: customizer) else {
+    let data: Data?
+    #if os(iOS)
+      let fileOrientation: CGImagePropertyOrientation = kind == .dng ? orientation : .up
+      let customizer = OrientationMetadataCustomizer(orientation: fileOrientation)
+      data = photo.fileDataRepresentation(with: customizer)
+    #else
+      data = photo.fileDataRepresentation()
+    #endif
+    guard let data = data else {
       failure = .captureFailed("Frame \(negatives.count): no file data representation")
       return
     }

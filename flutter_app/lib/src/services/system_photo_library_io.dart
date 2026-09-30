@@ -68,23 +68,30 @@ class SystemPhotoLibraryService {
 
   /// Saves a developed JPEG and optional DNG negative with identical `<basename>` (`S6`).
   Future<SystemLibrarySaveResult> saveCapture({
-    required String basename,
+    String? basename,
+    String? stem,
     String? jpegPath,
     String? dngPath,
     Uint8List? jpegBytes,
     Uint8List? dngBytes,
   }) async {
-    final stem = normalizeCaptureBasename(basename);
+    final rawStem = basename ?? stem;
+    if (rawStem == null || rawStem.trim().isEmpty) {
+      throw const HardwareCameraProtocolException(
+        'SystemPhotoLibraryService: basename or stem must be provided',
+      );
+    }
+    final normalizedStem = normalizeCaptureBasename(rawStem);
     if (_platform == HostCameraPlatform.android ||
         _platform == HostCameraPlatform.ios) {
       return _saveViaNativeChannel(
-        stem: stem,
+        stem: normalizedStem,
         jpegPath: jpegPath,
         dngPath: dngPath,
       );
     }
     return _saveToDesktopPictures(
-      stem: stem,
+      stem: normalizedStem,
       jpegPath: jpegPath,
       dngPath: dngPath,
       jpegBytes: jpegBytes,
@@ -154,23 +161,23 @@ class SystemPhotoLibraryService {
       );
     }
     final filmicDir = _resolveDesktopFilmicDirectory();
-    await filmicDir.create(recursive: true);
+    filmicDir.createSync(recursive: true);
 
     final targetJpegPath =
         '${filmicDir.path}${Platform.pathSeparator}$stem.jpg';
     if (jpegPath != null && jpegPath.isNotEmpty) {
-      await File(jpegPath).copy(targetJpegPath);
+      File(jpegPath).copySync(targetJpegPath);
     } else if (jpegBytes != null) {
-      await File(targetJpegPath).writeAsBytes(jpegBytes, flush: true);
+      File(targetJpegPath).writeAsBytesSync(jpegBytes, flush: true);
     }
 
     String? targetDngPath;
     if (dngPath != null && dngPath.isNotEmpty) {
       targetDngPath = '${filmicDir.path}${Platform.pathSeparator}$stem.dng';
-      await File(dngPath).copy(targetDngPath);
+      File(dngPath).copySync(targetDngPath);
     } else if (dngBytes != null) {
       targetDngPath = '${filmicDir.path}${Platform.pathSeparator}$stem.dng';
-      await File(targetDngPath).writeAsBytes(dngBytes, flush: true);
+      File(targetDngPath).writeAsBytesSync(dngBytes, flush: true);
     }
 
     return SystemLibrarySaveResult(

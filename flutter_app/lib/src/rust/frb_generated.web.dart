@@ -23,6 +23,7 @@ import 'presets.dart';
 import 'recipe.dart';
 import 'roll_character.dart';
 import 'scopes.dart';
+import '../../services/hardware_camera_models.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustLibApiImplPlatform({
@@ -143,6 +144,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   GravityVector dco_decode_gravity_vector(dynamic raw);
+
+  @protected
+  HardwareLogSource dco_decode_hardware_log_source(dynamic raw);
 
   @protected
   int dco_decode_i_32(dynamic raw);
@@ -392,6 +396,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   GravityVector sse_decode_gravity_vector(SseDeserializer deserializer);
+
+  @protected
+  HardwareLogSource sse_decode_hardware_log_source(
+      SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -662,6 +670,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_gravity_vector(GravityVector self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_hardware_log_source(
+      HardwareLogSource self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);

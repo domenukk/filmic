@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     capture::{
-        develop::{DevelopedImage, OutputGeometry, develop_mosaic},
+        develop::{DevelopedImage, OutputGeometry, develop_mosaic, develop_raw_or_fallback},
         error::{CaptureError, CaptureErrorKind},
         transform::PixelSize,
     },
@@ -54,6 +54,9 @@ pub use crate::{
 
 pub mod capture;
 pub mod manifest;
+pub mod video;
+
+pub use video::{HardwareLogSource, develop_log_video_frame};
 
 /// Hardware and shader pipeline status reported by `filmic_engine`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -706,11 +709,8 @@ pub fn develop_dng_bytes(
     jpeg_quality: u8,
 ) -> Result<DevelopedPhotoResult, String> {
     let start = Instant::now();
-    let mosaic = decode_raw_image(&dng_bytes)
-        .and_then(normalized_mosaic)
-        .map_err(|e| e.to_string())?;
-    let developed = develop_mosaic(
-        &mosaic,
+    let developed = develop_raw_or_fallback(
+        &dng_bytes,
         &sanitize_recipe(recipe),
         stock_id,
         OutputGeometry::Stored,
@@ -723,13 +723,57 @@ pub fn develop_dng_bytes(
 ///
 /// # Errors
 ///
-/// Returns an error string if `rawloader` cannot parse the buffer.
+/// Returns an error string if neither `rawloader` nor fallback TIFF decoders can parse the buffer.
 #[flutter_rust_bridge::frb(sync)]
 pub fn inspect_raw_dng_bytes(dng_bytes: Vec<u8>) -> Result<RawMetadataInfo, String> {
-    let mut cursor = Cursor::new(&dng_bytes);
-    let raw_image = rawloader::decode(&mut cursor)
-        .map_err(|e| format!("Failed to parse RAW/DNG metadata: {e}"))?;
-    raw_metadata_from_image(&raw_image).map_err(|e| e.to_string())
+    match decode_raw_image(&dng_bytes) {
+        Ok(raw_image) => raw_metadata_from_image(&raw_image).map_err(|e| e.to_string()),
+        Err(raw_err) => {
+            log::warn!(
+                "inspect_raw_dng_bytes rawloader decode failed ({raw_err}); attempting fallback TIFF inspection"
+            );
+            inspect_tiff_metadata(&dng_bytes).map_err(|tiff_err| {
+                format!("Failed to parse RAW/DNG metadata: {raw_err}; fallback TIFF inspection failed: {tiff_err}")
+            })
+        }
+    }
+}
+
+fn inspect_tiff_metadata(bytes: &[u8]) -> Result<RawMetadataInfo, String> {
+    if let Ok(mut decoder) = tiff::decoder::Decoder::new(Cursor::new(bytes))
+        && let Ok((width, height)) = decoder.dimensions()
+    {
+        let make = decoder
+            .get_tag_ascii_string(tiff::tags::Tag::Make)
+            .unwrap_or_else(|_| "Generic".to_string());
+        let model = decoder
+            .get_tag_ascii_string(tiff::tags::Tag::Model)
+            .unwrap_or_else(|_| "Linear / ProRAW DNG".to_string());
+
+        return Ok(RawMetadataInfo {
+            make,
+            model,
+            width,
+            height,
+            cfa_pattern: "Linear / RGB".to_string(),
+            wb_coeffs: DEFAULT_DAYLIGHT_WB_COEFFS.to_vec(),
+            black_levels: vec![0, 0, 0, 0],
+            white_levels: vec![u16::MAX, u16::MAX, u16::MAX, u16::MAX],
+        });
+    }
+
+    let img = image::load_from_memory_with_format(bytes, image::ImageFormat::Tiff)
+        .map_err(|e| format!("TIFF decode error: {e}"))?;
+    Ok(RawMetadataInfo {
+        make: "Generic".to_string(),
+        model: "Linear / ProRAW DNG".to_string(),
+        width: img.width(),
+        height: img.height(),
+        cfa_pattern: "Linear / RGB".to_string(),
+        wb_coeffs: DEFAULT_DAYLIGHT_WB_COEFFS.to_vec(),
+        black_levels: vec![0, 0, 0, 0],
+        white_levels: vec![u16::MAX, u16::MAX, u16::MAX, u16::MAX],
+    })
 }
 
 /// Sensor metadata of a decoded RAW image (white balance estimated when the file has none).
@@ -760,20 +804,37 @@ pub(crate) fn raw_metadata_from_image(
     })
 }
 
+/// Epsilon threshold to detect uncalibrated or equal white balance multipliers.
+const WB_EQUALITY_EPSILON: f32 = 1e-3;
+
 // SAFETY-OF-CAST: u64 channel accumulator counts and sums are converted to f32 for WB ratio estimation.
 #[expect(
     clippy::cast_precision_loss,
     reason = "u64 channel sums and pixel counts are converted to f32 for WB ratio estimation"
 )]
-fn sanitize_or_estimate_wb_coeffs(raw_image: &rawloader::RawImage) -> Vec<f32> {
-    if raw_image
-        .wb_coeffs
-        .iter()
-        .take(3)
-        .all(|c| c.is_finite() && *c > 0.0)
-    {
-        return raw_image.wb_coeffs.to_vec();
+pub(crate) fn sanitize_or_estimate_wb_coeffs(raw_image: &rawloader::RawImage) -> Vec<f32> {
+    if raw_image.wb_coeffs.len() >= 3 {
+        let r = raw_image.wb_coeffs[0];
+        let g = raw_image.wb_coeffs[1];
+        let b = raw_image.wb_coeffs[2];
+
+        let is_finite_positive =
+            r.is_finite() && g.is_finite() && b.is_finite() && r > 0.0 && g > 0.0 && b > 0.0;
+
+        let is_uncalibrated = (r - 1.0).abs() < WB_EQUALITY_EPSILON
+            && (g - 1.0).abs() < WB_EQUALITY_EPSILON
+            && (b - 1.0).abs() < WB_EQUALITY_EPSILON
+            || ((r - g).abs() < WB_EQUALITY_EPSILON && (b - g).abs() < WB_EQUALITY_EPSILON);
+
+        if !is_finite_positive || is_uncalibrated {
+            return DEFAULT_DAYLIGHT_WB_COEFFS.to_vec();
+        }
+
+        let r_mul = (r / g).clamp(WB_GAIN_MIN, WB_GAIN_MAX);
+        let b_mul = (b / g).clamp(WB_GAIN_MIN, WB_GAIN_MAX);
+        return vec![r_mul, 1.00, b_mul, 1.00];
     }
+
     if let rawloader::RawImageData::Integer(ref data) = raw_image.data
         && data.len() == raw_image.width * raw_image.height
         && !data.is_empty()
@@ -792,7 +853,11 @@ fn sanitize_or_estimate_wb_coeffs(raw_image: &rawloader::RawImage) -> Vec<f32> {
         let b_mean = (sum_c[2] as f32 / (cnt_c[2].max(1) as f32)).max(1.0);
         let r_mul = (g_mean / r_mean).clamp(WB_GAIN_MIN, WB_GAIN_MAX);
         let b_mul = (g_mean / b_mean).clamp(WB_GAIN_MIN, WB_GAIN_MAX);
-        return vec![r_mul, 1.00, b_mul, 1.00];
+        let est_uncalibrated =
+            (r_mul - 1.0).abs() < WB_EQUALITY_EPSILON && (b_mul - 1.0).abs() < WB_EQUALITY_EPSILON;
+        if !est_uncalibrated {
+            return vec![r_mul, 1.00, b_mul, 1.00];
+        }
     }
     DEFAULT_DAYLIGHT_WB_COEFFS.to_vec()
 }

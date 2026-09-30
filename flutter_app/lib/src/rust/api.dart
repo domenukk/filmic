@@ -11,6 +11,7 @@ import 'scopes.dart';
 
 export 'api/capture.dart';
 export 'api/manifest.dart';
+export 'api/video.dart';
 export 'capture/error.dart';
 export 'capture/finishing.dart';
 export 'capture/lens.dart';

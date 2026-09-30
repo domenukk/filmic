@@ -104,6 +104,7 @@ pub use video_pipeline::{
     develop_log_frame_10bit_to_graded_rgb8, encode_linear_srgb_to_aces_cct_10bit,
     grade_video_frame_rgb, next_video_frame_grain_seed, prepare_video_frame_recipe,
 };
+pub use api::{HardwareLogSource, develop_log_video_frame};
 
 /// Default JPEG quality (0–100) used by the FFI still-capture entry point.
 const DEFAULT_JPEG_QUALITY: u8 = 95;

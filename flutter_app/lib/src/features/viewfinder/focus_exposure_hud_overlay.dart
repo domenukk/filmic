@@ -54,7 +54,7 @@ class FocusExposureHudOverlay extends StatefulWidget {
 
 class _FocusExposureHudOverlayState extends State<FocusExposureHudOverlay> {
   double _dragAccumulatedDy = 0.0;
-  bool _pinchSteppedInGesture = false;
+  double _lastPinchScale = 1.0;
 
   Offset _normalizeOffset(Offset localPosition, Size size) {
     final w = size.width > 0 ? size.width : 1.0;
@@ -99,16 +99,16 @@ class _FocusExposureHudOverlayState extends State<FocusExposureHudOverlay> {
                 },
                 onScaleStart: (_) {
                   _dragAccumulatedDy = 0.0;
-                  _pinchSteppedInGesture = false;
+                  _lastPinchScale = 1.0;
                 },
                 onScaleUpdate: (details) {
                   if (details.pointerCount >= 2 ||
                       (details.scale - 1.0).abs() > 0.04) {
-                    if (!_pinchSteppedInGesture &&
-                        (details.scale > pinchStepLongerThreshold ||
-                            details.scale < pinchStepWiderThreshold)) {
-                      _pinchSteppedInGesture = true;
-                      widget.onPinchScale(details.scale);
+                    final incremental = details.scale / _lastPinchScale;
+                    if (incremental > pinchStepLongerThreshold ||
+                        incremental < pinchStepWiderThreshold) {
+                      _lastPinchScale = details.scale;
+                      widget.onPinchScale(incremental);
                     }
                     return;
                   }

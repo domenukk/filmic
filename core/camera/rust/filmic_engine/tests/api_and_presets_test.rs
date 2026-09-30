@@ -72,6 +72,12 @@ const SPATIAL_HALATION_TEST: f32 = 0.70;
 const SPATIAL_SHARPENING_TEST: f32 = 0.75;
 const SUBTRACTIVE_SATURATION_TEST: f32 = 1.65;
 const LIGHT_LEAK_INTENSITY_TEST: f32 = 0.55;
+const MATRIX_ROW_SUM_TOLERANCE: f32 = 1e-3;
+const NEUTRAL_WHITE_LUMA: f32 = 1.0;
+const NEUTRAL_GRAY_LUMA: f32 = 0.5;
+const BRIGHT_FRAME_U8: u8 = 230;
+const GOLDEN_200_EXPECTED_HIGHLIGHT_HUE: f32 = 48.0;
+const GOLDEN_200_EXPECTED_SHADOW_HUE: f32 = 38.0;
 
 // Tetrahedral coordinates covering all 6 sub-tetrahedra inside a unit cube cell:
 // T1: fx > fy > fz
@@ -626,5 +632,85 @@ fn test_spatial_grading_subtractive_dye_and_light_leak_cpu_reference() {
     assert_ne!(
         cpu_grade_rgb_reference(&rgb, SMALL_WIDTH, SMALL_HEIGHT, &leak_recipe, None),
         base_cpu
+    );
+}
+
+#[test]
+fn test_all_preset_color_matrices_neutral_preservation_and_golden_warmth() {
+    let presets = all_film_stock_presets();
+    assert_eq!(presets.len(), EXPECTED_PRESET_COUNT);
+
+    for preset in &presets {
+        let mat = preset.recipe.color_matrix_array();
+        for row in 0..RGB_CHANNELS {
+            let row_offset = row * 4;
+            let sum = mat[row_offset] + mat[row_offset + 1] + mat[row_offset + 2];
+            assert!(
+                (sum - 1.0).abs() < MATRIX_ROW_SUM_TOLERANCE,
+                "Preset {:?} row {} sum is {} (expected 1.0 ± {})",
+                preset.id,
+                row,
+                sum,
+                MATRIX_ROW_SUM_TOLERANCE
+            );
+        }
+
+        // Test that neutral white and neutral gray maintain equal R, G, B after 3x3 matrix transform.
+        for &luma in &[NEUTRAL_GRAY_LUMA, NEUTRAL_WHITE_LUMA] {
+            let r_out = mat[0] * luma + mat[1] * luma + mat[2] * luma;
+            let g_out = mat[4] * luma + mat[5] * luma + mat[6] * luma;
+            let b_out = mat[8] * luma + mat[9] * luma + mat[10] * luma;
+
+            assert!(
+                (r_out - luma).abs() < MATRIX_ROW_SUM_TOLERANCE,
+                "Preset {:?} neutral luma {} R output was {} (not neutral)",
+                preset.id,
+                luma,
+                r_out
+            );
+            assert!(
+                (g_out - luma).abs() < MATRIX_ROW_SUM_TOLERANCE,
+                "Preset {:?} neutral luma {} G output was {} (not neutral)",
+                preset.id,
+                luma,
+                g_out
+            );
+            assert!(
+                (b_out - luma).abs() < MATRIX_ROW_SUM_TOLERANCE,
+                "Preset {:?} neutral luma {} B output was {} (not neutral)",
+                preset.id,
+                luma,
+                b_out
+            );
+        }
+    }
+
+    // Inspect Golden 200 specifically.
+    let golden = preset_for_stock(FilmStockId::Golden200);
+    assert!(
+        (golden.recipe.split_highlight_hue - GOLDEN_200_EXPECTED_HIGHLIGHT_HUE).abs()
+            < MATRIX_ROW_SUM_TOLERANCE
+    );
+    assert!(
+        (golden.recipe.split_shadow_hue - GOLDEN_200_EXPECTED_SHADOW_HUE).abs()
+            < MATRIX_ROW_SUM_TOLERANCE
+    );
+
+    // Run CPU reference grading on bright warm highlights with Golden 200
+    // and verify golden warmth (R > B).
+    let bright_frame =
+        vec![BRIGHT_FRAME_U8; SMALL_WIDTH as usize * SMALL_HEIGHT as usize * RGB_CHANNELS];
+    let graded = cpu_grade_rgb_reference(
+        &bright_frame,
+        SMALL_WIDTH,
+        SMALL_HEIGHT,
+        &golden.recipe,
+        None,
+    );
+    let sample_r = graded[0];
+    let sample_b = graded[2];
+    assert!(
+        sample_r > sample_b,
+        "Golden 200 must exhibit warm highlights (R > B), got R={sample_r}, B={sample_b}"
     );
 }

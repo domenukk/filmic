@@ -36,19 +36,36 @@ pub struct AlignedMosaic {
     pub samples_le: Vec<u8>,
 }
 
-/// Decodes a DNG or camera RAW file with rawloader.
+/// Decodes a DNG or camera RAW file with rawloader, catching any panics to prevent engine crashes.
 ///
 /// # Errors
 ///
-/// Returns [`CaptureErrorKind::Decode`] if rawloader rejects the bytes.
+/// Returns [`CaptureErrorKind::Decode`] if rawloader rejects the bytes or panics.
 pub fn decode_raw_image(bytes: &[u8]) -> Result<RawImage, CaptureError> {
-    let mut cursor = std::io::Cursor::new(bytes);
-    rawloader::decode(&mut cursor).map_err(|err| {
-        CaptureError::new(
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let mut cursor = std::io::Cursor::new(bytes);
+        rawloader::decode(&mut cursor)
+    }));
+    match result {
+        Ok(Ok(image)) => Ok(image),
+        Ok(Err(err)) => Err(CaptureError::new(
             CaptureErrorKind::Decode,
             format!("rawloader decode failed: {err}"),
-        )
-    })
+        )),
+        Err(payload) => {
+            let msg = if let Some(s) = payload.downcast_ref::<&str>() {
+                (*s).to_string()
+            } else if let Some(s) = payload.downcast_ref::<String>() {
+                s.clone()
+            } else {
+                "unknown panic".to_string()
+            };
+            Err(CaptureError::new(
+                CaptureErrorKind::Decode,
+                format!("rawloader decode panicked ({msg})"),
+            ))
+        }
+    }
 }
 
 fn size_of_image(image: &RawImage) -> Result<PixelSize, CaptureError> {

@@ -9,6 +9,8 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
   Future<void> selectLensPresetWithRouting(FocalLensPreset targetPreset) async {
     final route = _currentState.routeForPreset(targetPreset);
     if (route == null) {
+      _setState(_currentState.copyWith(lensPreset: targetPreset));
+      _refreshViewfinder();
       return;
     }
     final previousCameraId =
@@ -45,24 +47,23 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
       for (final preset in FocalLensPreset.values)
         if (_currentState.routeForPreset(preset) != null) preset,
     ];
-    if (reachable.isEmpty) {
-      return;
-    }
-    final currentIdx = reachable.indexOf(_currentState.lensPreset);
+    final activePresets =
+        reachable.isNotEmpty ? reachable : FocalLensPreset.values;
+    final currentIdx = activePresets.indexOf(_currentState.lensPreset);
     final baseIdx = currentIdx >= 0 ? currentIdx : 0;
     final int targetIdx;
     if (scaleFactor > pinchStepLongerThreshold) {
-      targetIdx = (baseIdx + 1).clamp(0, reachable.length - 1);
+      targetIdx = (baseIdx + 1).clamp(0, activePresets.length - 1);
     } else if (scaleFactor < pinchStepWiderThreshold) {
-      targetIdx = (baseIdx - 1).clamp(0, reachable.length - 1);
+      targetIdx = (baseIdx - 1).clamp(0, activePresets.length - 1);
     } else {
       return;
     }
-    if (targetIdx == baseIdx && reachable[targetIdx] == _currentState.lensPreset) {
+    if (targetIdx == baseIdx && activePresets[targetIdx] == _currentState.lensPreset) {
       return;
     }
     unawaited(FilmicHapticService.instance.trigger(HapticPattern.dialDetent));
-    await selectLensPresetWithRouting(reachable[targetIdx]);
+    await selectLensPresetWithRouting(activePresets[targetIdx]);
   }
 
   /// Maps a normalized viewfinder tap (`[0.0, 1.0]`) to sensor active-array

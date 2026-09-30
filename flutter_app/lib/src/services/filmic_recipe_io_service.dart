@@ -92,6 +92,15 @@ class FilmicRecipeIoService {
     return readBinaryFilePlatform(filePath);
   }
 
+  /// Safely reads raw bytes from a file, returning null if missing or unreadable.
+  Uint8List? tryReadBinaryFile(String filePath) {
+    try {
+      return readBinaryFile(filePath);
+    } on Object {
+      return null;
+    }
+  }
+
   /// Writes a `.dng` + `.jpg` + `.filmic` sidecar bundle to the exports location.
   ExportedPhotoBundle exportCaptureBundle({
     required String frameId,

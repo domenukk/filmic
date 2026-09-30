@@ -14,6 +14,8 @@ import 'capture/transform.dart';
 import 'capture/view_transform.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
+import '../services/hardware_camera_models.dart' show HardwareLogSource;
 import 'frb_generated.dart';
 import 'frb_generated.io.dart'
     if (dart.library.js_interop) 'frb_generated.web.dart';
@@ -153,6 +155,13 @@ abstract class RustLibApi extends BaseApi {
       required FilmRecipe recipe,
       FilmStockId? stockId,
       required int jpegQuality});
+
+  Uint8List crateApiVideoDevelopLogVideoFrame(
+      {required Uint16List logFrame10Bit,
+      required int width,
+      required int height,
+      required FilmRecipe recipe,
+      required HardwareLogSource source});
 
   DevelopedPhotoResult crateApiDevelopRgbImage(
       {required List<int> rgbBytes,

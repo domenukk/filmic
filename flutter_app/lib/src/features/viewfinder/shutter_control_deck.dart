@@ -10,6 +10,7 @@ import '../../core/models/camera_enums.dart';
 import '../../core/models/camera_state.dart';
 import '../../core/theme/filmic_colors.dart';
 import '../../core/theme/filmic_theme.dart';
+import '../../core/widgets/filmic_vector_icons.dart';
 import '../../services/haptic_service.dart';
 import '../../state/filmic_controller.dart';
 
@@ -61,23 +62,28 @@ class ShutterControlDeck extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: <Widget>[
-          _RollThumbnailButton(
-            latestCapture: latestCapture,
-            rollCount: studioState.capturedRoll.length,
-            filmRollSession: studioState.filmRollSession,
-            counterRotationTurns:
-                studioState.captureOrientation.counterRotationTurns,
-            previousCapture: previousCaptureBeforeSnap,
-            previousRollCount: previousRollCountBeforeSnap,
-            shutterAnimation: shutterAnimation,
-            thumbnailBoxKey: rollThumbnailKey,
-            onTap: onOpenDarkroom,
-            onRewindRoll: onRewindRoll ??
-                () => unawaited(
-                      ProviderScope.containerOf(context, listen: false)
-                          .read(filmicStudioControllerProvider.notifier)
-                          .rewindFilmRoll(),
-                    ),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _RollThumbnailButton(
+                latestCapture: latestCapture,
+                rollCount: studioState.capturedRoll.length,
+                filmRollSession: studioState.filmRollSession,
+                counterRotationTurns:
+                    studioState.captureOrientation.counterRotationTurns,
+                previousCapture: previousCaptureBeforeSnap,
+                previousRollCount: previousRollCountBeforeSnap,
+                shutterAnimation: shutterAnimation,
+                thumbnailBoxKey: rollThumbnailKey,
+                onTap: onOpenDarkroom,
+                onRewindRoll: onRewindRoll ??
+                    () => unawaited(
+                          ProviderScope.containerOf(context, listen: false)
+                              .read(filmicStudioControllerProvider.notifier)
+                              .rewindFilmRoll(),
+                        ),
+              ),
+            ),
           ),
           _ShutterReleaseAssembly(
             isVideoMode: studioState.captureMode == CaptureMode.video,
@@ -92,11 +98,16 @@ class ShutterControlDeck extends StatelessWidget {
                 : onTriggerShutter,
             shutterAnimation: shutterAnimation,
           ),
-          _FilmLabLauncherButton(
-            stockCode: preset.code,
-            isoSpeed: studioState.activeRecipe.iso,
-            accentColor: preset.accentColor,
-            onTap: onOpenFilmLab,
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: _FilmLabLauncherButton(
+                stockCode: preset.code,
+                isoSpeed: studioState.activeRecipe.iso,
+                accentColor: preset.accentColor,
+                onTap: onOpenFilmLab,
+              ),
+            ),
           ),
         ],
       ),
@@ -148,10 +159,9 @@ class _RollThumbnailButton extends StatelessWidget {
         ],
       );
     }
-    return const Icon(
-      Icons.photo_library_outlined,
+    return const FilmCanisterIcon(
       size: 20.0,
-      color: FilmicColors.seleniumSecondary,
+      accentColor: FilmicColors.brassDialAccent,
     );
   }
 
@@ -163,14 +173,10 @@ class _RollThumbnailButton extends StatelessWidget {
         : latestThumbWidget;
     final anim = shutterAnimation;
 
-    return SizedBox(
-      width: 112.0,
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: InkWell(
-          key: const Key('workspace_nav_darkroom'),
-          borderRadius: BorderRadius.circular(LayoutConstants.radiusMedium),
-          onTap: onTap,
+    return InkWell(
+      key: const Key('workspace_nav_darkroom'),
+      borderRadius: BorderRadius.circular(LayoutConstants.radiusMedium),
+      onTap: onTap,
           child: RepaintBoundary(
             child: anim == null
                 ? _buildAnimatedStack(
@@ -233,8 +239,6 @@ class _RollThumbnailButton extends StatelessWidget {
                     },
                   ),
           ),
-        ),
-      ),
     );
   }
 
@@ -453,11 +457,14 @@ class _FilmGateSprocketPainter extends CustomPainter {
   bool shouldRepaint(covariant _FilmGateSprocketPainter oldDelegate) => false;
 }
 
-/// Center rangefinder shutter assembly combining:
-/// 1. Coaxial chassis ratchet travel gate with engraved detent indices ('S', 'C', 'BKT')
-/// 2. Coupled sculpted brass/chrome Film-Advance Ratchet Thumb Lever (`film_advance_lever`)
-///    mounted coaxially *underneath* the shutter bezel with drop shadow & knurled vulcanite grip
-/// 3. Concentric machined shutter plunger with center cable-release thread socket
+/// Minimalist Leica M / Fujifilm X100 style tactile shutter release assembly.
+///
+/// Features:
+/// - 72 pt diameter precision-machined satin aluminium outer bezel
+/// - 58 pt diameter tactile matte center release disc with smooth spring micro-compression
+/// - Concentric threaded cable-release recess detail in the center
+/// - Responsive haptic feedback (HapticPattern.shutterThump) and clear visual pressed states
+/// - Integrated tactile film advance gesture handler for mechanical winding feel
 class _ShutterReleaseAssembly extends StatefulWidget {
   const _ShutterReleaseAssembly({
     required this.onPressed,
@@ -475,6 +482,7 @@ class _ShutterReleaseAssembly extends StatefulWidget {
 }
 
 class _ShutterReleaseAssemblyState extends State<_ShutterReleaseAssembly> {
+  bool _isPressed = false;
   double _manualLeverPull = 0.0;
   bool _firedDuringDrag = false;
 
@@ -496,6 +504,11 @@ class _ShutterReleaseAssemblyState extends State<_ShutterReleaseAssembly> {
     });
     if (_manualLeverPull >= 0.48 && !_firedDuringDrag) {
       _firedDuringDrag = true;
+      unawaited(
+        FilmicHapticService.instance.trigger(
+          HapticPattern.shutterThump,
+        ),
+      );
       onPressed();
     }
   }
@@ -503,6 +516,11 @@ class _ShutterReleaseAssemblyState extends State<_ShutterReleaseAssembly> {
   void _handleLeverDragEnd(DragEndDetails details) {
     final onPressed = widget.onPressed;
     if (onPressed != null && !_firedDuringDrag && _manualLeverPull >= 0.25) {
+      unawaited(
+        FilmicHapticService.instance.trigger(
+          HapticPattern.shutterThump,
+        ),
+      );
       onPressed();
     }
     setState(() {
@@ -511,223 +529,134 @@ class _ShutterReleaseAssemblyState extends State<_ShutterReleaseAssembly> {
     });
   }
 
-  double _computeAnimatedLeverProgress(double t) {
-    if (t <= 0.0 || t >= LayoutConstants.shutterLeverReturnEndT) {
-      return _manualLeverPull;
-    }
-    if (t <= LayoutConstants.shutterLeverWindPeakT) {
-      final p =
-          (t / LayoutConstants.shutterLeverWindPeakT).clamp(0.0, 1.0);
-      final stepped = (p * 3.0).floorToDouble() / 3.0;
-      final smooth = Curves.easeOutCubic.transform(p);
-      return ui.lerpDouble(smooth, stepped, 0.22)!;
-    }
-    final p = ((t - LayoutConstants.shutterLeverWindPeakT) /
-            (LayoutConstants.shutterLeverReturnEndT -
-                LayoutConstants.shutterLeverWindPeakT))
-        .clamp(0.0, 1.0);
-    return (1.0 - Curves.easeInOutBack.transform(p)).clamp(0.0, 1.0);
-  }
-
   @override
   Widget build(BuildContext context) {
     final anim = widget.shutterAnimation;
     final isEnabled = widget.onPressed != null;
-    const assemblyWidth = 152.0;
     const buttonDiameter = LayoutConstants.shutterButtonOuterDiameter;
-    const pivot = Offset(46.0, buttonDiameter * 0.5);
 
     return Opacity(
       opacity: isEnabled ? 1.0 : LayoutConstants.shutterDisabledOpacity,
       child: SizedBox(
-      width: assemblyWidth,
-      height: buttonDiameter,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: <Widget>[
-          // Layer 0: Recessed Chassis Ratchet Guide Track with engraved detents & indices
-          const Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(
-                painter: _ChassisRatchetGuidePainter(pivot: pivot),
+        width: buttonDiameter,
+        height: buttonDiameter,
+        child: Semantics(
+          button: true,
+          enabled: isEnabled,
+          label: 'Shutter Release',
+          child: GestureDetector(
+            key: const Key('film_advance_lever'),
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragUpdate: isEnabled ? _handleLeverDragUpdate : null,
+            onHorizontalDragEnd: isEnabled ? _handleLeverDragEnd : null,
+            child: GestureDetector(
+              key: const Key('shutter_release_button'),
+              behavior: HitTestBehavior.opaque,
+              onTapDown: isEnabled
+                  ? (_) => setState(() => _isPressed = true)
+                  : null,
+              onTapUp: isEnabled
+                  ? (_) => setState(() => _isPressed = false)
+                  : null,
+              onTapCancel: () {
+                if (_isPressed) {
+                  setState(() => _isPressed = false);
+                }
+              },
+              onTap: isEnabled
+                  ? () {
+                      unawaited(
+                        FilmicHapticService.instance.trigger(
+                          HapticPattern.shutterThump,
+                        ),
+                      );
+                      widget.onPressed?.call();
+                    }
+                  : null,
+              child: RepaintBoundary(
+                  child: anim == null
+                      ? _buildShutter(
+                          innerScale: _isPressed ? 0.94 : 1.0,
+                          rippleScale: 1.0,
+                          rippleAlpha: 0.0,
+                          isPressed: _isPressed,
+                        )
+                      : AnimatedBuilder(
+                          animation: anim,
+                          builder: (context, _) {
+                            final t = anim.value;
+                            if (t <= 0.0 ||
+                                t >= LayoutConstants.shutterButtonReboundEndT) {
+                              return _buildShutter(
+                                innerScale: _isPressed ? 0.94 : 1.0,
+                                rippleScale: 1.0,
+                                rippleAlpha: 0.0,
+                                isPressed: _isPressed,
+                              );
+                            }
+
+                            double innerScale = 1.0;
+                            if (t <= LayoutConstants.shutterButtonPressPeakT) {
+                              final p =
+                                  (t / LayoutConstants.shutterButtonPressPeakT)
+                                      .clamp(0.0, 1.0);
+                              final curved = Curves.easeOutQuad.transform(p);
+                              innerScale = ui.lerpDouble(
+                                1.0,
+                                LayoutConstants.shutterButtonMinScale,
+                                curved,
+                              )!;
+                            } else {
+                              final p = ((t -
+                                          LayoutConstants
+                                              .shutterButtonPressPeakT) /
+                                      (LayoutConstants
+                                              .shutterButtonReboundEndT -
+                                          LayoutConstants
+                                              .shutterButtonPressPeakT))
+                                  .clamp(0.0, 1.0);
+                              final reboundCurve =
+                                  Curves.easeOutBack.transform(p);
+                              innerScale = ui.lerpDouble(
+                                LayoutConstants.shutterButtonMinScale,
+                                1.0,
+                                reboundCurve,
+                              )!;
+                            }
+
+                            final rippleProgress =
+                                (t / LayoutConstants.shutterButtonReboundEndT)
+                                    .clamp(0.0, 1.0);
+                            final rippleScale = ui.lerpDouble(
+                              1.0,
+                              LayoutConstants.shutterRippleMaxScale,
+                              Curves.easeOutCubic.transform(rippleProgress),
+                            )!;
+                            final rippleAlpha =
+                                (1.0 - rippleProgress).clamp(0.0, 1.0) * 0.72;
+
+                            return _buildShutter(
+                              innerScale: innerScale,
+                              rippleScale: rippleScale,
+                              rippleAlpha: rippleAlpha,
+                              isPressed: _isPressed,
+                            );
+                          },
+                        ),
+                ),
               ),
             ),
           ),
-
-          // Layer 1: Coaxial Film-Advance Ratchet Lever (mounted underneath button bezel)
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: anim == null
-                  ? CustomPaint(
-                      painter: _FilmAdvanceLeverPainter(
-                        pivot: pivot,
-                        angleRad: LayoutConstants.filmAdvanceLeverRestAngleRad +
-                            (_manualLeverPull *
-                                LayoutConstants.filmAdvanceLeverSwingAngleRad),
-                        windProgress: _manualLeverPull,
-                      ),
-                    )
-                  : AnimatedBuilder(
-                      animation: anim,
-                      builder: (context, _) {
-                        final progress =
-                            _computeAnimatedLeverProgress(anim.value);
-                        final angle =
-                            LayoutConstants.filmAdvanceLeverRestAngleRad +
-                                (progress *
-                                    LayoutConstants
-                                        .filmAdvanceLeverSwingAngleRad);
-                        return CustomPaint(
-                          painter: _FilmAdvanceLeverPainter(
-                            pivot: pivot,
-                            angleRad: angle,
-                            windProgress: progress,
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ),
-
-          // Layer 2: Concentric Shutter Release Plunger with cable-release thread bore
-          Positioned(
-            left: 12.0,
-            top: 0.0,
-            child: RepaintBoundary(
-              child: anim == null
-                  ? _buildPlunger(
-                      innerScale: 1.0,
-                      brassHighlight: _manualLeverPull * 0.4,
-                      rippleScale: 1.0,
-                      rippleAlpha: 0.0,
-                    )
-                  : AnimatedBuilder(
-                      animation: anim,
-                      builder: (context, _) {
-                        final t = anim.value;
-                        if (t <= 0.0 ||
-                            t >= LayoutConstants.shutterButtonReboundEndT) {
-                          return _buildPlunger(
-                            innerScale: 1.0,
-                            brassHighlight: _manualLeverPull * 0.4,
-                            rippleScale: 1.0,
-                            rippleAlpha: 0.0,
-                          );
-                        }
-
-                        double innerScale = 1.0;
-                        double brassHighlight = 0.0;
-                        if (t <= LayoutConstants.shutterButtonPressPeakT) {
-                          final p = (t / LayoutConstants.shutterButtonPressPeakT)
-                              .clamp(0.0, 1.0);
-                          final curved = Curves.easeOutQuad.transform(p);
-                          innerScale = ui.lerpDouble(
-                            1.0,
-                            LayoutConstants.shutterButtonMinScale,
-                            curved,
-                          )!;
-                          brassHighlight = curved;
-                        } else {
-                          final p = ((t -
-                                      LayoutConstants.shutterButtonPressPeakT) /
-                                  (LayoutConstants.shutterButtonReboundEndT -
-                                      LayoutConstants.shutterButtonPressPeakT))
-                              .clamp(0.0, 1.0);
-                          final reboundCurve = Curves.easeOutBack.transform(p);
-                          innerScale = ui.lerpDouble(
-                            LayoutConstants.shutterButtonMinScale,
-                            1.0,
-                            reboundCurve,
-                          )!;
-                          brassHighlight = (1.0 - p).clamp(0.0, 1.0);
-                        }
-
-                        final rippleProgress =
-                            (t / LayoutConstants.shutterButtonReboundEndT)
-                                .clamp(0.0, 1.0);
-                        final rippleScale = ui.lerpDouble(
-                          1.0,
-                          LayoutConstants.shutterRippleMaxScale,
-                          Curves.easeOutCubic.transform(rippleProgress),
-                        )!;
-                        final rippleAlpha =
-                            (1.0 - rippleProgress).clamp(0.0, 1.0) * 0.72;
-
-                        return _buildPlunger(
-                          innerScale: innerScale,
-                          brassHighlight: brassHighlight,
-                          rippleScale: rippleScale,
-                          rippleAlpha: rippleAlpha,
-                        );
-                      },
-                    ),
-            ),
-          ),
-
-          // Layer 3: Interactive touch targets (Separate generous hit boxes)
-          // 3a. Center Shutter Plunger Hit Box
-          Positioned(
-            left: 12.0,
-            top: 0.0,
-            width: buttonDiameter,
-            height: buttonDiameter,
-            child: Semantics(
-              button: true,
-              enabled: isEnabled,
-              label: 'Shutter Release',
-              child: GestureDetector(
-                key: const Key('shutter_release_button'),
-                behavior: HitTestBehavior.opaque,
-                onTap: widget.onPressed,
-              ),
-            ),
-          ),
-
-          // 3b. Film-Advance Ratchet Thumb Lever Hit Box
-          Positioned(
-            left: 76.0,
-            top: 0.0,
-            width: assemblyWidth - 76.0,
-            height: buttonDiameter,
-            child: Semantics(
-              button: true,
-              enabled: isEnabled,
-              label: 'Film Advance Ratchet Lever',
-              child: GestureDetector(
-                key: const Key('film_advance_lever'),
-                behavior: HitTestBehavior.opaque,
-                onTap: widget.onPressed,
-                onHorizontalDragUpdate: _handleLeverDragUpdate,
-                onHorizontalDragEnd: _handleLeverDragEnd,
-              ),
-            ),
-          ),
-        ],
-      ),
-      ),
-    );
+        ),
+      );
   }
 
-  Widget _buildPlunger({
+  Widget _buildShutter({
     required double innerScale,
-    required double brassHighlight,
     required double rippleScale,
     required double rippleAlpha,
+    required bool isPressed,
   }) {
-    final ringColor = Color.lerp(
-      FilmicColors.silverHalidePrimary,
-      FilmicColors.brassDialAccent,
-      brassHighlight * 0.85,
-    )!;
-
-    final innerColor = widget.isVideoMode
-        ? FilmicColors.safelightRedAccent
-        : Color.lerp(
-            FilmicColors.silverHalidePrimary,
-            FilmicColors.brassDialAccent,
-            brassHighlight * 0.35,
-          )!;
-
     return SizedBox(
       width: LayoutConstants.shutterButtonOuterDiameter,
       height: LayoutConstants.shutterButtonOuterDiameter,
@@ -735,6 +664,7 @@ class _ShutterReleaseAssemblyState extends State<_ShutterReleaseAssembly> {
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: <Widget>[
+          // Shutter actuation halo ripple wave
           if (rippleAlpha > 0.01)
             Transform.scale(
               scale: rippleScale,
@@ -751,53 +681,119 @@ class _ShutterReleaseAssemblyState extends State<_ShutterReleaseAssembly> {
                 ),
               ),
             ),
+
+          // 72 pt Precision-Machined Satin Aluminium Outer Bezel
           Container(
             width: LayoutConstants.shutterButtonOuterDiameter,
             height: LayoutConstants.shutterButtonOuterDiameter,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[
+                  Color(0xFFE8EAEF),
+                  Color(0xFFB4B9C2),
+                  Color(0xFFD6DAE2),
+                  Color(0xFF888E98),
+                ],
+                stops: <double>[0.0, 0.35, 0.65, 1.0],
+              ),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  blurRadius: 6.0,
+                  offset: const Offset(0.0, 2.5),
+                ),
+              ],
               border: Border.all(
-                color: ringColor,
-                width: 3.0,
+                color: FilmicColors.obsidianChassis.withValues(alpha: 0.35),
+                width: 0.8,
               ),
             ),
             alignment: Alignment.center,
-            child: Transform.scale(
-              scale: innerScale,
-              child: Container(
-                key: widget.isVideoMode
-                    ? const Key('video_red_shutter_indicator')
-                    : null,
-                width: LayoutConstants.shutterButtonInnerDiameter,
-                height: LayoutConstants.shutterButtonInnerDiameter,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: innerColor,
+            // Precision-milled concentric knurling groove
+            child: Container(
+              width: LayoutConstants.shutterButtonOuterDiameter - 6.0,
+              height: LayoutConstants.shutterButtonOuterDiameter - 6.0,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: const Color(0xFF6F747D).withValues(alpha: 0.45),
+                  width: 0.8,
                 ),
-                alignment: Alignment.center,
-                // Machined Leica cable-release socket thread bore
+              ),
+              alignment: Alignment.center,
+              // 58 pt Tactile Matte Center Release Disc with Micro-Compression
+              child: Transform.scale(
+                scale: innerScale,
                 child: Container(
-                  width: 14.0,
-                  height: 14.0,
+                  key: widget.isVideoMode
+                      ? const Key('video_red_shutter_indicator')
+                      : null,
+                  width: LayoutConstants.shutterButtonInnerDiameter,
+                  height: LayoutConstants.shutterButtonInnerDiameter,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: FilmicColors.obsidianChassis.withValues(alpha: 0.78),
-                    border: Border.all(
-                      color: FilmicColors.brassDialAccent
-                          .withValues(alpha: 0.72),
-                      width: 1.2,
-                    ),
+                    gradient: widget.isVideoMode
+                        ? const RadialGradient(
+                            colors: <Color>[
+                              Color(0xFFFF4848),
+                              FilmicColors.safelightRedAccent,
+                            ],
+                          )
+                        : RadialGradient(
+                            colors: <Color>[
+                              isPressed
+                                  ? const Color(0xFFD4D7DC)
+                                  : const Color(0xFFFAFBFD),
+                              isPressed
+                                  ? const Color(0xFFB8BCC4)
+                                  : const Color(0xFFDEE1E6),
+                            ],
+                            stops: const <double>[0.65, 1.0],
+                          ),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: Colors.black
+                            .withValues(alpha: isPressed ? 0.45 : 0.22),
+                        blurRadius: isPressed ? 2.0 : 4.0,
+                        offset: Offset(0.0, isPressed ? 0.5 : 1.5),
+                      ),
+                    ],
                   ),
                   alignment: Alignment.center,
+                  // Concentric Threaded Cable-Release Recess Detail
                   child: Container(
-                    width: 5.0,
-                    height: 5.0,
+                    width: 14.0,
+                    height: 14.0,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
+                      color: FilmicColors.obsidianChassis,
                       border: Border.all(
-                        color: FilmicColors.silverHalidePrimary
-                            .withValues(alpha: 0.45),
-                        width: 0.8,
+                        color: FilmicColors.brassDialAccent
+                            .withValues(alpha: 0.78),
+                        width: 1.2,
+                      ),
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.65),
+                          blurRadius: 1.5,
+                          offset: const Offset(0.0, 1.0),
+                        ),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: Container(
+                      width: 5.5,
+                      height: 5.5,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(0xFF141517),
+                        border: Border.all(
+                          color: const Color(0xFF888B92).withValues(alpha: 0.7),
+                          width: 0.8,
+                        ),
                       ),
                     ),
                   ),

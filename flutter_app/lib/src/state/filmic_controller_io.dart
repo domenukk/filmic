@@ -1,5 +1,19 @@
 part of 'filmic_controller.dart';
 
+/// In-flight persistence or background development futures keyed by frame ID.
+/// Used to guarantee all file I/O has flushed to disk before export or sharing.
+final Map<String, Future<void>> _inFlightCaptureFlushes =
+    <String, Future<void>>{};
+
+/// Known disk paths for hardware/file-backed captures, serving as a zero-copy
+/// or recovery fallback if the roll store has not indexed the frame yet.
+final Map<String, ({String jpegPath, String? dngPath})> _fileBackedCapturePaths =
+    <String, ({String jpegPath, String? dngPath})>{};
+
+/// System photo library service instance for exporting captures to native camera roll.
+final SystemPhotoLibraryService _systemPhotoLibraryService =
+    SystemPhotoLibraryService();
+
 /// `.filmic` recipe I/O, custom `.cube` LUT import, clipboard export,
 /// deep-link import, capture bundle export, and external photo import methods
 /// for [FilmicStudioController].
@@ -237,18 +251,23 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
     }
   }
 
-  /// Exports the currently selected Darkroom capture as a `.jpg` + `.filmic` sidecar (+ `.dng` if RAW).
-  FutureOr<ExportedPhotoBundle?> exportSelectedCaptureBundle({
+  /// Exports the currently selected Darkroom capture as a `.jpg` + `.filmic` sidecar (+ `.dng` if RAW)
+  /// and saves it into the system camera roll (DCIM/Filmic on Android, Photos on iOS, Pictures/Filmic on desktop).
+  Future<ExportedPhotoBundle?> exportSelectedCaptureBundle({
     String? exportDirOverride,
-  }) {
+  }) async {
     final current = _currentState.selectedCapture;
     if (current == null) {
       return null;
     }
-    ExportedPhotoBundle writeBundle((Uint8List, Uint8List?) loaded) {
+    final safeId = AppConstants.safeFileStem(current.id);
+
+    Future<ExportedPhotoBundle> writeBundle(
+      (Uint8List, Uint8List?) loaded,
+    ) async {
       final (cleanJpegBytes, dngBytes) = loaded;
       final jpegBytes = _currentState.filmRollSession.printWithBorders
-          ? _encodeBorderedExportJpeg(current, cleanJpegBytes)
+          ? await _encodeBorderedExportJpeg(current, cleanJpegBytes)
           : cleanJpegBytes;
       final serializedFilmic = _bridge.toJson(current.recipeSnapshot);
       final bundle = _recipeIo.exportCaptureBundle(
@@ -258,13 +277,36 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
         dngBytes: dngBytes,
         exportDirOverride: exportDirOverride,
       );
+
+      String? cameraRollLocation;
+      try {
+        final saveResult = await _systemPhotoLibraryService.saveCapture(
+          basename: safeId,
+          stem: safeId,
+          jpegPath: bundle.jpgPath,
+          dngPath: bundle.dngPath,
+        );
+        cameraRollLocation =
+            saveResult.savedJpegLocation ?? saveResult.destinationFolder;
+        debugPrint(
+          'FilmicStudioController: saved capture $safeId to system library ($cameraRollLocation)',
+        );
+      } on Object catch (saveErr) {
+        debugPrint(
+          'FilmicStudioController: non-fatal system library save failed for $safeId: $saveErr',
+        );
+      }
+
+      final rollNotice = cameraRollLocation != null
+          ? ' & Camera Roll ($cameraRollLocation)'
+          : '';
       _setState(
         _currentState.copyWith(
           lastExportedBundle: bundle,
           captureStatus: CaptureStatusSucceeded(
             summary:
-                'Exported ${bundle.jpgPath}${bundle.dngPath != null ? ", ${bundle.dngPath}" : ""} & ${bundle.filmicSidecarPath}',
-            processingTimeMs: 0.8,
+                'Exported ${bundle.jpgPath}${bundle.dngPath != null ? ", ${bundle.dngPath}" : ""} & ${bundle.filmicSidecarPath}$rollNotice',
+            processingTimeMs: AppConstants.defaultExportProcessingTimeMs,
           ),
         ),
       );
@@ -284,17 +326,60 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
     }
 
     try {
-      return switch (_loadExportBytes(current)) {
-        final (Uint8List, Uint8List?) syncLoaded => writeBundle(syncLoaded),
-        final Future<(Uint8List, Uint8List?)> asyncLoaded =>
-          asyncLoaded.then<ExportedPhotoBundle?>(
-            writeBundle,
-            onError: (Object err, StackTrace _) => handleError(err),
-          ),
-      };
+      final inFlight = _inFlightCaptureFlushes[current.id];
+      if (inFlight != null) {
+        try {
+          await inFlight;
+        } on Object catch (err) {
+          debugPrint(
+            'FilmicStudioController: inFlight flush completed with error: $err',
+          );
+        }
+      }
+      final loaded = await _safeLoadExportBytes(current);
+      return await writeBundle(loaded);
     } on Object catch (err) {
       return handleError(err);
     }
+  }
+
+  FutureOr<(Uint8List, Uint8List?)> _safeLoadExportBytes(
+    CapturedFrameRecord record,
+  ) {
+    try {
+      final loaded = _loadExportBytes(record);
+      if (loaded is Future<(Uint8List, Uint8List?)>) {
+        return loaded.catchError((Object err) {
+          final fallback = _fallbackCaptureFileBytes(record.id);
+          if (fallback != null) {
+            return fallback;
+          }
+          throw err;
+        });
+      }
+      return loaded;
+    } on Object {
+      final fallback = _fallbackCaptureFileBytes(record.id);
+      if (fallback != null) {
+        return fallback;
+      }
+      rethrow;
+    }
+  }
+
+  (Uint8List, Uint8List?)? _fallbackCaptureFileBytes(String frameId) {
+    final paths = _fileBackedCapturePaths[frameId];
+    if (paths == null) {
+      return null;
+    }
+    final jpegBytes = _recipeIo.tryReadBinaryFile(paths.jpegPath);
+    if (jpegBytes == null) {
+      return null;
+    }
+    final dngBytes = paths.dngPath != null
+        ? _recipeIo.tryReadBinaryFile(paths.dngPath!)
+        : null;
+    return (jpegBytes, dngBytes);
   }
 
   /// Imports an external `.dng`, `.jpg`, `.png`, or `.bmp` file from disk into the Darkroom roll
@@ -321,7 +406,7 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
               recipe: current.activeRecipe,
               stockId: current.activeStockId,
             );
-      _recordCapture(
+      final persistFuture = _recordCapture(
         mode: isDng ? CaptureMode.singleRawDng : CaptureMode.singleFilmJpeg,
         stockPreset: current.activeStockPreset,
         recipe: current.activeRecipe,
@@ -330,6 +415,15 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
         summary:
             'Imported & developed $trimmed (${developed.width}x${developed.height}) in ${developed.processingTimeMs.toStringAsFixed(1)} ms',
       );
+      final frameId = _currentState.capturedRoll.firstOrNull?.id;
+      if (frameId != null) {
+        _inFlightCaptureFlushes[frameId] = persistFuture;
+        persistFuture.whenComplete(() {
+          if (_inFlightCaptureFlushes[frameId] == persistFuture) {
+            _inFlightCaptureFlushes.remove(frameId);
+          }
+        });
+      }
       return true;
     } on Object catch (err) {
       debugPrint(
@@ -623,9 +717,44 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
         ),
       ),
     );
-    if (!identical(updatedSession, session)) {
-      unawaited(_rollStore.persistRollSession(updatedSession));
-    }
+    // Track known file paths on disk for zero-copy export or fallback recovery.
+    _fileBackedCapturePaths[frameId] = (
+      jpegPath: developedFile.outputJpegPath,
+      dngPath: negativePath,
+    );
+
+    // Persist developed photo into roll store so roll loader & export always find files.
+    final jpegBytes =
+        _recipeIo.tryReadBinaryFile(developedFile.outputJpegPath) ??
+            Uint8List(0);
+    final negativeBytes =
+        negativePath != null ? _recipeIo.tryReadBinaryFile(negativePath) : null;
+    final developedPhoto = DevelopedPhotoResult(
+      width: manifest.width,
+      height: manifest.height,
+      jpegBytes: jpegBytes,
+      previewBmpBytes: developedFile.previewJpegBytes,
+      ungradedBmpBytes: developedFile.ungradedPreviewJpegBytes,
+      scopes: manifest.scopes,
+      executionBackend: manifest.executionBackend,
+      processingTimeMs: manifest.processingTimeMs,
+      dngBytes: negativeBytes,
+    );
+    final persistCaptureFuture = _persistCapture(record, developedPhoto);
+    final persistSessionFuture = !identical(updatedSession, session)
+        ? _rollStore.persistRollSession(updatedSession)
+        : null;
+
+    final flushFuture = persistSessionFuture != null
+        ? Future.wait([persistCaptureFuture, persistSessionFuture])
+        : persistCaptureFuture;
+
+    _inFlightCaptureFlushes[frameId] = flushFuture;
+    flushFuture.whenComplete(() {
+      if (_inFlightCaptureFlushes[frameId] == flushFuture) {
+        _inFlightCaptureFlushes.remove(frameId);
+      }
+    });
   }
 
   /// Shares the currently selected photo and its film recipe via the native Share Sheet.
@@ -633,6 +762,16 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
     final current = _currentState.selectedCapture;
     if (current == null) {
       return false;
+    }
+    final inFlight = _inFlightCaptureFlushes[current.id];
+    if (inFlight != null) {
+      try {
+        await inFlight;
+      } on Object catch (err) {
+        debugPrint(
+          'FilmicStudioController: shareSelectedCapture flush wait failed: $err',
+        );
+      }
     }
     final bundle = await exportSelectedCaptureBundle();
     if (bundle == null) {

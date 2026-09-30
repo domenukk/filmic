@@ -395,6 +395,13 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse2 {
   }
 
   @protected
+  void sse_encode_hardware_log_source(
+      HardwareLogSource self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);

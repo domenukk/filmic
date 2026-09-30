@@ -73,6 +73,7 @@ struct PushConstants {
     lens_shading_g: f32,
     lens_shading_b: f32,
     local_tonemap_strength: f32,
+    grain_seed: f32,
 }
 
 var<push_constant> pc: PushConstants;

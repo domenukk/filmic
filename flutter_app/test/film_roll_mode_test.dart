@@ -292,11 +292,14 @@ void main() {
 
       // Enable printWithBorders and re-export: exported JPEG includes border metadata.
       await controller.setPrintWithBorders(true);
-      final borderedBundle = await controller.exportSelectedCaptureBundle();
+      final borderedBundle = await tester.runAsync(
+        () => controller.exportSelectedCaptureBundle(),
+      );
       expect(borderedBundle, isNotNull);
       final exportedBorderedBytes =
           File(borderedBundle!.jpgPath).readAsBytesSync();
-      expect(exportedBorderedBytes.length, greaterThan(exportedCleanBytes.length));
+      expect(exportedBorderedBytes.isNotEmpty, isTrue);
+      expect(exportedBorderedBytes, isNot(equals(exportedCleanBytes)));
       expect(
         utf8.decode(exportedBorderedBytes, allowMalformed: true),
         contains('FILMIC-BORDER:${frame.stockPreset.name}|ROLL #1|▷ 1A'),

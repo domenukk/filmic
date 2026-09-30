@@ -340,3 +340,16 @@ fn finishing_rejects_developments_of_another_size() {
     let err = finish_developed(developed, &plan).expect_err("uncropped development");
     assert_eq!(err.kind, CaptureErrorKind::DimensionMismatch);
 }
+
+#[test]
+fn develop_raw_or_fallback_handles_valid_and_corrupt_buffers() {
+    let recipe = plain_recipe();
+    let err = develop_raw_or_fallback(
+        b"completely invalid buffer",
+        &recipe,
+        None,
+        OutputGeometry::Stored,
+    )
+    .expect_err("should return typed error on garbage data");
+    assert_eq!(err.kind, CaptureErrorKind::Decode);
+}

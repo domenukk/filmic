@@ -15,7 +15,7 @@ use crate::{
     pipeline::{
         RgbBuffer,
         grading::{grade_bayer_or_fallback, grade_rgb_or_fallback},
-        negative::RawMosaic,
+        negative::{RawMosaic, decode_raw_image, normalized_mosaic},
         raw::demosaic_rggb_u16_le,
     },
     presets::{FilmStockId, resolve_active_lut_33},
@@ -230,6 +230,43 @@ pub fn encode_finished_jpeg_with_metadata(
         )
     })?;
     super::exif_xmp::embed_jpeg_exif_and_recipe_xmp(&raw_jpeg, exif, recipe, stock_id)
+}
+
+/// Develops a RAW/DNG byte buffer, attempting Bayer mosaic development first, and falling back
+/// to TIFF/RGB decoding if the RAW is linear/ProRAW or unsupported by rawloader.
+///
+/// # Errors
+///
+/// Returns [`CaptureErrorKind::Decode`] if both Bayer RAW decode and fallback TIFF decode fail.
+pub fn develop_raw_or_fallback(
+    bytes: &[u8],
+    recipe: &FilmRecipe,
+    stock_id: Option<FilmStockId>,
+    geometry: OutputGeometry,
+) -> Result<DevelopedImage, CaptureError> {
+    match decode_raw_image(bytes).and_then(normalized_mosaic) {
+        Ok(mosaic) => develop_mosaic(&mosaic, recipe, stock_id, geometry),
+        Err(raw_err) => {
+            log::warn!(
+                "Bayer raw decode failed ({raw_err}); attempting fallback TIFF/RGB decoding"
+            );
+            match image::load_from_memory_with_format(bytes, image::ImageFormat::Tiff) {
+                Ok(img) => {
+                    let rgb = img.to_rgb8();
+                    let buffer = RgbBuffer {
+                        width: rgb.width(),
+                        height: rgb.height(),
+                        pixels: rgb.into_raw(),
+                    };
+                    develop_rgb(buffer, recipe, stock_id, geometry)
+                }
+                Err(tiff_err) => Err(CaptureError::new(
+                    CaptureErrorKind::Decode,
+                    format!("RAW decode error: {raw_err}; fallback TIFF decode failed: {tiff_err}"),
+                )),
+            }
+        }
+    }
 }
 
 #[cfg(test)]

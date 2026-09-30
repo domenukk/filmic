@@ -62,30 +62,37 @@ class SystemPhotoLibraryService {
   final String? _picturesDirOverride;
 
   Future<SystemLibrarySaveResult> saveCapture({
-    required String basename,
+    String? basename,
+    String? stem,
     String? jpegPath,
     String? dngPath,
     Uint8List? jpegBytes,
     Uint8List? dngBytes,
   }) async {
-    final stem = normalizeCaptureBasename(basename);
+    final rawStem = basename ?? stem;
+    if (rawStem == null || rawStem.trim().isEmpty) {
+      throw const HardwareCameraProtocolException(
+        'SystemPhotoLibraryService: basename or stem must be provided',
+      );
+    }
+    final normalizedStem = normalizeCaptureBasename(rawStem);
     if (jpegBytes == null && (jpegPath == null || jpegPath.isEmpty)) {
       throw const HardwareCameraProtocolException(
         'saveCapture on web requires jpegBytes',
       );
     }
-    final jpegFileName = '$stem.jpg';
+    final jpegFileName = '$normalizedStem.jpg';
     if (jpegBytes != null) {
       _triggerBrowserDownload(jpegBytes, jpegFileName, _jpegMime);
     }
     String? dngFileName;
     if (dngBytes != null) {
-      dngFileName = '$stem.dng';
+      dngFileName = '$normalizedStem.dng';
       _triggerBrowserDownload(dngBytes, dngFileName, _dngMime);
     }
     return SystemLibrarySaveResult(
       saved: true,
-      basename: stem,
+      basename: normalizedStem,
       destinationFolder: _picturesDirOverride ?? _browserDestination,
       savedJpegLocation: jpegFileName,
       savedDngLocation: dngFileName,

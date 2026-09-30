@@ -217,18 +217,24 @@ final class FilmicStillCapture {
 
 /// RAW pixel-format selection on a configured photo output.
 enum FilmicRawFormats {
-  /// ProRAW when the output has it enabled, otherwise Bayer RAW.
+  /// Prefers true uncompressed/lossless Bayer CFA (`isBayerRAWPixelFormat`)
+  /// over Apple ProRAW linear DNG so captures are genuine RAW and compatible
+  /// with filmic's Bayer demosaicing pipeline and standard Bayer decoders (S11.4).
+  /// Falls back to ProRAW or any available RAW format if true Bayer is not exposed.
   static func preferredSingle(in output: AVCapturePhotoOutput) -> OSType? {
+    if let bayerFormat = bayer(in: output) {
+      return bayerFormat
+    }
     if #available(iOS 14.3, *), output.isAppleProRAWEnabled,
       let proRaw = output.availableRawPhotoPixelFormatTypes.first(
         where: AVCapturePhotoOutput.isAppleProRAWPixelFormat)
     {
       return proRaw
     }
-    return bayer(in: output)
+    return output.availableRawPhotoPixelFormatTypes.first
   }
 
-  /// Bayer RAW (brackets are not available for ProRAW).
+  /// Bayer RAW (brackets and filmic Bayer darkroom require true Bayer CFA).
   static func bayer(in output: AVCapturePhotoOutput) -> OSType? {
     if #available(iOS 14.3, *) {
       return output.availableRawPhotoPixelFormatTypes.first(

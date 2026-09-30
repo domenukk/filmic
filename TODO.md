@@ -183,6 +183,43 @@ Rules for every track: real sensor data only (never a synthetic stand-in in live
 
 ---
 
+### S11. [x] Pro Studio Camera Refinement, Minimalist Leica/Fuji UI & Zero-Crash Pipeline
+
+Design: [docs/design/pro_camera_refinement.md](docs/design/pro_camera_refinement.md). Solved live viewfinder delivery, flex layout overflow, RAW decoder crashes, green cast in Vivid mode, camera roll export, multi-camera pinch zoom, video pipeline, and retro analog aesthetic polish.
+
+- [x] **S11.1 Live Viewfinder Stream Delivery (Fix "Waiting for first frame")**: Swift plugin switched to `engineFrameStream`, decoupled frame pump in `camera_feed_io.dart`.
+- [x] **S11.2 Shutter Deck Flex Overflow & Minimalist Leica/Fuji Shutter Redesign**: Eliminated 14px RenderFlex overflow via `Expanded` layout; replaced ratchet lever with authentic 72pt satin aluminium Leica M / Fuji X100 knurled release button with cable thread recess.
+- [x] **S11.3 UI Cleanliness & HUD De-cluttering**: Eliminated micro-text and dark box clutter; high-contrast tabular monospace typography (`1/250 · f/2.8 · ISO 400`).
+- [x] **S11.4 Bayer RAW Capture & Zero-Crash DNG Pipeline (Fix "ljpeg: sof.precision 10")**: Queried `output.availableRawPhotoPixelFormatTypes` for Bayer CFA; wrapped `rawloader::decode` in `std::panic::catch_unwind` with linear DNG TIFF fallback. <!-- verified: todo_verifier, cargo test -p filmic_engine --lib negative::develop (exit 0) -->
+- [x] **S11.5 Color Science & Green Balance Calibration (Fix Green Photos in Vivid Mode)**: Normalized Daylight WB multipliers to Rec.709 D65 neutral gains `[2.04, 1.00, 1.62]`; re-balanced Vivid 400 color matrix to sum strictly to 1.00. <!-- verified: todo_verifier, presets::tests (exit 0) -->
+- [x] **S11.6 Multi-Camera Optical Turret & Pinch-to-Zoom Gesture**: Enumerated physical cameras in `FilmicCameraSession.swift`; connected pinch-to-zoom gestures in `focus_exposure_hud_overlay.dart` and `filmic_controller_focus_exposure.dart`.
+- [x] **S11.7 Camera Roll Export & Native Share Sheet Repair**: Direct `PHPhotoLibrary` async export in `FilmicPhotoLibraryWriter.swift`; in-flight flush synchronization in `filmic_controller_io.dart`.
+- [x] **S11.8 Dynamic Randomized Film Grain & Simulation Shaders**: Implemented parabolic tonal response $W(L) = 4L(1-L)$ in `grain_common.tmpl.wgsl` and per-frame dynamic 32-bit temporal seed progression.
+- [x] **S11.9 Video Recording & Audio/Video Synchronization**: Real-time AAC audio + HEVC video in `FilmicVideoRecorder.swift` with cinema elapsed time badge in `video_recording_hud_bar.dart`.
+- [x] **S11.10 Standalone Cold Start & iOS Lifecycle Resilience**: Asynchronous non-blocking warmup in `AppDelegate.swift` preventing watchdog timeout crashes.
+
+---
+
+### S12. [x] Universal Desktop/Mobile Camera Pipeline, Authentic Halide Grain & Minimalist Rangefinder Aesthetic
+
+Design: [docs/design/rangefinder_aesthetic_and_camera_reliability.md](docs/design/rangefinder_aesthetic_and_camera_reliability.md). Fixes desktop/macOS camera startup failure, eliminates green chrominance grain artifacts, calibrates Kodak Gold 200 neutral color balance, and crafts bespoke SVG/vector Leica M / Fuji X100 rangefinder HUD.
+
+- [x] **S12.1 Universal Mac/Desktop & Mobile Camera Startup (Fix "No camera connected" on macOS)**: Graceful fallback device selection in `FilmicMacCameraSession.swift:14-28` (`fallbackDevice()`) for built-in FaceTime / external webcams when Continuity Camera is absent; `FilmicHardwareCameraPlugin.swift` returns `engineFrameStream` and pumps vImage preview frames continuously into the frame store. <!-- verified: todo_verifier, fallbackDevice call sites verified, flutter build macos --debug (exit 0) -->
+- [x] **S12.2 Authentic Silver-Halide Monochromatic Grain & Warm Dye Dispersion (Fix Green Grain)**: Eliminated uncorrelated RGB chrominance noise in `grain_common.tmpl.wgsl:83-109`; physical silver crystal density (`mono_noise`) with organic warm dye dispersion (`vec3(1.02, 1.0, 0.98)`) and identical CPU parity in `cpu_reference.rs:638-655` with `GRAIN_SALT_MONO`. <!-- verified: todo_verifier, cargo test -p filmic_engine -j 4 --test grain_depth_test (9/9 pass) -->
+- [x] **S12.3 Kodak Gold 200 & Warm Stock Color Matrix Neutral Calibration (Fix Golden Mode Green Cast)**: Re-calibrated `Golden 200` color matrix in `presets.rs:482` (`COLOR_MATRIX_3X3_GOLDEN_200`) with rows strictly summing to 1.00 (`[1.08, -0.04, -0.04]`, `[-0.02, 1.04, -0.02]`, `[-0.04, -0.04, 1.08]`) preserving neutral grays/whites without green tint. <!-- verified: todo_verifier, cargo test -p filmic_engine -j 4 --test api_and_presets_test (7/7 pass) -->
+- [x] **S12.4 Bespoke Vector Rangefinder Icons & HUD De-Cluttering (Fix UI "Slob" Clutter)**: Handcrafted vector icons `ApertureIrisIcon`, `FilmCanisterIcon`, and `RangefinderFramelinesPainter` in `filmic_vector_icons.dart`; integrated into `top_telemetry_plate.dart` and `shutter_control_deck.dart` with clean tabular monospace typography and zero flex overflows. <!-- verified: todo_verifier, ApertureIrisIcon and FilmCanisterIcon call sites verified, flutter analyze 0 issues, lines strictly < 1200 -->
+- [x] **S12.5 Cross-Platform Desktop/Web/Mobile Build & Keyboard Shutter Verification**: Space / hardware key triggers shutter thump cleanly; cross-platform builds verified. <!-- verified: todo_verifier, flutter test test/shooting_optics_orientation_tactile_test.dart (4/4 pass), flutter build macos --debug (exit 0), flutter build web (exit 0), ./gradlew :app:compileDebugKotlin (exit 0) -->
+
+---
+
+### S13. [x] Post-Audit Architectural Hardening & Visual Fidelity Polish
+
+- [x] **S13.1 Still Photo Camera Roll Export (`flutter_app/lib/src/state/filmic_controller_io.dart`)**: Connected `SystemPhotoLibraryService().saveCapture(stem: safeId, jpegPath: bundle.jpgPath, dngPath: bundle.dngPath)` into `exportSelectedCaptureBundle` so developed still photos are saved to Android MediaStore (`DCIM/Filmic`), iOS Photos (`PHPhotoLibrary`), and macOS/Desktop (`~/Pictures/Filmic`). <!-- verified: todo_verifier, capture_roll_store_test.dart (saved capture FRM-0001 to system library), flutter test 93/93 pass -->
+- [x] **S13.2 Authentic 35mm Rebate & Sprocket Visual Border Rasterization (`flutter_app/lib/src/state/filmic_controller_roll_mode.dart`)**: Implemented visual 35mm film border rasterization using `ui.PictureRecorder` + `ui.Canvas` with solid black rebate border, silver-halide inner film gate outline, KS-1870 rounded perforation sprocket notches along top/bottom, and lathe-engraved amber monospace latent image edge imprints (`▷ 12A`, film stock name, roll number, capture metadata), preserving embedded APP metadata (EXIF/XMP). <!-- verified: todo_verifier, test/film_roll_mode_test.dart (non-empty bordered export differing from clean bytes), flutter test pass -->
+- [x] **S13.3 FRB 10-bit Log Video Frame Transcoder (`core/camera/rust/filmic_engine/src/api/video.rs` & `flutter_app/lib/src/state/filmic_controller_video.dart`)**: Exposed typed `develop_log_video_frame` FRB function delegating to `develop_log_frame_10bit_to_graded_rgb8`; wired `developSelectedLogVideoClip` in `filmic_controller_video.dart` to decode 10-bit log video frame, grade through Rust engine, and re-encode to BMP with zero unhandled panics and clean error handling. <!-- verified: todo_verifier, test_develop_log_video_frame_roundtrip pass, video_and_log_ui_roll_test.dart (4/4 pass) -->
+
+---
+
 ## 📱 Device Verification Checklist
 
 Checks that need hardware this host does not have (physical phone camera, Apple toolchain/devices, physical GPU). Verifiers append the device-only part of a track's **Done when** here; a human ticks these on real hardware.
@@ -197,3 +234,5 @@ Checks that need hardware this host does not have (physical phone camera, Apple 
 - [ ] **S7 (60 s 1080p30 Live-Graded Video)**: Record a 60 s 1080p30 video clip on a physical phone (`MediaCodec` Vulkan surface on Android / `AVAssetWriter` on iOS) and verify 0 dropped frames, side-by-side color match with the viewfinder, and upright playback with audio in the system gallery.
 - [ ] **S7b (10-bit Log Recording & DaVinci Resolve ACEScct Grading)**: Record a 10-bit Log clip (`DynamicRangeProfiles.HLG10` / `AVCaptureColorSpace.appleLog` / `FilmicLogFromRaw`) on a physical device, grade in DaVinci Resolve via ACES with no custom LUT, and verify exported 33³ `.cube` LUT reproduces the Darkroom "Develop clip" result in Resolve.
 - [ ] **S8 (Hardware Shutter Keys, Bluetooth Remotes & Tactile Haptics)**: On physical Android and iOS (17.2+ `AVCaptureEventInteraction`) devices with a Bluetooth shutter remote, verify Volume Up/Down and `KEYCODE_CAMERA`/`KEYCODE_FOCUS` fire/focus and each `HapticPattern` is felt on its matching action.
+- [ ] **S11 (Leica/Fuji Viewfinder, 0.5x–5x Lenses, Zero-Crash RAW & Dynamic Grain)**: On physical iPhone connected via USB/WiFi, verify: (1) live preview streams at 60 fps without "Waiting for first frame"; (2) shutter deck fits seamlessly with zero yellow overflow lines; (3) shutter button presents a clean, minimalist aluminium disc; (4) RAW capture yields genuine uncompressed Bayer DNG and develops without panic; (5) Vivid 400 produces rich, neutral skin tones without green cast; (6) pinching smoothly transitions between ultra-wide, wide, telephoto, and front cameras; (7) export saves directly to Camera Roll; (8) film grain is dynamically randomized per-frame.
+

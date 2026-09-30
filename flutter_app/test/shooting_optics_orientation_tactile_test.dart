@@ -338,6 +338,10 @@ void main() {
           container.read(filmicStudioControllerProvider).capturedRoll.length,
           equals(initialRollLen + 1),
         );
+        expect(
+          container.read(filmicStudioControllerProvider).captureStatus,
+          isA<CaptureStatusSucceeded>(),
+        );
 
         // Press AudioVolumeUp -> Shutter capture + HapticPattern.shutterThump
         haptics.clearHistory();

@@ -375,3 +375,46 @@ pub(crate) fn wire__crate__api__set_active_engine_recipe_impl(
         },
     )
 }
+pub(crate) fn wire__crate__api__video__develop_log_video_frame_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "develop_log_video_frame",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            // SAFETY: ptr_, rust_vec_len_, and data_len_ are valid SSE wire buffer parameters passed across FFI by flutter_rust_bridge.
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_log_frame_10bit = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_width = <u32>::sse_decode(&mut deserializer);
+            let api_height = <u32>::sse_decode(&mut deserializer);
+            let api_recipe = <crate::recipe::FilmRecipe>::sse_decode(&mut deserializer);
+            let api_source = <crate::api::video::HardwareLogSource>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::api::video::develop_log_video_frame(
+                    api_log_frame_10bit,
+                    api_width,
+                    api_height,
+                    api_recipe,
+                    api_source,
+                )
+                .map_err(|e| e.to_string())?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+

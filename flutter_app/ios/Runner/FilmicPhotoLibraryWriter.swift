@@ -72,6 +72,37 @@ final class FilmicPhotoLibraryWriter {
     }
   }
 
+  /// Saves a developed JPEG photo directly to the iOS Camera Roll / Photos library
+  /// using `PHPhotoLibrary.shared().performChanges` and
+  /// `PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: url)`.
+  static func saveImageToPhotos(
+    path: String,
+    completion: @escaping (Bool) -> Void
+  ) {
+    let cleanPath = path.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !cleanPath.isEmpty else {
+      completion(false)
+      return
+    }
+    let url = URL(fileURLWithPath: cleanPath)
+    guard FileManager.default.fileExists(atPath: url.path) else {
+      completion(false)
+      return
+    }
+
+    requestAddAuthorization { granted in
+      guard granted else {
+        completion(false)
+        return
+      }
+      PHPhotoLibrary.shared().performChanges({
+        PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: url)
+      }) { success, error in
+        completion(success && error == nil)
+      }
+    }
+  }
+
   private static func requestAddAuthorization(_ handler: @escaping (Bool) -> Void) {
     if #available(iOS 14.0, *) {
       PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in

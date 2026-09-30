@@ -654,7 +654,8 @@ fn process_pixel(coords: vec2<i32>) -> RgbaPixel {
     color = apply_vignette(color, uv, pc.vignette_amount);
     color = apply_split_toning(color);
     color = apply_light_leak(color, uv, pc.light_leak_intensity);
-    color = apply_film_grain(color, global_coords, pc.grain_amount, pc.grain_roughness, pc.grain_color_correlation, pc.time);
+    let grain_seed_param = select(pc.time, pc.grain_seed, pc.grain_seed != 0.0);
+    color = apply_film_grain(color, global_coords, pc.grain_amount, pc.grain_roughness, pc.grain_color_correlation, grain_seed_param);
 
     if (is_raw_mode == 0) {
         color = apply_lut(color);

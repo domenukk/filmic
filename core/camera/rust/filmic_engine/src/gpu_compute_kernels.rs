@@ -116,6 +116,7 @@ pub struct PushConstants {
     pub lens_shading_g: f32,
     pub lens_shading_b: f32,
     pub local_tonemap_strength: f32,
+    pub grain_seed: f32,
 }
 
 impl PushConstants {
@@ -133,7 +134,7 @@ impl PushConstants {
     const FLAG_SHIFT_MONO_FILTER: u32 = 11;
 
     /// Packs the mode and diagnostic flags from a [`FilmRecipe`] and `lut_enabled` state
-    /// into a single 32-bit word (`packed_flags`) so `size_of::<PushConstants>() == 240 <= 256` bytes.
+    /// into a single 32-bit word (`packed_flags`) so `size_of::<PushConstants>() == 244 <= 256` bytes.
     #[must_use]
     pub const fn pack_recipe_flags(recipe: &FilmRecipe, lut_enabled: bool) -> u32 {
         (recipe.peaking_color.cast_unsigned() & Self::FLAG_MASK_2BIT)
@@ -264,6 +265,7 @@ impl Default for PushConstants {
             lens_shading_g: 0.0,
             lens_shading_b: 0.0,
             local_tonemap_strength: 0.0,
+            grain_seed: 0.0,
         }
     }
 }
@@ -350,6 +352,7 @@ pub fn create_push_constants(
         lens_shading_g: recipe.lens_shading_g,
         lens_shading_b: recipe.lens_shading_b,
         local_tonemap_strength: recipe.local_tonemap_strength,
+        grain_seed: if time == 0.0 { recipe.time } else { time },
     }
 }
 
@@ -811,7 +814,7 @@ mod tests {
     const F16_NEG_INF: u16 = 0xFC00;
     const F16_NAN: u16 = 0x7E00;
     const EXPECTED_F16_MIN_SUBNORMAL: f32 = 5.960_464_5e-8;
-    const EXPECTED_PUSH_CONSTANTS_BYTES: usize = 240;
+    const EXPECTED_PUSH_CONSTANTS_BYTES: usize = 244;
 
     #[test]
     fn test_push_constants_bitfield_packing_and_layout() {
@@ -819,6 +822,7 @@ mod tests {
         let default_pc = PushConstants::default();
         assert_eq!(default_pc.is_raw(), 1);
         assert_eq!(default_pc.lut_enabled(), 0);
+        assert_eq!(default_pc.grain_seed.to_bits(), 0.0_f32.to_bits());
 
         for peaking_color in 0..=3 {
             for log_mode in 0..=2 {

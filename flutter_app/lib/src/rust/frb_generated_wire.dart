@@ -417,4 +417,38 @@ abstract class RustLibApiImplWire extends RustLibApiImplSseEncode implements Rus
         debugName: "set_active_engine_recipe",
         argNames: ["recipe"],
       );
+
+  @override
+  Uint8List crateApiVideoDevelopLogVideoFrame({
+    required Uint16List logFrame10Bit,
+    required int width,
+    required int height,
+    required FilmRecipe recipe,
+    required HardwareLogSource source,
+  }) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_list_prim_u_16_strict(logFrame10Bit, serializer);
+        sse_encode_u_32(width, serializer);
+        sse_encode_u_32(height, serializer);
+        sse_encode_box_autoadd_film_recipe(recipe, serializer);
+        sse_encode_hardware_log_source(source, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 38)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_list_prim_u_8_strict,
+        decodeErrorData: sse_decode_String,
+      ),
+      constMeta: kCrateApiVideoDevelopLogVideoFrameConstMeta,
+      argValues: [logFrame10Bit, width, height, recipe, source],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiVideoDevelopLogVideoFrameConstMeta =>
+      const TaskConstMeta(
+        debugName: "develop_log_video_frame",
+        argNames: ["log_frame_10bit", "width", "height", "recipe", "source"],
+      );
 }

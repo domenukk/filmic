@@ -257,6 +257,78 @@ class VideoRecordingHudBar extends StatelessWidget {
                 ),
               ),
             ],
+            if (recState is RecordingArming) ...<Widget>[
+              const SizedBox(width: LayoutConstants.space8),
+              Container(
+                key: const Key('video_rec_arming_badge'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: LayoutConstants.space8,
+                  vertical: 2.0,
+                ),
+                decoration: BoxDecoration(
+                  color: FilmicColors.brassDialAccent.withValues(alpha: 0.2),
+                  borderRadius:
+                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  border: Border.all(color: FilmicColors.brassDialAccent),
+                ),
+                child: Text(
+                  '● ARMING',
+                  style: FilmicTheme.captionMonoStyle.copyWith(
+                    color: FilmicColors.brassDialAccent,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+            if (recState is RecordingFinalizing) ...<Widget>[
+              const SizedBox(width: LayoutConstants.space8),
+              Container(
+                key: const Key('video_rec_finalizing_badge'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: LayoutConstants.space8,
+                  vertical: 2.0,
+                ),
+                decoration: BoxDecoration(
+                  color: FilmicColors.tungstenBlueInfo.withValues(alpha: 0.2),
+                  borderRadius:
+                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  border: Border.all(color: FilmicColors.tungstenBlueInfo),
+                ),
+                child: Text(
+                  'SAVING...',
+                  style: FilmicTheme.captionMonoStyle.copyWith(
+                    color: FilmicColors.tungstenBlueInfo,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+            if (recState case final RecordingFailed failed) ...<Widget>[
+              const SizedBox(width: LayoutConstants.space8),
+              Container(
+                key: const Key('video_rec_failed_badge'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: LayoutConstants.space8,
+                  vertical: 2.0,
+                ),
+                decoration: BoxDecoration(
+                  color: FilmicColors.safelightRedAccent.withValues(alpha: 0.2),
+                  borderRadius:
+                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  border: Border.all(color: FilmicColors.safelightRedAccent),
+                ),
+                child: Text(
+                  'REC ERR: ${failed.reason}',
+                  style: FilmicTheme.captionMonoStyle.copyWith(
+                    color: FilmicColors.safelightRedAccent,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

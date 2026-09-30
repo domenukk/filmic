@@ -109,22 +109,8 @@ final class FilmicNativeSharePlugin: NSObject, FlutterPlugin {
   }
 
   private func saveImageToPhotos(path: String, result: @escaping FlutterResult) {
-    DispatchQueue.global(qos: .userInitiated).async {
-      guard let image = UIImage(contentsOfFile: path) else {
-        DispatchQueue.main.async { result(false) }
-        return
-      }
-      PHPhotoLibrary.requestAuthorization { status in
-        guard status == .authorized || status == .limited else {
-          DispatchQueue.main.async { result(false) }
-          return
-        }
-        PHPhotoLibrary.shared().performChanges({
-          PHAssetChangeRequest.creationRequestForAsset(from: image)
-        }) { success, _ in
-          DispatchQueue.main.async { result(success) }
-        }
-      }
+    FilmicPhotoLibraryWriter.saveImageToPhotos(path: path) { success in
+      DispatchQueue.main.async { result(success) }
     }
   }
 
@@ -158,6 +144,37 @@ final class FilmicNativeSharePlugin: NSObject, FlutterPlugin {
     if let shareRegistrar = registrar(forPlugin: "FilmicNativeSharePlugin") {
       FilmicNativeSharePlugin.register(with: shareRegistrar)
     }
+
+    // S11.10: Dispatch camera hardware and background warmup tasks asynchronously off the
+    // main RunLoop so cold starts never trigger the iOS watchdog timer (0x8badf00d).
+    DispatchQueue.global(qos: .userInitiated).async {
+      _ = AVCaptureDevice.default(for: .video)
+    }
+
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  override func applicationDidEnterBackground(_ application: UIApplication) {
+    super.applicationDidEnterBackground(application)
+    NotificationCenter.default.post(
+      name: NSNotification.Name("FilmicAppDidEnterBackground"),
+      object: nil
+    )
+  }
+
+  override func applicationWillEnterForeground(_ application: UIApplication) {
+    super.applicationWillEnterForeground(application)
+    NotificationCenter.default.post(
+      name: NSNotification.Name("FilmicAppWillEnterForeground"),
+      object: nil
+    )
+  }
+
+  override func applicationWillTerminate(_ application: UIApplication) {
+    super.applicationWillTerminate(application)
+    NotificationCenter.default.post(
+      name: NSNotification.Name("FilmicAppWillTerminate"),
+      object: nil
+    )
   }
 }

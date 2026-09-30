@@ -11,16 +11,31 @@ enum FilmicMacCameraDevices {
     case .front:
       device = AVCaptureDevice.DiscoverySession(
         deviceTypes: [.builtInWideAngleCamera], mediaType: .video, position: .unspecified
-      ).devices.first
+      ).devices.first { !isSuspended($0) } ?? fallbackDevice()
     case .back:
-      device = externalDevices().first { isContinuity($0) }
+      device = externalDevices().first { isContinuity($0) && !isSuspended($0) } ?? fallbackDevice()
     case .external:
-      device = externalDevices().first { !isContinuity($0) }
+      device = externalDevices().first { !isContinuity($0) && !isSuspended($0) } ?? fallbackDevice()
     }
     guard let found = device else {
-      throw FilmicCameraError.noCamera("No \(facing.rawValue) camera attached to this Mac")
+      throw FilmicCameraError.noCamera("No camera attached to this Mac")
     }
     return found
+  }
+
+  private static func fallbackDevice() -> AVCaptureDevice? {
+    if let defaultDevice = AVCaptureDevice.default(for: .video), !isSuspended(defaultDevice) {
+      return defaultDevice
+    }
+    let types: [AVCaptureDevice.DeviceType]
+    if #available(macOS 14.0, *) {
+      types = [.builtInWideAngleCamera, .external, .continuityCamera]
+    } else {
+      types = [.builtInWideAngleCamera, .externalUnknown]
+    }
+    return AVCaptureDevice.DiscoverySession(
+      deviceTypes: types, mediaType: .video, position: .unspecified
+    ).devices.first { !isSuspended($0) }
   }
 
   private static func externalDevices() -> [AVCaptureDevice] {
@@ -40,6 +55,13 @@ enum FilmicMacCameraDevices {
       return false
     }
     return device.isContinuityCamera
+  }
+
+  private static func isSuspended(_ device: AVCaptureDevice) -> Bool {
+    if #available(macOS 14.0, *) {
+      return device.isSuspended
+    }
+    return false
   }
 }
 

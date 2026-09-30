@@ -27,6 +27,13 @@ ExternalLibrary? resolveNativeExternalLibrary() {
       return ExternalLibrary.process(iKnowHowToUseIt: true);
     }
   }
+  if (Platform.isMacOS) {
+    final executableDir = File(Platform.resolvedExecutable).parent.path;
+    final bundledDylib = File('$executableDir/../Frameworks/libfilmic_engine.dylib');
+    if (bundledDylib.existsSync()) {
+      return ExternalLibrary.open(bundledDylib.path);
+    }
+  }
   File? newestFile;
   DateTime? newestMtime;
   for (final candidate in AppConstants.desktopLibrarySearchPaths) {

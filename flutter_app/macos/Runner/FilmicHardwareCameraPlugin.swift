@@ -15,6 +15,8 @@ public class FilmicHardwareCameraPlugin: NSObject, FlutterPlugin, FlutterTexture
   private static let sessionQueueLabel = "co.dmnk.filmic.macos.camera_session"
   private static let previewQueueLabel = "co.dmnk.filmic.macos.camera_preview"
   private static let previewRenderModeFlutterTexture = "flutterTexture"
+  private static let previewRenderModeEngineFrameStream = "engineFrameStream"
+  private static let argPreviewRenderMode = "previewRenderMode"
   private static let millisPerSecond = 1000.0
   private static let singleFrame = 1
 
@@ -184,10 +186,12 @@ public class FilmicHardwareCameraPlugin: NSObject, FlutterPlugin, FlutterTexture
     camera.commit()
     try camera.startRunning()
     active = camera
+    let requestedMode = try args.optionalString(Self.argPreviewRenderMode)
+      ?? Self.previewRenderModeEngineFrameStream
     return [
       FilmicCameraKey.started: true,
       FilmicCameraKey.previewTextureId: previewTextureId,
-      FilmicCameraKey.previewRenderMode: Self.previewRenderModeFlutterTexture,
+      FilmicCameraKey.previewRenderMode: requestedMode,
     ]
   }
 

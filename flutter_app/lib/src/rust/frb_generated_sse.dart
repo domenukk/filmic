@@ -558,6 +558,14 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
   }
 
   @protected
+  HardwareLogSource sse_decode_hardware_log_source(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return HardwareLogSource.values[inner];
+  }
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();

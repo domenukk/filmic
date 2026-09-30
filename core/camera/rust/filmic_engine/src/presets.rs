@@ -473,6 +473,54 @@ fn parse_rgb_triple(s: &str, line_number: usize) -> Result<[f32; 3], String> {
     Ok([red, green, blue])
 }
 
+const COLOR_MATRIX_3X3_NOSTALGIC_SUN: [[f32; 3]; 3] = [
+    [1.06, -0.03, -0.03],
+    [-0.02, 1.04, -0.02],
+    [-0.03, -0.03, 1.06],
+];
+
+const COLOR_MATRIX_3X3_GOLDEN_200: [[f32; 3]; 3] = [
+    [1.08, -0.04, -0.04],
+    [-0.02, 1.04, -0.02],
+    [-0.04, -0.04, 1.08],
+];
+
+const COLOR_MATRIX_3X3_VIVID_400: [[f32; 3]; 3] = [
+    [1.14, -0.08, -0.06],
+    [-0.04, 1.10, -0.06],
+    [-0.04, -0.08, 1.12],
+];
+
+const COLOR_MATRIX_3X3_KODACHROME_64: [[f32; 3]; 3] = [
+    [1.14, -0.08, -0.06],
+    [-0.02, 1.06, -0.04],
+    [-0.04, -0.04, 1.08],
+];
+
+const COLOR_MATRIX_3X3_SUNDAY_MORNING: [[f32; 3]; 3] = [
+    [1.06, -0.03, -0.03],
+    [-0.02, 1.04, -0.02],
+    [-0.03, -0.03, 1.06],
+];
+
+const COLOR_MATRIX_3X3_CINESTILL_800T: [[f32; 3]; 3] = [
+    [1.04, 0.00, -0.04],
+    [-0.02, 1.04, -0.02],
+    [-0.06, -0.08, 1.14],
+];
+
+const COLOR_MATRIX_3X3_IRON_AND_SILVER: [[f32; 3]; 3] =
+    [[0.40, 0.50, 0.10], [0.40, 0.50, 0.10], [0.40, 0.50, 0.10]];
+
+const COLOR_MATRIX_3X3_CLASSIC_BW: [[f32; 3]; 3] = [
+    [0.299, 0.587, 0.114],
+    [0.299, 0.587, 0.114],
+    [0.299, 0.587, 0.114],
+];
+
+const COLOR_MATRIX_3X3_FADED_NEWSPRINT: [[f32; 3]; 3] =
+    [[0.33, 0.59, 0.08], [0.33, 0.59, 0.08], [0.33, 0.59, 0.08]];
+
 #[must_use]
 const fn color_matrix_3x3_to_vec16(rows: [[f32; 3]; 3]) -> [f32; 16] {
     [
@@ -593,12 +641,7 @@ fn preset_for_negative_color_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Nostalgic Sun".to_string(),
                 film_stock: "Nostalgic Sun".to_string(),
-                color_matrix: color_matrix_3x3_to_vec16([
-                    [1.05, 0.05, 0.0],
-                    [0.0, 1.0, 0.0],
-                    [0.0, 0.05, 0.85],
-                ])
-                .to_vec(),
+                color_matrix: color_matrix_3x3_to_vec16(COLOR_MATRIX_3X3_NOSTALGIC_SUN).to_vec(),
                 curves_midpoint: 0.45,
                 vignette_amount: 0.25,
                 grain_amount: 0.20,
@@ -633,13 +676,10 @@ fn preset_for_negative_color_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Golden 200".to_string(),
                 film_stock: "Golden 200".to_string(),
-                color_matrix: color_matrix_3x3_to_vec16([
-                    [1.10, 0.05, 0.0],
-                    [0.0, 1.05, 0.0],
-                    [0.0, 0.0, 0.85],
-                ])
-                .to_vec(),
+                color_matrix: color_matrix_3x3_to_vec16(COLOR_MATRIX_3X3_GOLDEN_200).to_vec(),
                 curves_midpoint: 0.45,
+                curves_toe_r: 0.04,
+                curves_toe_b: -0.02,
                 vignette_amount: 0.15,
                 grain_amount: 0.20,
                 grain_roughness: 0.50,
@@ -649,6 +689,10 @@ fn preset_for_negative_color_stock(stock: FilmStockId) -> FilmStockPreset {
                 temperature: 5800.0,
                 saturation: 1.12,
                 contrast: 1.06,
+                split_shadow_hue: 38.0,
+                split_shadow_saturation: 0.12,
+                split_highlight_hue: 48.0,
+                split_highlight_saturation: 0.10,
                 hsl_sat_oranges: 0.12,
                 hsl_lum_oranges: 0.04,
                 hsl_sat_yellows: 0.18,
@@ -696,12 +740,7 @@ fn preset_for_slide_chrome_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Vivid 400".to_string(),
                 film_stock: "Vivid 400".to_string(),
-                color_matrix: color_matrix_3x3_to_vec16([
-                    [1.14, -0.04, -0.02],
-                    [-0.02, 1.12, -0.04],
-                    [-0.02, -0.04, 1.18],
-                ])
-                .to_vec(),
+                color_matrix: color_matrix_3x3_to_vec16(COLOR_MATRIX_3X3_VIVID_400).to_vec(),
                 curves_midpoint: 0.54,
                 vignette_amount: 0.20,
                 grain_amount: 0.08,
@@ -736,12 +775,7 @@ fn preset_for_slide_chrome_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Chrome 64".to_string(),
                 film_stock: "Chrome 64".to_string(),
-                color_matrix: color_matrix_3x3_to_vec16([
-                    [1.18, -0.04, -0.02],
-                    [0.02, 1.06, -0.04],
-                    [-0.02, 0.02, 1.08],
-                ])
-                .to_vec(),
+                color_matrix: color_matrix_3x3_to_vec16(COLOR_MATRIX_3X3_KODACHROME_64).to_vec(),
                 curves_midpoint: 0.56,
                 curves_toe_r: 0.08,
                 curves_shoulder_r: 0.12,
@@ -785,12 +819,7 @@ fn preset_for_instant_and_cinema_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Sunday Morning".to_string(),
                 film_stock: "Sunday Morning".to_string(),
-                color_matrix: color_matrix_3x3_to_vec16([
-                    [1.15, 0.05, 0.0],
-                    [0.0, 1.05, 0.0],
-                    [0.0, 0.10, 0.90],
-                ])
-                .to_vec(),
+                color_matrix: color_matrix_3x3_to_vec16(COLOR_MATRIX_3X3_SUNDAY_MORNING).to_vec(),
                 curves_midpoint: 0.35,
                 vignette_amount: 0.45,
                 grain_amount: 0.15,
@@ -823,12 +852,7 @@ fn preset_for_instant_and_cinema_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Tungsten 800T".to_string(),
                 film_stock: "Tungsten 800T".to_string(),
-                color_matrix: color_matrix_3x3_to_vec16([
-                    [1.04, 0.02, -0.04],
-                    [-0.02, 1.04, 0.04],
-                    [-0.04, 0.06, 1.14],
-                ])
-                .to_vec(),
+                color_matrix: color_matrix_3x3_to_vec16(COLOR_MATRIX_3X3_CINESTILL_800T).to_vec(),
                 curves_midpoint: 0.52,
                 vignette_amount: 0.28,
                 grain_amount: 0.24,
@@ -870,12 +894,7 @@ fn preset_for_bw_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Iron & Silver".to_string(),
                 film_stock: "Iron & Silver".to_string(),
-                color_matrix: color_matrix_3x3_to_vec16([
-                    [0.40, 0.50, 0.10],
-                    [0.40, 0.50, 0.10],
-                    [0.40, 0.50, 0.10],
-                ])
-                .to_vec(),
+                color_matrix: color_matrix_3x3_to_vec16(COLOR_MATRIX_3X3_IRON_AND_SILVER).to_vec(),
                 curves_midpoint: 0.65,
                 vignette_amount: 0.50,
                 grain_amount: 0.35,
@@ -907,12 +926,7 @@ fn preset_for_bw_stock(stock: FilmStockId) -> FilmStockPreset {
             recipe: FilmRecipe {
                 name: "Classic B&W".to_string(),
                 film_stock: "Classic B&W".to_string(),
-                color_matrix: color_matrix_3x3_to_vec16([
-                    [0.299, 0.587, 0.114],
-                    [0.299, 0.587, 0.114],
-                    [0.299, 0.587, 0.114],
-                ])
-                .to_vec(),
+                color_matrix: color_matrix_3x3_to_vec16(COLOR_MATRIX_3X3_CLASSIC_BW).to_vec(),
                 curves_midpoint: 0.55,
                 vignette_amount: 0.30,
                 grain_amount: 0.25,
@@ -944,12 +958,7 @@ fn preset_for_bw_stock(stock: FilmStockId) -> FilmStockPreset {
                 name: "Faded Newsprint".to_string(),
                 film_stock: "Faded Newsprint".to_string(),
                 iso: 400,
-                color_matrix: color_matrix_3x3_to_vec16([
-                    [0.33, 0.59, 0.08],
-                    [0.33, 0.59, 0.08],
-                    [0.33, 0.59, 0.08],
-                ])
-                .to_vec(),
+                color_matrix: color_matrix_3x3_to_vec16(COLOR_MATRIX_3X3_FADED_NEWSPRINT).to_vec(),
                 curves_midpoint: 0.70,
                 vignette_amount: 0.35,
                 grain_amount: 0.45,
@@ -1128,5 +1137,50 @@ mod tests {
             assert!((0.0..=1.0).contains(&y));
         }
         assert!(samples.master_luma[63] > samples.master_luma[0]);
+    }
+
+    #[test]
+    fn test_all_preset_color_matrices_preserve_neutral_gray_and_golden_warmth() {
+        const MATRIX_ROW_SUM_TOLERANCE: f32 = 1e-3;
+        for &stock in FilmStockId::all() {
+            let preset = preset_for_stock(stock);
+            let m = preset.recipe.color_matrix_array();
+            let r_sum = m[0] + m[1] + m[2];
+            let g_sum = m[4] + m[5] + m[6];
+            let b_sum = m[8] + m[9] + m[10];
+            assert!(
+                (r_sum - 1.0).abs() <= MATRIX_ROW_SUM_TOLERANCE,
+                "{stock:?} red row sum {r_sum} != 1.0"
+            );
+            assert!(
+                (g_sum - 1.0).abs() <= MATRIX_ROW_SUM_TOLERANCE,
+                "{stock:?} green row sum {g_sum} != 1.0"
+            );
+            assert!(
+                (b_sum - 1.0).abs() <= MATRIX_ROW_SUM_TOLERANCE,
+                "{stock:?} blue row sum {b_sum} != 1.0"
+            );
+        }
+
+        // Golden 200 must strictly preserve neutral white (zero green cast)
+        let golden = preset_for_stock(FilmStockId::Golden200);
+        let m = golden.recipe.color_matrix_array();
+        let neutral_white = 1.0_f32;
+        let r_out = m[0] * neutral_white + m[1] * neutral_white + m[2] * neutral_white;
+        let g_out = m[4] * neutral_white + m[5] * neutral_white + m[6] * neutral_white;
+        let b_out = m[8] * neutral_white + m[9] * neutral_white + m[10] * neutral_white;
+        assert!((r_out - 1.0).abs() <= MATRIX_ROW_SUM_TOLERANCE);
+        assert!((g_out - 1.0).abs() <= MATRIX_ROW_SUM_TOLERANCE);
+        assert!((b_out - 1.0).abs() <= MATRIX_ROW_SUM_TOLERANCE);
+        assert!(
+            (r_out - g_out).abs() <= MATRIX_ROW_SUM_TOLERANCE,
+            "Matrix must have zero green cast on neutral white"
+        );
+
+        // Warmth is achieved authentically through warm split toning and toe lift
+        assert!(golden.recipe.split_highlight_saturation > 0.0);
+        assert!(golden.recipe.split_shadow_saturation > 0.0);
+        assert!(golden.recipe.curves_toe_r > 0.0);
+        assert!(golden.recipe.curves_toe_b < 0.0);
     }
 }

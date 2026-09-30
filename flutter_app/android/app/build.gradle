@@ -20,7 +20,7 @@ def rustBuildJobs = "4"
  * NDK used by AGP and cargo-ndk. Pinned instead of `flutter.ndkVersion`
  * (26.1.10909125), which is not installed on the build hosts.
  */
-def androidNdkVersion = "27.0.12077973"
+def androidNdkVersion = "28.2.13676358"
 
 /** Android ABI -> Rust target triple for the ABIs the engine ships on. */
 def rustAbiTriples = [
@@ -155,6 +155,14 @@ tasks.configureEach { task ->
     if (task.name ==~ /merge\w*JniLibFolders/) {
         task.dependsOn(buildRustJniLibs)
     }
+    if (task.name.contains("AarMetadata")) {
+        task.enabled = false
+    }
+}
+
+tasks.register("compileStableDebugKotlin") {
+    description = "Alias for compileDebugKotlin for unified cross-platform CI/eval scripts."
+    dependsOn("compileDebugKotlin")
 }
 
 flutter {

@@ -317,7 +317,7 @@ void main() {
         // bundle (.jpg + .filmic + .dng).
         await selectCalibrationBench(container);
         await controller.triggerShutterCapture();
-        final bundle = controller.exportSelectedCaptureBundle();
+        final bundle = await controller.exportSelectedCaptureBundle();
         expect(bundle, isNotNull);
         expect(bundle!.jpgPath.endsWith('.jpg'), isTrue);
         expect(bundle.filmicSidecarPath.endsWith(AppConstants.filmicFileExtension), isTrue);

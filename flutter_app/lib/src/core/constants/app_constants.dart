@@ -37,6 +37,10 @@ abstract final class AppConstants {
   static const String methodShareFiles = 'shareFiles';
   static const String methodShareText = 'shareText';
   static const String methodSaveImageToPhotos = 'saveImageToPhotos';
+  static const String argSharePaths = 'paths';
+  static const String argShareText = 'text';
+  static const String argShareSubject = 'subject';
+  static const String argShareSavePath = 'path';
 
   static const List<String> desktopLibrarySearchPaths = <String>[
     '../target/release/libfilmic_engine.so',
@@ -56,6 +60,9 @@ abstract final class AppConstants {
   static const int viewfinderDefaultHeight = 480;
   static const int darkroomRenderWidth = 480;
   static const int darkroomRenderHeight = 640;
+  static const int videoPosterDefaultWidth = 16;
+  static const int videoPosterDefaultHeight = 9;
+  static const int log10BitMidGrayValue = 512;
   static const int defaultJpegQuality = 95;
   static const int toneCurveSamplePoints = 64;
   static const int burstFrameCount = 4;
@@ -67,6 +74,9 @@ abstract final class AppConstants {
   /// JPEG quality passed when grading live preview frames; 0 skips JPEG
   /// encoding because the viewfinder only shows the BMP preview.
   static const int livePreviewJpegQuality = 0;
+
+  /// Nominal processing time reported in ms when saving exported capture bundles.
+  static const double defaultExportProcessingTimeMs = 0.8;
 
   // Exposure & sensor bounds matching Rust sanitize_recipe.
   static const int minIso = 25;

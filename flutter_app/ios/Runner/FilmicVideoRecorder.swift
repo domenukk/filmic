@@ -1,13 +1,24 @@
 import AVFoundation
 import Flutter
+import Photos
 import VideoToolbox
 
 /// iOS `AVAssetWriter` video & 10-bit Log (`HEVC Main10` / `ProRes`) recorder (`S7` & `S7b`).
-final class FilmicVideoRecorder {
+///
+/// Features:
+/// - Hardware-synchronized video and AAC stereo audio recording (A/V sync).
+/// - Sensor-native orientation compensation producing upright MP4 output.
+/// - Dynamic HEVC Main10 (10-bit Log) and standard H.264 / HEVC SDR codec paths.
+/// - Direct background export to the iOS system Photo Library (Camera Roll).
+final class FilmicVideoRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
   private struct ActiveRecording {
     let writer: AVAssetWriter
     let videoInput: AVAssetWriterInput
     let adaptor: AVAssetWriterInputPixelBufferAdaptor
+    let audioInput: AVAssetWriterInput?
+    let audioOutput: AVCaptureAudioDataOutput?
+    let audioDeviceInput: AVCaptureDeviceInput?
+    weak var captureSession: AVCaptureSession?
     let videoUrl: URL
     let xmpSidecarUrl: URL?
     let width: Int
@@ -22,6 +33,7 @@ final class FilmicVideoRecorder {
   }
 
   private var active: ActiveRecording?
+  private let audioQueue = DispatchQueue(label: "filmic.video.recorder.audio", qos: .userInitiated)
 
   func startRecording(
     args: FilmicChannelArgs,
@@ -61,8 +73,9 @@ final class FilmicVideoRecorder {
       compressionProps[AVVideoProfileLevelKey] = kVTProfileLevel_HEVC_Main10_AutoLevel
     }
 
+    let primaryCodec: AVVideoCodecType = record10BitLog ? .hevc : .hevc
     var outputSettings: [String: Any] = [
-      AVVideoCodecKey: AVVideoCodecType.hevc,
+      AVVideoCodecKey: primaryCodec,
       AVVideoWidthKey: width,
       AVVideoHeightKey: height,
       AVVideoCompressionPropertiesKey: compressionProps,
@@ -75,10 +88,21 @@ final class FilmicVideoRecorder {
       ]
     }
 
-    let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: outputSettings)
+    var videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: outputSettings)
     videoInput.expectsMediaDataInRealTime = true
-    let radians = CGFloat(Double(orientationDegrees) * Double.pi / 180.0)
+
+    // Compensate for hardware sensor orientation to guarantee upright MP4 recording.
+    let totalRotation = (activeSession.facing.sensorOrientationDegrees - orientationDegrees + 360) % 360
+    let radians = CGFloat(Double(totalRotation) * Double.pi / 180.0)
     videoInput.transform = CGAffineTransform(rotationAngle: radians)
+
+    // Fall back to H.264 if HEVC output settings are unsupported on legacy hardware.
+    if !record10BitLog && !writer.canAdd(videoInput) {
+      outputSettings[AVVideoCodecKey] = AVVideoCodecType.h264
+      videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: outputSettings)
+      videoInput.expectsMediaDataInRealTime = true
+      videoInput.transform = CGAffineTransform(rotationAngle: radians)
+    }
 
     let pixelFormat: OSType =
       record10BitLog
@@ -97,7 +121,45 @@ final class FilmicVideoRecorder {
       throw FilmicCameraError.sessionConfigureFailed("AVAssetWriter rejected video input")
     }
     writer.add(videoInput)
+
+    // Audio capture configuration for synchronized audio recording.
+    var audioInput: AVAssetWriterInput?
+    var audioOutput: AVCaptureAudioDataOutput?
+    var audioDeviceInput: AVCaptureDeviceInput?
+    let session = activeSession.configured.session
+
+    if let audioDevice = AVCaptureDevice.default(for: .audio),
+      let devInput = try? AVCaptureDeviceInput(device: audioDevice)
+    {
+      session.beginConfiguration()
+      if session.canAddInput(devInput) {
+        session.addInput(devInput)
+        audioDeviceInput = devInput
+        let aOutput = AVCaptureAudioDataOutput()
+        aOutput.setSampleBufferDelegate(self, queue: audioQueue)
+        if session.canAddOutput(aOutput) {
+          session.addOutput(aOutput)
+          audioOutput = aOutput
+
+          let audioSettings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatMPEG4AAC,
+            AVNumberOfChannelsKey: 2,
+            AVSampleRateKey: 44100.0,
+            AVEncoderBitRateKey: 128_000,
+          ]
+          let aInput = AVAssetWriterInput(mediaType: .audio, outputSettings: audioSettings)
+          aInput.expectsMediaDataInRealTime = true
+          if writer.canAdd(aInput) {
+            writer.add(aInput)
+            audioInput = aInput
+          }
+        }
+      }
+      session.commitConfiguration()
+    }
+
     guard writer.startWriting() else {
+      teardownAudio(session: session, output: audioOutput, input: audioDeviceInput)
       throw FilmicCameraError.captureFailed(
         writer.error?.localizedDescription ?? "AVAssetWriter failed to start"
       )
@@ -118,6 +180,10 @@ final class FilmicVideoRecorder {
       writer: writer,
       videoInput: videoInput,
       adaptor: adaptor,
+      audioInput: audioInput,
+      audioOutput: audioOutput,
+      audioDeviceInput: audioDeviceInput,
+      captureSession: session,
       videoUrl: videoUrl,
       xmpSidecarUrl: xmpUrl,
       width: width,
@@ -131,9 +197,25 @@ final class FilmicVideoRecorder {
     return true
   }
 
+  func captureOutput(
+    _ output: AVCaptureOutput,
+    didOutput sampleBuffer: CMSampleBuffer,
+    from connection: AVCaptureConnection
+  ) {
+    guard let rec = active, rec.sessionStarted else { return }
+    guard let audioInput = rec.audioInput, audioInput.isReadyForMoreMediaData else { return }
+    audioInput.append(sampleBuffer)
+  }
+
   func appendSampleBuffer(_ sampleBuffer: CMSampleBuffer) {
     guard var rec = active else { return }
-    guard let imageBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+    guard let imageBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else {
+      // Audio or non-image sample buffer passed via fallback routing.
+      if rec.sessionStarted, let audioInput = rec.audioInput, audioInput.isReadyForMoreMediaData {
+        audioInput.append(sampleBuffer)
+      }
+      return
+    }
     let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
     if !rec.sessionStarted {
       rec.writer.startSession(atSourceTime: pts)
@@ -155,7 +237,13 @@ final class FilmicVideoRecorder {
       return
     }
     active = nil
+    teardownAudio(
+      session: rec.captureSession,
+      output: rec.audioOutput,
+      input: rec.audioDeviceInput
+    )
     let durationMs = max(33, Int((CFAbsoluteTimeGetCurrent() - rec.startedTime) * 1000.0))
+    rec.audioInput?.markAsFinished()
     rec.videoInput.markAsFinished()
     rec.writer.finishWriting {
       var map: [String: Any] = [
@@ -173,6 +261,32 @@ final class FilmicVideoRecorder {
       if let xmpUrl = rec.xmpSidecarUrl {
         map[FilmicCameraKey.xmpSidecarPath] = xmpUrl.path
       }
+
+      // Save directly to the iOS system Photo Library (Camera Roll) asynchronously.
+      let videoUrl = rec.videoUrl
+      let exportToCameraRoll = {
+        PHPhotoLibrary.shared().performChanges({
+          PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: videoUrl)
+        }, completionHandler: { success, error in
+          if !success, let error = error {
+            NSLog("FilmicVideoRecorder: direct Camera Roll save note: %@", error.localizedDescription)
+          }
+        })
+      }
+      if #available(iOS 14.0, *) {
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+          if status == .authorized || status == .limited {
+            exportToCameraRoll()
+          }
+        }
+      } else {
+        PHPhotoLibrary.requestAuthorization { status in
+          if status == .authorized {
+            exportToCameraRoll()
+          }
+        }
+      }
+
       completion(.success(map))
     }
   }
@@ -180,8 +294,29 @@ final class FilmicVideoRecorder {
   func stopSilently() {
     if let rec = active {
       active = nil
+      teardownAudio(
+        session: rec.captureSession,
+        output: rec.audioOutput,
+        input: rec.audioDeviceInput
+      )
       rec.writer.cancelWriting()
     }
+  }
+
+  private func teardownAudio(
+    session: AVCaptureSession?,
+    output: AVCaptureAudioDataOutput?,
+    input: AVCaptureDeviceInput?
+  ) {
+    guard let session = session else { return }
+    session.beginConfiguration()
+    if let output = output {
+      session.removeOutput(output)
+    }
+    if let input = input {
+      session.removeInput(input)
+    }
+    session.commitConfiguration()
   }
 
   static func benchmarkVideoModes() -> [[String: Any]] {

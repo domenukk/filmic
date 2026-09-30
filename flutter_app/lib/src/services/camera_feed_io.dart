@@ -40,8 +40,10 @@ class PlatformWebCameraController {
   final HardwareCameraDriver? _driverOverride;
   final HostCameraPlatform _platform;
   final Directory? _captureCacheDirOverride;
-  final StreamController<CapturedRgbCameraFrame> _previewFrames =
-      StreamController<CapturedRgbCameraFrame>.broadcast();
+  late final StreamController<CapturedRgbCameraFrame> _previewFrames =
+      StreamController<CapturedRgbCameraFrame>.broadcast(
+    onListen: _onPreviewFramesListened,
+  );
   final StreamController<int?> _previewTextureIds =
       StreamController<int?>.broadcast(sync: true);
   HardwareCameraCapabilities _capabilities =
@@ -55,6 +57,12 @@ class PlatformWebCameraController {
   LinuxV4l2Camera? _linuxCamera;
   _ActiveIoVideoRecording? _activeVideoRecording;
   int _lastAppliedVideoExposureTimeNs = 0;
+
+  void _onPreviewFramesListened() {
+    if (_streaming) {
+      _scheduleEngineStreamPump();
+    }
+  }
 
   bool get _usesNativeChannel => _platform.usesNativeChannel;
 
@@ -245,7 +253,7 @@ class PlatformWebCameraController {
         _liveStreamState = state;
         _streaming = state.started;
         _previewTextureIds.add(state.previewTextureId);
-        if (_streaming && !state.usesFlutterTexture) {
+        if (_streaming && _previewFrames.hasListener) {
           _scheduleEngineStreamPump();
         }
         return _streaming;
@@ -972,7 +980,7 @@ class PlatformWebCameraController {
   }
 
   void _scheduleEngineStreamPump() {
-    if (_engineStreamPumpActive || _liveStreamState.usesFlutterTexture) {
+    if (_engineStreamPumpActive || !_streaming || !_previewFrames.hasListener) {
       return;
     }
     _engineStreamPumpActive = true;
@@ -981,9 +989,9 @@ class PlatformWebCameraController {
 
   Future<void> _pumpEngineFrameStream() async {
     try {
-      while (_streaming && !_liveStreamState.usesFlutterTexture) {
+      while (_streaming && _previewFrames.hasListener) {
         await Future<void>.delayed(livePreviewPollInterval);
-        if (!_streaming || _liveStreamState.usesFlutterTexture) {
+        if (!_streaming || !_previewFrames.hasListener) {
           break;
         }
         try {
@@ -993,18 +1001,31 @@ class PlatformWebCameraController {
           if (frameMap is Map<Object?, Object?>) {
             final frame = decodePreviewFrame(frameMap);
             _latestPolledFrame = frame;
-            _previewFrames.add(frame);
+            if (_previewFrames.hasListener) {
+              _previewFrames.add(frame);
+            }
           }
         } on PlatformException catch (err, stack) {
-          _previewFrames.addError(
-            PreviewFramePollException('${err.code}: ${err.message}'),
-            stack,
-          );
+          if (_previewFrames.hasListener) {
+            _previewFrames.addError(
+              PreviewFramePollException('${err.code}: ${err.message}'),
+              stack,
+            );
+          }
         } on HardwareCameraProtocolException catch (err, stack) {
-          _previewFrames.addError(
-            PreviewFramePollException(err.message),
-            stack,
-          );
+          if (_previewFrames.hasListener) {
+            _previewFrames.addError(
+              PreviewFramePollException(err.message),
+              stack,
+            );
+          }
+        } on Object catch (err, stack) {
+          if (_previewFrames.hasListener) {
+            _previewFrames.addError(
+              PreviewFramePollException(err.toString()),
+              stack,
+            );
+          }
         }
       }
     } finally {

@@ -238,4 +238,21 @@ class FilmicBridgeService {
   /// Deserializes and sanitizes a [FilmRecipe] from JSON.
   FilmRecipe fromJson(String jsonStr) =>
       rust_api.deserializeRecipeFromJson(jsonStr: jsonStr);
+
+  /// Grades a 10-bit hardware Log video frame buffer to an 8-bit RGB image buffer (`S13.3`).
+  Uint8List developLogVideoFrame({
+    required Uint16List logFrame10Bit,
+    required int width,
+    required int height,
+    required FilmRecipe recipe,
+    required rust_api.HardwareLogSource source,
+  }) =>
+      rust_api.developLogVideoFrame(
+        logFrame10Bit: logFrame10Bit,
+        width: width,
+        height: height,
+        recipe: recipe,
+        source: source,
+      );
 }
+

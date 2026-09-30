@@ -445,6 +445,12 @@ abstract class RustLibApiImplDco extends RustLibApiImplPlatform {
   }
 
   @protected
+  HardwareLogSource dco_decode_hardware_log_source(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return HardwareLogSource.values[raw as int];
+  }
+
+  @protected
   int dco_decode_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;

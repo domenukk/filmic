@@ -361,22 +361,48 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
         ? _bridge.syncActiveRecipe(_bridge.presetForStock(targetStockId).recipe)
         : _currentState.activeRecipe;
 
+    final resolvedLogSource =
+        _resolveHardwareLogSource(sourceClip.logSourceLabel);
     Uint8List gradedPoster = sourceClip.posterBmpBytes;
-    if (gradedPoster.isNotEmpty) {
-      try {
-        final developedPoster = _bridge.developEncodedPhoto(
-          encodedBytes: gradedPoster,
-          recipe: effectiveRecipe,
-          stockId: effectiveStockId,
-        );
-        if (developedPoster.previewBmpBytes.isNotEmpty) {
-          gradedPoster = developedPoster.previewBmpBytes;
-        }
-      } on Object catch (err) {
-        debugPrint(
-          'FilmicStudioController: poster re-grade fallback for ${sourceClip.id}: $err',
+    try {
+      final decoded = decodeBmpTo10BitLogFrame(sourceClip.posterBmpBytes);
+      final Uint16List frame10Bit;
+      final int frameWidth;
+      final int frameHeight;
+      if (decoded != null) {
+        frame10Bit = decoded.logFrame10Bit;
+        frameWidth = decoded.width;
+        frameHeight = decoded.height;
+      } else {
+        frameWidth = AppConstants.videoPosterDefaultWidth;
+        frameHeight = AppConstants.videoPosterDefaultHeight;
+        frame10Bit = Uint16List(frameWidth * frameHeight * 3);
+        frame10Bit.fillRange(
+          0,
+          frame10Bit.length,
+          AppConstants.log10BitMidGrayValue,
         );
       }
+
+      final gradedRgb8 = _bridge.developLogVideoFrame(
+        logFrame10Bit: frame10Bit,
+        width: frameWidth,
+        height: frameHeight,
+        recipe: effectiveRecipe,
+        source: resolvedLogSource,
+      );
+
+      if (gradedRgb8.isNotEmpty) {
+        gradedPoster = encodeRgb8ToBmp(
+          rgbBytes: gradedRgb8,
+          width: frameWidth,
+          height: frameHeight,
+        );
+      }
+    } on Object catch (err) {
+      debugPrint(
+        'FilmicStudioController: log video frame grading failed for ${sourceClip.id}: $err',
+      );
     }
 
     final devIndex = _captureCounter;
@@ -421,4 +447,17 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
     );
     return developedClip;
   }
+
+  /// Resolves the hardware log source from a label string (`S13.3`).
+  static HardwareLogSource _resolveHardwareLogSource(String label) {
+    final lower = label.toLowerCase();
+    if (lower.contains('apple')) {
+      return HardwareLogSource.appleLog;
+    }
+    if (lower.contains('hlg')) {
+      return HardwareLogSource.hlg10;
+    }
+    return HardwareLogSource.filmicLogFromRaw;
+  }
 }
+

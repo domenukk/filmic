@@ -7,10 +7,15 @@ import '../../core/models/camera_state.dart';
 import '../../core/models/recipe_extensions.dart';
 import '../../core/theme/filmic_colors.dart';
 import '../../core/theme/filmic_theme.dart';
+import '../../core/widgets/filmic_vector_icons.dart';
 import '../../rust/scopes.dart' show SyntheticScenePreset;
 
 /// Minimal top camera bar displaying essential exposure settings (`1/125 · ISO 100 · 0.0 EV`),
 /// active capture format (`RAW+JPG`), framing grid toggle, and an expandable assist bar.
+///
+/// Follows the Leica M / Fujifilm X100 mechanical camera rangefinder aesthetic:
+/// crisp tabular monospace exposure readouts, vector aperture iris, quiet aspect
+/// ratio indicator, and minimalist battery/storage telemetry with zero UI clutter.
 class TopTelemetryPlate extends StatelessWidget {
   const TopTelemetryPlate({
     super.key,
@@ -65,7 +70,12 @@ class TopTelemetryPlate extends StatelessWidget {
     final peakingActive = recipe.peakingSensitivity > 0.01;
     final shutterText =
         AppConstants.formatShutterSpeed(studioState.shutterSpeedS);
+    final apertureText = studioState.lensPreset.maxApertureF.toStringAsFixed(1);
     final evText = AppConstants.formatSignedEv(recipe.exposureCompensation);
+    final aspectLabel =
+        studioState.gridMode == ViewfinderGridMode.aspect235Cinema
+            ? '2.35:1'
+            : '3:2';
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -74,47 +84,60 @@ class TopTelemetryPlate extends StatelessWidget {
         Container(
           height: LayoutConstants.topTelemetryPlateHeight,
           padding: const EdgeInsets.symmetric(
-            horizontal: LayoutConstants.space10,
+            horizontal: LayoutConstants.space8,
+          ),
+          decoration: const BoxDecoration(
+            color: FilmicColors.obsidianChassis,
+            border: Border(
+              bottom: BorderSide(
+                color: FilmicColors.hairlineDivider,
+                width: 0.6,
+              ),
+            ),
           ),
           child: Row(
             children: <Widget>[
+              // Left: Handcrafted vector aperture iris alongside crisp monospace exposure text.
               InkWell(
                 key: const Key('toggle_manual_dials_button'),
                 borderRadius:
-                    BorderRadius.circular(LayoutConstants.radiusPill),
+                    BorderRadius.circular(LayoutConstants.radiusSmall),
                 onTap: onToggleManualDials,
-                child: Container(
+                child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: LayoutConstants.space10,
+                    horizontal: LayoutConstants.space4,
                     vertical: LayoutConstants.space4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: showManualDials
-                        ? FilmicColors.elevatedRowSurface
-                        : FilmicColors.vulcaniteSurface,
-                    borderRadius:
-                        BorderRadius.circular(LayoutConstants.radiusPill),
-                    border: Border.all(
-                      color: showManualDials
-                          ? FilmicColors.brassDialAccent
-                          : FilmicColors.hairlineDivider,
-                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
+                      ApertureIrisIcon(
+                        size: 14.0,
+                        color: showManualDials
+                            ? FilmicColors.brassDialAccent
+                            : FilmicColors.silverHalidePrimary,
+                        fNumber: studioState.lensPreset.maxApertureF,
+                      ),
+                      const SizedBox(width: LayoutConstants.space4),
                       Text(
-                        '$shutterText · ISO ${recipe.iso}',
+                        '$shutterText · ƒ/$apertureText · ISO ${recipe.iso}',
                         style: FilmicTheme.captionMonoStyle.copyWith(
-                          color: FilmicColors.silverHalidePrimary,
+                          color: showManualDials
+                              ? FilmicColors.brassDialAccent
+                              : FilmicColors.silverHalidePrimary,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.1,
                         ),
                       ),
                       if (recipe.exposureCompensation.abs() > 0.01) ...<Widget>[
-                        const SizedBox(width: LayoutConstants.space6),
+                        const SizedBox(width: LayoutConstants.space4),
                         Text(
                           evText,
                           style: FilmicTheme.captionMonoStyle.copyWith(
                             color: FilmicColors.brassDialAccent,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
@@ -122,154 +145,104 @@ class TopTelemetryPlate extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: LayoutConstants.space6),
+
+              const SizedBox(width: LayoutConstants.space4),
+
+              // Center: Quiet, understated 35mm rangefinder aspect ratio indicator.
+              Text(
+                aspectLabel,
+                style: FilmicTheme.captionMonoStyle.copyWith(
+                  color: FilmicColors.seleniumSecondary,
+                  fontSize: 10.0,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.5,
+                ),
+              ),
+
+              const SizedBox(width: LayoutConstants.space4),
+
+              // Right: Clean control buttons & minimalist battery/storage telemetry.
               Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        if (studioState.splitCompareEnabled)
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              right: LayoutConstants.space4,
-                            ),
-                            child: _TopPill(
-                              label: 'A/B',
-                              isActive: true,
-                              activeColor: FilmicColors.brassDialAccent,
-                              onTap: onToggleSplitCompare,
-                            ),
-                          ),
-                        if (peakingActive)
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              right: LayoutConstants.space4,
-                            ),
-                            child: _TopPill(
-                              label: 'Peak',
-                              isActive: true,
-                              activeColor: recipe.typedPeakingColor.color,
-                              onTap: onToggleFocusPeaking,
-                            ),
-                          ),
-                        if (recipe.zebraStripesEnabled)
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              right: LayoutConstants.space4,
-                            ),
-                            child: _TopPill(
-                              label: 'Zebra',
-                              isActive: true,
-                              activeColor: FilmicColors.brassDialAccent,
-                              onTap: onToggleZebra,
-                            ),
-                          ),
-                        if (recipe.falseColorEnabled)
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              right: LayoutConstants.space4,
-                            ),
-                            child: _TopPill(
-                              label: 'IRE',
-                              isActive: true,
-                              activeColor: FilmicColors.safelightRedAccent,
-                              onTap: onToggleFalseColor,
-                            ),
-                          ),
-                        if (showLevel)
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              right: LayoutConstants.space4,
-                            ),
-                            child: _TopPill(
-                              label:
-                                  '${studioState.horizonRollDegrees.toStringAsFixed(1)}°',
-                              isActive: true,
-                              activeColor: FilmicColors.rangefinderGreenOk,
-                              onTap: onToggleLevel ?? () {},
-                            ),
-                          ),
-                        _TopPill(
-                          pillKey: const Key('capture_mode_toggle_button'),
-                          label: studioState.captureMode == CaptureMode.video
-                              ? 'VIDEO'
-                              : studioState.captureMode.code,
-                          isActive: studioState.captureMode == CaptureMode.video ||
-                              studioState.captureMode.includesDng,
-                          activeColor: studioState.captureMode == CaptureMode.video
-                              ? FilmicColors.safelightRedAccent
-                              : FilmicColors.brassDialAccent,
-                          onTap: onCycleCaptureMode,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      _TelemetryHeaderButton(
+                        pillKey: const Key('capture_mode_toggle_button'),
+                        label: studioState.captureMode == CaptureMode.video
+                            ? 'REC'
+                            : studioState.captureMode.code,
+                        isActive: studioState.captureMode ==
+                                CaptureMode.video ||
+                            studioState.captureMode.includesDng,
+                        activeColor:
+                            studioState.captureMode == CaptureMode.video
+                                ? FilmicColors.safelightRedAccent
+                                : FilmicColors.brassDialAccent,
+                        onTap: onCycleCaptureMode,
+                      ),
+                      const SizedBox(width: LayoutConstants.space2),
+                      _TelemetryHeaderButton(
+                        pillKey: const Key('toggle_framing_view_mode_button'),
+                        label: studioState.framingViewMode.code,
+                        isActive: studioState.framingViewMode ==
+                            FramingViewMode.frameLines,
+                        activeColor: FilmicColors.brassDialAccent,
+                        onTap: onToggleFramingViewMode ?? () {},
+                      ),
+                      const SizedBox(width: LayoutConstants.space2),
+                      _TelemetryHeaderButton(
+                        pillKey: const Key('cycle_grid_mode_button'),
+                        label: studioState.gridMode ==
+                                ViewfinderGridMode.none
+                            ? 'GRID'
+                            : studioState.gridMode.code,
+                        isActive: studioState.gridMode !=
+                            ViewfinderGridMode.none,
+                        activeColor: FilmicColors.silverHalidePrimary,
+                        onTap: onCycleGridMode,
+                      ),
+                      const SizedBox(width: LayoutConstants.space4),
+                      const RangefinderBatteryIcon(
+                        level: 0.98,
+                        width: 12.0,
+                        height: 7.0,
+                        color: FilmicColors.seleniumSecondary,
+                      ),
+                      const SizedBox(width: LayoutConstants.space2),
+                      InkWell(
+                        key: const Key('toggle_viewfinder_tools_button'),
+                        borderRadius: BorderRadius.circular(
+                          LayoutConstants.radiusSmall,
                         ),
-                        const SizedBox(width: LayoutConstants.space6),
-                        _TopPill(
-                          pillKey: const Key('toggle_framing_view_mode_button'),
-                          label: studioState.framingViewMode.code,
-                          isActive: studioState.framingViewMode ==
-                              FramingViewMode.frameLines,
-                          activeColor: FilmicColors.brassDialAccent,
-                          onTap: onToggleFramingViewMode ?? () {},
-                        ),
-                        const SizedBox(width: LayoutConstants.space6),
-                        _TopPill(
-                          pillKey: const Key('cycle_grid_mode_button'),
-                          label: studioState.gridMode == ViewfinderGridMode.none
-                              ? 'Grid'
-                              : studioState.gridMode.code,
-                          isActive:
-                              studioState.gridMode != ViewfinderGridMode.none,
-                          activeColor: FilmicColors.silverHalidePrimary,
-                          onTap: onCycleGridMode,
-                        ),
-                        const SizedBox(width: LayoutConstants.space6),
-                        InkWell(
-                          key: const Key('toggle_viewfinder_tools_button'),
-                          borderRadius:
-                              BorderRadius.circular(LayoutConstants.radiusPill),
-                          onTap: onToggleToolsBar,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: LayoutConstants.space8,
-                              vertical: LayoutConstants.space4,
+                        onTap: onToggleToolsBar,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: LayoutConstants.space4,
+                            vertical: LayoutConstants.space4,
+                          ),
+                          child: AnimatedRotation(
+                            key: const Key(
+                              'viewfinder_orientation_counter_rotation',
                             ),
-                            decoration: BoxDecoration(
+                            turns: studioState
+                                .captureOrientation.counterRotationTurns,
+                            duration: const Duration(
+                              milliseconds: LayoutConstants
+                                  .counterRotationDurationMs,
+                            ),
+                            child: Icon(
+                              Icons.more_horiz,
+                              size: 16.0,
                               color: showToolsBar
-                                  ? FilmicColors.elevatedRowSurface
-                                  : FilmicColors.vulcaniteSurface,
-                              borderRadius: BorderRadius.circular(
-                                LayoutConstants.radiusPill,
-                              ),
-                              border: Border.all(
-                                color: showToolsBar
-                                    ? FilmicColors.brassDialAccent
-                                    : FilmicColors.hairlineDivider,
-                              ),
-                            ),
-                            child: AnimatedRotation(
-                              key: const Key(
-                                'viewfinder_orientation_counter_rotation',
-                              ),
-                              turns: studioState
-                                  .captureOrientation.counterRotationTurns,
-                              duration: const Duration(
-                                milliseconds:
-                                    LayoutConstants.counterRotationDurationMs,
-                              ),
-                              child: Icon(
-                                Icons.more_horiz,
-                                size: 16.0,
-                                color: showToolsBar
-                                    ? FilmicColors.brassDialAccent
-                                    : FilmicColors.seleniumSecondary,
-                              ),
+                                  ? FilmicColors.brassDialAccent
+                                  : FilmicColors.seleniumSecondary,
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -286,11 +259,12 @@ class TopTelemetryPlate extends StatelessWidget {
     return Container(
       height: 36.0,
       padding: const EdgeInsets.symmetric(horizontal: LayoutConstants.space10),
+      color: FilmicColors.dialDeckSurface,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
           children: <Widget>[
-            _TopPill(
+            _TelemetryHeaderButton(
               pillKey: const Key('assist_toggle_split'),
               label: 'A/B',
               isActive: studioState.splitCompareEnabled,
@@ -298,7 +272,7 @@ class TopTelemetryPlate extends StatelessWidget {
               onTap: onToggleSplitCompare,
             ),
             const SizedBox(width: LayoutConstants.space6),
-            _TopPill(
+            _TelemetryHeaderButton(
               pillKey: const Key('assist_toggle_peaking'),
               label: 'Peak',
               isActive: peakingActive,
@@ -306,7 +280,7 @@ class TopTelemetryPlate extends StatelessWidget {
               onTap: onToggleFocusPeaking,
             ),
             const SizedBox(width: LayoutConstants.space6),
-            _TopPill(
+            _TelemetryHeaderButton(
               pillKey: const Key('assist_toggle_zebra'),
               label: 'Zebra',
               isActive: recipe.zebraStripesEnabled,
@@ -314,7 +288,7 @@ class TopTelemetryPlate extends StatelessWidget {
               onTap: onToggleZebra,
             ),
             const SizedBox(width: LayoutConstants.space6),
-            _TopPill(
+            _TelemetryHeaderButton(
               pillKey: const Key('assist_toggle_false_color'),
               label: 'IRE',
               isActive: recipe.falseColorEnabled,
@@ -322,7 +296,7 @@ class TopTelemetryPlate extends StatelessWidget {
               onTap: onToggleFalseColor,
             ),
             const SizedBox(width: LayoutConstants.space6),
-            _TopPill(
+            _TelemetryHeaderButton(
               pillKey: const Key('assist_toggle_scopes_hud'),
               label: 'Scopes',
               isActive: showLiveScopes,
@@ -330,7 +304,7 @@ class TopTelemetryPlate extends StatelessWidget {
               onTap: onToggleLiveScopes,
             ),
             const SizedBox(width: LayoutConstants.space6),
-            _TopPill(
+            _TelemetryHeaderButton(
               pillKey: const Key('assist_toggle_level'),
               label: 'Level',
               isActive: showLevel,
@@ -338,7 +312,7 @@ class TopTelemetryPlate extends StatelessWidget {
               onTap: onToggleLevel ?? () {},
             ),
             const SizedBox(width: LayoutConstants.space6),
-            _TopPill(
+            _TelemetryHeaderButton(
               pillKey: const Key('assist_toggle_histogram'),
               label: 'Hist',
               isActive: showMiniHistogram,
@@ -346,7 +320,7 @@ class TopTelemetryPlate extends StatelessWidget {
               onTap: onToggleMiniHistogram,
             ),
             const SizedBox(width: LayoutConstants.space6),
-            _TopPill(
+            _TelemetryHeaderButton(
               pillKey: const Key('assist_toggle_bayer'),
               label: studioState.useBayerRawPipeline ? 'RAW' : 'sRGB',
               isActive: studioState.useBayerRawPipeline,
@@ -355,7 +329,7 @@ class TopTelemetryPlate extends StatelessWidget {
             ),
             if (onToggleCameraSource != null) ...<Widget>[
               const SizedBox(width: LayoutConstants.space6),
-              _TopPill(
+              _TelemetryHeaderButton(
                 pillKey: const Key('assist_toggle_live_camera'),
                 label: 'Live Cam',
                 isActive: studioState.feedSourceMode ==
@@ -367,7 +341,7 @@ class TopTelemetryPlate extends StatelessWidget {
             if (onSelectScene != null) ...<Widget>[
               const SizedBox(width: LayoutConstants.space8),
               for (final scene in SyntheticScenePreset.values) ...<Widget>[
-                _TopPill(
+                _TelemetryHeaderButton(
                   pillKey: Key('scene_chip_${scene.name}'),
                   label: scene.code,
                   isActive: studioState.scenePreset == scene,
@@ -384,8 +358,10 @@ class TopTelemetryPlate extends StatelessWidget {
   }
 }
 
-class _TopPill extends StatelessWidget {
-  const _TopPill({
+/// Minimalist rangefinder header button with crisp typography (>= 10pt)
+/// and quiet, borderless active state.
+class _TelemetryHeaderButton extends StatelessWidget {
+  const _TelemetryHeaderButton({
     required this.label,
     required this.isActive,
     required this.activeColor,
@@ -403,27 +379,30 @@ class _TopPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       key: pillKey,
-      borderRadius: BorderRadius.circular(LayoutConstants.radiusPill),
+      borderRadius: BorderRadius.circular(LayoutConstants.radiusSmall),
       onTap: onTap,
       child: Container(
+        constraints: const BoxConstraints(
+          minHeight: LayoutConstants.minTouchTargetSize,
+        ),
+        alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(
-          horizontal: LayoutConstants.space8,
+          horizontal: LayoutConstants.space6,
           vertical: LayoutConstants.space4,
         ),
         decoration: BoxDecoration(
           color: isActive
-              ? FilmicColors.elevatedRowSurface
-              : FilmicColors.vulcaniteSurface,
-          borderRadius: BorderRadius.circular(LayoutConstants.radiusPill),
-          border: Border.all(
-            color: isActive ? activeColor : FilmicColors.hairlineDivider,
-          ),
+              ? activeColor.withValues(alpha: 0.16)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(LayoutConstants.radiusSmall),
         ),
         child: Text(
           label,
-          style: FilmicTheme.microEngravedStyle.copyWith(
+          style: FilmicTheme.captionMonoStyle.copyWith(
+            fontSize: 10.5,
             color: isActive ? activeColor : FilmicColors.seleniumSecondary,
-            fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+            fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+            letterSpacing: 0.4,
           ),
         ),
       ),

@@ -31,9 +31,7 @@ const VIGNETTE_INNER_RADIUS: f32 = 0.4;
 const VIGNETTE_OUTER_RADIUS: f32 = 0.8;
 const LUT_RGBA_STRIDE: usize = 4;
 
-const GRAIN_MIDTONE_CENTER: f32 = 0.35;
-const GRAIN_GAUSSIAN_SHARPNESS: f32 = 3.5;
-const GRAIN_SHADOW_FLOOR: f32 = 0.15;
+const GRAIN_PARABOLIC_PEAK_FACTOR: f32 = 4.0;
 const GRAIN_ROUGHNESS_SCALE: f32 = 1.35;
 const GRAIN_MAX_CLUMP_DIV: f32 = 4.5;
 const GRAIN_TIME_FPS_SCALE: f32 = 60.0;
@@ -41,10 +39,10 @@ const GRAIN_HASH_PRIME_X: u32 = 1_597_334_677;
 const GRAIN_HASH_PRIME_Y: u32 = 3_812_015_801;
 const GRAIN_HASH_MIX_A: u32 = 0xed5a_d4bb;
 const GRAIN_HASH_MIX_B: u32 = 0xac4c_1b51;
-const GRAIN_SALT_R: u32 = 0x11;
-const GRAIN_SALT_G: u32 = 0x37;
-const GRAIN_SALT_B: u32 = 0x73;
-const INV_SQRT_THREE: f32 = 0.577_350_26;
+const GRAIN_SALT_MONO: u32 = 0x517c_c1b7;
+const GRAIN_DYE_DISPERSION_RED: f32 = 1.02;
+const GRAIN_DYE_DISPERSION_GREEN: f32 = 1.00;
+const GRAIN_DYE_DISPERSION_BLUE: f32 = 0.98;
 const GRAIN_CURVE_BASE: f32 = 0.35;
 const GRAIN_CURVE_SLOPE: f32 = 0.65;
 const GRAIN_AMPLITUDE_SCALE: f32 = 0.42;
@@ -470,7 +468,12 @@ pub fn cpu_grade_rgb_reference(
     }
 
     let mut base_plane = Vec::with_capacity(pixel_count);
-    for px_rgb in rgb_bytes.as_chunks::<RGB_CHANNELS>().0.iter().take(pixel_count) {
+    for px_rgb in rgb_bytes
+        .as_chunks::<RGB_CHANNELS>()
+        .0
+        .iter()
+        .take(pixel_count)
+    {
         base_plane.push([
             f32::from(px_rgb[0]) / U8_MAX_F32,
             f32::from(px_rgb[1]) / U8_MAX_F32,
@@ -589,6 +592,18 @@ pub fn cpu_grade_rgb_reference(
     out
 }
 
+/// Authentic silver-halide parabolic tonal distribution curve:
+/// `W(L) = 4 * L * (1 - L)`.
+///
+/// Peak response is exactly 1.0 at midtone `L = 0.5`, with smooth quadratic
+/// roll-off to 0.0 at pure shadows (`L = 0.0`) and pure highlights (`L = 1.0`).
+#[inline]
+#[must_use]
+pub fn grain_tonal_weight_reference(luma: f32) -> f32 {
+    let l = luma.clamp(0.0, 1.0);
+    GRAIN_PARABOLIC_PEAK_FACTOR * l * (1.0 - l)
+}
+
 #[expect(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
@@ -604,9 +619,7 @@ fn apply_cpu_film_grain_pixel(
     time_sec: f32,
 ) -> [f32; 3] {
     let luma = LUMA_R * rgb[0] + LUMA_G * rgb[1] + LUMA_B * rgb[2];
-    let x_curve = luma - GRAIN_MIDTONE_CENTER;
-    let luma_scale = (-x_curve * x_curve * GRAIN_GAUSSIAN_SHARPNESS).exp()
-        + GRAIN_SHADOW_FLOOR * (1.0 - (luma / GRAIN_SHADOW_FLOOR).clamp(0.0, 1.0));
+    let luma_scale = grain_tonal_weight_reference(luma);
     let clump_div =
         (1.0 + roughness.max(0.0) * GRAIN_ROUGHNESS_SCALE).clamp(1.0, GRAIN_MAX_CLUMP_DIV);
     let sx = ((coords.0 as f32) / clump_div) as u32;
@@ -622,17 +635,28 @@ fn apply_cpu_film_grain_pixel(
         state ^= state >> 15;
         ((state as f32) / (u32::MAX as f32)) * 2.0 - 1.0
     };
-    let nr = hash_channel(GRAIN_SALT_R);
-    let ng = hash_channel(GRAIN_SALT_G);
-    let nb = hash_channel(GRAIN_SALT_B);
-    let shared = (nr + ng + nb) * INV_SQRT_THREE;
+    let mono_noise = hash_channel(GRAIN_SALT_MONO);
     let corr = color_correlation.clamp(0.0, 1.0);
     let effective_amount = amount * (GRAIN_CURVE_BASE + GRAIN_CURVE_SLOPE * amount.clamp(0.0, 1.0));
     let amp = effective_amount * luma_scale * GRAIN_AMPLITUDE_SCALE;
+
+    // Organic warm dye cloud dispersion without independent green noise:
+    // Red layer is gently warmed, green is pure monochromatic, blue is slightly cooled.
+    let warm_dispersion = [
+        mono_noise * GRAIN_DYE_DISPERSION_RED,
+        mono_noise * GRAIN_DYE_DISPERSION_GREEN,
+        mono_noise * GRAIN_DYE_DISPERSION_BLUE,
+    ];
+    let final_noise = [
+        warm_dispersion[0] + (mono_noise - warm_dispersion[0]) * corr,
+        mono_noise,
+        warm_dispersion[2] + (mono_noise - warm_dispersion[2]) * corr,
+    ];
+
     [
-        (rgb[0] + (nr * (1.0 - corr) + shared * corr) * amp).clamp(0.0, 1.0),
-        (rgb[1] + (ng * (1.0 - corr) + shared * corr) * amp).clamp(0.0, 1.0),
-        (rgb[2] + (nb * (1.0 - corr) + shared * corr) * amp).clamp(0.0, 1.0),
+        (rgb[0] + final_noise[0] * amp).clamp(0.0, 1.0),
+        (rgb[1] + final_noise[1] * amp).clamp(0.0, 1.0),
+        (rgb[2] + final_noise[2] * amp).clamp(0.0, 1.0),
     ]
 }
 

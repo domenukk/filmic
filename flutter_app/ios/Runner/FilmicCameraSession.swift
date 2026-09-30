@@ -118,12 +118,11 @@ enum FilmicCameraDevices {
     var physicalDevices: [AVCaptureDevice] = []
     for dev in discovered {
       let constituents = dev.constituentDevices
-      let switchFactors = dev.virtualDeviceSwitchOverVideoZoomFactors
-      if !constituents.isEmpty && switchFactors.count >= constituents.count - 1 {
+      if !constituents.isEmpty {
         for constituent in constituents where seenIds.insert(constituent.uniqueID).inserted {
           physicalDevices.append(constituent)
         }
-      } else if constituents.isEmpty && seenIds.insert(dev.uniqueID).inserted {
+      } else if seenIds.insert(dev.uniqueID).inserted {
         physicalDevices.append(dev)
       }
     }
@@ -159,9 +158,19 @@ enum FilmicCameraDevices {
       }
     }
     switch device.deviceType {
-    case .builtInUltraWideCamera: return 13.0
-    case .builtInTelephotoCamera: return 77.0
-    default: return FilmicIosCaptureConstants.defaultEquivalentFocalMm
+    case .builtInUltraWideCamera:
+      return 13.0
+    case .builtInWideAngleCamera:
+      return 24.0
+    case .builtInTelephotoCamera:
+      if device.localizedName.contains("5x") || device.localizedName.contains("120") {
+        return 120.0
+      }
+      return 77.0
+    case .builtInTrueDepthCamera:
+      return 23.0
+    default:
+      return FilmicIosCaptureConstants.defaultEquivalentFocalMm
     }
   }
 
@@ -179,16 +188,33 @@ enum FilmicCameraDevices {
 }
 
 /// A session with the camera input and a full-resolution photo output.
-struct ConfiguredPhotoSession {
+final class ConfiguredPhotoSession {
   let session: AVCaptureSession
-  let device: AVCaptureDevice
+  var device: AVCaptureDevice
+  var input: AVCaptureDeviceInput
   let photoOutput: AVCapturePhotoOutput
+
+  init(
+    session: AVCaptureSession,
+    device: AVCaptureDevice,
+    input: AVCaptureDeviceInput,
+    photoOutput: AVCapturePhotoOutput
+  ) {
+    self.session = session
+    self.device = device
+    self.input = input
+    self.photoOutput = photoOutput
+  }
 
   /// Leaves the session inside `beginConfiguration`; callers add outputs and
   /// then call `commitConfiguration`.
-  static func make(facing: LensFacingWire, preferredCameraId: String? = nil) throws
-    -> ConfiguredPhotoSession
-  {
+  static func make(
+    facing: LensFacingWire,
+    preferredCameraId: String? = nil,
+    existingSession: AVCaptureSession? = nil,
+    existingPhotoOutput: AVCapturePhotoOutput? = nil,
+    existingInput: AVCaptureDeviceInput? = nil
+  ) throws -> ConfiguredPhotoSession {
     try FilmicCameraPermission.ensureGranted()
     let device = try FilmicCameraDevices.find(facing, preferredCameraId: preferredCameraId)
     let input: AVCaptureDeviceInput
@@ -197,6 +223,28 @@ struct ConfiguredPhotoSession {
     } catch {
       throw FilmicCameraError.openFailed("\(device.localizedName): \(error.localizedDescription)")
     }
+
+    if let session = existingSession, let photoOutput = existingPhotoOutput {
+      session.beginConfiguration()
+      if let oldInput = existingInput {
+        session.removeInput(oldInput)
+      }
+      guard session.canAddInput(input) else {
+        if let oldInput = existingInput {
+          session.addInput(oldInput)
+        }
+        session.commitConfiguration()
+        throw FilmicCameraError.sessionConfigureFailed("Session rejected \(device.localizedName)")
+      }
+      session.addInput(input)
+      configureFullResolution(photoOutput, device: device)
+      if let connection = photoOutput.connection(with: .video), connection.isVideoMirroringSupported {
+        connection.automaticallyAdjustsVideoMirroring = false
+        connection.isVideoMirrored = false
+      }
+      return ConfiguredPhotoSession(session: session, device: device, input: input, photoOutput: photoOutput)
+    }
+
     let session = AVCaptureSession()
     session.beginConfiguration()
     session.sessionPreset = .photo
@@ -215,10 +263,10 @@ struct ConfiguredPhotoSession {
       connection.automaticallyAdjustsVideoMirroring = false
       connection.isVideoMirrored = false
     }
-    return ConfiguredPhotoSession(session: session, device: device, photoOutput: photoOutput)
+    return ConfiguredPhotoSession(session: session, device: device, input: input, photoOutput: photoOutput)
   }
 
-  private static func configureFullResolution(
+  fileprivate static func configureFullResolution(
     _ output: AVCapturePhotoOutput, device: AVCaptureDevice
   ) {
     if #available(iOS 16.0, *) {
@@ -364,6 +412,12 @@ struct ConfiguredPhotoSession {
 
 /// The running camera session used by preview polling, focus/exposure HAL, and still capture.
 final class ActiveCameraSession {
+  private static var sharedSession: AVCaptureSession?
+  private static var sharedPhotoOutput: AVCapturePhotoOutput?
+  private static var sharedVideoOutput: AVCaptureVideoDataOutput?
+  private static var sharedInput: AVCaptureDeviceInput?
+  private static var pendingStopItem: DispatchWorkItem?
+
   let configured: ConfiguredPhotoSession
   let facing: LensFacingWire
   let deviceModel: String
@@ -377,25 +431,57 @@ final class ActiveCameraSession {
     sampleDelegate: AVCaptureVideoDataOutputSampleBufferDelegate,
     sampleQueue: DispatchQueue
   ) throws {
-    let configured = try ConfiguredPhotoSession.make(
-      facing: facing, preferredCameraId: preferredCameraId)
+    Self.pendingStopItem?.cancel()
+    Self.pendingStopItem = nil
+
+    let configured: ConfiguredPhotoSession
+    if let existing = Self.sharedSession, let existingPhoto = Self.sharedPhotoOutput {
+      configured = try ConfiguredPhotoSession.make(
+        facing: facing,
+        preferredCameraId: preferredCameraId,
+        existingSession: existing,
+        existingPhotoOutput: existingPhoto,
+        existingInput: Self.sharedInput
+      )
+    } else {
+      configured = try ConfiguredPhotoSession.make(
+        facing: facing, preferredCameraId: preferredCameraId)
+    }
+
     deviceModel = try FilmicCameraDevices.model(of: configured.device)
-    let video = AVCaptureVideoDataOutput()
-    video.videoSettings = [
-      kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_32BGRA)
-    ]
-    video.alwaysDiscardsLateVideoFrames = true
-    video.setSampleBufferDelegate(sampleDelegate, queue: sampleQueue)
-    guard configured.session.canAddOutput(video) else {
-      configured.session.commitConfiguration()
-      throw FilmicCameraError.sessionConfigureFailed("Session rejected the preview output")
+
+    let video: AVCaptureVideoDataOutput
+    if let existingVideo = Self.sharedVideoOutput, configured.session.outputs.contains(existingVideo) {
+      video = existingVideo
+      video.setSampleBufferDelegate(sampleDelegate, queue: sampleQueue)
+    } else {
+      video = AVCaptureVideoDataOutput()
+      video.videoSettings = [
+        kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_32BGRA)
+      ]
+      video.alwaysDiscardsLateVideoFrames = true
+      video.setSampleBufferDelegate(sampleDelegate, queue: sampleQueue)
+      guard configured.session.canAddOutput(video) else {
+        configured.session.commitConfiguration()
+        throw FilmicCameraError.sessionConfigureFailed("Session rejected the preview output")
+      }
+      configured.session.addOutput(video)
     }
-    configured.session.addOutput(video)
+
     configured.session.commitConfiguration()
-    configured.session.startRunning()
-    guard configured.session.isRunning else {
-      throw FilmicCameraError.sessionConfigureFailed("Capture session did not start")
+
+    if !configured.session.isRunning {
+      configured.session.startRunning()
+      guard configured.session.isRunning else {
+        throw FilmicCameraError.sessionConfigureFailed("Capture session did not start")
+      }
     }
+
+    Self.sharedSession = configured.session
+    Self.sharedPhotoOutput = configured.photoOutput
+    Self.sharedVideoOutput = video
+    Self.sharedInput = configured.input
+
     self.configured = configured
     self.facing = facing
   }
@@ -498,8 +584,49 @@ final class ActiveCameraSession {
     body(device)
   }
 
+  /// In-place physical camera switch without reconstructing the session wrapper.
+  func switchCamera(cameraId: String) throws -> Bool {
+    let (newDevice, newFacing) = try FilmicCameraDevices.findById(cameraId)
+    guard newDevice.uniqueID != device.uniqueID else {
+      return true
+    }
+    let newInput = try AVCaptureDeviceInput(device: newDevice)
+    let session = configured.session
+    session.beginConfiguration()
+    session.removeInput(configured.input)
+    guard session.canAddInput(newInput) else {
+      session.addInput(configured.input)
+      session.commitConfiguration()
+      throw FilmicCameraError.sessionConfigureFailed(
+        "Session rejected input for \(newDevice.localizedName)"
+      )
+    }
+    session.addInput(newInput)
+    configured.device = newDevice
+    configured.input = newInput
+    Self.sharedInput = newInput
+    ConfiguredPhotoSession.configureFullResolution(configured.photoOutput, device: newDevice)
+    session.commitConfiguration()
+    return true
+  }
+
   func stop() {
-    configured.session.stopRunning()
+    Self.pendingStopItem?.cancel()
+    let session = configured.session
+    let item = DispatchWorkItem { [weak session] in
+      session?.stopRunning()
+      if Self.sharedSession === session {
+        Self.sharedSession = nil
+        Self.sharedPhotoOutput = nil
+        Self.sharedVideoOutput = nil
+        Self.sharedInput = nil
+      }
+    }
+    Self.pendingStopItem = item
+    DispatchQueue.global(qos: .userInitiated).asyncAfter(
+      deadline: .now() + .milliseconds(150),
+      execute: item
+    )
   }
 }
 
