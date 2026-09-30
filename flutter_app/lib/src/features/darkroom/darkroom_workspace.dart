@@ -37,6 +37,7 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace> {
   late final TextEditingController _deepLinkController;
   bool _showDeepLinkBar = false;
   bool _showInfoSheet = false;
+  bool _showRollControls = false;
   String? _loadedUngradedFrameId;
   Uint8List? _loadedUngradedBmpBytes;
 
@@ -101,10 +102,13 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _buildTopBar(studioState, controller, selectedCapture),
-        FilmRollModeControls(
-          studioState: studioState,
-          controller: controller,
-        ),
+        if (studioState.filmRollSession.isLoaded ||
+            studioState.filmRollSession.phase != FilmRollPhase.unloaded ||
+            _showRollControls)
+          FilmRollModeControls(
+            studioState: studioState,
+            controller: controller,
+          ),
         if (selectedVideoClip != null)
           VideoClipPlayerCard(
             clip: selectedVideoClip,
@@ -285,14 +289,14 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace> {
           ),
           Expanded(
             child: Text(
-              selectedCapture != null
-                  ? '${selectedCapture.id} · ${selectedCapture.stockPreset.name}'
-                  : 'Darkroom',
+              selectedCapture?.id ?? 'Darkroom',
               textAlign: TextAlign.center,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: FilmicTheme.bodyMonoStyle.copyWith(
+              style: FilmicTheme.captionMonoStyle.copyWith(
                 color: FilmicColors.silverHalidePrimary,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.3,
               ),
             ),
           ),
@@ -306,44 +310,55 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace> {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   _TopActionPill(
-                    buttonKey: const Key('darkroom_show_full_negative_toggle'),
-                    label: StringConstants.darkroomFullNegativeLabel,
-                    isActive: selectedCapture?.showFullNegative ?? false,
-                    onTap: controller.toggleSelectedCaptureFullNegative,
-                  ),
-                  const SizedBox(width: LayoutConstants.space4),
-                  _TopActionPill(
-                    buttonKey: const Key('darkroom_toggle_split_button'),
-                    label: 'A/B',
-                    isActive: studioState.splitCompareEnabled,
-                    onTap: controller.toggleSplitCompare,
-                  ),
-                  const SizedBox(width: LayoutConstants.space4),
-                  _TopActionPill(
-                    buttonKey: const Key('darkroom_toggle_info_button'),
-                    label: 'Info',
-                    isActive: _showInfoSheet,
+                    buttonKey: const Key('darkroom_toggle_roll_controls_button'),
+                    label: studioState.filmRollSession.isLoaded
+                        ? 'Roll'
+                        : (_showRollControls ? 'Hide' : '+ Roll'),
+                    isActive:
+                        studioState.filmRollSession.isLoaded || _showRollControls,
                     onTap: () =>
-                        setState(() => _showInfoSheet = !_showInfoSheet),
+                        setState(() => _showRollControls = !_showRollControls),
                   ),
-                  const SizedBox(width: LayoutConstants.space4),
-                  _TopActionPill(
-                    buttonKey: const Key('darkroom_toggle_deeplink_button'),
-                    label: 'Share',
-                    isActive: _showDeepLinkBar,
-                    onTap: () {
-                      _deepLinkController.text =
-                          studioState.lastExportedDeepLink ?? '';
-                      setState(() => _showDeepLinkBar = !_showDeepLinkBar);
-                    },
-                  ),
-                ],
-              ),
+                const SizedBox(width: LayoutConstants.space4),
+                _TopActionPill(
+                  buttonKey: const Key('darkroom_show_full_negative_toggle'),
+                  label: StringConstants.darkroomFullNegativeLabel,
+                  isActive: selectedCapture?.showFullNegative ?? false,
+                  onTap: controller.toggleSelectedCaptureFullNegative,
+                ),
+                const SizedBox(width: LayoutConstants.space4),
+                _TopActionPill(
+                  buttonKey: const Key('darkroom_toggle_split_button'),
+                  label: 'A/B',
+                  isActive: studioState.splitCompareEnabled,
+                  onTap: controller.toggleSplitCompare,
+                ),
+                const SizedBox(width: LayoutConstants.space4),
+                _TopActionPill(
+                  buttonKey: const Key('darkroom_toggle_info_button'),
+                  label: 'Info',
+                  isActive: _showInfoSheet,
+                  onTap: () =>
+                      setState(() => _showInfoSheet = !_showInfoSheet),
+                ),
+                const SizedBox(width: LayoutConstants.space4),
+                _TopActionPill(
+                  buttonKey: const Key('darkroom_toggle_deeplink_button'),
+                  label: 'Share',
+                  isActive: _showDeepLinkBar,
+                  onTap: () {
+                    _deepLinkController.text =
+                        studioState.lastExportedDeepLink ?? '';
+                    setState(() => _showDeepLinkBar = !_showDeepLinkBar);
+                  },
+                ),
+              ],
             ),
           ),
-        ],
-      ),
-    );
+        ),
+      ],
+    ),
+  );
   }
 
   Widget _buildExifAndActionsBar(

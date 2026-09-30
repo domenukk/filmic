@@ -54,7 +54,7 @@ abstract final class StringConstants {
   static const String framingModeCropLabel = 'Crop View';
   static const String framingModeLinesCode = 'Lines';
   static const String framingModeLinesLabel = 'Frame Lines';
-  static const String darkroomFullNegativeLabel = 'Full Negative';
+  static const String darkroomFullNegativeLabel = 'Full Neg';
 
   // S8 Focus action telemetry.
   static const String focusLockedSummaryPrefix = 'AF Lock · ';

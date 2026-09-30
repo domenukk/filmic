@@ -188,10 +188,15 @@ class TopTelemetryPlate extends StatelessWidget {
                             ),
                           ),
                         _TopPill(
-                          pillKey: const Key('cycle_capture_mode_button'),
-                          label: studioState.captureMode.code,
-                          isActive: studioState.captureMode.includesDng,
-                          activeColor: FilmicColors.brassDialAccent,
+                          pillKey: const Key('capture_mode_toggle_button'),
+                          label: studioState.captureMode == CaptureMode.video
+                              ? 'VIDEO'
+                              : studioState.captureMode.code,
+                          isActive: studioState.captureMode == CaptureMode.video ||
+                              studioState.captureMode.includesDng,
+                          activeColor: studioState.captureMode == CaptureMode.video
+                              ? FilmicColors.safelightRedAccent
+                              : FilmicColors.brassDialAccent,
                           onTap: onCycleCaptureMode,
                         ),
                         const SizedBox(width: LayoutConstants.space6),

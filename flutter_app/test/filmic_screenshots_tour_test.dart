@@ -398,6 +398,7 @@ void main() {
     await tester.tap(find.byKey(const Key('toggle_manual_dials_button')));
     controller
       ..setFocusDistance(1.20)
+      ..endManualFocusGesture()
       ..selectLensPreset(FocalLensPreset.reportage35mm)
       ..selectAwbAlgorithm(AwbAlgorithm.weightedGrayWorld)
       ..selectFilmStock(FilmStockId.kodachrome64)

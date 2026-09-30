@@ -207,16 +207,18 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
                 onToggleSplitCompare: controller.toggleSplitCompare,
                 onToggleFramingViewMode: controller.toggleFramingViewMode,
                 onCycleCaptureMode: () {
-                  const modes = CaptureMode.values;
-                  final nextIdx =
-                      (studioState.captureMode.index + 1) % modes.length;
-                  controller.selectCaptureMode(modes[nextIdx]);
+                  final nextMode = studioState.captureMode == CaptureMode.video
+                      ? CaptureMode.photo
+                      : CaptureMode.video;
+                  controller.setCaptureMode(nextMode);
                 },
               ),
-              VideoRecordingHudBar(
-                studioState: studioState,
-                controller: controller,
-              ),
+              if (studioState.captureMode == CaptureMode.video ||
+                  studioState.recordingState is! RecordingIdle)
+                VideoRecordingHudBar(
+                  studioState: studioState,
+                  controller: controller,
+                ),
               Expanded(
                 child: RepaintBoundary(
                   key: _viewfinderBoxKey,
@@ -423,11 +425,26 @@ class _QuickFilmStockStripState extends State<_QuickFilmStockStrip> {
   Widget build(BuildContext context) {
     return SizedBox(
       height: LayoutConstants.filmStockStripHeight,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: LayoutConstants.space10),
-        child: Row(
-          children: <Widget>[
+      child: ShaderMask(
+        shaderCallback: (Rect bounds) {
+          return const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: <Color>[
+              Colors.transparent,
+              Colors.black,
+              Colors.black,
+              Colors.transparent,
+            ],
+            stops: <double>[0.0, 0.03, 0.97, 1.0],
+          ).createShader(bounds);
+        },
+        blendMode: BlendMode.dstIn,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: LayoutConstants.space12),
+          child: Row(
+            children: <Widget>[
             for (final preset in widget.catalog)
               Padding(
                 key: _itemKeys[preset.id],
@@ -543,8 +560,9 @@ class _QuickFilmStockStripState extends State<_QuickFilmStockStrip> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 class _MonoContrastFilterStrip extends StatelessWidget {

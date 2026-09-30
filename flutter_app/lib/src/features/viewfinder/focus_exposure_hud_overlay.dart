@@ -207,7 +207,7 @@ class _FocusExposureHudOverlayState extends State<FocusExposureHudOverlay> {
               ),
               Positioned(
                 left: LayoutConstants.space10,
-                bottom: 46.0,
+                bottom: 54.0,
                 child: GestureDetector(
                   key: const Key('zone_focus_dof_badge'),
                   onDoubleTap: widget.onSnapHyperfocal,
