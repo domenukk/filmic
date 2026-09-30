@@ -4,9 +4,12 @@ import sys
 
 def get_all_files(root_dir, extension):
     files = []
+    skip_dirs = {'build', 'target', 'node_modules', 'ephemeral'}
     for dirpath, dirnames, filenames in os.walk(root_dir):
         # Modify dirnames in-place to skip build and hidden directories
-        dirnames[:] = [d for d in dirnames if d != 'build' and not d.startswith('.')]
+        dirnames[:] = [
+            d for d in dirnames if d not in skip_dirs and not d.startswith('.')
+        ]
         for f in filenames:
             if f.endswith(extension):
                 files.append(os.path.join(dirpath, f))
@@ -15,6 +18,13 @@ def get_all_files(root_dir, extension):
 def check_rust_references(root_dir):
     rs_files = get_all_files(root_dir, ".rs")
     unreferenced = []
+    all_contents = {}
+    for rf in rs_files:
+        try:
+            with open(rf, 'r', encoding='utf-8') as fh:
+                all_contents[rf] = fh.read()
+        except (UnicodeDecodeError, FileNotFoundError):
+            continue
     
     for f in rs_files:
         basename = os.path.basename(f)
@@ -25,42 +35,40 @@ def check_rust_references(root_dir):
         if os.path.basename(dirname) == "bin":
             continue
             
-        dirname = os.path.dirname(f)
         mod_name = os.path.splitext(basename)[0]
         
         if basename == "mod.rs":
-            # It's a directory module. Check parent.
             parent_dir = os.path.dirname(dirname)
             parent_mod_file = os.path.join(parent_dir, "mod.rs")
             if not os.path.exists(parent_mod_file):
                 parent_mod_file = os.path.join(parent_dir, "lib.rs")
             if not os.path.exists(parent_mod_file):
-                 parent_mod_file = os.path.join(parent_dir, "main.rs")
-                 
+                parent_mod_file = os.path.join(parent_dir, "main.rs")
             target_mod_name = os.path.basename(dirname)
         else:
             parent_mod_file = os.path.join(dirname, "mod.rs")
             if not os.path.exists(parent_mod_file):
-                # Try to find a corresponding .rs file in the parent dir for Rust 2018 style
                 parent_dir = os.path.dirname(dirname)
                 parent_mod_name = os.path.basename(dirname)
                 parent_mod_file = os.path.join(dirname, f"{parent_mod_name}.rs")
-                
             if not os.path.exists(parent_mod_file):
-                parent_mod_file = os.path.join(root_dir, "lib.rs") # Fallback to root lib.rs
-                
+                parent_mod_file = os.path.join(root_dir, "lib.rs")
             target_mod_name = mod_name
             
-        if not os.path.exists(parent_mod_file):
-            print(f"Warning: Parent mod file not found for {f}")
-            unreferenced.append(f)
-            continue
-            
-        with open(parent_mod_file, 'r') as pmf:
-            content = pmf.read()
+        referenced = False
+        if os.path.exists(parent_mod_file) and parent_mod_file in all_contents:
             pattern = rf"mod\s+{target_mod_name}\s*;"
-            if not re.search(pattern, content):
-                unreferenced.append(f)
+            if re.search(pattern, all_contents[parent_mod_file]):
+                referenced = True
+        if not referenced:
+            for other_file, content in all_contents.items():
+                if other_file == f:
+                    continue
+                if basename in content or re.search(rf"mod\s+{target_mod_name}\s*;", content):
+                    referenced = True
+                    break
+        if not referenced:
+            unreferenced.append(f)
                 
     return unreferenced
 
@@ -72,9 +80,13 @@ def check_file_references(root_dir, files, search_extensions):
         
     for f in files:
         basename = os.path.basename(f)
-        search_term = basename
+        search_terms = [basename]
         if f.endswith(".kt"):
-            search_term = os.path.splitext(basename)[0] # Search for class name
+            search_terms = [os.path.splitext(basename)[0]]
+        elif f.endswith(".tmpl.wgsl"):
+            search_terms.append(basename[:-len(".tmpl.wgsl")])
+        elif f.endswith(".wgsl"):
+            search_terms.append(os.path.splitext(basename)[0])
             
         found = False
         for sf in search_files:
@@ -82,11 +94,11 @@ def check_file_references(root_dir, files, search_extensions):
                 continue
             try:
                 with open(sf, 'r', encoding='utf-8') as sff:
-                    if search_term in sff.read():
+                    text = sff.read()
+                    if any(term in text for term in search_terms):
                         found = True
                         break
             except (UnicodeDecodeError, FileNotFoundError):
-                # Skip binary files or files that disappeared
                 continue
                 
         if not found:

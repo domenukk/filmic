@@ -30,6 +30,7 @@ fn setup_vulkan() -> (VulkanEngine, ash::Device, vk::PhysicalDevice) {
         .queue_create_infos(std::slice::from_ref(&queue_info))
         .enabled_extension_names(&extension_names);
 
+    // SAFETY: p_device and create_info are valid handles and pointers for the duration of create_device.
     let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }
         .expect("Failed to create logical device");
 
@@ -65,6 +66,7 @@ fn test_wgsl_shader_compilation() {
         // Shader module is automatically destroyed when shader_module goes out of scope.
     }
 
+    // SAFETY: All shader modules created from device have been dropped and destroyed.
     unsafe {
         device.destroy_device(None);
     }

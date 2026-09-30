@@ -11,10 +11,18 @@ default:
     @just --list
 
 # Format all supported file types
-fmt: fmt-rust fmt-toml fmt-json fmt-justfile fmt-kotlin-java fmt-wgsl fmt-markdown fmt-python
+fmt: fmt-rust fmt-flutter fmt-toml fmt-json fmt-justfile fmt-kotlin-java fmt-wgsl fmt-markdown fmt-python
+
+# Format Flutter/Dart code
+fmt-flutter:
+    cd flutter_app && dart format .
 
 # Run all linting checks
-lint: lint-rust lint-kotlin-java lint-toml lint-markdown lint-sh lint-wgsl
+lint: lint-rust lint-flutter lint-kotlin-java lint-toml lint-markdown lint-sh lint-wgsl
+
+# Lint Flutter/Dart code
+lint-flutter:
+    cd flutter_app && flutter analyze
 
 # Lint WGSL files by running static validation tests
 lint-wgsl: test-shaders
@@ -41,7 +49,7 @@ fmt-kotlin-java:
 
 # Format WGSL files (requires cargo install wgslfmt)
 fmt-wgsl:
-    command -v wgslfmt >/dev/null && find . -name "*.wgsl" -exec wgslfmt {} + || echo "wgslfmt not found. Skipping WGSL formatting."
+    command -v wgslfmt >/dev/null && find . \( -name "*.wgsl" -o -name "*.tmpl.wgsl" \) -exec wgslfmt {} + || echo "wgslfmt not found. Skipping WGSL formatting."
 
 # Format UDL files (No standard formatter, using prettier as fallback)
 fmt-udl:
@@ -73,7 +81,7 @@ lint-markdown:
 
 # Lint Shell scripts using ShellCheck
 lint-sh:
-    shellcheck scripts/*.sh scripts/git-hooks/* || echo "ShellCheck failed. Skipping Shell linting."
+    shellcheck scripts/*.sh hooks/pre-commit
 
 # Build the camera app (Debug APK)
 build:
@@ -82,6 +90,18 @@ build:
 # Build Release APK
 build-release:
     ./gradlew :app:assembleStableRelease
+
+# Build the Flutter camera app for iOS (Debug, unsigned)
+build-ios:
+    cd flutter_app && flutter build ios --no-codesign
+
+# Build the Flutter camera app for iOS (Release, unsigned)
+build-ios-release:
+    cd flutter_app && flutter build ios --release --no-codesign
+
+# Run the Flutter camera app on connected iOS device
+run-ios:
+    cd flutter_app && flutter run -d 00008150-001A195E0AF0401C
 
 # Build and install the debug APK to the connected device
 install: build
@@ -143,8 +163,12 @@ clean-artifacts:
     find . -name ".git" -prune -o -type d \( -name "build" -o -name ".cxx" -o -name ".externalNativeBuild" -o -name ".gradle" -o -name ".kotlin" -o -name "target" -o -name "captures" -o -name "jniLibs" \) -prune -exec rm -rf {} +
     find . -name ".git" -prune -o -type f \( -name "*.so" -o -name "*.wgsl.processed" -o -name "*.iml" -o -name "diff.jpeg" \) -exec rm -f {} +
 
-# Launch unit tests (Kotlin and Rust)
-test: test-kotlin test-rust test-shaders
+# Launch unit tests (Rust, Flutter, Shaders)
+test: test-rust test-flutter test-shaders
+
+# Run Flutter unit and widget tests
+test-flutter:
+    cd flutter_app && flutter test
 
 # Run Kotlin unit tests
 test-kotlin:

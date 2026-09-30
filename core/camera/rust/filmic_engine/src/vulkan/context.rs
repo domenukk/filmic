@@ -29,9 +29,12 @@ impl<'a> Drop for CommandBufferGuard<'a> {
 #[cfg(target_os = "android")]
 pub struct NativeWindowGuard(pub *mut ndk_sys::ANativeWindow);
 
+// SAFETY: `ANativeWindow` is reference-counted (`ANativeWindow_acquire`/`ANativeWindow_release`)
+// and only accessed while holding the global `VULKAN_CONTEXT` mutex.
 #[cfg(target_os = "android")]
 unsafe impl Send for NativeWindowGuard {}
 
+// SAFETY: Access to `NativeWindowGuard` is serialized through the `VULKAN_CONTEXT` mutex.
 #[cfg(target_os = "android")]
 unsafe impl Sync for NativeWindowGuard {}
 
@@ -102,7 +105,8 @@ impl EncoderSurface {
             .iter()
             .find(|f| f.format == vk::Format::R8G8B8A8_UNORM)
             .copied()
-            .unwrap_or(swapchain_support.formats[0]);
+            .or_else(|| swapchain_support.formats.first().copied())
+            .ok_or_else(|| "No Vulkan swapchain surface formats available".to_string())?;
         let extent = swapchain_support.capabilities.current_extent;
 
         let caps = &swapchain_support.capabilities;
@@ -433,12 +437,13 @@ impl EncoderSurface {
         // SAFETY: All handles are valid. device_wait_idle ensures no in-flight work.
         unsafe {
             if let Err(e) = device.device_wait_idle() {
+                let msg =
+                    std::ffi::CString::new(format!("device_wait_idle failed in destroy: {:?}", e))
+                        .unwrap_or_default();
                 ndk_sys::__android_log_print(
                     ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
                     c"RustFilmic".as_ptr(),
-                    std::ffi::CString::new(format!("device_wait_idle failed in destroy: {:?}", e))
-                        .expect("log message must not contain null bytes")
-                        .as_ptr(),
+                    msg.as_ptr(),
                 );
             }
             device.destroy_semaphore(self.acquire_semaphore, None);
@@ -659,15 +664,15 @@ impl VulkanContext {
 
         // SAFETY: Tag and format arguments are valid C strings.
         unsafe {
+            let msg = std::ffi::CString::new(format!(
+                "Encoder surface bound ({}x{})",
+                encoder.extent.width, encoder.extent.height
+            ))
+            .unwrap_or_default();
             ndk_sys::__android_log_print(
                 ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
                 c"RustFilmic".as_ptr(),
-                std::ffi::CString::new(format!(
-                    "Encoder surface bound ({}x{})",
-                    encoder.extent.width, encoder.extent.height
-                ))
-                .expect("log message must not contain null bytes")
-                .as_ptr(),
+                msg.as_ptr(),
             );
         }
 
@@ -745,12 +750,12 @@ impl VulkanContext {
                         // Log but don't fail the preview render for encoder errors
                         // SAFETY: Tag and format arguments are valid C strings.
                         unsafe {
+                            let msg = std::ffi::CString::new(format!("Encoder blit failed: {}", e))
+                                .unwrap_or_default();
                             ndk_sys::__android_log_print(
                                 ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
                                 c"RustFilmic".as_ptr(),
-                                std::ffi::CString::new(format!("Encoder blit failed: {}", e))
-                                    .expect("log message must not contain null bytes")
-                                    .as_ptr(),
+                                msg.as_ptr(),
                             );
                         }
                     }
@@ -791,7 +796,35 @@ impl VulkanContext {
                 command_pool: self.command_pool,
             };
 
-            let rgb_pixels = pipeline.process(&ctx, raw_bytes, width, height, recipe, None)?;
+            let stock_id = crate::presets::FilmStockId::from_name(&recipe.film_stock);
+            let lut_floats = crate::presets::resolve_active_lut_33(stock_id);
+            let lut_dim = u32::try_from(crate::presets::SHADER_BUFFER_LUT_DIM)
+                .map_err(|e| format!("Invalid LUT dimension: {e}"))?;
+            let uploaded_lut = match lut_floats.as_deref() {
+                Some(floats) if !floats.is_empty() => {
+                    match pipeline.upload_lut_slice(floats, lut_dim) {
+                        Ok(img) => Some(img),
+                        Err(err) => {
+                            log::warn!("Failed to upload active 3D LUT for offline capture: {err}");
+                            None
+                        }
+                    }
+                }
+                _ => None,
+            };
+
+            let rgb_result = pipeline.process(
+                &ctx,
+                raw_bytes,
+                width,
+                height,
+                recipe,
+                uploaded_lut.as_ref(),
+            );
+            if let Some(lut_img) = uploaded_lut {
+                lut_img.destroy(&self.device);
+            }
+            let rgb_pixels = rgb_result?;
 
             let buffer = crate::pipeline::RgbBuffer {
                 width,
@@ -812,12 +845,12 @@ impl VulkanContext {
         self.thermal_throttled = throttled;
         // SAFETY: Tag and format arguments are valid C strings.
         unsafe {
+            let msg = std::ffi::CString::new(format!("Thermal throttling set to: {}", throttled))
+                .unwrap_or_default();
             ndk_sys::__android_log_print(
                 ndk_sys::android_LogPriority::ANDROID_LOG_INFO.0 as _, // INFO
                 c"RustFilmic".as_ptr(),
-                std::ffi::CString::new(format!("Thermal throttling set to: {}", throttled))
-                    .expect("log message must not contain null bytes")
-                    .as_ptr(),
+                msg.as_ptr(),
             );
         }
     }

@@ -24,6 +24,11 @@
 		331C80D8294CF71000263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C80D7294CF71000263BE5 /* RunnerTests.swift */; };
 		335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */; };
 		33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC10F02044A3C60003C045 /* AppDelegate.swift */; };
+		031E2BECA58A95BF142663D4 /* FilmicPreviewFrameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 943D63F12AC43BB9ADDF9CFD /* FilmicPreviewFrameStore.swift */; };
+		D53E4ED4806A1239B5C5E9BB /* FilmicCaptureTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3221593743172D0C61531B6 /* FilmicCaptureTypes.swift */; };
+		1CD39D2D1D3FCABE2E9B511B /* FilmicCameraChannelContract.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ADB9F864EB241455C2B88D1 /* FilmicCameraChannelContract.swift */; };
+		ABF263451EC0D22C5CE9F18D /* FilmicMacCameraSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D4A10F05CBF11473077B7E7 /* FilmicMacCameraSession.swift */; };
+		AFC60D0289523FF9B2F95D2B /* FilmicHardwareCameraPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9082C224A96B322EEA05617D /* FilmicHardwareCameraPlugin.swift */; };
 		33CC10F32044A3C60003C045 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F22044A3C60003C045 /* Assets.xcassets */; };
 		33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F42044A3C60003C045 /* MainMenu.xib */; };
 		33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC11122044BFA00003C045 /* MainFlutterWindow.swift */; };
@@ -66,6 +71,11 @@
 		335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GeneratedPluginRegistrant.swift; sourceTree = "<group>"; };
 		33CC10ED2044A3C60003C045 /* filmic_flutter_ui.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "filmic_flutter_ui.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		33CC10F02044A3C60003C045 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		943D63F12AC43BB9ADDF9CFD /* FilmicPreviewFrameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../ios/Runner/FilmicPreviewFrameStore.swift"; sourceTree = "<group>"; };
+		A3221593743172D0C61531B6 /* FilmicCaptureTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../ios/Runner/FilmicCaptureTypes.swift"; sourceTree = "<group>"; };
+		4ADB9F864EB241455C2B88D1 /* FilmicCameraChannelContract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../ios/Runner/FilmicCameraChannelContract.swift"; sourceTree = "<group>"; };
+		5D4A10F05CBF11473077B7E7 /* FilmicMacCameraSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmicMacCameraSession.swift; sourceTree = "<group>"; };
+		9082C224A96B322EEA05617D /* FilmicHardwareCameraPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmicHardwareCameraPlugin.swift; sourceTree = "<group>"; };
 		33CC10F22044A3C60003C045 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Runner/Assets.xcassets; sourceTree = "<group>"; };
 		33CC10F52044A3C60003C045 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/MainMenu.xib; sourceTree = "<group>"; };
 		33CC10F72044A3C60003C045 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Runner/Info.plist; sourceTree = "<group>"; };
@@ -163,6 +173,11 @@
 			isa = PBXGroup;
 			children = (
 				33CC10F02044A3C60003C045 /* AppDelegate.swift */,
+				943D63F12AC43BB9ADDF9CFD /* FilmicPreviewFrameStore.swift */,
+				A3221593743172D0C61531B6 /* FilmicCaptureTypes.swift */,
+				4ADB9F864EB241455C2B88D1 /* FilmicCameraChannelContract.swift */,
+				5D4A10F05CBF11473077B7E7 /* FilmicMacCameraSession.swift */,
+				9082C224A96B322EEA05617D /* FilmicHardwareCameraPlugin.swift */,
 				33CC11122044BFA00003C045 /* MainFlutterWindow.swift */,
 				33E51913231747F40026EE4D /* DebugProfile.entitlements */,
 				33E51914231749380026EE4D /* Release.entitlements */,
@@ -346,6 +361,11 @@
 			files = (
 				33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
+				031E2BECA58A95BF142663D4 /* FilmicPreviewFrameStore.swift in Sources */,
+				D53E4ED4806A1239B5C5E9BB /* FilmicCaptureTypes.swift in Sources */,
+				1CD39D2D1D3FCABE2E9B511B /* FilmicCameraChannelContract.swift in Sources */,
+				ABF263451EC0D22C5CE9F18D /* FilmicMacCameraSession.swift in Sources */,
+				AFC60D0289523FF9B2F95D2B /* FilmicHardwareCameraPlugin.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

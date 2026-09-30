@@ -40,6 +40,7 @@ fn test_pass_through_compute_shader_compilation() {
     let device_create_info = ash::vk::DeviceCreateInfo::default()
         .queue_create_infos(std::slice::from_ref(&queue_create_info));
 
+    // SAFETY: physical_device and device_create_info are valid for the duration of create_device.
     let device = unsafe {
         engine
             .instance
@@ -63,15 +64,18 @@ fn test_pass_through_compute_shader_compilation() {
         .map(u32::from_le_bytes)
         .collect();
     let ycbcr_info = ash::vk::ShaderModuleCreateInfo::default().code(&ycbcr_words);
+    // SAFETY: ycbcr_info references valid SPIR-V words on the current stack frame.
     let ycbcr_module = unsafe {
         device
             .create_shader_module(&ycbcr_info, None)
             .expect("Failed to create YCbCr VkShaderModule from ycbcr_convert.tmpl.wgsl")
     };
+    // SAFETY: ycbcr_module is not bound to any active pipeline and is destroyed once.
     unsafe {
         device.destroy_shader_module(ycbcr_module, None);
     }
 
+    // SAFETY: All child Vulkan resources created on device have been destroyed.
     unsafe {
         device.destroy_device(None);
     }
@@ -93,6 +97,7 @@ fn test_gpu_image_3d_allocation_and_staged_upload() {
     let device_create_info = ash::vk::DeviceCreateInfo::default()
         .queue_create_infos(std::slice::from_ref(&queue_create_info));
 
+    // SAFETY: physical_device and device_create_info are valid for the duration of create_device.
     let device = unsafe {
         engine
             .instance
@@ -106,15 +111,22 @@ fn test_gpu_image_3d_allocation_and_staged_upload() {
     let dummy_floats =
         vec![UNIT_FLOAT; (LUT_TEST_SIZE * LUT_TEST_SIZE * LUT_TEST_SIZE) as usize * RGBA_CHANNELS];
 
-    let data_bytes = (dummy_floats.len() * size_of::<f32>()) as u64;
-    gpu_image
-        .write_data(&device, &dummy_floats, data_bytes)
-        .expect("Direct write_data to 3D Image should succeed");
+    // Direct write_data requires host-visible memory and LINEAR tiling.
+    // On Apple (MoltenVK), 3D textures require OPTIMAL tiling and DEVICE_LOCAL memory,
+    // so data is uploaded via write_data_staged below.
+    if !cfg!(target_vendor = "apple") {
+        let data_bytes = (dummy_floats.len() * size_of::<f32>()) as u64;
+        gpu_image
+            .write_data(&device, &dummy_floats, data_bytes)
+            .expect("Direct write_data to 3D Image should succeed");
+    }
 
+    // SAFETY: Queue family 0 was requested with 1 queue in device_create_info.
     let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
     let pool_info = ash::vk::CommandPoolCreateInfo::default()
         .queue_family_index(queue_family_index)
         .flags(ash::vk::CommandPoolCreateFlags::TRANSIENT);
+    // SAFETY: pool_info is valid for the duration of create_command_pool.
     let command_pool = unsafe {
         device
             .create_command_pool(&pool_info, None)
@@ -132,12 +144,14 @@ fn test_gpu_image_3d_allocation_and_staged_upload() {
         .write_data_staged(&upload_ctx, &dummy_floats, LUT_TEST_SIZE)
         .expect("Staged write_data_staged to 3D Image should succeed");
 
+    // SAFETY: Staged upload has completed and waited on its fence before destroying command_pool.
     unsafe {
         device.destroy_command_pool(command_pool, None);
     }
 
     gpu_image.destroy(&device);
 
+    // SAFETY: All child Vulkan resources created on device have been destroyed.
     unsafe {
         device.destroy_device(None);
     }

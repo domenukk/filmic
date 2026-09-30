@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/constants/app_constants.dart';
 import '../../core/constants/layout_constants.dart';
 import '../../core/models/recipe_extensions.dart';
 import '../../core/theme/filmic_colors.dart';
@@ -48,8 +49,8 @@ class ToneCurvesPanel extends StatelessWidget {
           child: TactileDialRow(
             label: 'Contrast',
             value: recipe.contrast,
-            min: 0.4,
-            max: 2.2,
+            min: AppConstants.minContrast,
+            max: AppConstants.maxContrast,
             step: 0.02,
             defaultValue: 1.0,
             formatted: '${recipe.contrast.toStringAsFixed(2)}×',
@@ -60,8 +61,8 @@ class ToneCurvesPanel extends StatelessWidget {
           child: TactileDialRow(
             label: 'Pivot',
             value: recipe.curvesMidpoint,
-            min: 0.2,
-            max: 0.8,
+            min: 0.1,
+            max: 0.9,
             step: 0.02,
             defaultValue: 0.5,
             formatted: recipe.curvesMidpoint.toStringAsFixed(2),
@@ -73,8 +74,8 @@ class ToneCurvesPanel extends StatelessWidget {
           child: TactileDialRow(
             label: 'Shadows',
             value: recipe.shadowLift,
-            min: -0.5,
-            max: 0.5,
+            min: -1.0,
+            max: 1.0,
             step: 0.02,
             defaultValue: 0.0,
             formatted: recipe.shadowLift.toStringAsFixed(2),
@@ -100,8 +101,8 @@ class ToneCurvesPanel extends StatelessWidget {
           child: TactileDialRow(
             label: 'Red Toe',
             value: recipe.curvesToeR,
-            min: -0.5,
-            max: 0.5,
+            min: -1.0,
+            max: 1.0,
             step: 0.02,
             defaultValue: 0.0,
             formatted: recipe.curvesToeR.toStringAsFixed(2),
@@ -114,8 +115,8 @@ class ToneCurvesPanel extends StatelessWidget {
           child: TactileDialRow(
             label: 'Red Shldr',
             value: recipe.curvesShoulderR,
-            min: -0.5,
-            max: 0.5,
+            min: -1.0,
+            max: 1.0,
             step: 0.02,
             defaultValue: 0.0,
             formatted: recipe.curvesShoulderR.toStringAsFixed(2),
@@ -128,8 +129,8 @@ class ToneCurvesPanel extends StatelessWidget {
           child: TactileDialRow(
             label: 'Green Toe',
             value: recipe.curvesToeG,
-            min: -0.5,
-            max: 0.5,
+            min: -1.0,
+            max: 1.0,
             step: 0.02,
             defaultValue: 0.0,
             formatted: recipe.curvesToeG.toStringAsFixed(2),
@@ -142,8 +143,8 @@ class ToneCurvesPanel extends StatelessWidget {
           child: TactileDialRow(
             label: 'Green Shldr',
             value: recipe.curvesShoulderG,
-            min: -0.5,
-            max: 0.5,
+            min: -1.0,
+            max: 1.0,
             step: 0.02,
             defaultValue: 0.0,
             formatted: recipe.curvesShoulderG.toStringAsFixed(2),
@@ -156,8 +157,8 @@ class ToneCurvesPanel extends StatelessWidget {
           child: TactileDialRow(
             label: 'Blue Toe',
             value: recipe.curvesToeB,
-            min: -0.5,
-            max: 0.5,
+            min: -1.0,
+            max: 1.0,
             step: 0.02,
             defaultValue: 0.0,
             formatted: recipe.curvesToeB.toStringAsFixed(2),
@@ -170,8 +171,8 @@ class ToneCurvesPanel extends StatelessWidget {
           child: TactileDialRow(
             label: 'Blue Shldr',
             value: recipe.curvesShoulderB,
-            min: -0.5,
-            max: 0.5,
+            min: -1.0,
+            max: 1.0,
             step: 0.02,
             defaultValue: 0.0,
             formatted: recipe.curvesShoulderB.toStringAsFixed(2),

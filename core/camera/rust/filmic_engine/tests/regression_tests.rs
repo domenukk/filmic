@@ -57,7 +57,7 @@ fn regression_encode_jpeg_mismatched_pixels_panics() {
         pixels: vec![0u8; 10], // 10 bytes, not 10*10*3=300
     };
     // The image crate's JpegEncoder asserts buffer length matches dimensions.
-    drop(encode_jpeg(&buffer, 95));
+    encode_jpeg(&buffer, 95).unwrap();
 }
 
 // ---------------------------------------------------------------------------

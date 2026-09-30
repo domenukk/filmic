@@ -53,6 +53,7 @@ fn setup_vulkan() -> Option<(VulkanEngine, ash::Device, vk::PhysicalDevice)> {
         .queue_create_infos(std::slice::from_ref(&queue_info))
         .enabled_extension_names(&extension_names);
 
+    // SAFETY: p_device and create_info are valid handles and pointers for the duration of create_device.
     let device = match unsafe { engine.instance.create_device(p_device, &create_info, None) } {
         Ok(dev) => dev,
         Err(err) => {
@@ -87,6 +88,7 @@ fn test_vulkan_buffer_allocation_and_mapping() {
 
     assert_eq!(test_data, downloaded_data);
     gpu_buffer.destroy(&device);
+    // SAFETY: All child Vulkan buffers allocated from device have been destroyed.
     unsafe {
         device.destroy_device(None);
     }
@@ -122,6 +124,7 @@ fn test_memory_out_of_bounds_write_protection() {
     );
 
     gpu_buffer.destroy(&device);
+    // SAFETY: All child Vulkan buffers allocated from device have been destroyed.
     unsafe {
         device.destroy_device(None);
     }
@@ -154,6 +157,7 @@ fn test_memory_out_of_bounds_read_protection() {
     );
 
     gpu_buffer.destroy(&device);
+    // SAFETY: All child Vulkan buffers allocated from device have been destroyed.
     unsafe {
         device.destroy_device(None);
     }
@@ -194,6 +198,7 @@ fn test_concurrent_buffer_lifecycles() {
         buffer.destroy(&device);
     }
 
+    // SAFETY: All child Vulkan buffers allocated from device have been destroyed.
     unsafe {
         device.destroy_device(None);
     }
@@ -258,6 +263,7 @@ fn test_extreme_floating_point_preservation() {
     );
 
     gpu_buffer.destroy(&device);
+    // SAFETY: All child Vulkan buffers allocated from device have been destroyed.
     unsafe {
         device.destroy_device(None);
     }
@@ -293,6 +299,7 @@ fn test_nan_gpu_roundtrip() {
     );
 
     gpu_buffer.destroy(&device);
+    // SAFETY: All child Vulkan buffers allocated from device have been destroyed.
     unsafe {
         device.destroy_device(None);
     }

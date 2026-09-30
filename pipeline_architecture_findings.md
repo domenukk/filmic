@@ -157,7 +157,7 @@ graph TD
 - **Algorithm**: 5×5 gradient-corrected linear interpolation.
 - **Why**: Traditional bilinear demosaicing produces soft edges and color moiré. MHC exploits cross-channel correlation (using green channel gradients to correct red and blue channels).
 - **Feasibility**: Highly efficient in compute shaders as it only requires access to a 5×5 neighborhood of the single-channel Bayer input.
-- **File**: [demosaic.wgsl](file:///Users/dmnk/tmp/filmic/core/camera/rust/filmic_engine/src/shaders/demosaic.wgsl)
+- **File**: [demosaic.tmpl.wgsl](core/camera/rust/filmic_engine/src/shaders/demosaic.tmpl.wgsl)
 
 ### 3. Lens Corrections (Missing/To Be Implemented)
 
@@ -173,27 +173,27 @@ graph TD
   - **Luma Denoise**: Uses luminance distance between patches to preserve edge contrast.
   - **Luma-Adaptive Sigma**: Stronger smoothing in dark areas where SNR is lowest.
 - **Optimization Target**: Use Compute Shader Shared Memory (LDS) to reduce texture fetches.
-- **File**: `apply_nlm_denoise` in [film_grade_image.wgsl](file:///Users/dmnk/tmp/filmic/core/camera/rust/filmic_engine/src/shaders/film_grade_image.wgsl)
+- **File**: `apply_nlm_denoise` in [film_grade_image.tmpl.wgsl](core/camera/rust/filmic_engine/src/shaders/film_grade_image.tmpl.wgsl)
 
 ### 5. Tone Mapping: AgX + Local Tone Mapping
 
 - **Algorithm**: Logarithmic encoding followed by a custom contrast approximation curve (AgX).
 - **Why**: ACES suffers from hue shifts in highly saturated highlights (e.g., blue skies turning cyan). AgX avoids this by handling highlight desaturation gracefully.
 - **Local Tone Mapping (Missing)**: While AgX is an excellent _global_ tone mapper, a local tone mapping stage (e.g., using a fast bilateral grid) is needed before it to handle extreme high-dynamic-range scenes without losing detail in shadows or highlights.
-- **File**: `agx_tonemap` in [film_grade_image.wgsl](file:///Users/dmnk/tmp/filmic/core/camera/rust/filmic_engine/src/shaders/film_grade_image.wgsl)
+- **File**: `agx_tonemap` in [film_grade_image.tmpl.wgsl](core/camera/rust/filmic_engine/src/shaders/film_grade_image.tmpl.wgsl)
 
 ### 6. Sharpening: AMD CAS (Contrast Adaptive Sharpening)
 
 - **Algorithm**: A 4-tap cross-kernel filter that adapts sharpening strength based on local contrast.
 - **Why**: Traditional unsharp masks produce halos around edges. CAS sharpens without creating halos, making the image look naturally detailed rather than "digitally processed."
-- **File**: `apply_cas_sharpening` in [film_grade_image.wgsl](file:///Users/dmnk/tmp/filmic/core/camera/rust/filmic_engine/src/shaders/film_grade_image.wgsl)
+- **File**: `apply_cas_sharpening` in [film_grade_image.tmpl.wgsl](core/camera/rust/filmic_engine/src/shaders/film_grade_image.tmpl.wgsl)
 
 ### 7. Film Simulation: 3D LUTs
 
 - **Algorithm**: 3D Lookup Table sampling with hardware trilinear interpolation.
 - **Why**: Complex color shifts (like those in Fujifilm simulations) cannot be modeled with simple color matrices or parametric curves.
 - **Format**: Standard 32³ or 33³ `.cube` files mapped to a Vulkan 3D Texture.
-- **File**: `apply_lut` in [film_grade_image.wgsl](file:///Users/dmnk/tmp/filmic/core/camera/rust/filmic_engine/src/shaders/film_grade_image.wgsl)
+- **File**: `apply_lut` in [film_grade_image.tmpl.wgsl](core/camera/rust/filmic_engine/src/shaders/film_grade_image.tmpl.wgsl)
 
 ### 8. Advanced Film Simulation (The Road to Perfection)
 

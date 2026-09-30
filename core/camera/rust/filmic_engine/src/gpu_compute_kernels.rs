@@ -11,9 +11,25 @@ use gpu_compute::{ComputeDevice, ComputeKernel, KernelId, Result, layout::Shader
 #[cfg(not(target_arch = "wasm32"))]
 use rayon::prelude::*;
 
-pub use crate::gpu_compute_pipeline::*;
 use crate::recipe::FilmRecipe;
 pub(crate) use crate::shaders::shader_bindings::embedded;
+pub use crate::{gpu_compute_pipeline::*, tiling::*};
+
+/// Spatial halo radius (`2` pixels) of the 5×5 Malvar-He-Cutler demosaic kernel.
+pub const DEMOSAIC_HALO_RADIUS: u32 = 2;
+
+/// Spatial halo radius (`3` pixels) of the NLM / bilateral denoise kernel apron.
+pub const DENOISE_HALO_RADIUS: u32 = 3;
+
+/// Spatial halo radius (`4` pixels) of the separable Gaussian halation blur kernel (H + V).
+pub const BLUR_HALO_RADIUS: u32 = 4;
+
+/// Spatial halo radius (`2` pixels) of the film grade local tonemapping / clarity / CAS kernel.
+pub const GRADE_HALO_RADIUS: u32 = 2;
+
+/// Total cumulative spatial halo radius (`11` pixels) required for seamless tiled development.
+pub const TOTAL_PIPELINE_HALO_RADIUS: u32 =
+    DEMOSAIC_HALO_RADIUS + DENOISE_HALO_RADIUS + BLUR_HALO_RADIUS + GRADE_HALO_RADIUS;
 
 /// RGBA 32-bit float pixel (`[R, G, B, A]`) matching `alias RgbaPixel = vec4<f32>` in WGSL shaders.
 pub type RgbaPixel = [f32; 4];
@@ -105,6 +121,7 @@ pub struct PushConstants {
 impl PushConstants {
     const FLAG_MASK_1BIT: u32 = 0b1;
     const FLAG_MASK_2BIT: u32 = 0b11;
+    const FLAG_MASK_3BIT: u32 = 0b111;
 
     const FLAG_SHIFT_ZEBRA: u32 = 2;
     const FLAG_SHIFT_LOG_MODE: u32 = 3;
@@ -113,6 +130,7 @@ impl PushConstants {
     const FLAG_SHIFT_IS_RAW: u32 = 8;
     const FLAG_SHIFT_FALSE_COLOR: u32 = 9;
     const FLAG_SHIFT_WAVEFORM: u32 = 10;
+    const FLAG_SHIFT_MONO_FILTER: u32 = 11;
 
     /// Packs the mode and diagnostic flags from a [`FilmRecipe`] and `lut_enabled` state
     /// into a single 32-bit word (`packed_flags`) so `size_of::<PushConstants>() == 240 <= 256` bytes.
@@ -128,6 +146,8 @@ impl PushConstants {
             | ((recipe.is_raw.cast_unsigned() & Self::FLAG_MASK_1BIT) << Self::FLAG_SHIFT_IS_RAW)
             | ((recipe.false_color_enabled as u32) << Self::FLAG_SHIFT_FALSE_COLOR)
             | ((recipe.waveform_enabled as u32) << Self::FLAG_SHIFT_WAVEFORM)
+            | ((recipe.mono_contrast_filter.code().cast_unsigned() & Self::FLAG_MASK_3BIT)
+                << Self::FLAG_SHIFT_MONO_FILTER)
     }
 
     #[must_use]
@@ -168,6 +188,11 @@ impl PushConstants {
     #[must_use]
     pub const fn waveform_enabled(&self) -> i32 {
         ((self.packed_flags >> Self::FLAG_SHIFT_WAVEFORM) & Self::FLAG_MASK_1BIT).cast_signed()
+    }
+
+    #[must_use]
+    pub const fn mono_contrast_filter(&self) -> i32 {
+        ((self.packed_flags >> Self::FLAG_SHIFT_MONO_FILTER) & Self::FLAG_MASK_3BIT).cast_signed()
     }
 }
 
@@ -378,18 +403,47 @@ impl BlurPushConstants {
 pub struct FilmSimUniforms {
     pub color_matrix: [f32; 16],
     pub saturation: f32,
-    _pad: [f32; 3],
+    pub tile_offset_x: f32,
+    pub tile_offset_y: f32,
+    pub packed_full_dims: u32,
 }
 
 impl FilmSimUniforms {
+    const FULL_DIM_MASK: u32 = 0xFFFF;
+    const FULL_DIM_HEIGHT_SHIFT: u32 = 16;
+
     /// Constructs [`FilmSimUniforms`] from a flat 16-element column-major 4×4 matrix and saturation.
     #[must_use]
     pub const fn from_matrix(color_matrix: [f32; 16], saturation: f32) -> Self {
         Self {
             color_matrix,
             saturation,
-            _pad: [0.0; 3],
+            tile_offset_x: 0.0,
+            tile_offset_y: 0.0,
+            packed_full_dims: 0,
         }
+    }
+
+    /// Attaches padded tile origin `(tile_offset_x, tile_offset_y)` and full-frame dimensions
+    /// `(full_width, full_height)` for seamless tiled `film_grade_image` execution.
+    #[must_use]
+    // SAFETY-OF-CAST: Tile offsets (< 65536) fit losslessly in 24-bit f32 mantissa.
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "tile offsets (< 65536) fit losslessly in 24-bit f32 mantissa"
+    )]
+    pub const fn with_tile_context(
+        mut self,
+        tile_offset_x: u32,
+        tile_offset_y: u32,
+        full_width: u32,
+        full_height: u32,
+    ) -> Self {
+        self.tile_offset_x = tile_offset_x as f32;
+        self.tile_offset_y = tile_offset_y as f32;
+        self.packed_full_dims = (full_width & Self::FULL_DIM_MASK)
+            | ((full_height & Self::FULL_DIM_MASK) << Self::FULL_DIM_HEIGHT_SHIFT);
+        self
     }
 }
 
@@ -775,31 +829,35 @@ mod tests {
                         let is_raw = i32::from((bool_mask & 4) != 0);
                         let false_color = (bool_mask & 8) != 0;
                         let waveform = (bool_mask & 16) != 0;
-                        let recipe = FilmRecipe {
-                            peaking_color,
-                            zebra_stripes_enabled: zebra,
-                            log_mode,
-                            tonemap_mode,
-                            is_raw,
-                            false_color_enabled: false_color,
-                            waveform_enabled: waveform,
-                            ..FilmRecipe::default()
-                        };
-                        let pc = create_push_constants(
-                            TEST_DIM_W,
-                            TEST_DIM_H,
-                            &recipe,
-                            TEST_TIME_SEC,
-                            lut,
-                        );
-                        assert_eq!(pc.peaking_color(), peaking_color);
-                        assert_eq!(pc.zebra_stripes_enabled(), i32::from(zebra));
-                        assert_eq!(pc.log_mode(), log_mode);
-                        assert_eq!(pc.lut_enabled(), i32::from(lut));
-                        assert_eq!(pc.tonemap_mode(), tonemap_mode);
-                        assert_eq!(pc.is_raw(), is_raw);
-                        assert_eq!(pc.false_color_enabled(), i32::from(false_color));
-                        assert_eq!(pc.waveform_enabled(), i32::from(waveform));
+                        for &mono_filter in crate::recipe::MonoContrastFilter::all() {
+                            let recipe = FilmRecipe {
+                                peaking_color,
+                                zebra_stripes_enabled: zebra,
+                                log_mode,
+                                tonemap_mode,
+                                is_raw,
+                                false_color_enabled: false_color,
+                                waveform_enabled: waveform,
+                                mono_contrast_filter: mono_filter,
+                                ..FilmRecipe::default()
+                            };
+                            let pc = create_push_constants(
+                                TEST_DIM_W,
+                                TEST_DIM_H,
+                                &recipe,
+                                TEST_TIME_SEC,
+                                lut,
+                            );
+                            assert_eq!(pc.peaking_color(), peaking_color);
+                            assert_eq!(pc.zebra_stripes_enabled(), i32::from(zebra));
+                            assert_eq!(pc.log_mode(), log_mode);
+                            assert_eq!(pc.lut_enabled(), i32::from(lut));
+                            assert_eq!(pc.tonemap_mode(), tonemap_mode);
+                            assert_eq!(pc.is_raw(), is_raw);
+                            assert_eq!(pc.false_color_enabled(), i32::from(false_color));
+                            assert_eq!(pc.waveform_enabled(), i32::from(waveform));
+                            assert_eq!(pc.mono_contrast_filter(), mono_filter.code());
+                        }
                     }
                 }
             }

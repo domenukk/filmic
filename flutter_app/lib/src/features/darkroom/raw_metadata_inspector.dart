@@ -21,8 +21,8 @@ class RawMetadataInspector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final meta = capture?.rawMetadata ?? fallbackDngMetadata;
     final rec = capture;
+    final meta = rec != null ? rec.rawMetadata : fallbackDngMetadata;
 
     return Container(
       color: FilmicColors.vulcaniteSurface,

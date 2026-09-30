@@ -36,6 +36,7 @@ fn setup_vulkan() -> Option<(VulkanEngine, ash::Device, vk::PhysicalDevice)> {
         .queue_create_infos(std::slice::from_ref(&queue_info))
         .enabled_extension_names(&extension_names);
 
+    // SAFETY: p_device and create_info are valid handles and pointers for the duration of create_device.
     let device = unsafe { engine.instance.create_device(p_device, &create_info, None) }.ok()?;
     Some((engine, device, p_device))
 }
@@ -80,6 +81,7 @@ fn gpu_buffer_create_and_destroy_no_crash() {
 
     gpu_buffer.destroy(&device);
 
+    // SAFETY: All child Vulkan buffers allocated from device have been destroyed.
     unsafe {
         device.destroy_device(None);
     }
@@ -110,6 +112,7 @@ fn gpu_image_3d_create_and_destroy_no_crash() {
 
     image.destroy(&device);
 
+    // SAFETY: All child Vulkan images allocated from device have been destroyed.
     unsafe {
         device.destroy_device(None);
     }
@@ -150,6 +153,7 @@ fn gpu_buffer_write_then_read_roundtrip() {
 
     gpu_buffer.destroy(&device);
 
+    // SAFETY: All child Vulkan buffers allocated from device have been destroyed.
     unsafe {
         device.destroy_device(None);
     }

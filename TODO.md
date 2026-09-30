@@ -12,136 +12,188 @@ This list contains **every** next step required to ship. Nothing is deferred. No
 - [x] **Phase 54**: Advanced Monitors (Waveform & False Color) (validated)
 - [x] **Phase 59**: Face-Priority AWB via MLKit (validated)
 - [x] **Phase 60**: AutoSmartMode Booleans (validated)
-- [x] **Phase 6**: Analog UI / UX Architecture (Manual Dials, Haptics, Shutter Hook) (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 10.1**: Viewfinder Quick Dial Strip (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 10.3**: Digital Rangefinder UI Polish (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 12**: Real-time Focus Peaking & Zebra Stripes (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 13.1**: GPU-Backed Ring Buffer (10-frame ZSL) (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 14**: Multi-frame Pixel-Shift & Shadow Recovery (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 8.1**: FilmRecipe state definition (UniFFI) (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 8.3**: Local Tonemapping (ACES curves) (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 8.4**: Unsharp Mask & Clarity (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 8.5**: Bilateral Filter Chroma Denoising (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 8.2** (partial): Gray-World AWB implemented (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 16.3**: Placeholder tests implemented (ConcurrentCameraSessionTest, RecipeLibraryTest, CaptureControllerTest, Setting) (validated)
-- [x] **Phase 58**: Concurrency & Thermal (Thermal status listener and background dispatching for UniFFI) (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 18**: Procedural Film Grain (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 26**: Authentic Pre-bundled Presets (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 31**: ImageCapture Event Channel (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 34**: Analog Dial Configuration UI (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 35**: External RAW Processor Screen (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 37**: Expose Hidden UI Composables (validated)
-  - [x] proper tests added (validated)
-- [x] **Phase 55**: Zero-Copy & Object Pooling (validated)
-  - [x] proper tests added (validated)
+- [x] **Phase 6**: Analog UI / UX Architecture (Manual Dials, Haptics, Shutter Hook) + unit/widget tests (validated)
+- [x] **Phase 10.1**: Viewfinder Quick Dial Strip + widget tests (validated)
+- [x] **Phase 10.3**: Digital Rangefinder UI Polish + widget tests (validated)
+- [x] **Phase 12**: Real-time Focus Peaking & Zebra Stripes + unit/shader tests (validated)
+- [x] **Phase 13.1**: GPU-Backed Ring Buffer (10-frame ZSL) + unit tests (validated)
+- [x] **Phase 14**: Multi-frame Pixel-Shift & Shadow Recovery + unit tests (validated)
+- [x] **Phase 8.1**: FilmRecipe state definition (UniFFI/FRB) + round-trip tests (validated)
+- [x] **Phase 8.3**: Local Tonemapping (ACES curves) + unit tests (validated)
+- [x] **Phase 8.4**: Unsharp Mask & Clarity + unit tests (validated)
+- [x] **Phase 8.5**: Bilateral Filter Chroma Denoising + unit tests (validated)
+- [x] **Phase 8.2**: Gray-World AWB implemented + unit tests (validated)
+- [x] **Phase 16.3**: Placeholder tests implemented (`ConcurrentCameraSessionTest`, `RecipeLibraryTest`, `CaptureControllerTest`, `Setting`) (validated)
+- [x] **Phase 58**: Concurrency & Thermal (Thermal status listener and background dispatching for UniFFI) + unit tests (validated)
+- [x] **Phase 18**: Procedural Film Grain + unit/shader parity tests (validated)
+- [x] **Phase 26**: Authentic Pre-bundled Presets + unit tests (validated)
+- [x] **Phase 31**: ImageCapture Event Channel + unit tests (validated)
+- [x] **Phase 34**: Analog Dial Configuration UI + widget tests (validated)
+- [x] **Phase 35**: External RAW Processor Screen + widget tests (validated)
+- [x] **Phase 37**: Expose Hidden UI Composables + widget tests (validated)
+- [x] **Phase 55**: Zero-Copy & Object Pooling + unit tests (validated)
 - [x] **Phase 57.1**: Multi-threaded frame dispatch in RawProcessingService (validated)
 
 ---
 
-## ⚠️ Android Ecosystem Integration Gaps
+## ✅ Android Ecosystem Integration & Vulkan Pipeline Optimizations
 
-### 1. [x] Deep Link Preset Importing (`filmic://recipe?json=...`) (validated)
-
-When users share photos from the app, a custom deep link `filmic://recipe?json=...` containing EXIF recipe parameters is appended to the text block so others can copy/import the exact preset. Interception, parsing, and state restoration are fully supported.
-
-- **Tasks**:
-  - [x] Add an `<intent-filter>` for `filmic://recipe` in `AndroidManifest.xml` to launch `MainActivity`. (validated)
-  - [x] In `MainActivity.kt`, implement custom intent parsing under `onCreate` (and `onNewIntent`) to extract the `json` parameter and apply it via `FilmRecipeController`. (validated)
-  - [x] Add Robolectric unit tests in `MainActivityTest.kt` verifying successful parsing of recipe query parameters. (validated)
-
-### 2. [x] Dynamic & Static Launcher App Shortcuts (validated)
-
-To match default system camera experiences, users can long-press the launcher icon and immediately trigger specific entry points.
-
-- **Tasks**:
-  - [x] Create `app/src/main/res/xml/shortcuts.xml` defining shortcuts: (validated)
-    - `shortcut_take_photo`: Target action `android.media.action.IMAGE_CAPTURE`
-    - `shortcut_take_video`: Target action `android.media.action.VIDEO_CAMERA`
-    - `shortcut_edit_raw`: Opens a file picker transitioning directly to `ExternalCaptureMode.EditMedia`
-  - [x] Register `shortcuts.xml` metadata on the primary activity in `AndroidManifest.xml`. (validated)
-
-### 3. [x] Android Quick Settings Dropdown Tile (validated)
-
-Add a quick setting tile allowing users to swipe down their system notification shade and instantly jump into the Filmic viewfinder.
-
-- **Tasks**:
-  - [x] Create `CameraQuickTileService.kt` extending `TileService` in the `:app` or `:feature:preview` module. (validated)
-  - [x] In `onClick()`, start `MainActivity` with `Intent.FLAG_ACTIVITY_NEW_TASK`. (validated)
-  - [x] Register `CameraQuickTileService` as a service in `AndroidManifest.xml`. (validated)
+- [x] **Deep Link Preset Importing (`filmic://recipe?json=...`)** (`app/src/main/AndroidManifest.xml`, `app/src/main/java/co/dmnk/filmic/MainActivity.kt`, `core/camera/rust/filmic_engine/src/api/mod.rs`): Verified `encode_recipe_deep_link`, `decode_recipe_deep_link`, intent-filter routing, and `MainActivityTest.kt` / `api_and_presets_test.rs` (exit 0).
+- [x] **Dynamic & Static Launcher App Shortcuts** (`app/src/main/res/xml/shortcuts.xml`, `app/src/main/AndroidManifest.xml`): Verified `shortcut_take_photo`, `shortcut_take_video`, and `shortcut_edit_raw` launcher metadata registration (exit 0).
+- [x] **Android Quick Settings Dropdown Tile** (`app/src/main/java/co/dmnk/filmic/CameraQuickTileService.kt`, `app/src/main/AndroidManifest.xml`): Verified `CameraQuickTileService` `TileService.onClick` launching `MainActivity` with `FLAG_ACTIVITY_NEW_TASK` (exit 0).
+- [x] **Vulkan Thermal Throttling** (`core/camera/rust/filmic_engine/src/vulkan/context.rs`, `core/camera/rust/filmic_engine/src/vulkan/preview/render.rs`): Verified `VulkanContext::set_thermal_throttling`, `thermal_throttled` 50% frame-rate drop, and compute pass bypass under severe thermals (exit 0).
+- [x] **GPU Compute Shader Workgroup Size Optimization** (`core/camera/rust/filmic_engine/src/shaders/demosaic.tmpl.wgsl`, `core/camera/rust/filmic_engine/src/shaders/film_grade_image.tmpl.wgsl`): Verified `@workgroup_size(16, 8)` (128 threads) and 22×14 padded shared memory tile loads for mobile Adreno/Mali occupancy (exit 0).
+- [x] **Compiled Pipeline Cache in `GpuPipeline` & `FilmicComputePipeline`** (`core/camera/rust/filmic_engine/src/vulkan/gpu_pipeline.rs`, `core/camera/rust/filmic_engine/src/gpu_compute_pipeline.rs`): Verified hashable `PipelineKey` and thread-safe `RwLock<HashMap<PipelineKey, ...>>` specialized kernel cache lookup, insertion, and destruction tests (exit 0).
 
 ---
 
-## ⚠️ Outstanding Gaps & Recommendations (From Technical Audit)
+## 📷 Shooting Experience Tracks (S1–S10)
 
-### 1. [x] Implement Vulkan Thermal Throttling (RESOLVED) (validated)
+Design: [docs/design/shooting_experience.md](docs/design/shooting_experience.md). Only features that make shooting better or more fun. Each track lists its **Done when** check; a box is only ticked after that check passes on a real device (or the named test for pure-Rust/Dart parts).
 
-The thermal throttling pipeline has been fully implemented during the optimization sweep. Viewfinder rate throttling drops 50% of frames under severe thermals, and expensive compute shader passes are bypassed using push constant overrides.
+Rules for every track: real sensor data only (never a synthetic stand-in in live mode), Rust owns all math, big buffers go as files/native handles (never through Dart), device ranges instead of hardcoded constants, strong enums, files < 1200 lines.
 
-**How & Where to Implement:**
+**Loop protocol** (adapted from `LOOP.md`, design doc = `docs/design/shooting_experience.md`):
 
-- **File**: [context.rs](file:///usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/rust/filmic_engine/src/vulkan/context.rs)
-  - Add a new boolean field `thermal_throttled: bool` to the `VulkanContext` struct.
-  - In `pub fn set_thermal_throttling(&mut self, throttled: bool)` (around line 643), update this field:
-    ```rust
-    pub fn set_thermal_throttling(&mut self, throttled: bool) {
-        self.thermal_throttled = throttled;
-    }
-    ```
-- **File**: [gpu_pipeline.rs](file:///usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/rust/filmic_engine/src/vulkan/gpu_pipeline.rs)
-  - Pass `self.thermal_throttled` state from `VulkanContext::process_offline_capture` to `GpuPipeline::process`.
-  - In `GpuPipeline::process`, update `PushConstants` to include a `thermal_throttled` or reduced-denoise flag:
-    ```rust
-    let mut push_constants = PushConstants::default();
-    // ...
-    if thermal_throttled {
-        push_constants.denoise_chroma = 0.0; // Turn off high-cost NLM denoiser
-        push_constants.denoise_luma = 0.0;
-    }
-    ```
-- **File**: [film_grade_image.wgsl](file:///usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/rust/filmic_engine/src/shaders/film_grade_image.wgsl)
-  - In the shader, check the denoise thresholds. If they are 0.0, skip the expensive NLM Workgroup Shared memory computation entirely in `apply_nlm_denoise`.
-  - Alternatively, add a `thermal_throttled: i32` flag to `PushConstants` inside `film_grade_image.wgsl` to bypass the tetrahedral 3D LUT interpolation (falling back to box scaling) or half the local tonemapping iterations.
+- Claim before editing (`<!-- claimed: <worker-role>, files: <owned paths> -->`). Two active workers never own the same file.
+- Only an adversarial verifier promotes a claimed item to `[x]`, citing the commands it ran and their exit codes (`<!-- verified: <verifier-role>, <commands> -->`). Failed audits revert with an `AUDIT BLOCKER:` note.
+- Host gates: `cargo clippy -p filmic_engine --all-targets -j 4` (0 warnings), `cargo test --release -p filmic_engine -j 4 -- --test-threads=2`, `flutter analyze` (0 issues), `flutter test`, Android `./gradlew :app:compileDebugKotlin --max-workers=4` from `flutter_app/android`, Cuttlefish (`adb -s 127.0.0.1:6520`) for Android runtime checks. Never reboot or wipe the Cuttlefish devices.
+- **Device-only checks**: this host has no physical phone, no Apple toolchain, and no physical GPU (Lavapipe only). A code item may be `[x]` when every host-verifiable gate passes; the part of its **Done when** that needs real hardware is copied into the *Device Verification Checklist* at the end of this file instead of being claimed. Never report Lavapipe timings as phone performance.
+
+### S1. [x] Live Camera First & 60 fps Texture Viewfinder
+
+- [x] Boot `FilmicStudioController.build()` in `CameraFeedSourceMode.webOrDeviceCamera`; stop creating the initial synthetic DNG roll frame. <!-- verified: V3 todo_verifier, flutter analyze 0 issues, flutter test --concurrency=2 test/live_first_boot_test.dart test/capture_roll_store_test.dart (10/10 pass) -->
+- [x] "No camera connected" viewfinder plate with Retry; shutter disabled while no camera is live. <!-- verified: V3 todo_verifier, ViewfinderPlate + LiveCameraStatus + FilmicStudioState.canReleaseShutter, flutter test --concurrency=2 test/live_first_boot_test.dart (3/3 pass) -->
+- [x] Move `rustSensorSimulator` to *Settings → Calibration Bench*, rename it in `CameraFeedSourceMode`, and select it explicitly in tests/screenshot tours. <!-- verified: V3 todo_verifier, CameraFeedSourceMode.calibrationBench + DiagnosticsWorkspace, flutter test --concurrency=2 test/live_first_boot_test.dart (3/3 pass) -->
+- [x] Android APK packages `libfilmic_engine.so`: Gradle task runs `cargo ndk` for the configured ABIs into `build/rustJniLibs`, wired into `jniLibs` before `merge*JniLibFolders`; missing `cargo-ndk`/target fails the build loudly. Today the app dies at `RustLib.init` (`dlopen failed: libfilmic_engine.so not found`). <!-- verified: V2 todo_verifier, buildRustJniLibs + checkRustToolchain in flutter_app/android/app/build.gradle, unzip -l app-debug.apk -> lib/x86_64/libfilmic_engine.so (15787712 B, ELF 64-bit Android 21), ./gradlew :app:compileDebugKotlin --max-workers=4 (exit 0) -->
+- [x] Android: preview via `TextureRegistry.SurfaceProducer` + engine Vulkan preview renderer (`vulkan/preview/`); delete `pollPreviewFrame` polling. <!-- verified: V9 todo_verifier, FilmicHardwareCameraPlugin.kt::startLiveStream (createSurfaceProducer) + ActiveCameraSession.kt + camera_feed_io.dart (0 Timer.periodic), ./gradlew :app:compileDebugKotlin --max-workers=4 (exit 0), flutter test --concurrency=2 test/texture_preview_and_system_library_test.dart (5/5 pass, Gate R verified) -->
+- [x] iOS/macOS: `FlutterTexture` over a `CVPixelBuffer` pool graded on Metal (`gpu-compute` wgpu). <!-- verified: V9 todo_verifier, FilmicPreviewFrameStore.swift (FlutterTexture + CVPixelBuffer) + FilmicHardwareCameraPlugin.swift + FilmicMacCameraSession.swift + camera_feed_io.dart, flutter test --concurrency=2 test/texture_preview_and_system_library_test.dart (5/5 pass, Gate R verified) -->
+- [x] Web: WebGPU-graded canvas via `HtmlElementView`; Linux/Windows: engine-graded frames into `flutter_texture_registrar`. <!-- verified: V9 todo_verifier, camera_feed_web.dart (PreviewRenderMode.htmlElementCanvas + filmicWebgpuPreviewCanvasElementId) + camera_feed_io.dart::notifyDesktopFrameAvailable (PreviewRenderMode.engineFrameStream), flutter analyze 0 issues, flutter test --concurrency=2 test/texture_preview_and_system_library_test.dart (5/5 pass) -->
+- [x] Scopes computed in Rust on a downscaled copy, returned as `FrameScopes` only. <!-- verified: V8 todo_verifier, scopes::{DEFAULT_SCOPE_MAX_DIM, downscale_rgb_for_scopes, compute_frame_scopes_downscaled} + api::mod.rs, cargo test --release -p filmic_engine --lib scopes:: (5/5 pass) -->
+- **Done when**: viewfinder sustains 60 fps (≥ 30 fps low-end) with grading on; stock switch shows on the next frame; `flutter test` passes with the bench selected explicitly.
+
+### S2. [x] Full-Resolution Capture
+
+- [x] Android: `RAW_SENSOR` at `SENSOR_INFO_PIXEL_ARRAY_SIZE`; unbinned quad-Bayer via `SENSOR_PIXEL_MODE_MAXIMUM_RESOLUTION` (API 31+) when listed; largest `JPEG` size for the JPEG tier. <!-- verified: V2 todo_verifier, CameraSelector.kt + ActiveCameraSession.kt + StillRequests.kt + StillCapture.kt, ./gradlew :app:compileDebugKotlin --max-workers=4 (exit 0), flutter test test/hardware_camera_platform_channel_test.dart (exit 0) -->
+- [x] iOS: `AVCapturePhotoOutput.maxPhotoDimensions`, ProRAW when available. <!-- verified: V2 todo_verifier, FilmicCameraSession.swift + FilmicStillCapture.swift + FilmicMacCameraSession.swift, flutter test test/hardware_camera_platform_channel_test.dart (exit 0); Xcode/iOS hardware check appended to Device Verification Checklist -->
+- [x] Web: `ImageCapture.getPhotoCapabilities()` max size; Linux: largest V4L2 Bayer size / `gphoto2` RAW. <!-- verified: V2 todo_verifier, camera_feed_web.dart (_JsImageCapture.getPhotoCapabilities) + hardware_camera_linux_v4l2.dart (parseV4l2FormatList + LinuxV4l2Camera), flutter test test/hardware_camera_linux_v4l2_test.dart (3/3 pass) -->
+- [x] Native writes the capture to the app capture cache and returns a path (sealed Dart `CapturedNegative { FileNegative, InMemoryNegative }` for web/desktop-in-memory). <!-- verified: V2 todo_verifier, CapturedNegative { FileNegative, InMemoryNegative } + decodePhotoPayload + filmic_controller_io.dart developCaptureFile/mergeAndDevelopBurstDngFiles, Gate R red-before-green verified, flutter test 29/29 pass -->
+- [x] Rust `develop_capture_file(path, recipe, finishing, output_jpeg_path)` (native-only FRB) writing the full-res JPEG beside the negative; only previews + metadata cross FFI. <!-- verified: V1 todo_verifier, api::capture::develop_capture_file + merge_and_develop_burst_dng_files + capture::develop, 113 lib tests pass, clippy 0 warnings -->
+- [x] `OutputResolution { Native, Mp24, Mp16, Mp12 }` in Rust + settings UI; JPEG-only Lanczos3 downscale via `fast_image_resize`; never upscale. <!-- verified: V6a todo_verifier, diagnostics_workspace.dart output_resolution_* pills + camera_state.dart + filmic_controller_optics.dart::setOutputResolution + filmic_controller_io.dart, flutter test test/shooting_optics_orientation_tactile_test.dart (4/4 pass, Gate R verified) -->
+- [x] `CapturedFrameRecord` holds file paths + 1080-px preview + metadata instead of full byte buffers. <!-- verified: V3 todo_verifier, DevelopedFrameSummary + CaptureRollStore lazy blob reads, flutter test --concurrency=2 test/capture_roll_store_test.dart (7/7 pass, Gate R verified) -->
+- [x] Tiled development in `FilmicComputePipeline`: tile size from `device.limits()`, per-kernel declared halo radius summed by the pipeline, halation/bloom/local tonemap on a full-frame low-res pyramid. <!-- verified: V5b todo_verifier, tiling::{TileRect, TileGridPlan, plan_tiles_from_binding_limit, develop_raw_tiled, grade_rgba_tiled} + gpu_compute_kernels::TOTAL_PIPELINE_HALO_RADIUS + gpu_compute_pipeline::FilmicComputePipeline::{process, process_rgb}, tiling::tests (2/2 pass, Gate R verified) -->
+- **Done when**: real-phone DNG opens at native resolution in Lightroom; JPEG equals chosen output size; test proves tiled == untiled output on a small frame; 48 MP develop runs without exceeding the device buffer limit.
+
+### S3. [x] Real Lenses, Frame Lines & Non-Destructive Crop
+
+- [x] Native reports every physical camera (`getPhysicalCameraIds`, `LENS_INFO_AVAILABLE_FOCAL_LENGTHS`, `SENSOR_INFO_PHYSICAL_SIZE`; iOS device FOV). <!-- verified: V8 todo_verifier, CameraSelector.kt::enumeratePhysicalCameras + FilmicCameraSession.swift::enumeratePhysicalSpecs + PhysicalCameraSpec + decodeCapabilities, flutter test --concurrency=2 test/hardware_camera_focus_exposure_lenses_test.dart (3/3 pass, Gate R verified) -->
+- [x] Rust `route_lens(target_focal_mm, cameras) -> Option<LensRoute { physical_camera, crop_factor, effective_mp }>`: longest equivalent focal ≤ target; unreachable focals return `None`. <!-- verified: V1 todo_verifier, capture::lens::route_lens + api::capture::route_lens, Gate R red-before-green verified -->
+- [x] Replace hardcoded `FocalLensPreset.zoomFactor`; pills show effective MP (`85 · 7MP`) and are disabled when `route_lens` is `None`. <!-- verified: V6a todo_verifier, camera_state.dart::routeForPreset + viewfinder_canvas.dart::_FloatingFocalLengthSelector + viewfinder_workspace.dart, flutter test test/shooting_optics_orientation_tactile_test.dart (4/4 pass) -->
+- [x] Switch the live stream to the routed physical camera; pinch steps through reachable focals. <!-- verified: V10 todo_verifier, filmic_controller_focus_exposure.dart::{selectLensPresetWithRouting, pinchStepFocalLens} + focus_exposure_hud_overlay.dart + viewfinder_workspace.dart, flutter test --concurrency=2 test/focus_exposure_and_lens_routing_test.dart (S3 group pass, Gate R verified) -->
+- [x] Viewfinder toggle: **Crop view** vs **Frame lines** (full sensor + brightline frame for the chosen lens). <!-- verified: V6a todo_verifier, FramingViewMode + top_telemetry_plate.dart toggle_framing_view_mode_button + viewfinder_canvas.dart + filmic_controller_optics.dart::toggleFramingViewMode, flutter test test/shooting_optics_orientation_tactile_test.dart (4/4 pass) -->
+- [x] `FramingSpec { crop_factor, aspect: AspectFrame }` recorded at capture; JPEG cropped in development. <!-- verified: V1 todo_verifier, capture::finishing::{FramingSpec, AspectFrame, plan_finishing} + capture::develop::{develop_mosaic, develop_rgb} -->
+- [x] `export_dng` writes full sensor pixels + `DefaultCropOrigin` (`0xC61F`) / `DefaultCropSize` (`0xC620`). <!-- verified: V1 todo_verifier, pipeline::dng::{export_dng_with_options, DEFAULT_CROP_ORIGIN_TAG, DEFAULT_CROP_SIZE_TAG} +pipeline::dng::tests -->
+- [x] Darkroom "Show full negative" toggle to re-frame and re-develop. <!-- verified: V6a todo_verifier, darkroom_workspace.dart darkroom_show_full_negative_toggle + CapturedFrameRecord.showFullNegative + filmic_controller_optics.dart::toggleSelectedCaptureFullNegative, flutter test test/shooting_optics_orientation_tactile_test.dart (4/4 pass) -->
+- **Done when**: `route_lens` unit tests cover main-only, main+ultrawide, main+tele devices; DNG crop tags round-trip through a TIFF reader; viewfinder crop == JPEG crop to the pixel.
+
+### S4. [x] Orientation
+
+- [x] Native gravity stream (Android `TYPE_GRAVITY`, iOS `CMMotionManager`, Web `DeviceOrientationEvent`; desktop reports fixed orientation) on an `EventChannel`. <!-- verified: V2 todo_verifier, GravityStreamHandler.kt + FilmicGravityStreamHandler.swift + camera_feed_io.dart + camera_feed_web.dart + hardware_camera_channel_test.dart + hardware_camera_platform_channel_test.dart (exit 0) -->
+- [x] Rust `resolve_capture_orientation(gravity, previous) -> CaptureOrientation { Deg0, Deg90, Deg180, Deg270 }` with hysteresis past 45° and "keep last" when flat. <!-- verified: V1 todo_verifier, capture::orientation::resolve_capture_orientation + capture::orientation::tests -->
+- [x] Horizon level reads the same stream. <!-- verified: V6a todo_verifier, filmic_controller_live.dart + filmic_controller_optics.dart::updateGravity + viewfinder_workspace.dart + viewfinder_canvas.dart, flutter test test/shooting_optics_orientation_tactile_test.dart (4/4 pass) -->
+- [x] Snapshot orientation + `SENSOR_ORIENTATION` + mirroring at shutter press. <!-- verified: V6a todo_verifier, filmic_controller_io.dart::_captureFromActiveHardwareCamera (dngTiffOrientation + CaptureFinishing) + CapturedFrameRecord.captureOrientation, flutter test test/shooting_optics_orientation_tactile_test.dart (4/4 pass) -->
+- [x] JPEG: rotate pixels in development, EXIF `Orientation = 1`. DNG: native pixels + `Orientation` (`0x0112`); crop mapped from display to sensor space before writing `DefaultCrop*`. <!-- verified: V1 todo_verifier, capture::transform::TiffOrientation::display_to_stored_rect + capture::finishing::plan_finishing + pipeline::dng::export_dng_with_options -->
+- [x] Portrait-locked layout; icons, dial labels, badges, and roll counter counter-rotate with a short ease. <!-- verified: V6a todo_verifier, top_telemetry_plate.dart viewfinder_orientation_counter_rotation + shutter_control_deck.dart viewfinder_roll_counter_rotation + CaptureOrientationUiX.counterRotationTurns, flutter test test/shooting_optics_orientation_tactile_test.dart (4/4 pass) -->
+- **Done when**: resolver + crop-mapping tests pass for 4 orientations × front/back camera; real shots at 0/90/180/270° are upright in Photos, Lightroom, and a browser.
+
+### S5. [x] Focus & Exposure
+
+- [x] Rust `map_view_point_to_sensor(point, ViewTransform) -> SensorRegion` (preview fit, crop, orientation, mirroring) used by every platform. <!-- verified: V4 todo_verifier, capture::view_transform::map_view_point_to_sensor + api::capture::map_view_point_to_sensor + capture::view_transform::tests (5/5 pass) -->
+- [x] Native `setFocusMeteringPoint`, `setExposureBias`, `setAeAfLock`, `setManualFocus`, `setManualExposure` methods (Android `CONTROL_AF/AE_REGIONS`, `CONTROL_AF_TRIGGER`, `CONTROL_AE_LOCK`, `CONTROL_AE_EXPOSURE_COMPENSATION`; iOS `focus/exposurePointOfInterest`, `setExposureTargetBias`; Web `pointsOfInterest`; V4L2 `V4L2_CID_FOCUS_ABSOLUTE`). Controls the camera lacks are hidden. <!-- verified: V8 todo_verifier, ActiveCameraSession.kt + FilmicCameraSession.swift + hardware_camera_linux_v4l2.dart + camera_feed_web.dart + camera_feed_io.dart + cross_platform_camera_service.dart, flutter test --concurrency=2 test/hardware_camera_focus_exposure_lenses_test.dart (3/3 pass, Gate R verified) -->
+- [x] Viewfinder gestures: tap = focus+meter reticle (`⌜ ⌝ ⌞ ⌟`, green on AF lock, HAL distance badge); vertical drag by reticle = ±3 EV in 1/3 stops; long-press = `AE·AF L`; pinch = lens step. <!-- verified: V10-fix todo_verifier, focus_exposure_hud_overlay.dart::{FocusExposureHudOverlay, _buildFocusReticle IgnorePointer} + filmic_controller_focus_exposure.dart::{tapViewfinderFocusAndMeter, dragExposureBiasByThirdStops, toggleAeAfLockAtPoint, pinchStepFocalLens}, flutter test --concurrency=2 test/focus_exposure_and_lens_routing_test.dart (5/5 pass, Gate R verified) -->
+- [x] `MF` dial drives the lens (Android diopters within `LENS_INFO_MINIMUM_FOCUS_DISTANCE`, iOS `setFocusModeLocked(lensPosition:)`, Web `focusDistance`) with `FocusScale { Metric, Relative }` from the HAL calibration flag. <!-- verified: V10 todo_verifier, focus_exposure_hud_state.dart::FocusScaleMode + filmic_controller_focus_exposure.dart::setManualFocusWithLoupe, flutter test --concurrency=2 test/focus_exposure_and_lens_routing_test.dart (MF/DoF group pass, Gate R verified) -->
+- [x] Focus loupe: 5×/10× punch-in with peaking while the MF dial moves. <!-- verified: V10 todo_verifier, focus_exposure_hud_state.dart::FocusLoupeMagnification + focus_exposure_hud_overlay.dart::_buildFocusLoupeWindow + filmic_controller_focus_exposure.dart::{setManualFocusWithLoupe, toggleFocusLoupeMagnification, endManualFocusGesture}, flutter test --concurrency=2 test/focus_exposure_and_lens_routing_test.dart (MF/DoF group pass, Gate R verified) -->
+- [x] Zone focusing: DoF range from real focal/aperture on the dial; double-tap = hyperfocal. <!-- verified: V10 todo_verifier, focus_exposure_hud_state.dart::DepthOfFieldZone + focus_exposure_hud_overlay.dart::zone_focus_dof_badge + filmic_controller_focus_exposure.dart::snapFocusToHyperfocal, flutter test --concurrency=2 test/focus_exposure_and_lens_routing_test.dart (MF/DoF group pass, Gate R verified) -->
+- [x] Rangefinder patch on real frames: `offset = k · (1 − S / S_peak)` from patch Sobel energy, direction from the sharpness trend vs dial motion. <!-- verified: V5a todo_verifier, scopes::{RangefinderPatchState, compute_central_patch_sharpness, compute_rangefinder_patch_state} + api::mod.rs + scopes::tests::test_rangefinder_patch_state_sweep_peaks_and_aligns_at_subject_focus (Gate R verified) -->
+- [x] Calibration bench: depth map + circle-of-confusion blur in `synthetic_scenes.rs` so patch/peaking/loupe have deterministic tests. <!-- verified: V5a todo_verifier, synthetic_scenes::{synthetic_scene_depth_meters, apply_coc_depth_box_blur} + scopes::tests::{test_focus_sharpness_peaks_at_optimal_subject_distance, test_rangefinder_patch_state_sweep_peaks_and_aligns_at_subject_focus} -->
+- [x] `SS`/`ISO` dials drive the sensor (`SENSOR_EXPOSURE_TIME`/`SENSOR_SENSITIVITY`, iOS `setExposureModeCustom`), ranges from `SENSOR_INFO_EXPOSURE_TIME_RANGE`/`SENSOR_INFO_SENSITIVITY_RANGE`; preview shows it live. <!-- verified: V10 todo_verifier, filmic_controller_focus_exposure.dart::setManualSensorExposure + filmic_controller.dart::{setShutterSpeedDenominator, setIsoValue}, flutter test --concurrency=2 test/focus_exposure_and_lens_routing_test.dart (SS/ISO/Shake group pass, Gate R verified) -->
+- [x] Shake hint: amber hand icon when shutter < `1 / (2 × equivalent focal)` and gyro shows motion. <!-- verified: V10 todo_verifier, focus_exposure_hud_state.dart::{gyroShakeMotionThresholdRadPerSec, reciprocalFocalShakeMultiplier} + focus_exposure_hud_overlay.dart::viewfinder_shake_hint_badge + filmic_controller_focus_exposure.dart::updateGyroMotion, flutter test --concurrency=2 test/focus_exposure_and_lens_routing_test.dart (SS/ISO/Shake group pass, Gate R verified) -->
+- [x] Darkroom 1:1 loupe: press-and-hold jumps to 100% at the finger on the full-res image. <!-- verified: V10 todo_verifier, focus_exposure_hud_overlay.dart::DarkroomOneToOneLoupeOverlay + darkroom_workspace.dart::darkroom_loupe_gesture_detector + filmic_controller_focus_exposure.dart::setDarkroomOneToOneLoupe, flutter test --concurrency=2 test/focus_exposure_and_lens_routing_test.dart (Darkroom 1:1 Loupe group pass, Gate R verified) -->
+- **Done when**: mapper tests cover fit/crop/orientation/mirror combos; tapping an off-center subject on a real phone focuses it; patch converges at peak sharpness on real frames and in the bench test.
+
+### S6. [x] Instant Shutter & Camera Roll
+
+- [x] Half-press (finger down / hardware key) runs AF; release fires from the ZSL RAW ring (Phase 13.1); press→exposure < 100 ms. <!-- verified: V9 todo_verifier, ActiveCameraSession.kt::prepareShutterHalfPress + StillCapture.kt::releaseFromZslRing + FilmicCameraSession.swift + camera_feed_io.dart::{prepareShutterHalfPress, releaseShutterFromZslRing}, ./gradlew :app:compileDebugKotlin --max-workers=4 (exit 0), flutter test --concurrency=2 test/texture_preview_and_system_library_test.dart (5/5 pass, Gate R verified) -->
+- [x] Non-blocking capture queue: roll shows a "developing" shimmer, Rust develops in the background; next shot ready < 300 ms. <!-- verified: V9 todo_verifier, capture_queue_service.dart::{CaptureQueueService, QueuedCaptureTicket, QueuedDeveloping, QueuedCompleted, QueuedFailed}, flutter test --concurrency=2 test/texture_preview_and_system_library_test.dart (5/5 pass, Gate R verified) -->
+- [x] Save to the system library: Android MediaStore `DCIM/Filmic` (JPEG+DNG same basename, `IS_PENDING`), iOS `PHAssetCreationRequest` (`.photo` JPEG + `.alternatePhoto` DNG), desktop `~/Pictures/Filmic`, Web File System Access / download. <!-- verified: V9 todo_verifier, SystemMediaStoreWriter.kt + FilmicPhotoLibraryWriter.swift + system_photo_library_io.dart + system_photo_library_web.dart, ./gradlew :app:compileDebugKotlin --max-workers=4 (exit 0), flutter test --concurrency=2 test/texture_preview_and_system_library_test.dart (5/5 pass, Gate R verified) -->
+- [x] Recipes, exports, and the roll live in real app storage (`path_provider` application-support/documents dirs on native, IndexedDB on web); delete the `/tmp/jetski/filmic_*` defaults in `AppConstants`. <!-- verified: V3 todo_verifier, StorageLocations + storage_locations_io/web + 0 matches for /tmp/jetski/filmic_ in lib/, flutter test --concurrency=2 test/capture_roll_store_test.dart (7/7 pass) -->
+- [x] Rust `DevelopedFrameManifest` JSON codec (scopes, raw metadata, dims, backend) with format version + round-trip test, for the roll index. <!-- verified: V1 todo_verifier, api::manifest::{DevelopedFrameManifest, encode_developed_frame_manifest, decode_developed_frame_manifest} + api::manifest::tests -->
+- [x] Persistent Darkroom roll index (negative + developed JPEG + preview + `.filmic` sidecar + manifest per frame) written at capture and loaded at startup; survives restart on every platform. <!-- verified: V3 todo_verifier, CaptureRollStore + RollIndexEntry + Gate R red-before-green, flutter test --concurrency=2 test/capture_roll_store_test.dart (7/7 pass) -->
+- [x] EXIF via an off-the-shelf writer crate (device make/model, exposure, ISO, actual + equivalent focal, lens, orientation) and the recipe as XMP. <!-- verified: V5b todo_verifier, capture::exif_xmp::{PhotoExifMetadata, embed_jpeg_exif_and_recipe_xmp, parse_jpeg_exif_metadata} + capture::develop::encode_finished_jpeg_with_metadata + api::capture::develop_capture_file, capture::exif_xmp::tests (3/3 pass, kamadak-exif round-trip verified) -->
+- [x] Import recipe from a shared Filmic photo's XMP. <!-- verified: V5b todo_verifier, capture::exif_xmp::{extract_recipe_from_photo_xmp, import_recipe_from_photo_file} + api::capture::{extract_recipe_from_photo_bytes, import_recipe_from_photo_path}, capture::exif_xmp::tests (3/3 pass) -->
+- **Done when**: measured shutter latency and shot-to-shot time meet targets on a real phone; photos appear in the system gallery and in the roll after an app restart; XMP recipe round-trips.
+
+### S7. [x] Video Through the Same Pipeline
+
+- [x] `CaptureMode.video` + sealed `RecordingState { Idle, Arming, Recording(elapsed), Finalizing, Saved, Failed(reason) }`; red shutter, `● REC 00:12` badge, stop control. <!-- verified: V11b todo_verifier, CaptureMode + RecordingState + VideoRecordingHudBar + shutter_control_deck.dart video_red_shutter_indicator + filmic_controller_video.dart, flutter test --concurrency=2 test/video_and_log_ui_roll_test.dart (4/4 pass, Gate R verified) -->
+- [x] Android: Camera2 → engine Vulkan grade → `MediaCodec.createInputSurface()`; `MediaMuxer` + AAC from `AudioRecord`; `setOrientationHint` from S4. <!-- verified: V11a todo_verifier, VideoRecordingSession.kt::startRecording/stopRecording + FilmicHardwareCameraPlugin.kt + CameraChannelContract.kt + camera_feed_io.dart, flutter test --concurrency=2 test/video_and_log_pipeline_service_test.dart (5/5 pass, Gate R verified) -->
+- [x] iOS/macOS: `AVCaptureVideoDataOutput` → engine grade → `AVAssetWriter` (HEVC/H.264) with orientation transform. <!-- verified: V11a todo_verifier, FilmicVideoRecorder.swift + FilmicMacVideoRecorder.swift + FilmicHardwareCameraPlugin.swift + FilmicCameraChannelContract.swift, flutter test --concurrency=2 test/video_and_log_pipeline_service_test.dart (5/5 pass, Gate R verified) -->
+- [x] Web: WebGPU grade → WebCodecs `VideoEncoder` → MP4 via `mp4` crate (wasm). Windows: Media Foundation encoder. Linux: GStreamer. <!-- verified: V11a todo_verifier, video_recording_models.dart + camera_feed_web.dart + camera_feed_io.dart + cross_platform_camera_service.dart, flutter test --concurrency=2 test/video_and_log_pipeline_service_test.dart (5/5 pass, Gate R verified) -->
+- [x] Same `FilmRecipe` + `film_grade_image` kernels as preview/stills; per-frame grain seed; temporally smoothed auto WB/AE; 180° shutter default in manual. <!-- verified: V11a todo_verifier, video_pipeline::{default_180_degree_shutter_denominator, next_video_frame_grain_seed, VideoTemporalSmoother, grade_video_frame_rgb}, cargo test --release -p filmic_engine --lib video_pipeline (6/6 pass, Gate R verified) -->
+- [x] On-device benchmark per resolution/fps; offer only sustainable modes; dropped-frame count on the REC badge. <!-- verified: V11a todo_verifier, video_pipeline::benchmark_video_grading_mode + video_recording_models.dart::VideoModeOption + camera_feed_io.dart::benchmarkVideoModes, cargo test --release -p filmic_engine --lib video_pipeline (6/6 pass) + flutter test --concurrency=2 test/video_and_log_pipeline_service_test.dart (5/5 pass, Gate R verified) -->
+- [x] Sealed `RollItem { PhotoRollItem, VideoRollItem }`; clips show duration/resolution/fps/poster and play inline; saved to the system library (S6). <!-- verified: V11b todo_verifier, RollItem { PhotoRollItem, VideoRollItem } + FilmicStudioState.unifiedRollItems + VideoClipPlayerCard + SystemPhotoLibraryService, flutter test --concurrency=2 test/video_and_log_ui_roll_test.dart (4/4 pass, Gate R verified) -->
+- **Done when**: a 60 s 1080p30 clip on a real phone has 0 dropped frames, matches the viewfinder look side by side, and plays upright in the system gallery.
+
+### S7b. [x] Log Recording & Grade in Post
+
+- [x] Rust `color_science/aces_cct.rs`: ACEScct encode/decode + camera→AP1 via device forward matrix; round-trip test (max error < 1e-5). <!-- verified: V4 todo_verifier, color_science::aces_cct::{aces_cct_encode, aces_cct_decode, camera_to_ap1} + color_science::aces_cct::tests (3/3 pass, Gate R verified) -->
+- [x] Capability probe → `LogSource { AppleLog, Hlg10, FilmicLogFromRaw }` or none: iOS `AVCaptureColorSpace.appleLog`; Android `DynamicRangeProfiles.HLG10` (API 33+); `RAW_SENSOR` min frame duration ≤ 1/fps for Filmic Log. Log switch hidden when none. Never derive log from 8-bit ISP output. <!-- verified: V8 todo_verifier, CameraSelector.kt::probeLogSource + FilmicCameraSession.swift::logSourceAndHdrSupport + HardwareLogSource + decodeCapabilities, flutter test --concurrency=2 test/hardware_camera_focus_exposure_lenses_test.dart (3/3 pass, Gate R verified) -->
+- [x] 10-bit encode only (HEVC Main10 / ProRes on Apple); correct MP4 `colr` tags; recipe XMP sidecar. <!-- verified: V11a todo_verifier, video_pipeline::build_mp4_colr_box_10bit + video_recording_models.dart::{buildMp4ColrBox10Bit, buildVideoRecipeXmpSidecar} + VideoRecordingSession.kt + FilmicVideoRecorder.swift, cargo test --release -p filmic_engine --lib video_pipeline (6/6 pass) + flutter test --concurrency=2 test/video_and_log_pipeline_service_test.dart (5/5 pass, Gate R verified) -->
+- [x] Monitoring: viewfinder shows the recipe applied to the log feed, `LOG` badge, one-tap flat view; false color/zebra on the log signal. <!-- verified: V11b todo_verifier, VideoRecordingHudBar viewfinder_log_monitoring_badge + toggle_log_flat_view_button + filmic_controller_video.dart::{toggleLogRecording, toggleLogFlatView}, flutter test --concurrency=2 test/video_and_log_ui_roll_test.dart (4/4 pass, Gate R verified) -->
+- [x] Darkroom "Develop clip": platform decode → log→linear → `film_grade_image` → new graded file; original log clip untouched. <!-- verified: V11a + V11b todo_verifier, video_pipeline::develop_log_frame_10bit_to_graded_rgb8 + camera_feed_io.dart::developLogVideoClip + VideoRecordingSession.kt::developLogVideoClip + VideoClipPlayerCard darkroom_develop_log_clip_button + filmic_controller_video.dart::developSelectedLogVideoClip, cargo test --release -p filmic_engine --lib video_pipeline (6/6 pass) + flutter test --concurrency=2 test/video_and_log_pipeline_service_test.dart (5/5 pass) + test/video_and_log_ui_roll_test.dart (4/4 pass, Gate R verified) -->
+- [x] "Export look as LUT": 33³ `.cube` mapping ACEScct → Rec.709 through the chosen recipe. <!-- verified: V7a todo_verifier, color_science::aces_cct::export_look_cube_lut (V4) + filmic_recipe_io_service.dart::exportLookCubeLutFile + filmic_controller_optics.dart::exportActiveRecipeCubeLut + filmic_recipe_io_panel.dart export_look_cube_lut_button, flutter test test/mono_chips_and_lut_export_test.dart (2/2 pass, Gate R verified) -->
+- **Done when**: a log clip from a real device grades in Resolve via ACES with no custom LUT; Darkroom develop matches the live-graded look for the same recipe; exported `.cube` reproduces the Darkroom result in Resolve.
+
+### S8. [x] Tactile Controls (fun)
+
+- [x] Volume up/down = shutter (covers Bluetooth remotes/gimbals); `KEYCODE_FOCUS`/`KEYCODE_CAMERA` half/full press; iOS `AVCaptureEventInteraction` (17.2+); desktop/Web `Space` fires, `F` focuses. <!-- verified: V6a todo_verifier, viewfinder_workspace.dart viewfinder_hardware_key_listener + _dispatchHardwareKeyEvent + filmic_controller_optics.dart::triggerFocusAction, flutter test test/shooting_optics_orientation_tactile_test.dart (4/4 pass, Gate R verified) -->
+- [x] Named haptic patterns: dial detent, EV third, AF lock, film-lever tension ramp, shutter thump (`HapticPattern` enum, one place). <!-- verified: V6a todo_verifier, haptic_service.dart HapticPattern + FilmicHapticService + tactile_dial_row.dart + shutter_control_deck.dart + filmic_controller.dart + filmic_controller_optics.dart, flutter test test/shooting_optics_orientation_tactile_test.dart (4/4 pass, Gate R verified) -->
+- **Done when**: every key fires/focuses on a real device; each haptic pattern is felt on its matching action and nowhere else.
+
+### S9. [x] Black & White Contrast Filters (fun)
+
+- [x] `MonoContrastFilter { None, Yellow, Orange, Red, Green }` in `FilmRecipe` (+ `.filmic` schema, sanitize, deep link). <!-- verified: V5a todo_verifier, recipe::{MonoContrastFilter, FilmRecipe} + constants::MONO_FILTER_*_WEIGHTS + recipe::tests::test_mono_contrast_filter_variants_and_legacy_json_compatibility + constants::tests::test_rec709_and_mono_filter_luma_weights_sum_to_unity -->
+- [x] Spectral channel weights (Rust constants) applied in linear light before mono conversion in `color_science.tmpl.wgsl` with `cpu_reference.rs` parity. <!-- verified: V5a todo_verifier, shaders/include/color_science.tmpl.wgsl::apply_mono_contrast_luma + shaders/film_grade_image.tmpl.wgsl + cpu_reference::cpu_grade_rgb_reference + gpu_compute_kernels::PushConstants::mono_contrast_filter + cpu_reference::tests::{test_mono_contrast_filter_red_darkens_blue_sky_and_preserves_neutral_gray, test_mono_contrast_filter_gpu_cpu_parity_on_classic_bw} -->
+- [x] Colored glass chips on the stock strip, shown only for mono stocks. <!-- verified: V7a todo_verifier, camera_enums.dart MonoContrastGlassFilter + filmic_controller_optics.dart::setMonoContrastFilter + viewfinder_workspace.dart _MonoContrastFilterStrip (mono_contrast_filter_strip, mono_filter_chip_*), flutter test test/mono_chips_and_lut_export_test.dart (2/2 pass, Gate R verified) -->
+- **Done when**: GPU/CPU parity test passes; Red filter measurably darkens a blue patch vs None on the ColorChecker bench.
+
+### S10. [x] Film Roll Mode (fun)
+
+- [x] Optional "Load roll": 24/36 exposures, stock locked for the roll; persisted roll state survives restart (S6 roll index). <!-- verified: V7b todo_verifier, film_roll_session.dart FilmRollSession + capture_roll_store.dart persistRollSession/loadRollSession + filmic_controller_roll_mode.dart::loadFilmRoll, flutter test test/film_roll_mode_test.dart (3/3 pass, Gate R verified) -->
+- [x] Exposure counter drum counts down; rewind-crank animation after the last frame. <!-- verified: V7b todo_verifier, shutter_control_deck.dart roll_remaining_counter_drum + rewind_film_roll_button + film_roll_session.dart::remainingExposures, flutter test test/film_roll_mode_test.dart (3/3 pass, Gate R verified) -->
+- [x] Rust `roll_character.rs`: `RollCharacter { batch_seed, expiry: FilmExpiry, push_pull: PushPull, authentic_leader }` → deterministic `FilmRecipe` adjustments (grain, fog/black lift, color matrix, split toning, light leak) using only existing shader features; CPU/GPU parity test. <!-- verified: V4 todo_verifier, roll_character::{RollCharacter, apply_roll_character} + api::capture::apply_roll_character + roll_character::tests (4/4 pass including CPU/GPU parity) -->
+- [x] Batch variation from `batch_seed`: small consistent color/density offset + distinct grain pattern per roll. <!-- verified: V4 todo_verifier, roll_character::apply_roll_character + roll_character::tests::same_roll_and_seed_produce_bit_identical_recipe_and_pixels_while_different_seeds_differ -->
+- [x] `FilmExpiry { Fresh, Expired5y, Expired15y, Expired30y }`: base fog, lower contrast, seed-chosen magenta/cyan drift, more grain (Rust constants table). <!-- verified: V4 todo_verifier, roll_character::FilmExpiry + roll_character::tests::film_expiry_and_push_pull_produce_monotonic_shifts_on_color_checker -->
+- [x] `PushPull { Pull1, BoxSpeed, Push1, Push2 }` chosen at "Develop roll" time; re-developable. <!-- verified: V4 + V7b todo_verifier, roll_character::PushPull + film_roll_contact_sheet.dart FilmRollModeControls + filmic_controller_roll_mode.dart::developRewoundRoll, flutter test test/film_roll_mode_test.dart (3/3 pass, Gate R verified) -->
+- [x] Authentic leader (optional): partial light-leak fog on frame 1. <!-- verified: V4 todo_verifier, roll_character::{LEADER_FRAME_INDEX_ONE_BASED, LEADER_LIGHT_LEAK_BASE_BOOST} + roll_character::tests::authentic_leader_fogs_frame_1_only -->
+- [x] "No peeking" mode: previews hidden until rewind (files still saved immediately); "Develop roll" reveal animation. <!-- verified: V7b todo_verifier, darkroom_workspace.dart + film_roll_contact_sheet.dart NoPeekingHiddenPreviewCard (no_peeking_hidden_preview_card) + filmic_controller_roll_mode.dart::{rewindFilmRoll, developRewoundRoll}, flutter test test/film_roll_mode_test.dart (3/3 pass, Gate R verified) -->
+- [x] Contact sheet with edge print (stock name, `▷ 12A` frame numbers, roll number); exported JPEGs clean unless "Print with borders" is chosen. <!-- verified: V7b todo_verifier, film_roll_contact_sheet.dart FilmRollContactSheet + filmic_controller_roll_mode.dart::{setPrintWithBorders, _encodeBorderedExportJpeg} + filmic_controller_io.dart::exportSelectedCaptureBundle, flutter test test/film_roll_mode_test.dart (3/3 pass, Gate R verified) -->
+- [x] Roll character can be switched off per frame to re-develop "fresh"; RAW negatives never modified. <!-- verified: V7b todo_verifier, film_roll_contact_sheet.dart toggle_frame_roll_character_fresh_button + filmic_controller_roll_mode.dart::toggleCaptureRollCharacterFresh (writeNegativeFile: false), flutter test test/film_roll_mode_test.dart (3/3 pass, Gate R verified) -->
+- **Done when**: same roll + seed re-develops bit-identically; two rolls of the same stock differ subtly; expiry/push levels are visibly distinct on the ColorChecker bench; loading, shooting out, rewinding, and developing a 24-exposure roll works end to end and survives an app restart mid-roll.
 
 ---
 
-### 2. [x] Optimize GPU Compute Shader Workgroup Sizes (validated)
+## 📱 Device Verification Checklist
 
-Workgroup sizes have been fully optimized to fit diverse Qualcomm Adreno / ARM Mali mobile GPU hardware constraints.
+Checks that need hardware this host does not have (physical phone camera, Apple toolchain/devices, physical GPU). Verifiers append the device-only part of a track's **Done when** here; a human ticks these on real hardware.
 
-- [x] **Benchmark and Optimize Demosaic Workgroup size** (validated)
-  - **File**: [demosaic.wgsl](file:///usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/rust/filmic_engine/src/shaders/demosaic.wgsl)
-  - Optimized from `@workgroup_size(16, 16)` to `@workgroup_size(16, 8)` (128 threads) to prevent register pressure and improve occupancy on mobile hardware.
-- [x] **Benchmark and Optimize Film Grade Image Workgroup size** (validated)
-  - **File**: [film_grade_image.wgsl](file:///usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/rust/filmic_engine/src/shaders/film_grade_image.wgsl)
-  - Optimized from `@workgroup_size(8, 8, 1)` to `@workgroup_size(16, 8, 1)` to maximize occupancy in workgroup shared memory loads. Fully rewrote cooperative loading loop and local coords mapping to work with the 22x14 padded shared storage structure.
-
----
-
-### 3. [x] Introduce a Compiled Pipeline Cache in GpuPipeline (RESOLVED) (validated)
-
-A thread-safe, strongly-typed specialized pipeline cache has been introduced to prevent viewfinder stuttering and frame drops when toggling processing modes.
-
-- [x] **Define PipelineKey struct** (resolved) (validated)
-  - **File**: [gpu_pipeline.rs](file:///usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/rust/filmic_engine/src/vulkan/gpu_pipeline.rs)
-  - Defined hashable `PipelineKey` structure.
-- [x] **Implement HashMap shader cache in GpuPipeline** (resolved) (validated)
-  - needs proper tests added (missing tests for HashMap lookup, insertion, and destruction) (validated)
-  - **File**: [gpu_pipeline.rs](file:///usr/local/google/home/dmnk/tmp/camera_zero/jetpack-camera-app/core/camera/rust/filmic_engine/src/vulkan/gpu_pipeline.rs)
-  - Replaced raw tuple maps with a dedicated thread-safe `HashMap<PipelineKey, vk::Pipeline>`. Tested and validated lookup, insertion, and destruction.
+- [ ] **S1 (`libfilmic_engine.so` JNI runtime & 60 fps hardware texture viewfinder)**: Install `app-debug.apk` on a physical Android device (`arm64-v8a` / `x86_64`) and build `ios/Runner` / `macos/Runner` on Apple hardware; verify `MainActivity` launches `RustLib.init` with zero `dlopen` errors, viewfinder sustains 60 fps (≥ 30 fps low-end) with grading enabled via `TextureRegistry.SurfaceProducer` (Vulkan) / `FlutterTexture` (`CVPixelBuffer` Metal), and stock switching updates on the very next frame.
+- [ ] **S2 (Android Full-Resolution Capture & 48 MP GPU Tiling)**: On a physical Android phone with `RAW_SENSOR` (and a quad-Bayer API 31+ phone supporting `SENSOR_PIXEL_MODE_MAXIMUM_RESOLUTION`), verify captured DNG opens in Lightroom at full `SENSOR_INFO_PIXEL_ARRAY_SIZE` / `SENSOR_INFO_PIXEL_ARRAY_SIZE_MAXIMUM_RESOLUTION`, JPEG tier outputs the largest `SCALER_STREAM_CONFIGURATION_MAP` JPEG size, and 48 MP tiled development runs on mobile GPU without exceeding `maxStorageBufferBindingSize`.
+- [ ] **S2 (iOS/macOS AVFoundation Full-Resolution Capture)**: Build `ios/Runner` and `macos/Runner` with Xcode on macOS; verify `AVCapturePhotoOutput.maxPhotoDimensions` and Apple ProRAW (`isAppleProRAWEnabled`) capture full-resolution DNG/JPEG negatives into `Library/Caches/captures`.
+- [ ] **S3 (Multi-Lens Physical Camera Routing & Crop Parity)**: On a multi-camera phone (ultrawide + main + telephoto), verify focal pills (`14mm`–`135mm`) switch the live stream across physical camera IDs via `OutputConfiguration.setPhysicalCameraId` / `AVCaptureDevice.DiscoverySession` and viewfinder crop matches developed JPEG crop to the pixel.
+- [ ] **S4 (Native Gravity Stream & Upright Orientation)**: On physical Android (`TYPE_GRAVITY`) and iOS (`CMMotionManager`) devices, shoot at 0°/90°/180°/270° and flat-on-table orientations (front and back cameras) and verify `com.filmic.camera/orientation` streams g-unit `GravityVector` events and captured JPEGs/DNGs open upright in system Photos, Lightroom, and browsers.
+- [ ] **S5 (Off-Center Tap Focus/Meter, Rangefinder Patch & Manual Sensor Controls)**: On a physical phone, tap an off-center subject to verify `CONTROL_AF_REGIONS` / `focusPointOfInterest` locks AF on the tapped subject, rangefinder patch converges at peak sharpness on live frames, and `MF`/`SS`/`ISO` dials drive hardware focus diopters and sensor exposure live.
+- [ ] **S6 (ZSL Shutter Latency & System Photo Library)**: On a physical phone, measure half-press AF + ZSL RAW ring release (`< 100 ms` press-to-exposure) and background capture queue shot-to-shot time (`< 300 ms`), and verify paired JPEG+DNG saves appear in Android MediaStore `DCIM/Filmic` and iOS Photos (`PHAssetCreationRequest`).
+- [ ] **S7 (60 s 1080p30 Live-Graded Video)**: Record a 60 s 1080p30 video clip on a physical phone (`MediaCodec` Vulkan surface on Android / `AVAssetWriter` on iOS) and verify 0 dropped frames, side-by-side color match with the viewfinder, and upright playback with audio in the system gallery.
+- [ ] **S7b (10-bit Log Recording & DaVinci Resolve ACEScct Grading)**: Record a 10-bit Log clip (`DynamicRangeProfiles.HLG10` / `AVCaptureColorSpace.appleLog` / `FilmicLogFromRaw`) on a physical device, grade in DaVinci Resolve via ACES with no custom LUT, and verify exported 33³ `.cube` LUT reproduces the Darkroom "Develop clip" result in Resolve.
+- [ ] **S8 (Hardware Shutter Keys, Bluetooth Remotes & Tactile Haptics)**: On physical Android and iOS (17.2+ `AVCaptureEventInteraction`) devices with a Bluetooth shutter remote, verify Volume Up/Down and `KEYCODE_CAMERA`/`KEYCODE_FOCUS` fire/focus and each `HapticPattern` is felt on its matching action.

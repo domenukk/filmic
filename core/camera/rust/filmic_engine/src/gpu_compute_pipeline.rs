@@ -11,14 +11,37 @@ use gpu_compute::{CommandStream, ComputeDevice, ComputeKernel, DeviceError, Resu
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::gpu_compute_kernels::embedded;
+pub use crate::tiling::{TileGridPlan, TileRect, plan_tiles_from_binding_limit};
 use crate::{
+    constants::DEFAULT_MAX_STORAGE_BUFFER_BINDING_SIZE,
     gpu_compute_kernels::{
-        BlurPushConstants, FilmSimUniforms, FilmicKernels, OPAQUE_ALPHA, PipelineKey,
-        PushConstants, RgbaPixel, create_push_constants, fill_bayer_floats, fill_rgb_floats,
-        rgba_f32_to_srgb8,
+        BLUR_HALO_RADIUS, BlurPushConstants, DEMOSAIC_HALO_RADIUS, DENOISE_HALO_RADIUS,
+        FilmSimUniforms, FilmicKernels, GRADE_HALO_RADIUS, OPAQUE_ALPHA, PipelineKey,
+        PushConstants, RgbaPixel, TOTAL_PIPELINE_HALO_RADIUS, create_push_constants,
+        fill_bayer_floats, fill_rgb_floats, rgba_f32_to_srgb8,
     },
     recipe::FilmRecipe,
+    tiling::requires_tiling,
 };
+
+/// Identity of a host LUT slice (start address and element count) used to reuse its GPU upload.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct LutSliceKey {
+    address: usize,
+    len: usize,
+}
+
+impl LutSliceKey {
+    fn of(data: &[f32]) -> Self {
+        Self {
+            address: data.as_ptr() as usize,
+            len: data.len(),
+        }
+    }
+}
+
+/// GPU copies of host LUT slices, keyed by slice identity.
+type LutBufferCache = HashMap<LutSliceKey, Arc<TypedBuffer<RgbaPixel>>>;
 
 /// Cross-platform GPU image processing pipeline executing on any [`gpu_compute::ComputeDevice`]
 /// (`Vulkan`, `WgpuDevice` on `wasm32-unknown-unknown`, etc.) via `BUFFER_MODE = true` shaders.
@@ -27,6 +50,7 @@ pub struct FilmicComputePipeline {
     kernels: FilmicKernels,
     fallback_lut_buf: TypedBuffer<RgbaPixel>,
     specialized_kernels: RwLock<HashMap<PipelineKey, Arc<dyn ComputeKernel>>>,
+    lut_buffer_cache: RwLock<LutBufferCache>,
 }
 
 impl std::fmt::Debug for FilmicComputePipeline {
@@ -54,6 +78,7 @@ impl FilmicComputePipeline {
             kernels,
             fallback_lut_buf,
             specialized_kernels: RwLock::new(HashMap::new()),
+            lut_buffer_cache: RwLock::new(HashMap::new()),
         })
     }
 
@@ -203,6 +228,31 @@ impl FilmicComputePipeline {
         })
     }
 
+    fn get_or_upload_lut_buffer(&self, data: &[f32]) -> Result<Arc<TypedBuffer<RgbaPixel>>> {
+        let key = LutSliceKey::of(data);
+        if let Ok(cache) = self.lut_buffer_cache.read()
+            && let Some(buf) = cache.get(&key)
+        {
+            return Ok(Arc::clone(buf));
+        }
+        let mut cache = self
+            .lut_buffer_cache
+            .write()
+            .map_err(|e| DeviceError::Backend {
+                message: format!("LUT buffer cache lock poisoned: {e}"),
+            })?;
+        if let Some(buf) = cache.get(&key) {
+            return Ok(Arc::clone(buf));
+        }
+        let vec4_slice: &[RgbaPixel] = bytemuck::cast_slice(data);
+        let uploaded = Arc::new(TypedBuffer::<RgbaPixel>::storage_from(
+            &self.device,
+            vec4_slice,
+        )?);
+        cache.insert(key, Arc::clone(&uploaded));
+        Ok(uploaded)
+    }
+
     fn record_blur_and_grade_commands(
         &self,
         stream: &mut CommandStream,
@@ -212,42 +262,70 @@ impl FilmicComputePipeline {
         lut_floats: Option<&[f32]>,
         pc: &PushConstants,
     ) -> Result<GradeStageBuffers> {
+        let uniforms = FilmSimUniforms::from_matrix(recipe.color_matrix_array(), recipe.saturation);
+        self.record_blur_and_grade_commands_with_uniforms(
+            stream,
+            intermediate_buf,
+            dims,
+            recipe,
+            lut_floats,
+            pc,
+            uniforms,
+        )
+    }
+
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "internal GPU command recording helper taking explicit stage buffers and uniforms"
+    )]
+    fn record_blur_and_grade_commands_with_uniforms(
+        &self,
+        stream: &mut CommandStream,
+        intermediate_buf: &TypedBuffer<RgbaPixel>,
+        dims: (u32, u32),
+        recipe: &FilmRecipe,
+        lut_floats: Option<&[f32]>,
+        pc: &PushConstants,
+        uniforms: FilmSimUniforms,
+    ) -> Result<GradeStageBuffers> {
         let (width, height) = dims;
         let pixel_count = (width as usize).saturating_mul(height as usize);
-        let temp_blur_buf = TypedBuffer::<RgbaPixel>::storage(&self.device, pixel_count)?;
-        let blurred_buf = TypedBuffer::<RgbaPixel>::storage(&self.device, pixel_count)?;
         let output_buf = TypedBuffer::<RgbaPixel>::storage(&self.device, pixel_count)?;
 
-        let blur_pc_h = BlurPushConstants::horizontal(width, height);
-        stream.dispatch_pushed(
-            self.kernels.blur_buffer.as_ref(),
-            self.kernels.blur_buffer.grid(width, height),
-            &[intermediate_buf, &temp_blur_buf],
-            &blur_pc_h,
-        )?;
-        stream.barrier_compute()?;
+        let (temp_blur_buf, blurred_buf) = if recipe.halation_amount > 0.0 {
+            let temp_blur = TypedBuffer::<RgbaPixel>::storage(&self.device, pixel_count)?;
+            let blurred = TypedBuffer::<RgbaPixel>::storage(&self.device, pixel_count)?;
 
-        let blur_pc_v = BlurPushConstants::vertical(width, height);
-        stream.dispatch_pushed(
-            self.kernels.blur_buffer.as_ref(),
-            self.kernels.blur_buffer.grid(width, height),
-            &[&temp_blur_buf, &blurred_buf],
-            &blur_pc_v,
-        )?;
-        stream.barrier_compute()?;
+            let blur_pc_h = BlurPushConstants::horizontal(width, height);
+            stream.dispatch_pushed(
+                self.kernels.blur_buffer.as_ref(),
+                self.kernels.blur_buffer.grid(width, height),
+                &[intermediate_buf, &temp_blur],
+                &blur_pc_h,
+            )?;
+            stream.barrier_compute()?;
+
+            let blur_pc_v = BlurPushConstants::vertical(width, height);
+            stream.dispatch_pushed(
+                self.kernels.blur_buffer.as_ref(),
+                self.kernels.blur_buffer.grid(width, height),
+                &[&temp_blur, &blurred],
+                &blur_pc_v,
+            )?;
+            stream.barrier_compute()?;
+            (Some(temp_blur), Some(blurred))
+        } else {
+            (None, None)
+        };
 
         let custom_lut_buf = if let Some(data) = lut_floats {
-            let vec4_slice: &[RgbaPixel] = bytemuck::cast_slice(data);
-            Some(TypedBuffer::<RgbaPixel>::storage_from(
-                &self.device,
-                vec4_slice,
-            )?)
+            Some(self.get_or_upload_lut_buffer(data)?)
         } else {
             None
         };
-        let active_lut = custom_lut_buf.as_ref().unwrap_or(&self.fallback_lut_buf);
+        let active_lut = custom_lut_buf.as_deref().unwrap_or(&self.fallback_lut_buf);
+        let active_blurred = blurred_buf.as_ref().unwrap_or(intermediate_buf);
 
-        let uniforms = FilmSimUniforms::from_matrix(recipe.color_matrix_array(), recipe.saturation);
         let film_sim_buf = TypedBuffer::<FilmSimUniforms>::uniform_from(&self.device, &[uniforms])?;
 
         let spec_kernel = self.get_or_create_specialized_kernel(
@@ -264,7 +342,7 @@ impl FilmicComputePipeline {
                 intermediate_buf,
                 &output_buf,
                 active_lut,
-                &blurred_buf,
+                active_blurred,
                 &film_sim_buf,
             ],
             pc,
@@ -277,6 +355,72 @@ impl FilmicComputePipeline {
             _custom_lut: custom_lut_buf,
             _film_sim_uniforms: film_sim_buf,
         })
+    }
+
+    pub(crate) fn process_padded_bayer_tile(
+        &self,
+        padded_raw_bytes: &[u8],
+        tile: &TileRect,
+        full_dims: (u32, u32),
+        recipe: &FilmRecipe,
+        lut_floats: Option<&[f32]>,
+    ) -> Result<Vec<u8>> {
+        let mut stream = CommandStream::recording(Arc::clone(&self.device))?;
+        let stage = self.record_bayer_stage(
+            &mut stream,
+            padded_raw_bytes,
+            tile.padded_w,
+            tile.padded_h,
+            recipe,
+            lut_floats,
+        )?;
+        let uniforms = FilmSimUniforms::from_matrix(recipe.color_matrix_array(), recipe.saturation)
+            .with_tile_context(tile.padded_x, tile.padded_y, full_dims.0, full_dims.1);
+        let grade = self.record_blur_and_grade_commands_with_uniforms(
+            &mut stream,
+            &stage.intermediate_buf,
+            (tile.padded_w, tile.padded_h),
+            recipe,
+            lut_floats,
+            &stage.pc,
+            uniforms,
+        )?;
+        stream.submit_and_wait()?;
+        drop(stream);
+        grade.output.with_slice(rgba_f32_to_srgb8)
+    }
+
+    pub(crate) fn process_padded_rgb_tile(
+        &self,
+        padded_rgb_bytes: &[u8],
+        tile: &TileRect,
+        full_dims: (u32, u32),
+        recipe: &FilmRecipe,
+        lut_floats: Option<&[f32]>,
+    ) -> Result<Vec<u8>> {
+        let mut stream = CommandStream::recording(Arc::clone(&self.device))?;
+        let stage = self.record_rgb_stage(
+            &mut stream,
+            padded_rgb_bytes,
+            tile.padded_w,
+            tile.padded_h,
+            recipe,
+            lut_floats,
+        )?;
+        let uniforms = FilmSimUniforms::from_matrix(recipe.color_matrix_array(), recipe.saturation)
+            .with_tile_context(tile.padded_x, tile.padded_y, full_dims.0, full_dims.1);
+        let grade = self.record_blur_and_grade_commands_with_uniforms(
+            &mut stream,
+            &stage.intermediate_buf,
+            (tile.padded_w, tile.padded_h),
+            recipe,
+            lut_floats,
+            &stage.pc,
+            uniforms,
+        )?;
+        stream.submit_and_wait()?;
+        drop(stream);
+        grade.output.with_slice(rgba_f32_to_srgb8)
     }
 
     fn finish_sync(
@@ -330,6 +474,9 @@ impl FilmicComputePipeline {
     /// Processes raw Bayer data (`8-bit` or `16-bit LE`) through `bayer_denoise`, `demosaic`,
     /// `blur_buffer` (H+V), and `film_grade_image` on `self.device`, returning 8-bit sRGB `Vec<u8>`.
     ///
+    /// Automatically switches to [`Self::develop_raw_tiled`] when `width * height * 16` exceeds
+    /// [`DEFAULT_MAX_STORAGE_BUFFER_BINDING_SIZE`].
+    ///
     /// # Errors
     ///
     /// Returns a [`DeviceError`] if buffer allocation, dispatch, or readback fails.
@@ -341,6 +488,19 @@ impl FilmicComputePipeline {
         recipe: &FilmRecipe,
         lut_floats: Option<&[f32]>,
     ) -> Result<Vec<u8>> {
+        let halo_sum =
+            DEMOSAIC_HALO_RADIUS + DENOISE_HALO_RADIUS + BLUR_HALO_RADIUS + GRADE_HALO_RADIUS;
+        debug_assert_eq!(halo_sum, TOTAL_PIPELINE_HALO_RADIUS);
+        if requires_tiling(width, height, DEFAULT_MAX_STORAGE_BUFFER_BINDING_SIZE) {
+            return self.develop_raw_tiled(
+                raw_bytes,
+                width,
+                height,
+                recipe,
+                lut_floats,
+                DEFAULT_MAX_STORAGE_BUFFER_BINDING_SIZE,
+            );
+        }
         let mut stream = CommandStream::recording(Arc::clone(&self.device))?;
         let stage =
             self.record_bayer_stage(&mut stream, raw_bytes, width, height, recipe, lut_floats)?;
@@ -384,6 +544,9 @@ impl FilmicComputePipeline {
     /// Processes pre-demosaiced 8-bit RGB data through `passthrough`, `blur_buffer` (H+V),
     /// and `film_grade_image` on `self.device`, returning 8-bit sRGB `Vec<u8>`.
     ///
+    /// Automatically switches to [`Self::grade_rgba_tiled`] when `width * height * 16` exceeds
+    /// [`DEFAULT_MAX_STORAGE_BUFFER_BINDING_SIZE`].
+    ///
     /// # Errors
     ///
     /// Returns a [`DeviceError`] if buffer allocation, dispatch, or readback fails.
@@ -395,6 +558,16 @@ impl FilmicComputePipeline {
         recipe: &FilmRecipe,
         lut_floats: Option<&[f32]>,
     ) -> Result<Vec<u8>> {
+        if requires_tiling(width, height, DEFAULT_MAX_STORAGE_BUFFER_BINDING_SIZE) {
+            return self.grade_rgba_tiled(
+                rgb_bytes,
+                width,
+                height,
+                recipe,
+                lut_floats,
+                DEFAULT_MAX_STORAGE_BUFFER_BINDING_SIZE,
+            );
+        }
         let mut stream = CommandStream::recording(Arc::clone(&self.device))?;
         let stage =
             self.record_rgb_stage(&mut stream, rgb_bytes, width, height, recipe, lut_floats)?;
@@ -450,10 +623,10 @@ struct RgbStageBuffers {
 }
 
 struct GradeStageBuffers {
-    _temp_blur: TypedBuffer<RgbaPixel>,
-    _blurred: TypedBuffer<RgbaPixel>,
+    _temp_blur: Option<TypedBuffer<RgbaPixel>>,
+    _blurred: Option<TypedBuffer<RgbaPixel>>,
     output: TypedBuffer<RgbaPixel>,
-    _custom_lut: Option<TypedBuffer<RgbaPixel>>,
+    _custom_lut: Option<Arc<TypedBuffer<RgbaPixel>>>,
     _film_sim_uniforms: TypedBuffer<FilmSimUniforms>,
 }
 

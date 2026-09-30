@@ -40,34 +40,25 @@ class GrainAndOpticsPanel extends StatelessWidget {
             LayoutConstants.space12,
             LayoutConstants.space4,
           ),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: <Widget>[
-                Text(
-                  'GRAIN PRESETS',
-                  style: FilmicTheme.microEngravedStyle.copyWith(
-                    color: FilmicColors.seleniumSecondary,
-                  ),
-                ),
-                const SizedBox(width: LayoutConstants.space8),
-                for (final (label, amount, roughness) in _grainPresets)
-                  Padding(
-                    padding: const EdgeInsets.only(right: LayoutConstants.space6),
-                    child: _GrainPresetChip(
-                      label: label,
-                      isSelected:
-                          (recipe.grainAmount - amount).abs() < 0.03,
-                      onTap: () => onUpdateRecipe(
-                        recipe.copyWith(
-                          grainAmount: amount,
-                          grainRoughness: roughness,
-                        ),
+          child: Row(
+            children: <Widget>[
+              for (var i = 0; i < _grainPresets.length; i++) ...<Widget>[
+                if (i > 0) const SizedBox(width: LayoutConstants.space4),
+                Expanded(
+                  child: _GrainPresetChip(
+                    label: _grainPresets[i].$1,
+                    isSelected:
+                        (recipe.grainAmount - _grainPresets[i].$2).abs() < 0.03,
+                    onTap: () => onUpdateRecipe(
+                      recipe.copyWith(
+                        grainAmount: _grainPresets[i].$2,
+                        grainRoughness: _grainPresets[i].$3,
                       ),
                     ),
                   ),
+                ),
               ],
-            ),
+            ],
           ),
         ),
         _DialRowPadding(
@@ -271,8 +262,9 @@ class _GrainPresetChip extends StatelessWidget {
       borderRadius: BorderRadius.circular(LayoutConstants.radiusPill),
       onTap: onTap,
       child: Container(
+        alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(
-          horizontal: LayoutConstants.space8,
+          horizontal: LayoutConstants.space4,
           vertical: LayoutConstants.space4,
         ),
         decoration: BoxDecoration(

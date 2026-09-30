@@ -1,12 +1,28 @@
-// Section: dart2rust
-
 use super::*;
+
+// Section: dart2rust
 
 impl SseDecode for String {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <Vec<u8>>::sse_decode(deserializer);
         return String::from_utf8(inner).unwrap();
+    }
+}
+
+impl SseDecode for crate::capture::finishing::AspectFrame {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::capture::finishing::AspectFrame::Native,
+            1 => crate::capture::finishing::AspectFrame::Ratio3x2,
+            2 => crate::capture::finishing::AspectFrame::Ratio4x3,
+            3 => crate::capture::finishing::AspectFrame::Ratio1x1,
+            4 => crate::capture::finishing::AspectFrame::Ratio16x9,
+            5 => crate::capture::finishing::AspectFrame::Ratio65x24,
+            _ => unreachable!("Invalid variant for AspectFrame: {}", inner),
+        };
     }
 }
 
@@ -48,6 +64,79 @@ impl SseDecode for bool {
     }
 }
 
+impl SseDecode for crate::capture::error::CaptureError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::capture::error::CaptureErrorKind>::sse_decode(deserializer);
+        let mut var_detail = <String>::sse_decode(deserializer);
+        return crate::capture::error::CaptureError {
+            kind: var_kind,
+            detail: var_detail,
+        };
+    }
+}
+
+impl SseDecode for crate::capture::error::CaptureErrorKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::capture::error::CaptureErrorKind::InvalidInput,
+            1 => crate::capture::error::CaptureErrorKind::Io,
+            2 => crate::capture::error::CaptureErrorKind::Decode,
+            3 => crate::capture::error::CaptureErrorKind::UnsupportedFormat,
+            4 => crate::capture::error::CaptureErrorKind::UnsupportedCfa,
+            5 => crate::capture::error::CaptureErrorKind::DimensionMismatch,
+            6 => crate::capture::error::CaptureErrorKind::CfaMismatch,
+            7 => crate::capture::error::CaptureErrorKind::Develop,
+            8 => crate::capture::error::CaptureErrorKind::Encode,
+            _ => unreachable!("Invalid variant for CaptureErrorKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::capture::finishing::CaptureFinishing {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_framing = <crate::capture::finishing::FramingSpec>::sse_decode(deserializer);
+        let mut var_orientation =
+            <crate::capture::transform::TiffOrientation>::sse_decode(deserializer);
+        let mut var_output =
+            <crate::capture::finishing::OutputResolution>::sse_decode(deserializer);
+        return crate::capture::finishing::CaptureFinishing {
+            framing: var_framing,
+            orientation: var_orientation,
+            output: var_output,
+        };
+    }
+}
+
+impl SseDecode for crate::capture::orientation::CaptureOrientation {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::capture::orientation::CaptureOrientation::Deg0,
+            1 => crate::capture::orientation::CaptureOrientation::Deg90,
+            2 => crate::capture::orientation::CaptureOrientation::Deg180,
+            3 => crate::capture::orientation::CaptureOrientation::Deg270,
+            _ => unreachable!("Invalid variant for CaptureOrientation: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::capture::CaptureTier {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::capture::CaptureTier::Raw,
+            1 => crate::api::capture::CaptureTier::HardwareJpeg,
+            _ => unreachable!("Invalid variant for CaptureTier: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::presets::CustomLutSummary {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -62,6 +151,51 @@ impl SseDecode for crate::presets::CustomLutSummary {
             lattice_points: var_latticePoints,
             domain_min: var_domainMin,
             domain_max: var_domainMax,
+        };
+    }
+}
+
+impl SseDecode for crate::api::capture::DevelopedCaptureFile {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_outputJpegPath = <String>::sse_decode(deserializer);
+        let mut var_outputDngPath = <Option<String>>::sse_decode(deserializer);
+        let mut var_previewJpegBytes = <Vec<u8>>::sse_decode(deserializer);
+        let mut var_ungradedPreviewJpegBytes = <Vec<u8>>::sse_decode(deserializer);
+        let mut var_tier = <crate::api::capture::CaptureTier>::sse_decode(deserializer);
+        let mut var_plan = <crate::capture::finishing::FinishingPlan>::sse_decode(deserializer);
+        let mut var_manifest =
+            <crate::api::manifest::DevelopedFrameManifest>::sse_decode(deserializer);
+        return crate::api::capture::DevelopedCaptureFile {
+            output_jpeg_path: var_outputJpegPath,
+            output_dng_path: var_outputDngPath,
+            preview_jpeg_bytes: var_previewJpegBytes,
+            ungraded_preview_jpeg_bytes: var_ungradedPreviewJpegBytes,
+            tier: var_tier,
+            plan: var_plan,
+            manifest: var_manifest,
+        };
+    }
+}
+
+impl SseDecode for crate::api::manifest::DevelopedFrameManifest {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_formatVersion = <u32>::sse_decode(deserializer);
+        let mut var_width = <u32>::sse_decode(deserializer);
+        let mut var_height = <u32>::sse_decode(deserializer);
+        let mut var_executionBackend = <String>::sse_decode(deserializer);
+        let mut var_processingTimeMs = <f32>::sse_decode(deserializer);
+        let mut var_scopes = <crate::scopes::FrameScopes>::sse_decode(deserializer);
+        let mut var_rawMetadata = <Option<crate::api::RawMetadataInfo>>::sse_decode(deserializer);
+        return crate::api::manifest::DevelopedFrameManifest {
+            format_version: var_formatVersion,
+            width: var_width,
+            height: var_height,
+            execution_backend: var_executionBackend,
+            processing_time_ms: var_processingTimeMs,
+            scopes: var_scopes,
+            raw_metadata: var_rawMetadata,
         };
     }
 }
@@ -116,6 +250,20 @@ impl SseDecode for f32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_f32::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for crate::roll_character::FilmExpiry {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::roll_character::FilmExpiry::Fresh,
+            1 => crate::roll_character::FilmExpiry::Expired5y,
+            2 => crate::roll_character::FilmExpiry::Expired15y,
+            3 => crate::roll_character::FilmExpiry::Expired30y,
+            _ => unreachable!("Invalid variant for FilmExpiry: {}", inner),
+        };
     }
 }
 
@@ -197,6 +345,8 @@ impl SseDecode for crate::recipe::FilmRecipe {
         let mut var_lensShadingG = <f32>::sse_decode(deserializer);
         let mut var_lensShadingB = <f32>::sse_decode(deserializer);
         let mut var_localTonemapStrength = <f32>::sse_decode(deserializer);
+        let mut var_monoContrastFilter =
+            <crate::recipe::MonoContrastFilter>::sse_decode(deserializer);
         return crate::recipe::FilmRecipe {
             smart_awb: var_smartAwb,
             temperature: var_temperature,
@@ -273,6 +423,7 @@ impl SseDecode for crate::recipe::FilmRecipe {
             lens_shading_g: var_lensShadingG,
             lens_shading_b: var_lensShadingB,
             local_tonemap_strength: var_localTonemapStrength,
+            mono_contrast_filter: var_monoContrastFilter,
         };
     }
 }
@@ -343,6 +494,27 @@ impl SseDecode for crate::presets::FilmStockPreset {
     }
 }
 
+impl SseDecode for crate::capture::finishing::FinishingPlan {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_storedSize = <crate::capture::transform::PixelSize>::sse_decode(deserializer);
+        let mut var_displayCrop = <crate::capture::transform::PixelRect>::sse_decode(deserializer);
+        let mut var_sensorCrop = <crate::capture::transform::PixelRect>::sse_decode(deserializer);
+        let mut var_orientation =
+            <crate::capture::transform::TiffOrientation>::sse_decode(deserializer);
+        let mut var_outputSize = <crate::capture::transform::PixelSize>::sse_decode(deserializer);
+        let mut var_previewSize = <crate::capture::transform::PixelSize>::sse_decode(deserializer);
+        return crate::capture::finishing::FinishingPlan {
+            stored_size: var_storedSize,
+            display_crop: var_displayCrop,
+            sensor_crop: var_sensorCrop,
+            orientation: var_orientation,
+            output_size: var_outputSize,
+            preview_size: var_previewSize,
+        };
+    }
+}
+
 impl SseDecode for crate::scopes::FrameScopes {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -376,10 +548,92 @@ impl SseDecode for crate::scopes::FrameScopes {
     }
 }
 
+impl SseDecode for crate::capture::finishing::FramingSpec {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_cropFactor = <f32>::sse_decode(deserializer);
+        let mut var_aspect = <crate::capture::finishing::AspectFrame>::sse_decode(deserializer);
+        return crate::capture::finishing::FramingSpec {
+            crop_factor: var_cropFactor,
+            aspect: var_aspect,
+        };
+    }
+}
+
+impl SseDecode for crate::capture::orientation::GravitySource {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::capture::orientation::GravitySource::Gravity,
+            1 => crate::capture::orientation::GravitySource::Accelerometer,
+            2 => crate::capture::orientation::GravitySource::Fixed,
+            _ => unreachable!("Invalid variant for GravitySource: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::capture::orientation::GravityVector {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_x = <f32>::sse_decode(deserializer);
+        let mut var_y = <f32>::sse_decode(deserializer);
+        let mut var_z = <f32>::sse_decode(deserializer);
+        let mut var_source = <crate::capture::orientation::GravitySource>::sse_decode(deserializer);
+        return crate::capture::orientation::GravityVector {
+            x: var_x,
+            y: var_y,
+            z: var_z,
+            source: var_source,
+        };
+    }
+}
+
 impl SseDecode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_i32::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for crate::capture::orientation::LensFacing {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::capture::orientation::LensFacing::Back,
+            1 => crate::capture::orientation::LensFacing::Front,
+            2 => crate::capture::orientation::LensFacing::External,
+            _ => unreachable!("Invalid variant for LensFacing: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::capture::lens::LensRoute {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_physicalCameraId = <String>::sse_decode(deserializer);
+        let mut var_cropFactor = <f32>::sse_decode(deserializer);
+        let mut var_equivalentFocalMm = <f32>::sse_decode(deserializer);
+        let mut var_effectiveMegapixels = <f32>::sse_decode(deserializer);
+        return crate::capture::lens::LensRoute {
+            physical_camera_id: var_physicalCameraId,
+            crop_factor: var_cropFactor,
+            equivalent_focal_mm: var_equivalentFocalMm,
+            effective_megapixels: var_effectiveMegapixels,
+        };
+    }
+}
+
+impl SseDecode for Vec<String> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<String>::sse_decode(deserializer));
+        }
+        return ans_;
     }
 }
 
@@ -402,6 +656,20 @@ impl SseDecode for Vec<Vec<u8>> {
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
             ans_.push(<Vec<u8>>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::capture::lens::PhysicalCamera> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::capture::lens::PhysicalCamera>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -489,6 +757,49 @@ impl SseDecode for crate::api::LiveViewfinderFrame {
     }
 }
 
+impl SseDecode for crate::api::manifest::ManifestCodecError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::manifest::ManifestCodecErrorKind>::sse_decode(deserializer);
+        let mut var_detail = <String>::sse_decode(deserializer);
+        return crate::api::manifest::ManifestCodecError {
+            kind: var_kind,
+            detail: var_detail,
+        };
+    }
+}
+
+impl SseDecode for crate::api::manifest::ManifestCodecErrorKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::manifest::ManifestCodecErrorKind::MalformedJson,
+            1 => crate::api::manifest::ManifestCodecErrorKind::MissingFormatVersion,
+            2 => crate::api::manifest::ManifestCodecErrorKind::UnsupportedFormatVersion,
+            3 => crate::api::manifest::ManifestCodecErrorKind::InvalidSchema,
+            4 => crate::api::manifest::ManifestCodecErrorKind::InvalidManifest,
+            5 => crate::api::manifest::ManifestCodecErrorKind::EncodeFailed,
+            _ => unreachable!("Invalid variant for ManifestCodecErrorKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::recipe::MonoContrastFilter {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::recipe::MonoContrastFilter::None,
+            1 => crate::recipe::MonoContrastFilter::Yellow,
+            2 => crate::recipe::MonoContrastFilter::Orange,
+            3 => crate::recipe::MonoContrastFilter::Red,
+            4 => crate::recipe::MonoContrastFilter::Green,
+            _ => unreachable!("Invalid variant for MonoContrastFilter: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -511,6 +822,28 @@ impl SseDecode for Option<crate::presets::FilmStockId> {
     }
 }
 
+impl SseDecode for Option<crate::capture::lens::LensRoute> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::capture::lens::LensRoute>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::RawMetadataInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::RawMetadataInfo>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<Vec<u8>> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -519,6 +852,94 @@ impl SseDecode for Option<Vec<u8>> {
         } else {
             return None;
         }
+    }
+}
+
+impl SseDecode for crate::capture::finishing::OutputResolution {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::capture::finishing::OutputResolution::Native,
+            1 => crate::capture::finishing::OutputResolution::Mp24,
+            2 => crate::capture::finishing::OutputResolution::Mp16,
+            3 => crate::capture::finishing::OutputResolution::Mp12,
+            _ => unreachable!("Invalid variant for OutputResolution: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::capture::lens::PhysicalCamera {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_cameraId = <String>::sse_decode(deserializer);
+        let mut var_focalLengthMm = <f32>::sse_decode(deserializer);
+        let mut var_sensorWidthMm = <f32>::sse_decode(deserializer);
+        let mut var_sensorHeightMm = <f32>::sse_decode(deserializer);
+        let mut var_pixelWidth = <u32>::sse_decode(deserializer);
+        let mut var_pixelHeight = <u32>::sse_decode(deserializer);
+        return crate::capture::lens::PhysicalCamera {
+            camera_id: var_cameraId,
+            focal_length_mm: var_focalLengthMm,
+            sensor_width_mm: var_sensorWidthMm,
+            sensor_height_mm: var_sensorHeightMm,
+            pixel_width: var_pixelWidth,
+            pixel_height: var_pixelHeight,
+        };
+    }
+}
+
+impl SseDecode for crate::capture::transform::PixelRect {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_x = <u32>::sse_decode(deserializer);
+        let mut var_y = <u32>::sse_decode(deserializer);
+        let mut var_width = <u32>::sse_decode(deserializer);
+        let mut var_height = <u32>::sse_decode(deserializer);
+        return crate::capture::transform::PixelRect {
+            x: var_x,
+            y: var_y,
+            width: var_width,
+            height: var_height,
+        };
+    }
+}
+
+impl SseDecode for crate::capture::transform::PixelSize {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_width = <u32>::sse_decode(deserializer);
+        let mut var_height = <u32>::sse_decode(deserializer);
+        return crate::capture::transform::PixelSize {
+            width: var_width,
+            height: var_height,
+        };
+    }
+}
+
+impl SseDecode for crate::capture::view_transform::PreviewFit {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::capture::view_transform::PreviewFit::Cover,
+            1 => crate::capture::view_transform::PreviewFit::Contain,
+            _ => unreachable!("Invalid variant for PreviewFit: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::roll_character::PushPull {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::roll_character::PushPull::Pull1,
+            1 => crate::roll_character::PushPull::BoxSpeed,
+            2 => crate::roll_character::PushPull::Push1,
+            3 => crate::roll_character::PushPull::Push2,
+            _ => unreachable!("Invalid variant for PushPull: {}", inner),
+        };
     }
 }
 
@@ -546,142 +967,18 @@ impl SseDecode for crate::api::RawMetadataInfo {
     }
 }
 
-impl SseDecode for crate::scopes::SyntheticScenePreset {
+impl SseDecode for crate::roll_character::RollCharacter {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut inner = <i32>::sse_decode(deserializer);
-        return match inner {
-            0 => crate::scopes::SyntheticScenePreset::ColorCheckerStudio,
-            1 => crate::scopes::SyntheticScenePreset::NeonNightStreet,
-            2 => crate::scopes::SyntheticScenePreset::GoldenHourPortrait,
-            3 => crate::scopes::SyntheticScenePreset::HighContrastArchitecture,
-            4 => crate::scopes::SyntheticScenePreset::MonochromeStillLife,
-            _ => unreachable!("Invalid variant for SyntheticScenePreset: {}", inner),
+        let mut var_batchSeed = <u64>::sse_decode(deserializer);
+        let mut var_expiry = <crate::roll_character::FilmExpiry>::sse_decode(deserializer);
+        let mut var_pushPull = <crate::roll_character::PushPull>::sse_decode(deserializer);
+        let mut var_authenticLeader = <bool>::sse_decode(deserializer);
+        return crate::roll_character::RollCharacter {
+            batch_seed: var_batchSeed,
+            expiry: var_expiry,
+            push_pull: var_pushPull,
+            authentic_leader: var_authenticLeader,
         };
-    }
-}
-
-impl SseDecode for crate::presets::ToneCurveSamples {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_xAxis = <Vec<f32>>::sse_decode(deserializer);
-        let mut var_masterLuma = <Vec<f32>>::sse_decode(deserializer);
-        let mut var_red = <Vec<f32>>::sse_decode(deserializer);
-        let mut var_green = <Vec<f32>>::sse_decode(deserializer);
-        let mut var_blue = <Vec<f32>>::sse_decode(deserializer);
-        return crate::presets::ToneCurveSamples {
-            x_axis: var_xAxis,
-            master_luma: var_masterLuma,
-            red: var_red,
-            green: var_green,
-            blue: var_blue,
-        };
-    }
-}
-
-impl SseDecode for u16 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_u16::<NativeEndian>().unwrap()
-    }
-}
-
-impl SseDecode for u32 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_u32::<NativeEndian>().unwrap()
-    }
-}
-
-impl SseDecode for u64 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_u64::<NativeEndian>().unwrap()
-    }
-}
-
-impl SseDecode for u8 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_u8().unwrap()
-    }
-}
-
-impl SseDecode for () {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {}
-}
-
-impl SseDecode for crate::scopes::WaveformColumn {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_xNorm = <f32>::sse_decode(deserializer);
-        let mut var_minIre = <f32>::sse_decode(deserializer);
-        let mut var_p10Ire = <f32>::sse_decode(deserializer);
-        let mut var_medianIre = <f32>::sse_decode(deserializer);
-        let mut var_p90Ire = <f32>::sse_decode(deserializer);
-        let mut var_maxIre = <f32>::sse_decode(deserializer);
-        let mut var_meanRIre = <f32>::sse_decode(deserializer);
-        let mut var_meanGIre = <f32>::sse_decode(deserializer);
-        let mut var_meanBIre = <f32>::sse_decode(deserializer);
-        return crate::scopes::WaveformColumn {
-            x_norm: var_xNorm,
-            min_ire: var_minIre,
-            p10_ire: var_p10Ire,
-            median_ire: var_medianIre,
-            p90_ire: var_p90Ire,
-            max_ire: var_maxIre,
-            mean_r_ire: var_meanRIre,
-            mean_g_ire: var_meanGIre,
-            mean_b_ire: var_meanBIre,
-        };
-    }
-}
-
-pub(super) fn pde_ffi_dispatcher_primary_impl(
-    func_id: i32,
-    port: flutter_rust_bridge::for_generated::MessagePort,
-    ptr: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len: i32,
-    data_len: i32,
-) {
-    // Codec=Pde (Serialization + dispatch), see doc to use other codecs
-    match func_id {
-        _ => unreachable!(),
-    }
-}
-
-pub(super) fn pde_ffi_dispatcher_sync_impl(
-    func_id: i32,
-    ptr: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len: i32,
-    data_len: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    // Codec=Pde (Serialization + dispatch), see doc to use other codecs
-    match func_id {
-        1 => wire__crate__api__calculate_frame_awb_impl(ptr, rust_vec_len, data_len),
-        2 => wire__crate__api__compute_live_scopes_impl(ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__decode_recipe_deep_link_impl(ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__deserialize_recipe_from_json_impl(ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__develop_bayer_raw_bytes_impl(ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__develop_dng_bytes_impl(ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__develop_encoded_image_bytes_impl(ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__develop_rgb_image_impl(ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__encode_recipe_deep_link_impl(ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__evaluate_recipe_tone_curves_impl(ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__export_synthetic_raw_dng_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__filmic_engine_info_impl(ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__get_active_engine_recipe_impl(ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__get_default_recipe_impl(ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__get_film_stock_presets_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__get_preset_by_id_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__inspect_raw_dng_bytes_impl(ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__merge_and_develop_burst_raw_impl(ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__parse_custom_cube_lut_impl(ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__render_live_viewfinder_frame_impl(ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__sanitize_recipe_impl(ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__serialize_recipe_to_json_impl(ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__set_active_engine_recipe_impl(ptr, rust_vec_len, data_len),
-        _ => unreachable!(),
     }
 }

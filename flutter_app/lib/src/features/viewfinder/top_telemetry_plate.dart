@@ -7,7 +7,7 @@ import '../../core/models/camera_state.dart';
 import '../../core/models/recipe_extensions.dart';
 import '../../core/theme/filmic_colors.dart';
 import '../../core/theme/filmic_theme.dart';
-import '../../rust/scopes.dart';
+import '../../rust/scopes.dart' show SyntheticScenePreset;
 
 /// Minimal top camera bar displaying essential exposure settings (`1/125 · ISO 100 · 0.0 EV`),
 /// active capture format (`RAW+JPG`), framing grid toggle, and an expandable assist bar.
@@ -32,7 +32,8 @@ class TopTelemetryPlate extends StatelessWidget {
     required this.onCycleGridMode,
     required this.onToggleSplitCompare,
     required this.onCycleCaptureMode,
-    required this.onSelectScene,
+    this.onToggleFramingViewMode,
+    this.onSelectScene,
     this.onToggleCameraSource,
   });
 
@@ -54,7 +55,8 @@ class TopTelemetryPlate extends StatelessWidget {
   final VoidCallback onCycleGridMode;
   final VoidCallback onToggleSplitCompare;
   final VoidCallback onCycleCaptureMode;
-  final ValueChanged<SyntheticScenePreset> onSelectScene;
+  final VoidCallback? onToggleFramingViewMode;
+  final ValueChanged<SyntheticScenePreset>? onSelectScene;
   final VoidCallback? onToggleCameraSource;
 
   @override
@@ -183,18 +185,33 @@ class TopTelemetryPlate extends StatelessWidget {
                               right: LayoutConstants.space4,
                             ),
                             child: _TopPill(
-                              label: '0.0°',
+                              label:
+                                  '${studioState.horizonRollDegrees.toStringAsFixed(1)}°',
                               isActive: true,
                               activeColor: FilmicColors.rangefinderGreenOk,
                               onTap: onToggleLevel ?? () {},
                             ),
                           ),
                         _TopPill(
-                          pillKey: const Key('cycle_capture_mode_button'),
-                          label: studioState.captureMode.code,
-                          isActive: studioState.captureMode.includesDng,
-                          activeColor: FilmicColors.brassDialAccent,
+                          pillKey: const Key('capture_mode_toggle_button'),
+                          label: studioState.captureMode == CaptureMode.video
+                              ? 'VIDEO'
+                              : studioState.captureMode.code,
+                          isActive: studioState.captureMode == CaptureMode.video ||
+                              studioState.captureMode.includesDng,
+                          activeColor: studioState.captureMode == CaptureMode.video
+                              ? FilmicColors.safelightRedAccent
+                              : FilmicColors.brassDialAccent,
                           onTap: onCycleCaptureMode,
+                        ),
+                        const SizedBox(width: LayoutConstants.space6),
+                        _TopPill(
+                          pillKey: const Key('toggle_framing_view_mode_button'),
+                          label: studioState.framingViewMode.code,
+                          isActive: studioState.framingViewMode ==
+                              FramingViewMode.frameLines,
+                          activeColor: FilmicColors.brassDialAccent,
+                          onTap: onToggleFramingViewMode ?? () {},
                         ),
                         const SizedBox(width: LayoutConstants.space6),
                         _TopPill(
@@ -231,12 +248,23 @@ class TopTelemetryPlate extends StatelessWidget {
                                     : FilmicColors.hairlineDivider,
                               ),
                             ),
-                            child: Icon(
-                              Icons.more_horiz,
-                              size: 16.0,
-                              color: showToolsBar
-                                  ? FilmicColors.brassDialAccent
-                                  : FilmicColors.seleniumSecondary,
+                            child: AnimatedRotation(
+                              key: const Key(
+                                'viewfinder_orientation_counter_rotation',
+                              ),
+                              turns: studioState
+                                  .captureOrientation.counterRotationTurns,
+                              duration: const Duration(
+                                milliseconds:
+                                    LayoutConstants.counterRotationDurationMs,
+                              ),
+                              child: Icon(
+                                Icons.more_horiz,
+                                size: 16.0,
+                                color: showToolsBar
+                                    ? FilmicColors.brassDialAccent
+                                    : FilmicColors.seleniumSecondary,
+                              ),
                             ),
                           ),
                         ),
@@ -320,7 +348,7 @@ class TopTelemetryPlate extends StatelessWidget {
             const SizedBox(width: LayoutConstants.space6),
             _TopPill(
               pillKey: const Key('assist_toggle_bayer'),
-              label: studioState.useBayerRawPipeline ? '16-Bit' : '8-Bit',
+              label: studioState.useBayerRawPipeline ? 'RAW' : 'sRGB',
               isActive: studioState.useBayerRawPipeline,
               activeColor: FilmicColors.brassDialAccent,
               onTap: onToggleBayerRaw,
@@ -336,16 +364,18 @@ class TopTelemetryPlate extends StatelessWidget {
                 onTap: onToggleCameraSource!,
               ),
             ],
-            const SizedBox(width: LayoutConstants.space8),
-            for (final scene in SyntheticScenePreset.values) ...<Widget>[
-              _TopPill(
-                pillKey: Key('scene_chip_${scene.name}'),
-                label: scene.code,
-                isActive: studioState.scenePreset == scene,
-                activeColor: FilmicColors.brassDialAccent,
-                onTap: () => onSelectScene(scene),
-              ),
-              const SizedBox(width: LayoutConstants.space4),
+            if (onSelectScene != null) ...<Widget>[
+              const SizedBox(width: LayoutConstants.space8),
+              for (final scene in SyntheticScenePreset.values) ...<Widget>[
+                _TopPill(
+                  pillKey: Key('scene_chip_${scene.name}'),
+                  label: scene.code,
+                  isActive: studioState.scenePreset == scene,
+                  activeColor: FilmicColors.brassDialAccent,
+                  onTap: () => onSelectScene!(scene),
+                ),
+                const SizedBox(width: LayoutConstants.space4),
+              ],
             ],
           ],
         ),

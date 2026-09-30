@@ -41,7 +41,7 @@ class _ShutterSnapOverlayState extends State<ShutterSnapOverlay> {
   @override
   Widget build(BuildContext context) {
     final record = widget.snappedRecord;
-    final previewBytes = record?.developedResult.previewBmpBytes;
+    final previewBytes = record?.summary.previewBmpBytes;
 
     // Pre-build the static bitmap child once per capture so AnimatedBuilder
     // never re-instantiates or re-decodes Image.memory during 60fps ticks.
@@ -96,12 +96,18 @@ class _ShutterSnapOverlayState extends State<ShutterSnapOverlay> {
                           imageChild: imageChild!,
                         ),
                       if (t >= LayoutConstants.shutterBadgeStartT &&
-                          t <= LayoutConstants.shutterBadgeEndT)
+                          t <= LayoutConstants.shutterBadgeEndT) ...<Widget>[
                         _buildExposureLockBadge(
                           t: t,
                           sourceRect: innerViewfinderRect,
                           record: record,
                         ),
+                        _buildRatchetAdvanceTrack(
+                          t: t,
+                          sourceRect: innerViewfinderRect,
+                          record: record,
+                        ),
+                      ],
                     ],
                   );
                 },
@@ -123,21 +129,55 @@ class _ShutterSnapOverlayState extends State<ShutterSnapOverlay> {
             (LayoutConstants.shutterFlightLandT -
                 LayoutConstants.shutterFlightStartT))
         .clamp(0.0, 1.0);
-    final posU = Curves.easeInOutCubic.transform(rawFlight);
-    final sizeU = Curves.easeOutCubic.transform(rawFlight);
+
+    // Phase 1 (0.0 -> shutterRatchetSlidePhaseEndU): 3-tooth mechanical ratchet
+    // horizontal slide across the film gate before banking down into the roll slot.
+    const ratchetEnd = LayoutConstants.shutterRatchetSlidePhaseEndU;
+    final Offset currentCenter;
+    final double sizeU;
+    final double tiltAngle;
 
     final p0 = sourceRect.center;
+    final pRatchetEnd = Offset(
+      p0.dx - LayoutConstants.shutterRatchetHorizontalShiftPx,
+      p0.dy,
+    );
     final p2 = targetRect.center;
-    final p1 = Offset(
-      ui.lerpDouble(p0.dx, p2.dx, 0.28)!,
-      math.min(p0.dy, p2.dy) - LayoutConstants.shutterFlightArcLiftPx,
-    );
 
-    final omt = 1.0 - posU;
-    final currentCenter = Offset(
-      (omt * omt * p0.dx) + (2.0 * omt * posU * p1.dx) + (posU * posU * p2.dx),
-      (omt * omt * p0.dy) + (2.0 * omt * posU * p1.dy) + (posU * posU * p2.dy),
-    );
+    if (rawFlight <= ratchetEnd) {
+      final rP = (rawFlight / ratchetEnd).clamp(0.0, 1.0);
+      // Blend smooth easeOut with 3-detent mechanical ratchet teeth
+      final stepped = (rP * 3.0).floorToDouble() / 3.0;
+      final smooth = Curves.easeOutCubic.transform(rP);
+      final ratchetU = ui.lerpDouble(smooth, stepped, 0.24)!;
+      currentCenter = Offset(
+        ui.lerpDouble(p0.dx, pRatchetEnd.dx, ratchetU)!,
+        p0.dy,
+      );
+      sizeU = rP * 0.14;
+      tiltAngle = math.sin(rP * math.pi) * -0.025;
+    } else {
+      final bankRaw =
+          ((rawFlight - ratchetEnd) / (1.0 - ratchetEnd)).clamp(0.0, 1.0);
+      final posU = Curves.easeInOutCubic.transform(bankRaw);
+      sizeU = 0.14 + (Curves.easeOutCubic.transform(bankRaw) * 0.86);
+
+      final p1 = Offset(
+        ui.lerpDouble(pRatchetEnd.dx, p2.dx, 0.28)!,
+        math.min(pRatchetEnd.dy, p2.dy) - LayoutConstants.shutterFlightArcLiftPx,
+      );
+      final omt = 1.0 - posU;
+      currentCenter = Offset(
+        (omt * omt * pRatchetEnd.dx) +
+            (2.0 * omt * posU * p1.dx) +
+            (posU * posU * p2.dx),
+        (omt * omt * pRatchetEnd.dy) +
+            (2.0 * omt * posU * p1.dy) +
+            (posU * posU * p2.dy),
+      );
+      tiltAngle =
+          math.sin(posU * math.pi) * LayoutConstants.shutterFlightMaxTiltRad;
+    }
 
     final startWidth =
         sourceRect.width * LayoutConstants.shutterFlightStartScale;
@@ -161,16 +201,14 @@ class _ShutterSnapOverlayState extends State<ShutterSnapOverlay> {
           .clamp(0.0, 1.0);
     }
 
-    // Dissolve the contact-sheet rebate footer cleanly while the card is still large
-    // (> 180px wide) so it never clips or crowds as the card approaches 46x46 px.
+    // Dissolve the 35mm sprocket rebate strips & footer cleanly while the card is
+    // still large (> 180px wide) so it never clips or crowds at 46x46 px.
     final footerAlpha = (1.0 -
             (sizeU / LayoutConstants.shutterFlightFooterFadeEndU))
         .clamp(0.0, 1.0);
 
-    final tiltAngle =
-        math.sin(posU * math.pi) * LayoutConstants.shutterFlightMaxTiltRad;
     final cornerRadius = ui.lerpDouble(
-      LayoutConstants.radiusViewfinder,
+      LayoutConstants.radiusSmall,
       LayoutConstants.radiusMedium,
       sizeU,
     )!;
@@ -192,9 +230,9 @@ class _ShutterSnapOverlayState extends State<ShutterSnapOverlay> {
                 color: Color.lerp(
                   FilmicColors.silverHalidePrimary,
                   FilmicColors.brassDialAccent,
-                  posU * 0.75,
+                  sizeU * 0.78,
                 )!,
-                width: ui.lerpDouble(2.4, 1.6, sizeU)!,
+                width: ui.lerpDouble(2.2, 1.6, sizeU)!,
               ),
               boxShadow: <BoxShadow>[
                 BoxShadow(
@@ -209,7 +247,21 @@ class _ShutterSnapOverlayState extends State<ShutterSnapOverlay> {
               fit: StackFit.expand,
               children: <Widget>[
                 imageChild,
-                if (footerAlpha > 0.02)
+                if (footerAlpha > 0.02) ...<Widget>[
+                  // Top 35mm sprocket perforation strip
+                  Positioned(
+                    left: 0.0,
+                    right: 0.0,
+                    top: 0.0,
+                    height: 10.0,
+                    child: Opacity(
+                      opacity: footerAlpha,
+                      child: const CustomPaint(
+                        painter: _ContactPrintSprocketStripPainter(),
+                      ),
+                    ),
+                  ),
+                  // Bottom 35mm rebate strip with amber frame number & sprocket holes
                   Positioned(
                     left: 0.0,
                     right: 0.0,
@@ -222,7 +274,7 @@ class _ShutterSnapOverlayState extends State<ShutterSnapOverlay> {
                           vertical: LayoutConstants.space4,
                         ),
                         color:
-                            FilmicColors.obsidianChassis.withValues(alpha: 0.82),
+                            FilmicColors.obsidianChassis.withValues(alpha: 0.86),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
@@ -230,7 +282,7 @@ class _ShutterSnapOverlayState extends State<ShutterSnapOverlay> {
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
                               Text(
-                                record.id,
+                                '◁ ${record.id}',
                                 style: FilmicTheme.microEngravedStyle.copyWith(
                                   color: FilmicColors.brassDialAccent,
                                   fontSize: 9.5,
@@ -251,7 +303,65 @@ class _ShutterSnapOverlayState extends State<ShutterSnapOverlay> {
                       ),
                     ),
                   ),
+                ],
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Sleek horizontal ratchet film-advance slide indicator along the bottom of the
+  /// viewfinder showing the brass pawl advancing the frame during wind.
+  Widget _buildRatchetAdvanceTrack({
+    required double t,
+    required Rect sourceRect,
+    required CapturedFrameRecord record,
+  }) {
+    if (sourceRect.width < 160.0) {
+      return const SizedBox.shrink();
+    }
+    double alpha = 1.0;
+    if (t < LayoutConstants.shutterBadgeFadeInEndT) {
+      alpha = ((t - LayoutConstants.shutterBadgeStartT) /
+              (LayoutConstants.shutterBadgeFadeInEndT -
+                  LayoutConstants.shutterBadgeStartT))
+          .clamp(0.0, 1.0);
+    } else if (t > LayoutConstants.shutterBadgeHoldEndT) {
+      alpha = (1.0 -
+              ((t - LayoutConstants.shutterBadgeHoldEndT) /
+                  (LayoutConstants.shutterBadgeEndT -
+                      LayoutConstants.shutterBadgeHoldEndT)))
+          .clamp(0.0, 1.0);
+    }
+
+    final advanceProgress = ((t - LayoutConstants.shutterBadgeStartT) /
+            (LayoutConstants.shutterBadgeHoldEndT -
+                LayoutConstants.shutterBadgeStartT))
+        .clamp(0.0, 1.0);
+    final curvedAdvance = Curves.easeOutCubic.transform(advanceProgress);
+
+    return Positioned(
+      left: sourceRect.left,
+      width: sourceRect.width,
+      top: sourceRect.top + 40.0,
+      child: Opacity(
+        opacity: alpha * 0.94,
+        child: Center(
+          child: Container(
+            width: 168.0,
+            height: 16.0,
+            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+            decoration: BoxDecoration(
+              color: FilmicColors.obsidianChassis.withValues(alpha: 0.86),
+              borderRadius: BorderRadius.circular(LayoutConstants.radiusPill),
+              border: Border.all(
+                color: FilmicColors.brassDialAccent.withValues(alpha: 0.55),
+              ),
+            ),
+            child: CustomPaint(
+              painter: _RatchetTrackPainter(progress: curvedAdvance),
             ),
           ),
         ),
@@ -269,7 +379,7 @@ class _ShutterSnapOverlayState extends State<ShutterSnapOverlay> {
     if (t < LayoutConstants.shutterBadgeFadeInEndT) {
       final p = ((t - LayoutConstants.shutterBadgeStartT) /
               (LayoutConstants.shutterBadgeFadeInEndT -
-                  LayoutConstants.shutterBadgeStartT))
+                   LayoutConstants.shutterBadgeStartT))
           .clamp(0.0, 1.0);
       alpha = Curves.easeOut.transform(p);
       slideY = (1.0 - alpha) * -6.0;
@@ -330,6 +440,100 @@ class _ShutterSnapOverlayState extends State<ShutterSnapOverlay> {
       ),
     );
   }
+}
+
+class _ContactPrintSprocketStripPainter extends CustomPainter {
+  const _ContactPrintSprocketStripPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bgPaint = Paint()
+      ..color = FilmicColors.obsidianChassis.withValues(alpha: 0.82)
+      ..style = PaintingStyle.fill;
+    canvas.drawRect(Offset.zero & size, bgPaint);
+
+    final holePaint = Paint()
+      ..color = FilmicColors.silverHalidePrimary.withValues(alpha: 0.55)
+      ..style = PaintingStyle.fill;
+    const holeW = 6.0;
+    const holeH = 3.6;
+    const pitch = 13.0;
+    final y = (size.height - holeH) * 0.5;
+    for (double x = 8.0; x + holeW <= size.width - 6.0; x += pitch) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, y, holeW, holeH),
+          const Radius.circular(0.8),
+        ),
+        holePaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ContactPrintSprocketStripPainter oldDelegate) =>
+      false;
+}
+
+class _RatchetTrackPainter extends CustomPainter {
+  const _RatchetTrackPainter({required this.progress});
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cy = size.height * 0.5;
+    final leftX = 6.0;
+    final rightX = size.width - 6.0;
+    final span = rightX - leftX;
+
+    // Draw ratchet saw-teeth along the horizontal advance rail
+    const teethCount = 12;
+    final toothStep = span / teethCount;
+    final passedPaint = Paint()
+      ..color = FilmicColors.brassDialAccent.withValues(alpha: 0.85)
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+    final upcomingPaint = Paint()
+      ..color = FilmicColors.seleniumSecondary.withValues(alpha: 0.40)
+      ..strokeWidth = 1.0
+      ..style = PaintingStyle.stroke;
+
+    // Advance goes from right to left (like winding film towards the take-up/gate)
+    final pawlX = ui.lerpDouble(rightX, leftX, progress)!;
+
+    for (var i = 0; i < teethCount; i++) {
+      final tx = leftX + (i * toothStep);
+      final isPassed = tx >= pawlX;
+      final paint = isPassed ? passedPaint : upcomingPaint;
+      canvas.drawLine(
+        Offset(tx, cy + 2.5),
+        Offset(tx + (toothStep * 0.55), cy - 2.5),
+        paint,
+      );
+      canvas.drawLine(
+        Offset(tx + (toothStep * 0.55), cy - 2.5),
+        Offset(tx + (toothStep * 0.55), cy + 2.5),
+        paint,
+      );
+    }
+
+    // Sliding brass ratchet pawl carriage
+    final pawlRect = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset(pawlX, cy), width: 12.0, height: 8.0),
+      const Radius.circular(2.5),
+    );
+    canvas.drawRRect(
+      pawlRect,
+      Paint()
+        ..color = FilmicColors.brassDialAccent
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RatchetTrackPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
 
 class _ShutterCurtainAndFlashPainter extends CustomPainter {

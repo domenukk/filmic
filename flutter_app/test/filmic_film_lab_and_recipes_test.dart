@@ -4,10 +4,12 @@ import 'package:filmic_flutter/main.dart';
 import 'package:filmic_flutter/src/features/film_lab/film_stock_carousel.dart';
 import 'package:filmic_flutter/src/features/film_lab/filmic_recipe_io_panel.dart';
 import 'package:filmic_flutter/src/features/viewfinder/viewfinder_canvas.dart';
-import 'package:filmic_flutter/src/services/filmic_recipe_io_service.dart';
+import 'package:filmic_flutter/src/services/storage_locations_io.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'test_support.dart';
 
 void main() {
   setUpAll(() async {
@@ -36,6 +38,9 @@ void main() {
 
         await tester.pumpWidget(
           ProviderScope(
+            overrides: <Override>[
+              storageOverride(createTestStorageLocations()),
+            ],
             child: MaterialApp(
               theme: ThemeData.dark(),
               home: Scaffold(
@@ -132,24 +137,8 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        final testRecipesDir =
-            Directory.systemTemp.createTempSync('filmic_recipes_test');
-        addTearDown(() {
-          if (testRecipesDir.existsSync()) {
-            testRecipesDir.deleteSync(recursive: true);
-          }
-        });
-
-        final container = ProviderContainer(
-          overrides: [
-            filmicRecipeIoServiceProvider.overrideWithValue(
-              FilmicRecipeIoService(
-                recipesDirectoryOverride: testRecipesDir.path,
-              ),
-            ),
-          ],
-        );
-        addTearDown(container.dispose);
+        final locations = createTestStorageLocations();
+        final container = createTestContainer(locations: locations);
 
         await tester.pumpWidget(
           UncontrolledProviderScope(
@@ -203,6 +192,16 @@ void main() {
         );
         expect(find.text('Alpine Golden Sunset'), findsOneWidget);
         expect(find.text('Active'), findsOneWidget);
+        // The recipe is a real file in the app's recipes directory.
+        expect(
+          File(
+            joinStoragePath(
+              locations.recipesDir,
+              'alpine-golden-sunset.filmic',
+            ),
+          ).existsSync(),
+          isTrue,
+        );
 
         // Switch to Golden 200 in state.
         container.read(filmicStudioControllerProvider.notifier).selectFilmStock(
@@ -283,8 +282,8 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
+        final container = createTestContainer();
+        await selectCalibrationBench(container);
 
         await tester.pumpWidget(
           UncontrolledProviderScope(
@@ -412,10 +411,10 @@ void main() {
             .read(filmicStudioControllerProvider)
             .activeRecipe
             .temperature;
-        final wbDialFinder = find.byKey(const Key('dial_tab_whiteBalanceK'));
-        await tester.ensureVisible(wbDialFinder);
+        final wbTab = find.byKey(const Key('dial_tab_whiteBalanceK'));
+        await tester.ensureVisible(wbTab);
         await tester.pumpAndSettle();
-        await tester.tap(wbDialFinder);
+        await tester.tap(wbTab);
         await tester.pumpAndSettle();
         await tester.tap(stepPlusBtn);
         await tester.pumpAndSettle();
@@ -430,10 +429,10 @@ void main() {
         // Step Focus Distance dial.
         final initialFocus =
             container.read(filmicStudioControllerProvider).focusDistanceM;
-        final focusDialFinder = find.byKey(const Key('dial_tab_focusDistance'));
-        await tester.ensureVisible(focusDialFinder);
+        final focusTab = find.byKey(const Key('dial_tab_focusDistance'));
+        await tester.ensureVisible(focusTab);
         await tester.pumpAndSettle();
-        await tester.tap(focusDialFinder);
+        await tester.tap(focusTab);
         await tester.pumpAndSettle();
         await tester.tap(stepPlusBtn);
         await tester.pumpAndSettle();

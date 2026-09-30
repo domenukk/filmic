@@ -4,6 +4,14 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api.dart';
+import 'api/capture.dart';
+import 'api/manifest.dart';
+import 'capture/error.dart';
+import 'capture/finishing.dart';
+import 'capture/lens.dart';
+import 'capture/orientation.dart';
+import 'capture/transform.dart';
+import 'capture/view_transform.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' as ffi;
@@ -11,6 +19,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 import 'presets.dart';
 import 'recipe.dart';
+import 'roll_character.dart';
 import 'scopes.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
@@ -25,6 +34,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  AspectFrame dco_decode_aspect_frame(dynamic raw);
+
+  @protected
   AwbAlgorithm dco_decode_awb_algorithm(dynamic raw);
 
   @protected
@@ -34,13 +46,62 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  CaptureFinishing dco_decode_box_autoadd_capture_finishing(dynamic raw);
+
+  @protected
+  DevelopedFrameManifest dco_decode_box_autoadd_developed_frame_manifest(
+      dynamic raw);
+
+  @protected
   FilmRecipe dco_decode_box_autoadd_film_recipe(dynamic raw);
 
   @protected
   FilmStockId dco_decode_box_autoadd_film_stock_id(dynamic raw);
 
   @protected
+  FrameScopes dco_decode_box_autoadd_frame_scopes(dynamic raw);
+
+  @protected
+  GravityVector dco_decode_box_autoadd_gravity_vector(dynamic raw);
+
+  @protected
+  LensRoute dco_decode_box_autoadd_lens_route(dynamic raw);
+
+  @protected
+  RawMetadataInfo dco_decode_box_autoadd_raw_metadata_info(dynamic raw);
+
+  @protected
+  RollCharacter dco_decode_box_autoadd_roll_character(dynamic raw);
+
+  @protected
+  ViewPoint dco_decode_box_autoadd_view_point(dynamic raw);
+
+  @protected
+  ViewTransform dco_decode_box_autoadd_view_transform(dynamic raw);
+
+  @protected
+  CaptureError dco_decode_capture_error(dynamic raw);
+
+  @protected
+  CaptureErrorKind dco_decode_capture_error_kind(dynamic raw);
+
+  @protected
+  CaptureFinishing dco_decode_capture_finishing(dynamic raw);
+
+  @protected
+  CaptureOrientation dco_decode_capture_orientation(dynamic raw);
+
+  @protected
+  CaptureTier dco_decode_capture_tier(dynamic raw);
+
+  @protected
   CustomLutSummary dco_decode_custom_lut_summary(dynamic raw);
+
+  @protected
+  DevelopedCaptureFile dco_decode_developed_capture_file(dynamic raw);
+
+  @protected
+  DevelopedFrameManifest dco_decode_developed_frame_manifest(dynamic raw);
 
   @protected
   DevelopedPhotoResult dco_decode_developed_photo_result(dynamic raw);
@@ -50,6 +111,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double dco_decode_f_32(dynamic raw);
+
+  @protected
+  FilmExpiry dco_decode_film_expiry(dynamic raw);
 
   @protected
   FilmRecipe dco_decode_film_recipe(dynamic raw);
@@ -64,16 +128,40 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FilmStockPreset dco_decode_film_stock_preset(dynamic raw);
 
   @protected
+  FinishingPlan dco_decode_finishing_plan(dynamic raw);
+
+  @protected
   FrameScopes dco_decode_frame_scopes(dynamic raw);
 
   @protected
+  FramingSpec dco_decode_framing_spec(dynamic raw);
+
+  @protected
+  GravitySource dco_decode_gravity_source(dynamic raw);
+
+  @protected
+  GravityVector dco_decode_gravity_vector(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
+
+  @protected
+  LensFacing dco_decode_lens_facing(dynamic raw);
+
+  @protected
+  LensRoute dco_decode_lens_route(dynamic raw);
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw);
 
   @protected
   List<FilmStockPreset> dco_decode_list_film_stock_preset(dynamic raw);
 
   @protected
   List<Uint8List> dco_decode_list_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<PhysicalCamera> dco_decode_list_physical_camera(dynamic raw);
 
   @protected
   Float32List dco_decode_list_prim_f_32_strict(dynamic raw);
@@ -97,19 +185,61 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LiveViewfinderFrame dco_decode_live_viewfinder_frame(dynamic raw);
 
   @protected
+  ManifestCodecError dco_decode_manifest_codec_error(dynamic raw);
+
+  @protected
+  ManifestCodecErrorKind dco_decode_manifest_codec_error_kind(dynamic raw);
+
+  @protected
+  MonoContrastFilter dco_decode_mono_contrast_filter(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
   FilmStockId? dco_decode_opt_box_autoadd_film_stock_id(dynamic raw);
 
   @protected
+  LensRoute? dco_decode_opt_box_autoadd_lens_route(dynamic raw);
+
+  @protected
+  RawMetadataInfo? dco_decode_opt_box_autoadd_raw_metadata_info(dynamic raw);
+
+  @protected
   Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  OutputResolution dco_decode_output_resolution(dynamic raw);
+
+  @protected
+  PhysicalCamera dco_decode_physical_camera(dynamic raw);
+
+  @protected
+  PixelRect dco_decode_pixel_rect(dynamic raw);
+
+  @protected
+  PixelSize dco_decode_pixel_size(dynamic raw);
+
+  @protected
+  PreviewFit dco_decode_preview_fit(dynamic raw);
+
+  @protected
+  PushPull dco_decode_push_pull(dynamic raw);
 
   @protected
   RawMetadataInfo dco_decode_raw_metadata_info(dynamic raw);
 
   @protected
+  RollCharacter dco_decode_roll_character(dynamic raw);
+
+  @protected
+  SensorRegion dco_decode_sensor_region(dynamic raw);
+
+  @protected
   SyntheticScenePreset dco_decode_synthetic_scene_preset(dynamic raw);
+
+  @protected
+  TiffOrientation dco_decode_tiff_orientation(dynamic raw);
 
   @protected
   ToneCurveSamples dco_decode_tone_curve_samples(dynamic raw);
@@ -130,10 +260,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  ViewPoint dco_decode_view_point(dynamic raw);
+
+  @protected
+  ViewTransform dco_decode_view_transform(dynamic raw);
+
+  @protected
   WaveformColumn dco_decode_waveform_column(dynamic raw);
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
+
+  @protected
+  AspectFrame sse_decode_aspect_frame(SseDeserializer deserializer);
 
   @protected
   AwbAlgorithm sse_decode_awb_algorithm(SseDeserializer deserializer);
@@ -145,6 +284,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  CaptureFinishing sse_decode_box_autoadd_capture_finishing(
+      SseDeserializer deserializer);
+
+  @protected
+  DevelopedFrameManifest sse_decode_box_autoadd_developed_frame_manifest(
+      SseDeserializer deserializer);
+
+  @protected
   FilmRecipe sse_decode_box_autoadd_film_recipe(SseDeserializer deserializer);
 
   @protected
@@ -152,7 +299,56 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  FrameScopes sse_decode_box_autoadd_frame_scopes(SseDeserializer deserializer);
+
+  @protected
+  GravityVector sse_decode_box_autoadd_gravity_vector(
+      SseDeserializer deserializer);
+
+  @protected
+  LensRoute sse_decode_box_autoadd_lens_route(SseDeserializer deserializer);
+
+  @protected
+  RawMetadataInfo sse_decode_box_autoadd_raw_metadata_info(
+      SseDeserializer deserializer);
+
+  @protected
+  RollCharacter sse_decode_box_autoadd_roll_character(
+      SseDeserializer deserializer);
+
+  @protected
+  ViewPoint sse_decode_box_autoadd_view_point(SseDeserializer deserializer);
+
+  @protected
+  ViewTransform sse_decode_box_autoadd_view_transform(
+      SseDeserializer deserializer);
+
+  @protected
+  CaptureError sse_decode_capture_error(SseDeserializer deserializer);
+
+  @protected
+  CaptureErrorKind sse_decode_capture_error_kind(SseDeserializer deserializer);
+
+  @protected
+  CaptureFinishing sse_decode_capture_finishing(SseDeserializer deserializer);
+
+  @protected
+  CaptureOrientation sse_decode_capture_orientation(
+      SseDeserializer deserializer);
+
+  @protected
+  CaptureTier sse_decode_capture_tier(SseDeserializer deserializer);
+
+  @protected
   CustomLutSummary sse_decode_custom_lut_summary(SseDeserializer deserializer);
+
+  @protected
+  DevelopedCaptureFile sse_decode_developed_capture_file(
+      SseDeserializer deserializer);
+
+  @protected
+  DevelopedFrameManifest sse_decode_developed_frame_manifest(
+      SseDeserializer deserializer);
 
   @protected
   DevelopedPhotoResult sse_decode_developed_photo_result(
@@ -163,6 +359,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double sse_decode_f_32(SseDeserializer deserializer);
+
+  @protected
+  FilmExpiry sse_decode_film_expiry(SseDeserializer deserializer);
 
   @protected
   FilmRecipe sse_decode_film_recipe(SseDeserializer deserializer);
@@ -178,10 +377,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FilmStockPreset sse_decode_film_stock_preset(SseDeserializer deserializer);
 
   @protected
+  FinishingPlan sse_decode_finishing_plan(SseDeserializer deserializer);
+
+  @protected
   FrameScopes sse_decode_frame_scopes(SseDeserializer deserializer);
 
   @protected
+  FramingSpec sse_decode_framing_spec(SseDeserializer deserializer);
+
+  @protected
+  GravitySource sse_decode_gravity_source(SseDeserializer deserializer);
+
+  @protected
+  GravityVector sse_decode_gravity_vector(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  LensFacing sse_decode_lens_facing(SseDeserializer deserializer);
+
+  @protected
+  LensRoute sse_decode_lens_route(SseDeserializer deserializer);
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
   List<FilmStockPreset> sse_decode_list_film_stock_preset(
@@ -189,6 +409,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Uint8List> sse_decode_list_list_prim_u_8_strict(
+      SseDeserializer deserializer);
+
+  @protected
+  List<PhysicalCamera> sse_decode_list_physical_camera(
       SseDeserializer deserializer);
 
   @protected
@@ -215,6 +439,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  ManifestCodecError sse_decode_manifest_codec_error(
+      SseDeserializer deserializer);
+
+  @protected
+  ManifestCodecErrorKind sse_decode_manifest_codec_error_kind(
+      SseDeserializer deserializer);
+
+  @protected
+  MonoContrastFilter sse_decode_mono_contrast_filter(
+      SseDeserializer deserializer);
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
@@ -222,14 +458,49 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  LensRoute? sse_decode_opt_box_autoadd_lens_route(
+      SseDeserializer deserializer);
+
+  @protected
+  RawMetadataInfo? sse_decode_opt_box_autoadd_raw_metadata_info(
+      SseDeserializer deserializer);
+
+  @protected
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  OutputResolution sse_decode_output_resolution(SseDeserializer deserializer);
+
+  @protected
+  PhysicalCamera sse_decode_physical_camera(SseDeserializer deserializer);
+
+  @protected
+  PixelRect sse_decode_pixel_rect(SseDeserializer deserializer);
+
+  @protected
+  PixelSize sse_decode_pixel_size(SseDeserializer deserializer);
+
+  @protected
+  PreviewFit sse_decode_preview_fit(SseDeserializer deserializer);
+
+  @protected
+  PushPull sse_decode_push_pull(SseDeserializer deserializer);
 
   @protected
   RawMetadataInfo sse_decode_raw_metadata_info(SseDeserializer deserializer);
 
   @protected
+  RollCharacter sse_decode_roll_character(SseDeserializer deserializer);
+
+  @protected
+  SensorRegion sse_decode_sensor_region(SseDeserializer deserializer);
+
+  @protected
   SyntheticScenePreset sse_decode_synthetic_scene_preset(
       SseDeserializer deserializer);
+
+  @protected
+  TiffOrientation sse_decode_tiff_orientation(SseDeserializer deserializer);
 
   @protected
   ToneCurveSamples sse_decode_tone_curve_samples(SseDeserializer deserializer);
@@ -250,10 +521,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
+  ViewPoint sse_decode_view_point(SseDeserializer deserializer);
+
+  @protected
+  ViewTransform sse_decode_view_transform(SseDeserializer deserializer);
+
+  @protected
   WaveformColumn sse_decode_waveform_column(SseDeserializer deserializer);
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_aspect_frame(AspectFrame self, SseSerializer serializer);
 
   @protected
   void sse_encode_awb_algorithm(AwbAlgorithm self, SseSerializer serializer);
@@ -265,6 +545,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_capture_finishing(
+      CaptureFinishing self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_developed_frame_manifest(
+      DevelopedFrameManifest self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_film_recipe(
       FilmRecipe self, SseSerializer serializer);
 
@@ -273,8 +561,62 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       FilmStockId self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_frame_scopes(
+      FrameScopes self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_gravity_vector(
+      GravityVector self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_lens_route(
+      LensRoute self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_raw_metadata_info(
+      RawMetadataInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_roll_character(
+      RollCharacter self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_view_point(
+      ViewPoint self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_view_transform(
+      ViewTransform self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_capture_error(CaptureError self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_capture_error_kind(
+      CaptureErrorKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_capture_finishing(
+      CaptureFinishing self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_capture_orientation(
+      CaptureOrientation self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_capture_tier(CaptureTier self, SseSerializer serializer);
+
+  @protected
   void sse_encode_custom_lut_summary(
       CustomLutSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_developed_capture_file(
+      DevelopedCaptureFile self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_developed_frame_manifest(
+      DevelopedFrameManifest self, SseSerializer serializer);
 
   @protected
   void sse_encode_developed_photo_result(
@@ -286,6 +628,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_film_expiry(FilmExpiry self, SseSerializer serializer);
 
   @protected
   void sse_encode_film_recipe(FilmRecipe self, SseSerializer serializer);
@@ -302,10 +647,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       FilmStockPreset self, SseSerializer serializer);
 
   @protected
+  void sse_encode_finishing_plan(FinishingPlan self, SseSerializer serializer);
+
+  @protected
   void sse_encode_frame_scopes(FrameScopes self, SseSerializer serializer);
 
   @protected
+  void sse_encode_framing_spec(FramingSpec self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_gravity_source(GravitySource self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_gravity_vector(GravityVector self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_lens_facing(LensFacing self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_lens_route(LensRoute self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_film_stock_preset(
@@ -314,6 +680,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_list_prim_u_8_strict(
       List<Uint8List> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_physical_camera(
+      List<PhysicalCamera> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_f_32_strict(
@@ -343,6 +713,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       LiveViewfinderFrame self, SseSerializer serializer);
 
   @protected
+  void sse_encode_manifest_codec_error(
+      ManifestCodecError self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_manifest_codec_error_kind(
+      ManifestCodecErrorKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_mono_contrast_filter(
+      MonoContrastFilter self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
@@ -350,16 +732,54 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       FilmStockId? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_lens_route(
+      LensRoute? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_raw_metadata_info(
+      RawMetadataInfo? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_list_prim_u_8_strict(
       Uint8List? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_output_resolution(
+      OutputResolution self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_physical_camera(
+      PhysicalCamera self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pixel_rect(PixelRect self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pixel_size(PixelSize self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_preview_fit(PreviewFit self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_push_pull(PushPull self, SseSerializer serializer);
 
   @protected
   void sse_encode_raw_metadata_info(
       RawMetadataInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_roll_character(RollCharacter self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sensor_region(SensorRegion self, SseSerializer serializer);
+
+  @protected
   void sse_encode_synthetic_scene_preset(
       SyntheticScenePreset self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tiff_orientation(
+      TiffOrientation self, SseSerializer serializer);
 
   @protected
   void sse_encode_tone_curve_samples(
@@ -379,6 +799,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_view_point(ViewPoint self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_view_transform(ViewTransform self, SseSerializer serializer);
 
   @protected
   void sse_encode_waveform_column(

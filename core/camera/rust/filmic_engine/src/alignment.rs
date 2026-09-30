@@ -84,8 +84,15 @@ pub fn calculate_alignment(
     }
 
     let w = width as usize;
+    let h = height as usize;
+    let Some(expected_bytes) = w.checked_mul(h).and_then(|px| px.checked_mul(BPP)) else {
+        return AlignmentOffset { dx: 0, dy: 0 };
+    };
+    if base_frame.len() < expected_bytes || target_frame.len() < expected_bytes {
+        return AlignmentOffset { dx: 0, dy: 0 };
+    }
     let cx = w / 2;
-    let cy = (height as usize) / 2;
+    let cy = h / 2;
 
     // -----------------------------------------------------------------------
     // SAFETY argument (applies to every `block_sad` call below):
@@ -235,5 +242,18 @@ mod tests {
         let offset = calculate_alignment(&tiny, &tiny, 32, 32);
         assert_eq!(offset.dx, 0, "too-small image must return zero dx");
         assert_eq!(offset.dy, 0, "too-small image must return zero dy");
+    }
+
+    #[test]
+    fn test_calculate_alignment_undersized_slice_returns_zero_safely() {
+        let empty: [u8; 0] = [];
+        let offset = calculate_alignment(&empty, &empty, TEST_WIDTH, TEST_HEIGHT);
+        assert_eq!(offset.dx, 0);
+        assert_eq!(offset.dy, 0);
+
+        let short = vec![0u8; 64];
+        let offset_short = calculate_alignment(&short, &short, TEST_WIDTH, TEST_HEIGHT);
+        assert_eq!(offset_short.dx, 0);
+        assert_eq!(offset_short.dy, 0);
     }
 }

@@ -88,6 +88,9 @@ object FilmicEngine {
         }
     }
 
+    @Volatile
+    private var activeRecipe: FilmRecipe = RecipeLibrary.STANDARD
+
     /**
      * Pushes [recipe] to the native engine as the active grading recipe.
      *
@@ -97,12 +100,15 @@ object FilmicEngine {
      * required.
      */
     fun setFilmRecipe(recipe: FilmRecipe) {
+        activeRecipe = recipe
         try {
             uniffi.filmic_engine.setFilmRecipe(recipe)
         } catch (e: UnsatisfiedLinkError) {
             Log.w("FilmicEngine", "setFilmRecipe native not linked", e)
         }
     }
+
+    fun getActiveFilmRecipe(): FilmRecipe = activeRecipe
 
     fun captureRetroactiveFrame(timestampNs: Long): ByteArray? {
         try {
@@ -158,17 +164,16 @@ object FilmicEngine {
         }
     }
 
-    fun processExternalRawBytes(rawBytes: ByteArray, width: Int, height: Int): ByteArray? {
+    fun processExternalRawBytes(
+        rawBytes: ByteArray,
+        width: Int,
+        height: Int,
+        recipe: FilmRecipe = activeRecipe
+    ): ByteArray? {
         try {
-            val identityMatrix = listOf(
-                1f, 0f, 0f, 0f,
-                0f, 1f, 0f, 0f,
-                0f, 0f, 1f, 0f,
-                0f, 0f, 0f, 1f
-            )
             return uniffi.filmic_engine.processExternalRawBytes(
                 rawBytes,
-                uniffi.filmic_engine.FilmRecipe(colorMatrix = identityMatrix),
+                recipe,
                 width.toUInt(),
                 height.toUInt()
             )

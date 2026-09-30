@@ -10,8 +10,9 @@ import 'rotary_dial_wheel.dart';
 
 /// Compact manual exposure, emulsion, optics & focus strip
 /// (`SS`, `ISO`, `EV`, `Grain`, `Size`, `Halat`, `Cont`, `Sat`, `Vign`, `WB`, `Tint`, `MF`)
-/// paired with the tactile [RotaryDialWheel].
-class ManualDialsStrip extends StatelessWidget {
+/// paired with the tactile [RotaryDialWheel]. Automatically scrolls the active
+/// dial tab into centered view when selected or cycled.
+class ManualDialsStrip extends StatefulWidget {
   const ManualDialsStrip({
     super.key,
     required this.studioState,
@@ -27,76 +28,129 @@ class ManualDialsStrip extends StatelessWidget {
   final VoidCallback onResetActiveDial;
   final ValueChanged<double>? onChangedNormalized;
 
-  String _formatDialValue(ManualDialParameter dial) => switch (dial) {
-        ManualDialParameter.shutterSpeed =>
-          AppConstants.formatShutterSpeed(studioState.shutterSpeedS),
-        ManualDialParameter.isoSensitivity => '${studioState.activeRecipe.iso}',
-        ManualDialParameter.exposureComp => AppConstants.formatSignedEv(
-            studioState.activeRecipe.exposureCompensation,
-          ),
-        ManualDialParameter.grainAmount =>
-          '${(studioState.activeRecipe.grainAmount * 100).round()}%',
-        ManualDialParameter.grainRoughness =>
-          '${studioState.activeRecipe.grainRoughness.toStringAsFixed(2)}×',
-        ManualDialParameter.halationAmount =>
-          '${(studioState.activeRecipe.halationAmount * 100).round()}%',
-        ManualDialParameter.contrast =>
-          '${studioState.activeRecipe.contrast.toStringAsFixed(2)}×',
-        ManualDialParameter.saturation =>
-          '${studioState.activeRecipe.saturation.toStringAsFixed(2)}×',
-        ManualDialParameter.vignetteAmount =>
-          '${(studioState.activeRecipe.vignetteAmount * 100).round()}%',
-        ManualDialParameter.whiteBalanceK =>
-          '${studioState.activeRecipe.temperature.round()}K',
-        ManualDialParameter.whiteBalanceTint =>
-          studioState.activeRecipe.tint >= 0
-              ? '+${studioState.activeRecipe.tint.toStringAsFixed(0)}'
-              : studioState.activeRecipe.tint.toStringAsFixed(0),
-        ManualDialParameter.focusDistance => studioState.isAutoFocus
-            ? 'AF'
-            : AppConstants.formatFocusDistance(studioState.focusDistanceM),
-      };
+  @override
+  State<ManualDialsStrip> createState() => _ManualDialsStripState();
+}
 
-  double _normalizedDialPosition(ManualDialParameter dial) => switch (dial) {
-        ManualDialParameter.shutterSpeed => _shutterNormalized(
-            studioState.shutterSpeedS,
-          ),
-        ManualDialParameter.isoSensitivity => _isoNormalized(
-            studioState.activeRecipe.iso,
-          ),
-        ManualDialParameter.exposureComp =>
-          ((studioState.activeRecipe.exposureCompensation -
-                      AppConstants.minExposureCompEv) /
-                  (AppConstants.maxExposureCompEv -
-                      AppConstants.minExposureCompEv))
-              .clamp(0.0, 1.0),
-        ManualDialParameter.grainAmount =>
-          studioState.activeRecipe.grainAmount.clamp(0.0, 1.0),
-        ManualDialParameter.grainRoughness =>
-          (studioState.activeRecipe.grainRoughness / 2.0).clamp(0.0, 1.0),
-        ManualDialParameter.halationAmount =>
-          studioState.activeRecipe.halationAmount.clamp(0.0, 1.0),
-        ManualDialParameter.contrast =>
-          ((studioState.activeRecipe.contrast - 0.5) / 1.3).clamp(0.0, 1.0),
-        ManualDialParameter.saturation =>
-          (studioState.activeRecipe.saturation / 2.0).clamp(0.0, 1.0),
-        ManualDialParameter.vignetteAmount =>
-          studioState.activeRecipe.vignetteAmount.clamp(0.0, 1.0),
-        ManualDialParameter.whiteBalanceK =>
-          ((studioState.activeRecipe.temperature -
-                      AppConstants.minTemperatureK) /
-                  (AppConstants.maxTemperatureK - AppConstants.minTemperatureK))
-              .clamp(0.0, 1.0),
-        ManualDialParameter.whiteBalanceTint =>
-          ((studioState.activeRecipe.tint - AppConstants.minTint) /
-                  (AppConstants.maxTint - AppConstants.minTint))
-              .clamp(0.0, 1.0),
-        ManualDialParameter.focusDistance =>
-          ((studioState.focusDistanceM - AppConstants.minFocusDistanceM) /
-                  (AppConstants.maxFocusDistanceM -
-                      AppConstants.minFocusDistanceM))
-              .clamp(0.0, 1.0),
-      };
+class _ManualDialsStripState extends State<ManualDialsStrip> {
+  final Map<ManualDialParameter, GlobalKey> _tabKeys = <ManualDialParameter, GlobalKey>{
+    for (final dial in ManualDialParameter.values) dial: GlobalKey(),
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollToActiveDial(animate: false);
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant ManualDialsStrip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.studioState.activeDial != widget.studioState.activeDial) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _scrollToActiveDial(animate: true);
+      });
+    }
+  }
+
+  void _scrollToActiveDial({required bool animate}) {
+    if (!mounted) {
+      return;
+    }
+    final ctx = _tabKeys[widget.studioState.activeDial]?.currentContext;
+    if (ctx == null) {
+      return;
+    }
+    Scrollable.ensureVisible(
+      ctx,
+      alignment: 0.5,
+      duration: animate ? const Duration(milliseconds: 180) : Duration.zero,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  String _formatDialValue(ManualDialParameter dial) {
+    final studioState = widget.studioState;
+    return switch (dial) {
+      ManualDialParameter.shutterSpeed =>
+        AppConstants.formatShutterSpeed(studioState.shutterSpeedS),
+      ManualDialParameter.isoSensitivity => '${studioState.activeRecipe.iso}',
+      ManualDialParameter.exposureComp => AppConstants.formatSignedEv(
+          studioState.activeRecipe.exposureCompensation,
+        ),
+      ManualDialParameter.grainAmount =>
+        '${(studioState.activeRecipe.grainAmount * 100).round()}%',
+      ManualDialParameter.grainRoughness =>
+        '${studioState.activeRecipe.grainRoughness.toStringAsFixed(2)}×',
+      ManualDialParameter.halationAmount =>
+        '${(studioState.activeRecipe.halationAmount * 100).round()}%',
+      ManualDialParameter.contrast =>
+        '${studioState.activeRecipe.contrast.toStringAsFixed(2)}×',
+      ManualDialParameter.saturation =>
+        '${studioState.activeRecipe.saturation.toStringAsFixed(2)}×',
+      ManualDialParameter.vignetteAmount =>
+        '${(studioState.activeRecipe.vignetteAmount * 100).round()}%',
+      ManualDialParameter.whiteBalanceK =>
+        '${studioState.activeRecipe.temperature.round()}K',
+      ManualDialParameter.whiteBalanceTint =>
+        studioState.activeRecipe.tint >= 0
+            ? '+${studioState.activeRecipe.tint.toStringAsFixed(0)}'
+            : studioState.activeRecipe.tint.toStringAsFixed(0),
+      ManualDialParameter.focusDistance => studioState.isAutoFocus
+          ? 'AF'
+          : AppConstants.formatFocusDistance(studioState.focusDistanceM),
+    };
+  }
+
+  double _normalizedDialPosition(ManualDialParameter dial) {
+    final studioState = widget.studioState;
+    return switch (dial) {
+      ManualDialParameter.shutterSpeed => _shutterNormalized(
+          studioState.shutterSpeedS,
+        ),
+      ManualDialParameter.isoSensitivity => _isoNormalized(
+          studioState.activeRecipe.iso,
+        ),
+      ManualDialParameter.exposureComp =>
+        ((studioState.activeRecipe.exposureCompensation -
+                    AppConstants.minExposureCompEv) /
+                (AppConstants.maxExposureCompEv -
+                    AppConstants.minExposureCompEv))
+            .clamp(0.0, 1.0),
+      ManualDialParameter.grainAmount =>
+        studioState.activeRecipe.grainAmount.clamp(0.0, 1.0),
+      ManualDialParameter.grainRoughness =>
+        (studioState.activeRecipe.grainRoughness / 2.0).clamp(0.0, 1.0),
+      ManualDialParameter.halationAmount =>
+        studioState.activeRecipe.halationAmount.clamp(0.0, 1.0),
+      ManualDialParameter.contrast =>
+        ((studioState.activeRecipe.contrast - AppConstants.minContrast) /
+                (AppConstants.maxContrast - AppConstants.minContrast))
+            .clamp(0.0, 1.0),
+      ManualDialParameter.saturation =>
+        ((studioState.activeRecipe.saturation - AppConstants.minSaturation) /
+                (AppConstants.maxSaturation - AppConstants.minSaturation))
+            .clamp(0.0, 1.0),
+      ManualDialParameter.vignetteAmount =>
+        studioState.activeRecipe.vignetteAmount.clamp(0.0, 1.0),
+      ManualDialParameter.whiteBalanceK =>
+        ((studioState.activeRecipe.temperature -
+                    AppConstants.minTemperatureK) /
+                (AppConstants.maxTemperatureK - AppConstants.minTemperatureK))
+            .clamp(0.0, 1.0),
+      ManualDialParameter.whiteBalanceTint =>
+        ((studioState.activeRecipe.tint - AppConstants.minTint) /
+                (AppConstants.maxTint - AppConstants.minTint))
+            .clamp(0.0, 1.0),
+      ManualDialParameter.focusDistance =>
+        ((studioState.focusDistanceM - AppConstants.minFocusDistanceM) /
+                (AppConstants.maxFocusDistanceM -
+                    AppConstants.minFocusDistanceM))
+            .clamp(0.0, 1.0),
+    };
+  }
 
   double _shutterNormalized(double seconds) {
     const stops = AppConstants.standardShutterSeconds;
@@ -120,7 +174,7 @@ class ManualDialsStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeDial = studioState.activeDial;
+    final activeDial = widget.studioState.activeDial;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -135,11 +189,14 @@ class ManualDialsStrip extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 for (final dial in ManualDialParameter.values)
-                  _DialSelectorCell(
-                    dial: dial,
-                    valueText: _formatDialValue(dial),
-                    isSelected: dial == activeDial,
-                    onTap: () => onSelectDial(dial),
+                  KeyedSubtree(
+                    key: _tabKeys[dial],
+                    child: _DialSelectorCell(
+                      dial: dial,
+                      valueText: _formatDialValue(dial),
+                      isSelected: dial == activeDial,
+                      onTap: () => widget.onSelectDial(dial),
+                    ),
                   ),
               ],
             ),
@@ -150,9 +207,9 @@ class ManualDialsStrip extends StatelessWidget {
           parameterLabel: activeDial.label,
           formattedValue: _formatDialValue(activeDial),
           normalizedPosition: _normalizedDialPosition(activeDial),
-          onStepDelta: onStepDial,
-          onChangedNormalized: onChangedNormalized,
-          onResetDefault: onResetActiveDial,
+          onStepDelta: widget.onStepDial,
+          onChangedNormalized: widget.onChangedNormalized,
+          onResetDefault: widget.onResetActiveDial,
         ),
       ],
     );

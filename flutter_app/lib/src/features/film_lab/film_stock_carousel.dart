@@ -372,7 +372,7 @@ class _FilmStockRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accentColor = Color(0xFF000000 | preset.accentHex);
+    final accentColor = preset.accentColor;
 
     return InkWell(
       key: Key('film_stock_card_${preset.slug}'),
@@ -422,7 +422,7 @@ class _FilmStockRow extends StatelessWidget {
                     'ISO ${preset.isoNative} · ${preset.category.label}',
                     style: FilmicTheme.captionMonoStyle.copyWith(
                       color: isSelected
-                          ? FilmicColors.brassDialAccent.withOpacity(0.85)
+                          ? FilmicColors.brassDialAccent.withValues(alpha: 0.85)
                           : FilmicColors.seleniumSecondary,
                       fontSize: 12.0,
                     ),

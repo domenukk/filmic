@@ -3,11 +3,11 @@ import 'dart:ui' as ui;
 
 import 'package:filmic_flutter/src/app.dart';
 import 'package:filmic_flutter/src/core/models/camera_enums.dart';
+import 'package:filmic_flutter/src/core/models/film_roll_session.dart';
 import 'package:filmic_flutter/src/core/models/recipe_extensions.dart';
 import 'package:filmic_flutter/src/rust/frb_generated.dart';
 import 'package:filmic_flutter/src/rust/presets.dart';
 import 'package:filmic_flutter/src/rust/scopes.dart';
-import 'package:filmic_flutter/src/services/filmic_recipe_io_service.dart';
 import 'package:filmic_flutter/src/services/library_locator_io.dart';
 import 'package:filmic_flutter/src/state/filmic_controller.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +15,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'test_support.dart';
 
 Future<void> _loadSystemFontsForScreenshots() async {
   const monoRegularPath = '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf';
@@ -109,23 +111,10 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final tourRecipesDir =
-        Directory.systemTemp.createTempSync('filmic_tour_recipes');
-    addTearDown(() {
-      if (tourRecipesDir.existsSync()) {
-        tourRecipesDir.deleteSync(recursive: true);
-      }
-    });
-
+    final container = createTestContainer();
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          filmicRecipeIoServiceProvider.overrideWithValue(
-            FilmicRecipeIoService(
-              recipesDirectoryOverride: tourRecipesDir.path,
-            ),
-          ),
-        ],
+      UncontrolledProviderScope(
+        container: container,
         child: RepaintBoundary(
           key: boundaryKey,
           child: const FilmicCameraApp(),
@@ -135,7 +124,6 @@ void main() {
     await tester.pumpAndSettle();
 
     final shellContext = tester.element(find.byType(FilmicStudioShell));
-    final container = ProviderScope.containerOf(shellContext);
     final controller = container.read(filmicStudioControllerProvider.notifier);
 
     int videoFrameIndex = 0;
@@ -144,14 +132,17 @@ void main() {
     Future<void> precacheCurrentImages({bool settle = true}) async {
       await tester.runAsync(() async {
         final state = container.read(filmicStudioControllerProvider);
-        await precacheImage(
-          MemoryImage(state.liveFrame.gradedBmpBytes),
-          shellContext,
-        );
-        await precacheImage(
-          MemoryImage(state.liveFrame.ungradedBmpBytes),
-          shellContext,
-        );
+        final liveFrame = state.liveFrame;
+        if (liveFrame != null) {
+          await precacheImage(
+            MemoryImage(liveFrame.gradedBmpBytes),
+            shellContext,
+          );
+          await precacheImage(
+            MemoryImage(liveFrame.ungradedBmpBytes),
+            shellContext,
+          );
+        }
         for (final entry in state.capturedRoll) {
           await precacheImage(
             MemoryImage(entry.developedResult.previewBmpBytes),
@@ -282,6 +273,15 @@ void main() {
       await writeSnapAndTourFrame(postRollPng!, snapCount: 10, tourCount: 2);
     }
 
+    // 0. Boot: the app opens on the live camera; this host has none, so the
+    // viewfinder shows the "No camera connected" plate with Retry.
+    expect(find.byKey(const Key('viewfinder_plate_noCamera')), findsOneWidget);
+    await captureScreen('00_viewfinder_no_camera_plate.png');
+
+    // The rest of the tour renders reference scenes from the Calibration
+    // Bench, selected explicitly.
+    await controller.selectFeedSourceMode(CameraFeedSourceMode.calibrationBench);
+
     // 1. Viewfinder: Default clean phone camera (Chrome 64, 35mm, 3x3 grid)
     await captureScreen('01_viewfinder_studio_chrome64.png');
 
@@ -293,19 +293,28 @@ void main() {
     );
 
     // 1b. Viewfinder: Precision Digital Horizon Level HUD (Roll reticle, pitch ticks, green lock)
-    await tester.tap(find.byKey(const Key('toggle_viewfinder_tools_button')));
+    final toolsBtnFinder =
+        find.byKey(const Key('toggle_viewfinder_tools_button'));
+    await tester.ensureVisible(toolsBtnFinder);
+    await tester.tap(toolsBtnFinder);
     await captureVideoFrames(holdFrames: 3);
-    await tester.tap(find.byKey(const Key('assist_toggle_level')));
+    final levelBtnFinder = find.byKey(const Key('assist_toggle_level'));
+    await tester.ensureVisible(levelBtnFinder);
+    await tester.tap(levelBtnFinder);
     await captureVideoFrames(holdFrames: 3);
-    await tester.tap(find.byKey(const Key('toggle_viewfinder_tools_button')));
+    await tester.ensureVisible(toolsBtnFinder);
+    await tester.tap(toolsBtnFinder);
     await captureScreen('01b_viewfinder_digital_horizon_level.png');
 
     // Turn level back off for standard shots
-    await tester.tap(find.byKey(const Key('toggle_viewfinder_tools_button')));
+    await tester.ensureVisible(toolsBtnFinder);
+    await tester.tap(toolsBtnFinder);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('assist_toggle_level')));
+    await tester.ensureVisible(levelBtnFinder);
+    await tester.tap(levelBtnFinder);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('toggle_viewfinder_tools_button')));
+    await tester.ensureVisible(toolsBtnFinder);
+    await tester.tap(toolsBtnFinder);
     await tester.pumpAndSettle();
 
     // 2. Viewfinder: Golden Hour Portrait + Nostalgic Sun + A/B Split + Focus Peaking + 85mm
@@ -377,11 +386,18 @@ void main() {
       ..selectManualDial(ManualDialParameter.focusDistance)
       ..selectAwbAlgorithm(AwbAlgorithm.whitePatch);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('toggle_viewfinder_tools_button')));
+    final toolsBtnFinder2 =
+        find.byKey(const Key('toggle_viewfinder_tools_button'));
+    await tester.ensureVisible(toolsBtnFinder2);
+    await tester.tap(toolsBtnFinder2);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('assist_toggle_scopes_hud')));
+    final scopesHudFinder = find.byKey(const Key('assist_toggle_scopes_hud'));
+    await tester.ensureVisible(scopesHudFinder);
+    await tester.tap(scopesHudFinder);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('assist_toggle_histogram')));
+    final histFinder = find.byKey(const Key('assist_toggle_histogram'));
+    await tester.ensureVisible(histFinder);
+    await tester.tap(histFinder);
     for (final focusM in const <double>[1.20, 2.50, 4.20]) {
       controller.setFocusDistance(focusM);
       await captureVideoFrames(holdFrames: 2);
@@ -389,15 +405,22 @@ void main() {
     await captureScreen('06_viewfinder_defocus_mono_still_life.png');
 
     // Close Pro HUD & manual dial bar, then capture 4x Burst Stack and 3x HDR Bracket frames for Darkroom
-    await tester.tap(find.byKey(const Key('assist_toggle_histogram')));
+    await tester.ensureVisible(histFinder);
+    await tester.tap(histFinder);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('assist_toggle_scopes_hud')));
+    await tester.ensureVisible(scopesHudFinder);
+    await tester.tap(scopesHudFinder);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('toggle_viewfinder_tools_button')));
+    await tester.ensureVisible(toolsBtnFinder2);
+    await tester.tap(toolsBtnFinder2);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('toggle_manual_dials_button')));
+    final manualDialsBtnFinder =
+        find.byKey(const Key('toggle_manual_dials_button'));
+    await tester.ensureVisible(manualDialsBtnFinder);
+    await tester.tap(manualDialsBtnFinder);
     controller
       ..setFocusDistance(1.20)
+      ..endManualFocusGesture()
       ..selectLensPreset(FocalLensPreset.reportage35mm)
       ..selectAwbAlgorithm(AwbAlgorithm.weightedGrayWorld)
       ..selectFilmStock(FilmStockId.kodachrome64)
@@ -509,5 +532,45 @@ void main() {
     // 15. Engine & Pipeline Settings Sheet
     controller.selectWorkspace(WorkspaceTab.diagnostics);
     await captureScreen('15_pipeline_diagnostics.png');
+
+    // 16. Viewfinder: Black & White Emulsion with Colored Glass Contrast Chips (Classic B&W + Red Filter)
+    controller
+      ..selectWorkspace(WorkspaceTab.viewfinder)
+      ..selectFilmStock(FilmStockId.classicBw)
+      ..setMonoContrastFilter(MonoContrastGlassFilter.red);
+    await tester.pumpAndSettle();
+    await captureScreen('16_viewfinder_mono_glass_chips_classic_bw.png');
+
+    // 17. Viewfinder: Frame Lines Brightline Overlay + Focus Reticle
+    controller
+      ..selectFilmStock(FilmStockId.kodachrome64)
+      ..selectLensPreset(FocalLensPreset.standard50mm)
+      ..setFramingViewMode(FramingViewMode.frameLines);
+    await controller.tapFocusAndMeterAt(const Offset(0.5, 0.45));
+    await tester.pumpAndSettle();
+    await captureScreen('17_viewfinder_framelines_and_focus_reticle.png');
+
+    // 18. Viewfinder: Cinema Video Mode with Red Shutter & 10-Bit Log REC Badge
+    controller
+      ..setFramingViewMode(FramingViewMode.cropView)
+      ..setCaptureMode(CaptureMode.video)
+      ..setLogRecordingCapability(available: true)
+      ..toggleLogRecording();
+    controller.advanceRecordingElapsed(
+      const Duration(seconds: 18),
+      droppedFrames: 0,
+    );
+    await tester.pumpAndSettle();
+    await captureScreen('18_viewfinder_video_mode_log_recording.png');
+
+    // 19. Darkroom: Film Roll Mode Contact Sheet with DX Edge Print & Develop Controls
+    controller
+      ..setCaptureMode(CaptureMode.photo)
+      ..selectWorkspace(WorkspaceTab.darkroom);
+    await controller.loadFilmRoll(capacity: FilmRollCapacity.exp24);
+    await controller.rewindFilmRoll();
+    await controller.developRewoundRoll(pushPull: FilmPushPullStop.push1);
+    await tester.pumpAndSettle();
+    await captureScreen('19_darkroom_film_roll_contact_sheet.png');
   });
 }

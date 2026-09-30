@@ -4,6 +4,14 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api.dart';
+import 'api/capture.dart';
+import 'api/manifest.dart';
+import 'capture/error.dart';
+import 'capture/finishing.dart';
+import 'capture/lens.dart';
+import 'capture/orientation.dart';
+import 'capture/transform.dart';
+import 'capture/view_transform.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'frb_generated.dart';
@@ -12,9 +20,13 @@ import 'frb_generated.io.dart'
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'presets.dart';
 import 'recipe.dart';
+import 'roll_character.dart';
 import 'scopes.dart';
 part 'frb_generated_dco.dart';
 part 'frb_generated_sse.dart';
+part 'frb_generated_sse_2.dart';
+part 'frb_generated_sse_encode.dart';
+part 'frb_generated_wire.dart';
 
 /// Main entrypoint of the Rust API
 class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
@@ -71,7 +83,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.8.0';
 
   @override
-  int get rustContentHash => 918404553;
+  int get rustContentHash => -2074149256;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -82,6 +94,19 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
+  FilmRecipe crateApiCaptureApplyRollCharacter(
+      {required FilmRecipe base,
+      required RollCharacter character,
+      required int frameIndexOneBased});
+
+  DevelopedFrameManifest crateApiManifestBuildDevelopedFrameManifest(
+      {required int width,
+      required int height,
+      required String executionBackend,
+      required double processingTimeMs,
+      required FrameScopes scopes,
+      RawMetadataInfo? rawMetadata});
+
   AwbTelemetry crateApiCalculateFrameAwb(
       {required List<int> rgbBytes,
       required int width,
@@ -92,6 +117,9 @@ abstract class RustLibApi extends BaseApi {
       required int width,
       required int height,
       required AwbAlgorithm awbAlgorithm});
+
+  DevelopedFrameManifest crateApiManifestDecodeDevelopedFrameManifest(
+      {required String json});
 
   FilmRecipe crateApiDecodeRecipeDeepLink({required String url});
 
@@ -105,6 +133,14 @@ abstract class RustLibApi extends BaseApi {
       FilmStockId? stockId,
       required int jpegQuality,
       required bool includeDng});
+
+  Future<DevelopedCaptureFile> crateApiCaptureDevelopCaptureFile(
+      {required String inputPath,
+      required String outputJpegPath,
+      required FilmRecipe recipe,
+      FilmStockId? stockId,
+      required CaptureFinishing finishing,
+      required int jpegQuality});
 
   DevelopedPhotoResult crateApiDevelopDngBytes(
       {required List<int> dngBytes,
@@ -126,10 +162,23 @@ abstract class RustLibApi extends BaseApi {
       FilmStockId? stockId,
       required int jpegQuality});
 
+  TiffOrientation crateApiCaptureDngTiffOrientation(
+      {required int sensorOrientationDegrees,
+      required LensFacing lensFacing,
+      required CaptureOrientation captureOrientation});
+
+  String crateApiManifestEncodeDevelopedFrameManifest(
+      {required DevelopedFrameManifest manifest});
+
   String crateApiEncodeRecipeDeepLink({required FilmRecipe recipe});
 
   ToneCurveSamples crateApiEvaluateRecipeToneCurves(
       {required FilmRecipe recipe, required int numPoints});
+
+  String crateApiCaptureExportAcesCctLookCubeLut(
+      {required FilmRecipe recipe,
+      FilmStockId? stockId,
+      required String title});
 
   Uint8List crateApiExportSyntheticRawDng(
       {required SyntheticScenePreset scene,
@@ -138,6 +187,9 @@ abstract class RustLibApi extends BaseApi {
       required int iso,
       required double shutterSpeedS,
       required double focusDistanceM});
+
+  FilmRecipe crateApiCaptureExtractRecipeFromPhotoBytes(
+      {required List<int> jpegOrDngBytes});
 
   EngineStatusInfo crateApiFilmicEngineInfo();
 
@@ -149,7 +201,21 @@ abstract class RustLibApi extends BaseApi {
 
   FilmStockPreset crateApiGetPresetById({required FilmStockId stockId});
 
+  FilmRecipe crateApiCaptureImportRecipeFromPhotoPath({required String path});
+
   RawMetadataInfo crateApiInspectRawDngBytes({required List<int> dngBytes});
+
+  SensorRegion crateApiCaptureMapViewPointToSensor(
+      {required ViewPoint point, required ViewTransform transform});
+
+  Future<DevelopedCaptureFile> crateApiCaptureMergeAndDevelopBurstDngFiles(
+      {required List<String> inputPaths,
+      required String outputJpegPath,
+      String? outputDngPath,
+      required FilmRecipe recipe,
+      FilmStockId? stockId,
+      required CaptureFinishing finishing,
+      required int jpegQuality});
 
   DevelopedPhotoResult crateApiMergeAndDevelopBurstRaw(
       {required List<Uint8List> frames,
@@ -160,6 +226,11 @@ abstract class RustLibApi extends BaseApi {
       required int jpegQuality});
 
   CustomLutSummary crateApiParseCustomCubeLut({required String cubeText});
+
+  FinishingPlan crateApiCapturePlanCaptureFraming(
+      {required int sensorWidth,
+      required int sensorHeight,
+      required CaptureFinishing finishing});
 
   LiveViewfinderFrame crateApiRenderLiveViewfinderFrame(
       {required SyntheticScenePreset scene,
@@ -173,6 +244,12 @@ abstract class RustLibApi extends BaseApi {
       required double timeSec,
       required bool useBayerRawPipeline});
 
+  CaptureOrientation crateApiCaptureResolveCaptureOrientation(
+      {required GravityVector gravity, required CaptureOrientation previous});
+
+  LensRoute? crateApiCaptureRouteLens(
+      {required double targetFocalMm, required List<PhysicalCamera> cameras});
+
   FilmRecipe crateApiSanitizeRecipe({required FilmRecipe recipe});
 
   String crateApiSerializeRecipeToJson({required FilmRecipe recipe});
@@ -180,13 +257,91 @@ abstract class RustLibApi extends BaseApi {
   FilmRecipe crateApiSetActiveEngineRecipe({required FilmRecipe recipe});
 }
 
-class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
+class RustLibApiImpl extends RustLibApiImplWire implements RustLibApi {
   RustLibApiImpl({
     required super.handler,
     required super.wire,
     required super.generalizedFrbRustBinding,
     required super.portManager,
   });
+
+  @override
+  FilmRecipe crateApiCaptureApplyRollCharacter(
+      {required FilmRecipe base,
+      required RollCharacter character,
+      required int frameIndexOneBased}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_box_autoadd_film_recipe(base, serializer);
+        sse_encode_box_autoadd_roll_character(character, serializer);
+        sse_encode_u_32(frameIndexOneBased, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_film_recipe,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiCaptureApplyRollCharacterConstMeta,
+      argValues: [base, character, frameIndexOneBased],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiCaptureApplyRollCharacterConstMeta =>
+      const TaskConstMeta(
+        debugName: "apply_roll_character",
+        argNames: ["base", "character", "frameIndexOneBased"],
+      );
+
+  @override
+  DevelopedFrameManifest crateApiManifestBuildDevelopedFrameManifest(
+      {required int width,
+      required int height,
+      required String executionBackend,
+      required double processingTimeMs,
+      required FrameScopes scopes,
+      RawMetadataInfo? rawMetadata}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_u_32(width, serializer);
+        sse_encode_u_32(height, serializer);
+        sse_encode_String(executionBackend, serializer);
+        sse_encode_f_32(processingTimeMs, serializer);
+        sse_encode_box_autoadd_frame_scopes(scopes, serializer);
+        sse_encode_opt_box_autoadd_raw_metadata_info(rawMetadata, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 2)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_developed_frame_manifest,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiManifestBuildDevelopedFrameManifestConstMeta,
+      argValues: [
+        width,
+        height,
+        executionBackend,
+        processingTimeMs,
+        scopes,
+        rawMetadata
+      ],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiManifestBuildDevelopedFrameManifestConstMeta =>
+      const TaskConstMeta(
+        debugName: "build_developed_frame_manifest",
+        argNames: [
+          "width",
+          "height",
+          "executionBackend",
+          "processingTimeMs",
+          "scopes",
+          "rawMetadata"
+        ],
+      );
 
   @override
   AwbTelemetry crateApiCalculateFrameAwb(
@@ -199,7 +354,7 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
         sse_encode_list_prim_u_8_loose(rgbBytes, serializer);
         sse_encode_u_32(width, serializer);
         sse_encode_awb_algorithm(algorithm, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_awb_telemetry,
@@ -229,7 +384,7 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
         sse_encode_u_32(width, serializer);
         sse_encode_u_32(height, serializer);
         sse_encode_awb_algorithm(awbAlgorithm, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 2)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_frame_scopes,
@@ -247,12 +402,37 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
       );
 
   @override
+  DevelopedFrameManifest crateApiManifestDecodeDevelopedFrameManifest(
+      {required String json}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_String(json, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_developed_frame_manifest,
+        decodeErrorData: sse_decode_manifest_codec_error,
+      ),
+      constMeta: kCrateApiManifestDecodeDevelopedFrameManifestConstMeta,
+      argValues: [json],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiManifestDecodeDevelopedFrameManifestConstMeta =>
+      const TaskConstMeta(
+        debugName: "decode_developed_frame_manifest",
+        argNames: ["json"],
+      );
+
+  @override
   FilmRecipe crateApiDecodeRecipeDeepLink({required String url}) {
     return handler.executeSync(SyncTask(
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_String(url, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_film_recipe,
@@ -276,7 +456,7 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_String(jsonStr, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_film_recipe,
@@ -313,7 +493,7 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
         sse_encode_opt_box_autoadd_film_stock_id(stockId, serializer);
         sse_encode_u_8(jpegQuality, serializer);
         sse_encode_bool(includeDng, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_developed_photo_result,
@@ -348,6 +528,56 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
       );
 
   @override
+  Future<DevelopedCaptureFile> crateApiCaptureDevelopCaptureFile(
+      {required String inputPath,
+      required String outputJpegPath,
+      required FilmRecipe recipe,
+      FilmStockId? stockId,
+      required CaptureFinishing finishing,
+      required int jpegQuality}) {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_String(inputPath, serializer);
+        sse_encode_String(outputJpegPath, serializer);
+        sse_encode_box_autoadd_film_recipe(recipe, serializer);
+        sse_encode_opt_box_autoadd_film_stock_id(stockId, serializer);
+        sse_encode_box_autoadd_capture_finishing(finishing, serializer);
+        sse_encode_u_8(jpegQuality, serializer);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 9, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_developed_capture_file,
+        decodeErrorData: sse_decode_capture_error,
+      ),
+      constMeta: kCrateApiCaptureDevelopCaptureFileConstMeta,
+      argValues: [
+        inputPath,
+        outputJpegPath,
+        recipe,
+        stockId,
+        finishing,
+        jpegQuality
+      ],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiCaptureDevelopCaptureFileConstMeta =>
+      const TaskConstMeta(
+        debugName: "develop_capture_file",
+        argNames: [
+          "inputPath",
+          "outputJpegPath",
+          "recipe",
+          "stockId",
+          "finishing",
+          "jpegQuality"
+        ],
+      );
+
+  @override
   DevelopedPhotoResult crateApiDevelopDngBytes(
       {required List<int> dngBytes,
       required FilmRecipe recipe,
@@ -360,7 +590,7 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
         sse_encode_box_autoadd_film_recipe(recipe, serializer);
         sse_encode_opt_box_autoadd_film_stock_id(stockId, serializer);
         sse_encode_u_8(jpegQuality, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_developed_photo_result,
@@ -390,7 +620,7 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
         sse_encode_box_autoadd_film_recipe(recipe, serializer);
         sse_encode_opt_box_autoadd_film_stock_id(stockId, serializer);
         sse_encode_u_8(jpegQuality, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_developed_photo_result,
@@ -425,7 +655,7 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
         sse_encode_box_autoadd_film_recipe(recipe, serializer);
         sse_encode_opt_box_autoadd_film_stock_id(stockId, serializer);
         sse_encode_u_8(jpegQuality, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_developed_photo_result,
@@ -450,12 +680,70 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
       );
 
   @override
+  TiffOrientation crateApiCaptureDngTiffOrientation(
+      {required int sensorOrientationDegrees,
+      required LensFacing lensFacing,
+      required CaptureOrientation captureOrientation}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_u_32(sensorOrientationDegrees, serializer);
+        sse_encode_lens_facing(lensFacing, serializer);
+        sse_encode_capture_orientation(captureOrientation, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_tiff_orientation,
+        decodeErrorData: sse_decode_capture_error,
+      ),
+      constMeta: kCrateApiCaptureDngTiffOrientationConstMeta,
+      argValues: [sensorOrientationDegrees, lensFacing, captureOrientation],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiCaptureDngTiffOrientationConstMeta =>
+      const TaskConstMeta(
+        debugName: "dng_tiff_orientation",
+        argNames: [
+          "sensorOrientationDegrees",
+          "lensFacing",
+          "captureOrientation"
+        ],
+      );
+
+  @override
+  String crateApiManifestEncodeDevelopedFrameManifest(
+      {required DevelopedFrameManifest manifest}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_box_autoadd_developed_frame_manifest(manifest, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_String,
+        decodeErrorData: sse_decode_manifest_codec_error,
+      ),
+      constMeta: kCrateApiManifestEncodeDevelopedFrameManifestConstMeta,
+      argValues: [manifest],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiManifestEncodeDevelopedFrameManifestConstMeta =>
+      const TaskConstMeta(
+        debugName: "encode_developed_frame_manifest",
+        argNames: ["manifest"],
+      );
+
+  @override
   String crateApiEncodeRecipeDeepLink({required FilmRecipe recipe}) {
     return handler.executeSync(SyncTask(
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_box_autoadd_film_recipe(recipe, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_String,
@@ -481,7 +769,7 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_box_autoadd_film_recipe(recipe, serializer);
         sse_encode_u_32(numPoints, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_tone_curve_samples,
@@ -497,6 +785,35 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
       const TaskConstMeta(
         debugName: "evaluate_recipe_tone_curves",
         argNames: ["recipe", "numPoints"],
+      );
+
+  @override
+  String crateApiCaptureExportAcesCctLookCubeLut(
+      {required FilmRecipe recipe,
+      FilmStockId? stockId,
+      required String title}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_box_autoadd_film_recipe(recipe, serializer);
+        sse_encode_opt_box_autoadd_film_stock_id(stockId, serializer);
+        sse_encode_String(title, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_String,
+        decodeErrorData: sse_decode_String,
+      ),
+      constMeta: kCrateApiCaptureExportAcesCctLookCubeLutConstMeta,
+      argValues: [recipe, stockId, title],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiCaptureExportAcesCctLookCubeLutConstMeta =>
+      const TaskConstMeta(
+        debugName: "export_aces_cct_look_cube_lut",
+        argNames: ["recipe", "stockId", "title"],
       );
 
   @override
@@ -516,7 +833,7 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
         sse_encode_u_32(iso, serializer);
         sse_encode_f_32(shutterSpeedS, serializer);
         sse_encode_f_32(focusDistanceM, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -542,11 +859,36 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
       );
 
   @override
+  FilmRecipe crateApiCaptureExtractRecipeFromPhotoBytes(
+      {required List<int> jpegOrDngBytes}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_list_prim_u_8_loose(jpegOrDngBytes, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_film_recipe,
+        decodeErrorData: sse_decode_capture_error,
+      ),
+      constMeta: kCrateApiCaptureExtractRecipeFromPhotoBytesConstMeta,
+      argValues: [jpegOrDngBytes],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiCaptureExtractRecipeFromPhotoBytesConstMeta =>
+      const TaskConstMeta(
+        debugName: "extract_recipe_from_photo_bytes",
+        argNames: ["jpegOrDngBytes"],
+      );
+
+  @override
   EngineStatusInfo crateApiFilmicEngineInfo() {
     return handler.executeSync(SyncTask(
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_engine_status_info,
@@ -568,7 +910,7 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
     return handler.executeSync(SyncTask(
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_film_recipe,
@@ -591,7 +933,7 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
     return handler.executeSync(SyncTask(
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_film_recipe,
@@ -613,7 +955,7 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
     return handler.executeSync(SyncTask(
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_list_film_stock_preset,
@@ -637,7 +979,7 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_film_stock_id(stockId, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_film_stock_preset,
@@ -652,229 +994,5 @@ class RustLibApiImpl extends RustLibApiImplSse implements RustLibApi {
   TaskConstMeta get kCrateApiGetPresetByIdConstMeta => const TaskConstMeta(
         debugName: "get_preset_by_id",
         argNames: ["stockId"],
-      );
-
-  @override
-  RawMetadataInfo crateApiInspectRawDngBytes({required List<int> dngBytes}) {
-    return handler.executeSync(SyncTask(
-      callFfi: () {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_list_prim_u_8_loose(dngBytes, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_raw_metadata_info,
-        decodeErrorData: sse_decode_String,
-      ),
-      constMeta: kCrateApiInspectRawDngBytesConstMeta,
-      argValues: [dngBytes],
-      apiImpl: this,
-    ));
-  }
-
-  TaskConstMeta get kCrateApiInspectRawDngBytesConstMeta => const TaskConstMeta(
-        debugName: "inspect_raw_dng_bytes",
-        argNames: ["dngBytes"],
-      );
-
-  @override
-  DevelopedPhotoResult crateApiMergeAndDevelopBurstRaw(
-      {required List<Uint8List> frames,
-      required int width,
-      required int height,
-      required FilmRecipe recipe,
-      FilmStockId? stockId,
-      required int jpegQuality}) {
-    return handler.executeSync(SyncTask(
-      callFfi: () {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_list_list_prim_u_8_strict(frames, serializer);
-        sse_encode_u_32(width, serializer);
-        sse_encode_u_32(height, serializer);
-        sse_encode_box_autoadd_film_recipe(recipe, serializer);
-        sse_encode_opt_box_autoadd_film_stock_id(stockId, serializer);
-        sse_encode_u_8(jpegQuality, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_developed_photo_result,
-        decodeErrorData: sse_decode_String,
-      ),
-      constMeta: kCrateApiMergeAndDevelopBurstRawConstMeta,
-      argValues: [frames, width, height, recipe, stockId, jpegQuality],
-      apiImpl: this,
-    ));
-  }
-
-  TaskConstMeta get kCrateApiMergeAndDevelopBurstRawConstMeta =>
-      const TaskConstMeta(
-        debugName: "merge_and_develop_burst_raw",
-        argNames: [
-          "frames",
-          "width",
-          "height",
-          "recipe",
-          "stockId",
-          "jpegQuality"
-        ],
-      );
-
-  @override
-  CustomLutSummary crateApiParseCustomCubeLut({required String cubeText}) {
-    return handler.executeSync(SyncTask(
-      callFfi: () {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(cubeText, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_custom_lut_summary,
-        decodeErrorData: sse_decode_String,
-      ),
-      constMeta: kCrateApiParseCustomCubeLutConstMeta,
-      argValues: [cubeText],
-      apiImpl: this,
-    ));
-  }
-
-  TaskConstMeta get kCrateApiParseCustomCubeLutConstMeta => const TaskConstMeta(
-        debugName: "parse_custom_cube_lut",
-        argNames: ["cubeText"],
-      );
-
-  @override
-  LiveViewfinderFrame crateApiRenderLiveViewfinderFrame(
-      {required SyntheticScenePreset scene,
-      required int width,
-      required int height,
-      required FilmRecipe recipe,
-      FilmStockId? stockId,
-      required int iso,
-      required double shutterSpeedS,
-      required double focusDistanceM,
-      required double timeSec,
-      required bool useBayerRawPipeline}) {
-    return handler.executeSync(SyncTask(
-      callFfi: () {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_synthetic_scene_preset(scene, serializer);
-        sse_encode_u_32(width, serializer);
-        sse_encode_u_32(height, serializer);
-        sse_encode_box_autoadd_film_recipe(recipe, serializer);
-        sse_encode_opt_box_autoadd_film_stock_id(stockId, serializer);
-        sse_encode_u_32(iso, serializer);
-        sse_encode_f_32(shutterSpeedS, serializer);
-        sse_encode_f_32(focusDistanceM, serializer);
-        sse_encode_f_32(timeSec, serializer);
-        sse_encode_bool(useBayerRawPipeline, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_live_viewfinder_frame,
-        decodeErrorData: sse_decode_String,
-      ),
-      constMeta: kCrateApiRenderLiveViewfinderFrameConstMeta,
-      argValues: [
-        scene,
-        width,
-        height,
-        recipe,
-        stockId,
-        iso,
-        shutterSpeedS,
-        focusDistanceM,
-        timeSec,
-        useBayerRawPipeline
-      ],
-      apiImpl: this,
-    ));
-  }
-
-  TaskConstMeta get kCrateApiRenderLiveViewfinderFrameConstMeta =>
-      const TaskConstMeta(
-        debugName: "render_live_viewfinder_frame",
-        argNames: [
-          "scene",
-          "width",
-          "height",
-          "recipe",
-          "stockId",
-          "iso",
-          "shutterSpeedS",
-          "focusDistanceM",
-          "timeSec",
-          "useBayerRawPipeline"
-        ],
-      );
-
-  @override
-  FilmRecipe crateApiSanitizeRecipe({required FilmRecipe recipe}) {
-    return handler.executeSync(SyncTask(
-      callFfi: () {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_box_autoadd_film_recipe(recipe, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_film_recipe,
-        decodeErrorData: null,
-      ),
-      constMeta: kCrateApiSanitizeRecipeConstMeta,
-      argValues: [recipe],
-      apiImpl: this,
-    ));
-  }
-
-  TaskConstMeta get kCrateApiSanitizeRecipeConstMeta => const TaskConstMeta(
-        debugName: "sanitize_recipe",
-        argNames: ["recipe"],
-      );
-
-  @override
-  String crateApiSerializeRecipeToJson({required FilmRecipe recipe}) {
-    return handler.executeSync(SyncTask(
-      callFfi: () {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_box_autoadd_film_recipe(recipe, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_String,
-        decodeErrorData: sse_decode_String,
-      ),
-      constMeta: kCrateApiSerializeRecipeToJsonConstMeta,
-      argValues: [recipe],
-      apiImpl: this,
-    ));
-  }
-
-  TaskConstMeta get kCrateApiSerializeRecipeToJsonConstMeta =>
-      const TaskConstMeta(
-        debugName: "serialize_recipe_to_json",
-        argNames: ["recipe"],
-      );
-
-  @override
-  FilmRecipe crateApiSetActiveEngineRecipe({required FilmRecipe recipe}) {
-    return handler.executeSync(SyncTask(
-      callFfi: () {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_box_autoadd_film_recipe(recipe, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_film_recipe,
-        decodeErrorData: null,
-      ),
-      constMeta: kCrateApiSetActiveEngineRecipeConstMeta,
-      argValues: [recipe],
-      apiImpl: this,
-    ));
-  }
-
-  TaskConstMeta get kCrateApiSetActiveEngineRecipeConstMeta =>
-      const TaskConstMeta(
-        debugName: "set_active_engine_recipe",
-        argNames: ["recipe"],
       );
 }

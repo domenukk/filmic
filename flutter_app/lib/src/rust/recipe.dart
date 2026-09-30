@@ -88,6 +88,7 @@ class FilmRecipe {
   final double lensShadingG;
   final double lensShadingB;
   final double localTonemapStrength;
+  final MonoContrastFilter monoContrastFilter;
 
   const FilmRecipe({
     required this.smartAwb,
@@ -165,6 +166,7 @@ class FilmRecipe {
     required this.lensShadingG,
     required this.lensShadingB,
     required this.localTonemapStrength,
+    required this.monoContrastFilter,
   });
 
   @override
@@ -243,7 +245,8 @@ class FilmRecipe {
       lensShadingR.hashCode ^
       lensShadingG.hashCode ^
       lensShadingB.hashCode ^
-      localTonemapStrength.hashCode;
+      localTonemapStrength.hashCode ^
+      monoContrastFilter.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -324,5 +327,29 @@ class FilmRecipe {
           lensShadingR == other.lensShadingR &&
           lensShadingG == other.lensShadingG &&
           lensShadingB == other.lensShadingB &&
-          localTonemapStrength == other.localTonemapStrength;
+          localTonemapStrength == other.localTonemapStrength &&
+          monoContrastFilter == other.monoContrastFilter;
+}
+
+/// Colored optical contrast filter applied in linear light before monochrome conversion (`S9`).
+///
+/// Models classical Kodak Wratten glass filters (`#8 Yellow`, `#21 Orange`, `#25 Red`, `#11 Green`)
+/// whose spectral RGB channel weights are normalized to sum to `1.0` so neutral gray tones
+/// maintain identical luminance across all filters.
+enum MonoContrastFilter {
+  /// Unfiltered panchromatic Rec.709 spectral response (`[0.2126, 0.7152, 0.0722]`).
+  none,
+
+  /// Wratten `#8` Yellow filter (`[0.34, 0.58, 0.08]`): gentle sky darkening and natural cloud separation.
+  yellow,
+
+  /// Wratten `#21` Orange filter (`[0.48, 0.47, 0.05]`): smooths skin blemishes and deepens blue skies.
+  orange,
+
+  /// Wratten `#25` Red filter (`[0.72, 0.26, 0.02]`): turns blue skies nearly black and makes clouds pop.
+  red,
+
+  /// Wratten `#11` Green filter (`[0.16, 0.76, 0.08]`): lightens foliage and separates greens.
+  green,
+  ;
 }

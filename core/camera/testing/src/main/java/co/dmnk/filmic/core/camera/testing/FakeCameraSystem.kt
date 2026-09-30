@@ -247,7 +247,7 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
     }
 
     override suspend fun tapToFocus(x: Float, y: Float) {
-        TODO("Not yet implemented")
+        // No-op in fake camera system
     }
 
     override fun setManualFocus(focusDistance: Float?) {

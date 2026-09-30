@@ -110,8 +110,7 @@ impl PreviewPipeline {
                         || e == vk::Result::ERROR_SURFACE_LOST_KHR =>
                 {
                     let msg = format!("Vulkan: acquire_next_image returned {:?}", e);
-                    let c_msg = std::ffi::CString::new(msg)
-                        .expect("log message must not contain null bytes");
+                    let c_msg = std::ffi::CString::new(msg).unwrap_or_default();
                     ndk_sys::__android_log_print(
                         ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARNING
                         c"RustFilmic".as_ptr(),
@@ -773,8 +772,7 @@ impl PreviewPipeline {
                     ));
                 } else {
                     let msg = format!("Vulkan: queue_present returned {:?}", e);
-                    let c_msg = std::ffi::CString::new(msg)
-                        .expect("log message must not contain null bytes");
+                    let c_msg = std::ffi::CString::new(msg).unwrap_or_default();
                     ndk_sys::__android_log_print(
                         ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARNING
                         c"RustFilmic".as_ptr(),

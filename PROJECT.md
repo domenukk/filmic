@@ -1,35 +1,33 @@
-# Project: Pro-Imaging Extensions for Filmic Camera
+# Filmic Project Architecture
 
-## Architecture
+Filmic is a cross-platform analog film camera and 16-bit RAW darkroom built around a single Rust and Vulkan compute engine (`filmic_engine`).
 
-The Filmic Camera App contains:
+## Core Principles
 
-- **Jetpack Compose UI layer**: Provides user settings and toggles.
-- **Kotlin Repository / Data layer**: Exposes and persists user preferences via Proto Datastore.
-- **Rust Engine core (JNI/UniFFI)**: Manages the Vulkan rendering pipeline, compiles WGSL shaders, and processes frames from the camera sensor.
-- **GPU Vulkan Compute Pipelines**: Executes the demosaicking, grain, halation, and final color grading compute passes.
-- **CPU Pipeline**: Performs JPEG compression and tags metadata (EXIF/APP2 profile segments).
+1. **Single Source of Truth in Rust**: All color science, film stock definitions, `.cube` 3D LUT parsing, tetrahedral interpolation, tone curves, Bayer demosaicing, burst alignment, recipe validation/serialization, and cinema scopes live in `core/camera/rust/filmic_engine`. Frontends (`flutter_app` and the Android CameraX app) are thin UI and hardware-capture shells.
+2. **Scene-Referred Linear Pipeline**: Raw sensor data is demosaiced and graded in linear light before AgX tone mapping, 3D LUT film emulation, and sRGB display encoding.
+3. **Parameterized WGSL Shaders**: Compute shaders live in `core/camera/rust/filmic_engine/src/shaders/*.tmpl.wgsl` and are compiled at build time with `wgsl-tmpl` and validated via `naga`.
 
-We are implementing:
+## Subsystems
 
-1. **Wide-Color-Gamut (Display P3) Image Export (R1)**: Color converts linear Rec.709 to Display P3, and embeds a Display P3 ICC profile in JPEG APP2.
-2. **Bayer-Domain Raw Bilateral Denoising (R2)**: Runs a bilateral spatial filter on matching Bayer channels before demosaicking.
-3. **Settings UI (R3)**: Exposes wide-color-gamut toggle and persists it in Proto Datastore.
+### 1. Rust Engine (`core/camera/rust/filmic_engine`)
 
-## Milestones
+- **`api.rs`**: Synchronous and asynchronous entrypoints exposed to Dart/Flutter via `flutter_rust_bridge`. Dispatches grading through the thread-local `FilmicComputePipeline` (Vulkan/WGSL) and logs any hardware fallback to `cpu_reference.rs`.
+- **`gpu_compute_pipeline.rs` & `gpu_compute_kernels.rs`**: Portable GPU compute pipeline built on `gpu-compute` and `gpu-compute-derive`, executing `demosaic.tmpl.wgsl`, `alignment.tmpl.wgsl`, `temporal_merge.tmpl.wgsl`, `blur.tmpl.wgsl`, `film_grade_image.tmpl.wgsl`, and `waveform.tmpl.wgsl`.
+- **`vulkan/`**: Low-latency Android `ANativeWindow` / `AHardwareBuffer` zero-copy Vulkan preview renderer and offline capture pipeline (`gpu_pipeline.rs`, `context.rs`, `preview/`).
+- **`presets.rs` & `recipe.rs`**: Defines the 10 canonical film stocks (`Standard`, `Daylight 50`, `Portra 400`, `Chrome 64`, `Classic Neg`, `Eterna 250D`, `Nostalgic Neg`, `Tungsten 800T`, `Silver 400`, `Acros 100`), embedded `.cube` LUT parsing, and `FilmRecipe` parameter clamping/serialization.
+- **`scopes.rs` & `synthetic_scenes.rs`**: Computes 256-bin RGB+Luma histograms, 64x48 RGB parade waveforms, and 6-band IRE false-color overlays, plus deterministic 16-bit RGGB Bayer and RGB test scenes. The synthetic scenes are a test/calibration bench only; live capture never substitutes them for camera data.
 
-| #   | Name                                                   | Scope                                                                                                                                                                                       | Dependencies | Status   |
-| --- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------- |
-| 1   | Wide-Color-Gamut (Display P3) Image Export (R1)        | Place Display P3 ICC profile, modify JNI/Rust JPEG compression to embed APP2 Display P3 profile when active, update WGSL color grading compute shader with Rec.709-to-P3 matrix conversion. | None         | Complete |
-| 2   | Bayer-Domain Pre-Demosaic Raw Bilateral Denoising (R2) | Create `bayer_denoise.wgsl` compute shader, allocate intermediate GPU buffer, create bilateral compute pipeline, and integrate pass execution right before the demosaicking pass.           | None         | Complete |
-| 3   | Settings UI Integration (R3)                           | Modify protobuf settings schema, implement data layer repository update functions, add setting toggle in Compose Settings UI.                                                               | None         | Complete |
-| 4   | E2E Test & Validation (Dual Track)                     | Execute Rust isolated tests, verify shader syntax via `just lint-wgsl`, verify datastore JVM unit tests, and compile/build via `./gradlew assembleStableDebug`.                             | M1, M2, M3   | Complete |
+### 2. Flutter Studio (`flutter_app`)
 
-## Code Layout
+- **`lib/src/state/filmic_controller.dart` & `filmic_controller_io.dart`**: Reactive studio controller managing viewfinder state, film presets, manual dials, tone curves, 8-band HSL mixer, split toning, `.filmic` recipe I/O, and `.cube` LUT import.
+- **`lib/src/services/`**: FFI bridge service (`filmic_bridge_service.dart`), cross-platform camera feed (`cross_platform_camera_service.dart`), and `.filmic` recipe file persistence.
+- **`lib/src/features/`**: Viewfinder canvas, cinema scopes dock, film stock carousel, manual dials strip, tone curves & HSL lab, and darkroom gallery.
 
-- **Shaders**: `core/camera/rust/filmic_engine/src/shaders/`
-- **GPU Pipeline & Vulkan**: `core/camera/rust/filmic_engine/src/vulkan/`
-- **JPEG / Metadata Pipeline**: `core/camera/rust/filmic_engine/src/pipeline/`
-- **Proto Settings**: `data/settings/src/main/proto/co/dmnk/filmic/settings/jca_settings.proto`
-- **Settings Repository**: `data/settings/src/main/java/co/dmnk/filmic/settings/`
-- **Compose Settings UI**: `feature/settings/src/main/java/co/dmnk/filmic/settings/`
+### 3. Android CameraX Host (`app`, `core`, `feature`, `data`, `ui`)
+
+- Uses CameraX (`CameraXCameraSystem.kt`, `CameraSession.kt`, `CameraSessionVideo.kt`) with dual `ImageReader` streams (`YUV_420_888` for real-time Vulkan preview and `RAW_SENSOR` for 10-frame Zero-Shutter-Lag RAW ring buffering) bridged to `libfilmic_engine.so` via JNI and UniFFI.
+
+## Shooting Experience
+
+Live camera, full-resolution RAW capture, lens routing and non-destructive crop, orientation, focus and exposure, camera-roll persistence, graded video, log recording with grade-in-post, and the tactile/fun layer are specified in [docs/design/shooting_experience.md](docs/design/shooting_experience.md) and tracked as S1–S10 in [TODO.md](TODO.md).

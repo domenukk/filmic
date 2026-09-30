@@ -196,26 +196,84 @@ object RecipeLibrary {
         lightLeakIntensity = 0.0f,
         colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
     )
+    val CHROME_64 = uniffi.filmic_engine.FilmRecipe(
+        name = "Chrome 64",
+        filmStock = "Chrome 64",
+        description = "Reversal slide emulsion with deep blacks, crisp contrast, " +
+            "and warm red-amber saturation.",
+        iso = 64u,
+        temperature = 5500f,
+        tint = 2.0f,
+        shadowLift = -0.06f,
+        highlightRolloff = 0.25f,
+        saturation = 1.16f,
+        contrast = 1.22f,
+        clarity = 0.24f,
+        sharpening = 0.28f,
+        denoiseChroma = 0.90f,
+        denoiseLuma = 0.08f,
+        vignetteAmount = 0.18f,
+        curvesMidpoint = 0.48f,
+        halationAmount = 0.08f,
+        grainAmount = 0.09f,
+        grainRoughness = 0.35f,
+        colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
+    )
+
+    val TUNGSTEN_800T = uniffi.filmic_engine.FilmRecipe(
+        name = "Tungsten 800T",
+        filmStock = "Tungsten 800T",
+        description = "High-speed tungsten motion-picture negative with remjet-free " +
+            "crimson halation and cool cyan shadows.",
+        iso = 800u,
+        temperature = 3800f,
+        tint = -6.0f,
+        shadowLift = 0.08f,
+        highlightRolloff = 0.48f,
+        saturation = 1.12f,
+        contrast = 1.14f,
+        clarity = 0.12f,
+        sharpening = 0.18f,
+        denoiseChroma = 0.72f,
+        denoiseLuma = 0.10f,
+        vignetteAmount = 0.28f,
+        curvesMidpoint = 0.46f,
+        halationAmount = 0.72f,
+        grainAmount = 0.42f,
+        grainRoughness = 0.65f,
+        colorMatrix = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
+    )
+
     val ALL_RECIPES = listOf(
         STANDARD,
-        FADED_NEWSPRINT,
+        CHROME_64,
         SUNDAY_MORNING,
-        IRON_AND_SILVER,
-        NOSTALGIC_SUN,
-        VIVID_400,
         GOLDEN_200,
-        CLASSIC_BW
+        VIVID_400,
+        NOSTALGIC_SUN,
+        TUNGSTEN_800T,
+        FADED_NEWSPRINT,
+        CLASSIC_BW,
+        IRON_AND_SILVER
     )
+
+    fun getRecipeByName(name: String): FilmRecipe {
+        return ALL_RECIPES.firstOrNull {
+            it.filmStock.equals(name, ignoreCase = true) ||
+                it.name.equals(name, ignoreCase = true)
+        } ?: STANDARD
+    }
 
     fun getLutAssetPath(filmStock: String): String {
         return when (filmStock) {
-            "Faded Newsprint" -> "luts/chrome_64.cube"
+            "Chrome 64", "Kodachrome 64" -> "luts/chrome_64.cube"
             "Sunday Morning" -> "luts/sunday_morning.cube"
-            "Iron & Silver" -> "luts/m_monochrome.cube"
+            "Faded Newsprint" -> "luts/m_monochrome.cube"
+            "Iron & Silver" -> "luts/classic_bw.cube"
             "Vivid 400" -> "luts/vivid_color.cube"
             "Golden 200" -> "luts/golden_200.cube"
             "Classic B&W" -> "luts/classic_bw.cube"
-            "Nostalgic Sun" -> "luts/nostalgic_sun.cube"
+            "Nostalgic Sun", "Tungsten 800T", "CineStill 800T" -> "luts/nostalgic_sun.cube"
             "Standard" -> ""
             else -> ""
         }

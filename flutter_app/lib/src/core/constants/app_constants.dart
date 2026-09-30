@@ -61,6 +61,13 @@ abstract final class AppConstants {
   static const int burstFrameCount = 4;
   static const int hdrBracketFrameCount = 3;
 
+  /// Simulated time advanced per viewfinder refresh (drives grain animation).
+  static const double viewfinderTimeStepS = 0.08;
+
+  /// JPEG quality passed when grading live preview frames; 0 skips JPEG
+  /// encoding because the viewfinder only shows the BMP preview.
+  static const int livePreviewJpegQuality = 0;
+
   // Exposure & sensor bounds matching Rust sanitize_recipe.
   static const int minIso = 25;
   static const int maxIso = 25600;
@@ -102,12 +109,16 @@ abstract final class AppConstants {
   static const double maxFocusDistanceM = 10.0;
   static const double defaultFocusDistanceM = 1.2;
 
-  static const double minExposureCompEv = -3.0;
-  static const double maxExposureCompEv = 3.0;
-  static const double minTemperatureK = 2200.0;
-  static const double maxTemperatureK = 10000.0;
-  static const double minTint = -80.0;
-  static const double maxTint = 80.0;
+  static const double minExposureCompEv = -4.0;
+  static const double maxExposureCompEv = 4.0;
+  static const double minTemperatureK = 2000.0;
+  static const double maxTemperatureK = 12000.0;
+  static const double minTint = -100.0;
+  static const double maxTint = 100.0;
+  static const double minContrast = 0.2;
+  static const double maxContrast = 2.5;
+  static const double minSaturation = 0.0;
+  static const double maxSaturation = 2.5;
 
   static const double defaultSplitCompareRatio = 0.5;
   static const double minSplitCompareRatio = 0.05;
@@ -115,22 +126,32 @@ abstract final class AppConstants {
 
   // Deep link & .filmic file format constants.
   static const String filmicFileExtension = '.filmic';
+  static const String jpegFileExtension = '.jpg';
+  static const String dngFileExtension = '.dng';
   static const String filmicFormatVersion = 'filmic-recipe-v1';
   static const String defaultRecipeAuthor = 'Camera Zero';
-  static const String defaultFilmicRecipesDir = '/tmp/jetski/filmic_recipes';
-  static const String defaultFilmicExportsDir = '/tmp/jetski/filmic_exports';
   static const String recipeDeepLinkSchemePrefix = 'filmic://recipe?json=';
 
-  /// Ensures a file path ends with `.filmic`.
+  /// Characters that are not safe in a file stem across platforms.
+  static final RegExp unsafeFileStemChars = RegExp(r'[^A-Za-z0-9_-]');
+
+  /// Replaces characters that are unsafe in file names (`FRM-0001` stays as is).
+  static String safeFileStem(String name) =>
+      name.replaceAll(unsafeFileStemChars, '_');
+
+  /// Ensures a file path ends with `.filmic` (matching Rust `FilmRecipe::ensure_filmic_extension`).
   static String ensureFilmicExtension(String path) {
     final trimmed = path.trim();
     if (trimmed.isEmpty) {
-      return 'custom-recipe$filmicFileExtension';
+      return 'recipe$filmicFileExtension';
     }
     if (trimmed.toLowerCase().endsWith(filmicFileExtension)) {
       return trimmed;
     }
-    return '$trimmed$filmicFileExtension';
+    final base = trimmed.endsWith('.json')
+        ? trimmed.substring(0, trimmed.length - 5)
+        : trimmed;
+    return '$base$filmicFileExtension';
   }
 
   /// Converts a recipe name into a canonical `<slug>.filmic` filename.

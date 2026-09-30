@@ -136,7 +136,7 @@ fn test_export_dng_produces_valid_file() {
     let raw_data = vec![100u8; (width * height) as usize]; // 8-bit data
     let mut output = Cursor::new(Vec::new());
 
-    let result = raw::export_dng(&mut output, &raw_data, width, height);
+    let result = dng::export_dng(&mut output, &raw_data, width, height);
     result.as_ref().unwrap();
 
     let written_bytes = output.into_inner();
@@ -151,7 +151,7 @@ fn test_export_dng_16bit() {
     let raw_data = vec![100u8; (width * height * 2) as usize]; // 16-bit data
     let mut output = Cursor::new(Vec::new());
 
-    let result = raw::export_dng(&mut output, &raw_data, width, height);
+    let result = dng::export_dng(&mut output, &raw_data, width, height);
     result.as_ref().unwrap();
 
     let written_bytes = output.into_inner();

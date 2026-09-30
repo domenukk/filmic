@@ -690,11 +690,7 @@ fun StabilizationIcon(stabilizationUiState: StabilizationUiState, modifier: Modi
                                     painterResource(R.drawable.ic_video_stable)
 
                                 else ->
-                                    TODO(
-                                        "Cannot retrieve icon for unimplemented " +
-                                            "stabilization mode:" +
-                                            "${stabilizationUiState.stabilizationMode}"
-                                    )
+                                    painterResource(R.drawable.ic_video_stable)
                             }
 
                         is StabilizationUiState.Auto -> {
@@ -706,11 +702,7 @@ fun StabilizationIcon(stabilizationUiState: StabilizationUiState, modifier: Modi
                                     painterResource(R.drawable.video_stable_ois_auto_filled_icon)
 
                                 else ->
-                                    TODO(
-                                        "Auto stabilization not yet implemented for " +
-                                            "${stabilizationUiState.stabilizationMode}, " +
-                                            "unable to retrieve icon."
-                                    )
+                                    painterResource(R.drawable.video_stable_auto_filled_icon)
                             }
                         }
                     },

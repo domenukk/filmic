@@ -3,9 +3,11 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/layout_constants.dart';
+import '../../core/constants/string_constants.dart';
 import '../../core/models/camera_enums.dart';
 import '../../core/theme/filmic_colors.dart';
 import '../../core/theme/filmic_theme.dart';
+import '../../rust/api.dart';
 import '../../rust/scopes.dart';
 import '../scopes/histogram_painter.dart';
 
@@ -26,12 +28,16 @@ class ViewfinderCanvas extends StatelessWidget {
     required this.focusSharpnessScore,
     required this.stockCode,
     required this.onUpdateSplitRatio,
+    this.framingViewMode = FramingViewMode.cropView,
+    this.cropFactor = LayoutConstants.unscaledCropFactor,
     this.stockName,
     this.scopes,
     this.showMiniHistogram = false,
     this.showLevelIndicator = false,
     this.rollAngleDegrees = 0.0,
     this.focusTapPoint,
+    this.levelAngleDegrees = 0.0,
+    this.routeForPreset,
     this.onSelectLens,
     this.onTapFocusPoint,
   });
@@ -40,6 +46,8 @@ class ViewfinderCanvas extends StatelessWidget {
   final Uint8List ungradedBmpBytes;
   final ViewfinderGridMode gridMode;
   final FocalLensPreset lensPreset;
+  final FramingViewMode framingViewMode;
+  final double cropFactor;
   final bool splitCompareEnabled;
   final double splitCompareRatio;
   final bool falseColorEnabled;
@@ -52,9 +60,14 @@ class ViewfinderCanvas extends StatelessWidget {
   final bool showLevelIndicator;
   final double rollAngleDegrees;
   final Offset? focusTapPoint;
+  final double levelAngleDegrees;
+  final LensRoute? Function(FocalLensPreset)? routeForPreset;
   final ValueChanged<double> onUpdateSplitRatio;
   final ValueChanged<FocalLensPreset>? onSelectLens;
   final ValueChanged<Offset>? onTapFocusPoint;
+
+  double get effectiveRollDegrees =>
+      levelAngleDegrees != 0.0 ? levelAngleDegrees : rollAngleDegrees;
 
   @override
   Widget build(BuildContext context) {
@@ -107,10 +120,20 @@ class ViewfinderCanvas extends StatelessWidget {
                     child: CustomPaint(
                       painter: _ViewfinderGridPainter(
                         gridMode: gridMode,
+                        lensPreset: lensPreset,
+                        framingViewMode: framingViewMode,
+                        cropFactor: cropFactor,
+                        focusDistanceM: focusDistanceM,
+                        focusSharpnessScore: focusSharpnessScore,
+                        showRangefinderBrightlines: (onSelectLens != null ||
+                                framingViewMode ==
+                                    FramingViewMode.frameLines) &&
+                            !falseColorEnabled &&
+                            !splitCompareEnabled,
                         splitCompareEnabled: splitCompareEnabled,
                         splitCompareRatio: splitCompareRatio,
                         showLevel: showLevelIndicator,
-                        rollAngleDegrees: rollAngleDegrees,
+                        rollAngleDegrees: effectiveRollDegrees,
                       ),
                     ),
                   ),
@@ -195,6 +218,7 @@ class ViewfinderCanvas extends StatelessWidget {
                       child: Center(
                         child: _FloatingFocalLengthSelector(
                           activeLens: lensPreset,
+                          routeForPreset: routeForPreset,
                           onSelectLens: onSelectLens!,
                         ),
                       ),
@@ -212,12 +236,23 @@ class ViewfinderCanvas extends StatelessWidget {
     if (bmpBytes.isEmpty) {
       return const ColoredBox(color: FilmicColors.obsidianChassis);
     }
-    return Image.memory(
+    final image = Image.memory(
       bmpBytes,
       fit: BoxFit.cover,
       gaplessPlayback: true,
       filterQuality: FilterQuality.medium,
     );
+    if (framingViewMode == FramingViewMode.cropView &&
+        cropFactor > LayoutConstants.unscaledCropFactor) {
+      return Transform.scale(
+        scale: cropFactor.clamp(
+          LayoutConstants.unscaledCropFactor,
+          LayoutConstants.maxViewfinderCropScale,
+        ),
+        child: image,
+      );
+    }
+    return image;
   }
 }
 
@@ -225,9 +260,11 @@ class _FloatingFocalLengthSelector extends StatelessWidget {
   const _FloatingFocalLengthSelector({
     required this.activeLens,
     required this.onSelectLens,
+    this.routeForPreset,
   });
 
   final FocalLensPreset activeLens;
+  final LensRoute? Function(FocalLensPreset)? routeForPreset;
   final ValueChanged<FocalLensPreset> onSelectLens;
 
   @override
@@ -241,39 +278,53 @@ class _FloatingFocalLengthSelector extends StatelessWidget {
         color: FilmicColors.obsidianChassis.withValues(alpha: 0.65),
         borderRadius: BorderRadius.circular(LayoutConstants.radiusPill),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          for (final lens in FocalLensPreset.values)
-            GestureDetector(
-              key: Key('lens_pill_${lens.focalLengthMm}'),
-              onTap: () => onSelectLens(lens),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: LayoutConstants.space8,
-                  vertical: LayoutConstants.space4,
-                ),
-                decoration: BoxDecoration(
-                  color: lens == activeLens
-                      ? FilmicColors.elevatedRowSurface.withValues(alpha: 0.92)
-                      : Colors.transparent,
-                  borderRadius:
-                      BorderRadius.circular(LayoutConstants.radiusPill),
-                ),
-                child: Text(
-                  lens == activeLens ? lens.code : '${lens.focalLengthMm}',
-                  style: FilmicTheme.microEngravedStyle.copyWith(
-                    color: lens == activeLens
-                        ? FilmicColors.brassDialAccent
-                        : FilmicColors.silverHalidePrimary
-                            .withValues(alpha: 0.8),
-                    fontWeight:
-                        lens == activeLens ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-              ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            for (final lens in FocalLensPreset.values)
+              _buildLensPill(lens),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLensPill(FocalLensPreset lens) {
+    final route = routeForPreset?.call(lens);
+    final isReachable = routeForPreset == null || route != null;
+    final isSelected = lens == activeLens;
+    final labelText = route != null
+        ? '${lens.focalLengthMm} · ${route.effectiveMp.round()}${StringConstants.megapixelUnitSuffix}'
+        : (isSelected ? lens.code : '${lens.focalLengthMm}');
+
+    return GestureDetector(
+      key: Key('lens_pill_${lens.focalLengthMm}'),
+      onTap: isReachable ? () => onSelectLens(lens) : null,
+      child: Opacity(
+        opacity: isReachable ? 1.0 : LayoutConstants.disabledLensPillAlpha,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: LayoutConstants.space8,
+            vertical: LayoutConstants.space4,
+          ),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? FilmicColors.elevatedRowSurface.withValues(alpha: 0.92)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(LayoutConstants.radiusPill),
+          ),
+          child: Text(
+            labelText,
+            style: FilmicTheme.microEngravedStyle.copyWith(
+              color: isSelected
+                  ? FilmicColors.brassDialAccent
+                  : FilmicColors.silverHalidePrimary.withValues(alpha: 0.8),
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
             ),
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -309,11 +360,12 @@ class _CompactIreLegendPill extends StatelessWidget {
   const _CompactIreLegendPill();
 
   static const List<(String, Color)> _zones = <(String, Color)>[
-    ('<10', FilmicColors.ireZoneClippedBlack),
-    ('25', FilmicColors.ireZoneUnderexposed),
-    ('50', FilmicColors.ireZoneMiddleGrey),
-    ('75', FilmicColors.ireZoneSkinHighlight),
-    ('>90', FilmicColors.ireZoneClippedWhite),
+    ('<12', FilmicColors.ireZoneClippedBlack),
+    ('24', FilmicColors.ireZoneUnderexposed),
+    ('48', FilmicColors.ireZoneMiddleGrey),
+    ('70', FilmicColors.ireZoneSkinHighlight),
+    ('80', FilmicColors.ireZoneShoulderHighlight),
+    ('>84', FilmicColors.ireZoneClippedWhite),
   ];
 
   @override
@@ -375,13 +427,25 @@ class _LeftCurtainClipper extends CustomClipper<Rect> {
 class _ViewfinderGridPainter extends CustomPainter {
   const _ViewfinderGridPainter({
     required this.gridMode,
+    required this.lensPreset,
+    required this.framingViewMode,
+    required this.cropFactor,
+    required this.focusDistanceM,
+    required this.focusSharpnessScore,
     required this.splitCompareEnabled,
     required this.splitCompareRatio,
+    this.showRangefinderBrightlines = false,
     this.showLevel = false,
     this.rollAngleDegrees = 0.0,
   });
 
   final ViewfinderGridMode gridMode;
+  final FocalLensPreset lensPreset;
+  final FramingViewMode framingViewMode;
+  final double cropFactor;
+  final double focusDistanceM;
+  final double focusSharpnessScore;
+  final bool showRangefinderBrightlines;
   final bool splitCompareEnabled;
   final double splitCompareRatio;
   final bool showLevel;
@@ -462,6 +526,11 @@ class _ViewfinderGridPainter extends CustomPainter {
         break;
     }
 
+    if (showRangefinderBrightlines) {
+      _paintRangefinderBrightlines(canvas, size);
+      _paintCoupledRangefinderPatch(canvas, size);
+    }
+
     if (showLevel) {
       _paintElectronicHorizon(canvas, size);
     }
@@ -476,6 +545,242 @@ class _ViewfinderGridPainter extends CustomPainter {
           ..strokeWidth = 1.5,
       );
     }
+  }
+
+  void _paintRangefinderBrightlines(Canvas canvas, Size size) {
+    const inset = LayoutConstants.rangefinderBrightlineInset;
+    const arm = LayoutConstants.rangefinderCornerBracketLength;
+    const tick = LayoutConstants.rangefinderParallaxTickLength;
+
+    final clampedCrop = cropFactor.clamp(
+      LayoutConstants.unscaledCropFactor,
+      LayoutConstants.maxViewfinderCropScale,
+    );
+    final frameScale = framingViewMode == FramingViewMode.frameLines
+        ? (1.0 / clampedCrop).clamp(0.1, 1.0)
+        : 1.0;
+
+    final fullWidth = (size.width - inset * 2.0).clamp(1.0, size.width);
+    final fullHeight = (size.height - inset * 2.0).clamp(1.0, size.height);
+    final frameWidth = fullWidth * frameScale;
+    final frameHeight = fullHeight * frameScale;
+    final left = (size.width - frameWidth) * 0.5;
+    final top = (size.height - frameHeight) * 0.5;
+    final right = left + frameWidth;
+    final bottom = top + frameHeight;
+
+    if (framingViewMode == FramingViewMode.frameLines && frameScale < 0.999) {
+      final frameRect = Rect.fromLTRB(left, top, right, bottom);
+      final maskPath = Path()
+        ..addRect(Offset.zero & size)
+        ..addRect(frameRect)
+        ..fillType = PathFillType.evenOdd;
+      canvas.drawPath(
+        maskPath,
+        Paint()
+          ..color = FilmicColors.obsidianChassis.withValues(
+            alpha: LayoutConstants.frameLinesOutsideMaskAlpha,
+          ),
+      );
+      canvas.drawRect(
+        frameRect,
+        Paint()
+          ..color = FilmicColors.brassDialAccent.withValues(alpha: 0.65)
+          ..strokeWidth = 1.0
+          ..style = PaintingStyle.stroke,
+      );
+    }
+
+    if (right - left < arm * 2.5 || bottom - top < arm * 2.5) {
+      return;
+    }
+
+    final brightlinePaint = Paint()
+      ..color = FilmicColors.silverHalidePrimary.withValues(alpha: 0.46)
+      ..strokeWidth = 1.15
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.square;
+
+    // Top-left L-bracket + Leica parallax notch
+    canvas.drawLine(Offset(left, top), Offset(left + arm, top), brightlinePaint);
+    canvas.drawLine(Offset(left, top), Offset(left, top + arm), brightlinePaint);
+    canvas.drawLine(
+      Offset(left + arm, top),
+      Offset(left + arm, top + tick),
+      brightlinePaint,
+    );
+    canvas.drawLine(
+      Offset(left, top + arm),
+      Offset(left + tick, top + arm),
+      brightlinePaint,
+    );
+
+    // Top-right L-bracket
+    canvas.drawLine(
+      Offset(right - arm, top),
+      Offset(right, top),
+      brightlinePaint,
+    );
+    canvas.drawLine(
+      Offset(right, top),
+      Offset(right, top + arm),
+      brightlinePaint,
+    );
+
+    // Bottom-left L-bracket
+    canvas.drawLine(
+      Offset(left, bottom - arm),
+      Offset(left, bottom),
+      brightlinePaint,
+    );
+    canvas.drawLine(
+      Offset(left, bottom),
+      Offset(left + arm, bottom),
+      brightlinePaint,
+    );
+
+    // Bottom-right L-bracket + Leica parallax notch
+    canvas.drawLine(
+      Offset(right - arm, bottom),
+      Offset(right, bottom),
+      brightlinePaint,
+    );
+    canvas.drawLine(
+      Offset(right, bottom - arm),
+      Offset(right, bottom),
+      brightlinePaint,
+    );
+    canvas.drawLine(
+      Offset(right - arm, bottom),
+      Offset(right - arm, bottom - tick),
+      brightlinePaint,
+    );
+    canvas.drawLine(
+      Offset(right, bottom - arm),
+      Offset(right - tick, bottom - arm),
+      brightlinePaint,
+    );
+
+    // Top-center & bottom-center optical frameline index ticks
+    final cx = size.width * 0.5;
+    canvas.drawLine(
+      Offset(cx - 8.0, top),
+      Offset(cx + 8.0, top),
+      brightlinePaint,
+    );
+    canvas.drawLine(
+      Offset(cx, top),
+      Offset(cx, top + 4.0),
+      brightlinePaint,
+    );
+  }
+
+  void _paintCoupledRangefinderPatch(Canvas canvas, Size size) {
+    final focusDelta = focusDistanceM - 1.2;
+    final isManualDefocus = focusDelta.abs() > 0.12;
+    final cx = size.width * 0.5;
+    final cy = size.height * 0.5;
+    const pw = LayoutConstants.rangefinderPatchWidth;
+    const ph = LayoutConstants.rangefinderPatchHeight;
+    final patchRect = Rect.fromCenter(
+      center: Offset(cx, cy),
+      width: pw,
+      height: ph,
+    );
+
+    if (!isManualDefocus) {
+      // Subtle optical rangefinder center micro-patch corners at rest.
+      final restPaint = Paint()
+        ..color = FilmicColors.silverHalidePrimary.withValues(alpha: 0.18)
+        ..strokeWidth = 0.9;
+      const cLen = 5.0;
+      canvas.drawLine(
+        patchRect.topLeft,
+        patchRect.topLeft + const Offset(cLen, 0.0),
+        restPaint,
+      );
+      canvas.drawLine(
+        patchRect.topLeft,
+        patchRect.topLeft + const Offset(0.0, cLen),
+        restPaint,
+      );
+      canvas.drawLine(
+        patchRect.topRight,
+        patchRect.topRight + const Offset(-cLen, 0.0),
+        restPaint,
+      );
+      canvas.drawLine(
+        patchRect.topRight,
+        patchRect.topRight + const Offset(0.0, cLen),
+        restPaint,
+      );
+      canvas.drawLine(
+        patchRect.bottomLeft,
+        patchRect.bottomLeft + const Offset(cLen, 0.0),
+        restPaint,
+      );
+      canvas.drawLine(
+        patchRect.bottomLeft,
+        patchRect.bottomLeft + const Offset(0.0, -cLen),
+        restPaint,
+      );
+      canvas.drawLine(
+        patchRect.bottomRight,
+        patchRect.bottomRight + const Offset(-cLen, 0.0),
+        restPaint,
+      );
+      canvas.drawLine(
+        patchRect.bottomRight,
+        patchRect.bottomRight + const Offset(0.0, -cLen),
+        restPaint,
+      );
+      return;
+    }
+
+    // Active coupled rangefinder coincidence patch when focusing manually.
+    final ghostShiftPx = (focusDelta * 12.0).clamp(-14.0, 14.0);
+    final patchFill = Paint()
+      ..color = FilmicColors.brassDialAccent.withValues(alpha: 0.10)
+      ..style = PaintingStyle.fill;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(patchRect, const Radius.circular(2.0)),
+      patchFill,
+    );
+
+    final borderPaint = Paint()
+      ..color = FilmicColors.brassDialAccent.withValues(alpha: 0.68)
+      ..strokeWidth = 1.0
+      ..style = PaintingStyle.stroke;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(patchRect, const Radius.circular(2.0)),
+      borderPaint,
+    );
+
+    // Split coincidence vertical alignment bars (top half vs shifted bottom ghost)
+    final primaryBarPaint = Paint()
+      ..color = FilmicColors.silverHalidePrimary.withValues(alpha: 0.82)
+      ..strokeWidth = 1.4;
+    final ghostBarPaint = Paint()
+      ..color = FilmicColors.brassDialAccent.withValues(alpha: 0.88)
+      ..strokeWidth = 1.4;
+
+    canvas.drawLine(
+      Offset(cx, patchRect.top + 4.0),
+      Offset(cx, cy),
+      primaryBarPaint,
+    );
+    canvas.drawLine(
+      Offset(cx + ghostShiftPx, cy),
+      Offset(cx + ghostShiftPx, patchRect.bottom - 4.0),
+      ghostBarPaint,
+    );
+    canvas.drawLine(
+      Offset(patchRect.left + 4.0, cy),
+      Offset(patchRect.right - 4.0, cy),
+      Paint()
+        ..color = FilmicColors.brassDialAccent.withValues(alpha: 0.35)
+        ..strokeWidth = 0.7,
+    );
   }
 
   void _paintElectronicHorizon(Canvas canvas, Size size) {
@@ -548,6 +853,12 @@ class _ViewfinderGridPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ViewfinderGridPainter oldDelegate) =>
       oldDelegate.gridMode != gridMode ||
+      oldDelegate.lensPreset != lensPreset ||
+      oldDelegate.framingViewMode != framingViewMode ||
+      oldDelegate.cropFactor != cropFactor ||
+      oldDelegate.focusDistanceM != focusDistanceM ||
+      oldDelegate.focusSharpnessScore != focusSharpnessScore ||
+      oldDelegate.showRangefinderBrightlines != showRangefinderBrightlines ||
       oldDelegate.splitCompareEnabled != splitCompareEnabled ||
       oldDelegate.splitCompareRatio != splitCompareRatio ||
       oldDelegate.showLevel != showLevel ||

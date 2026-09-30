@@ -6,8 +6,10 @@ import '../../core/models/camera_enums.dart';
 import '../../core/models/camera_state.dart';
 import '../../core/theme/filmic_colors.dart';
 import '../../core/theme/filmic_theme.dart';
+import '../../rust/api.dart';
 import '../../state/filmic_controller.dart';
 import '../viewfinder/viewfinder_canvas.dart';
+import '../viewfinder/viewfinder_plate.dart';
 import 'film_stock_carousel.dart';
 import 'grain_and_optics_panel.dart';
 import 'hsl_color_mixer_panel.dart';
@@ -33,21 +35,26 @@ class FilmLabWorkspace extends ConsumerWidget {
         _buildTopBar(studioState, controller),
         Expanded(
           flex: 11,
-          child: ViewfinderCanvas(
-            gradedBmpBytes: studioState.liveFrame.gradedBmpBytes,
-            ungradedBmpBytes: studioState.liveFrame.ungradedBmpBytes,
-            gridMode: ViewfinderGridMode.none,
-            lensPreset: studioState.lensPreset,
-            splitCompareEnabled: studioState.splitCompareEnabled,
-            splitCompareRatio: studioState.splitCompareRatio,
-            falseColorEnabled: studioState.activeRecipe.falseColorEnabled,
-            focusDistanceM: studioState.focusDistanceM,
-            focusSharpnessScore:
-                studioState.liveFrame.scopes.focusSharpnessScore,
-            stockCode: studioState.activeStockPreset.code,
-            stockName: studioState.activeStockPreset.name,
-            onUpdateSplitRatio: controller.setSplitCompareRatio,
-          ),
+          child: switch (studioState.liveFrame) {
+            final LiveViewfinderFrame frame => ViewfinderCanvas(
+                gradedBmpBytes: frame.gradedBmpBytes,
+                ungradedBmpBytes: frame.ungradedBmpBytes,
+                gridMode: ViewfinderGridMode.none,
+                lensPreset: studioState.lensPreset,
+                splitCompareEnabled: studioState.splitCompareEnabled,
+                splitCompareRatio: studioState.splitCompareRatio,
+                falseColorEnabled: studioState.activeRecipe.falseColorEnabled,
+                focusDistanceM: studioState.focusDistanceM,
+                focusSharpnessScore: frame.scopes.focusSharpnessScore,
+                stockCode: studioState.activeStockPreset.code,
+                stockName: studioState.activeStockPreset.name,
+                onUpdateSplitRatio: controller.setSplitCompareRatio,
+              ),
+            null => ViewfinderPlate.forLiveState(
+                studioState,
+                onRetry: controller.connectLiveCamera,
+              ),
+          },
         ),
         _buildSectionTabs(studioState, controller),
         const Divider(height: 1),

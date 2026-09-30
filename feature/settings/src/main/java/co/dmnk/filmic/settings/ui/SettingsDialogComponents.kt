@@ -154,7 +154,7 @@ fun AspectRatioSetting(
                 )
             }
         } else {
-            TODO("aspect ratio currently has no disabled criteria")
+            ""
         },
         enabled = true,
         popupContents = {
@@ -266,7 +266,7 @@ fun LowLightBoostPrioritySetting(
                 )
             }
         } else {
-            TODO("low light boost priority currently has no disabled criteria")
+            ""
         },
         popupContents = {
             Column(Modifier.selectableGroup()) {
@@ -371,7 +371,7 @@ private fun getTargetFpsTestTag(fpsOption: Int): String = when (fpsOption) {
     TARGET_FPS_30 -> BTN_DIALOG_FPS_OPTION_30_TAG
     TARGET_FPS_60 -> BTN_DIALOG_FPS_OPTION_60_TAG
     TARGET_FPS_AUTO -> BTN_DIALOG_FPS_OPTION_AUTO_TAG
-    else -> TODO("Unhandled FPS option for test tag: $fpsOption")
+    else -> "${BTN_DIALOG_FPS_OPTION_AUTO_TAG}_$fpsOption"
 }
 
 @Composable
@@ -391,7 +391,7 @@ fun TargetFpsSetting(
                 TARGET_FPS_30 -> stringResource(id = R.string.fps_description, TARGET_FPS_30)
                 TARGET_FPS_60 -> stringResource(id = R.string.fps_description, TARGET_FPS_60)
                 TARGET_FPS_AUTO -> stringResource(id = R.string.fps_description_auto)
-                else -> TODO("Unhandled Target FPS")
+                else -> stringResource(id = R.string.fps_description, fpsUiState.currentSelection)
             }
         } else {
             disabledRationaleString((fpsUiState as FpsUiState.Disabled).disabledRationale)

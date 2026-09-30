@@ -101,7 +101,7 @@ abstract final class FilmicTheme {
         activeTrackColor: FilmicColors.brassDialAccent,
         inactiveTrackColor: FilmicColors.hairlineDivider,
         thumbColor: FilmicColors.silverHalidePrimary,
-        overlayColor: Color(0x22D49B35),
+        overlayColor: FilmicColors.brassSliderOverlay,
         thumbShape: RoundSliderThumbShape(enabledThumbRadius: 5.0),
         overlayShape: RoundSliderOverlayShape(overlayRadius: 10.0),
       ),

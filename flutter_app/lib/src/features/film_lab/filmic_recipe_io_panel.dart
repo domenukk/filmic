@@ -269,6 +269,37 @@ class _FilmicRecipeIoPanelState extends ConsumerState<FilmicRecipeIoPanel> {
                   ),
                 ),
               ),
+              Text(
+                ' · ',
+                style: FilmicTheme.microEngravedStyle.copyWith(
+                  color: FilmicColors.engravingMuted,
+                ),
+              ),
+              InkWell(
+                key: const Key('export_look_cube_lut_button'),
+                onTap: () async {
+                  _commitMetadataChanges(controller, recipe);
+                  final exportedPath =
+                      await controller.exportActiveRecipeCubeLut();
+                  if (mounted && exportedPath != null) {
+                    setState(() {
+                      _importPayloadController.text = exportedPath;
+                    });
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: LayoutConstants.space4,
+                    vertical: LayoutConstants.space2,
+                  ),
+                  child: Text(
+                    'LUT',
+                    style: FilmicTheme.microEngravedStyle.copyWith(
+                      color: FilmicColors.brassDialAccent,
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: LayoutConstants.space4),

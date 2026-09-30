@@ -22,20 +22,26 @@ class RecipeLibraryTest {
     @Test
     fun hasBundledPresets() {
         val recipes = RecipeLibrary.ALL_RECIPES.map { it.filmStock }
-        assertTrue(recipes.contains("Faded Newsprint"))
-        assertTrue(recipes.contains("Sunday Morning"))
-        assertTrue(recipes.contains("Iron & Silver"))
         assertTrue(recipes.contains("Standard"))
-        assertTrue(recipes.contains("Nostalgic Sun"))
-        assertTrue(recipes.contains("Vivid 400"))
+        assertTrue(recipes.contains("Chrome 64"))
+        assertTrue(recipes.contains("Sunday Morning"))
         assertTrue(recipes.contains("Golden 200"))
+        assertTrue(recipes.contains("Vivid 400"))
+        assertTrue(recipes.contains("Nostalgic Sun"))
+        assertTrue(recipes.contains("Tungsten 800T"))
+        assertTrue(recipes.contains("Faded Newsprint"))
         assertTrue(recipes.contains("Classic B&W"))
+        assertTrue(recipes.contains("Iron & Silver"))
     }
 
     @Test
     fun getLutAssetPathReturnsCorrectPath() {
         org.junit.Assert.assertEquals(
             "luts/chrome_64.cube",
+            RecipeLibrary.getLutAssetPath("Chrome 64")
+        )
+        org.junit.Assert.assertEquals(
+            "luts/m_monochrome.cube",
             RecipeLibrary.getLutAssetPath("Faded Newsprint")
         )
         org.junit.Assert.assertEquals(
@@ -43,7 +49,7 @@ class RecipeLibraryTest {
             RecipeLibrary.getLutAssetPath("Sunday Morning")
         )
         org.junit.Assert.assertEquals(
-            "luts/m_monochrome.cube",
+            "luts/classic_bw.cube",
             RecipeLibrary.getLutAssetPath("Iron & Silver")
         )
         org.junit.Assert.assertEquals(
@@ -61,6 +67,10 @@ class RecipeLibraryTest {
         org.junit.Assert.assertEquals(
             "luts/nostalgic_sun.cube",
             RecipeLibrary.getLutAssetPath("Nostalgic Sun")
+        )
+        org.junit.Assert.assertEquals(
+            "luts/nostalgic_sun.cube",
+            RecipeLibrary.getLutAssetPath("Tungsten 800T")
         )
         org.junit.Assert.assertEquals(
             "",
