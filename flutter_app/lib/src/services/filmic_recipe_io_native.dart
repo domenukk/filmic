@@ -5,16 +5,36 @@ import '../core/constants/app_constants.dart';
 import '../rust/recipe.dart';
 import 'filmic_recipe_io_service.dart';
 
-String _resolveRecipesDir(String? overrideDir) {
-  final path = (overrideDir != null && overrideDir.trim().isNotEmpty)
-      ? overrideDir.trim()
-      : AppConstants.defaultFilmicRecipesDir;
-  final dir = Directory(path);
-  if (!dir.existsSync()) {
-    dir.createSync(recursive: true);
+String _resolveWritableDefaultDir(String? overrideDir, String defaultPosixDir) {
+  if (overrideDir != null && overrideDir.trim().isNotEmpty) {
+    final customDir = Directory(overrideDir.trim());
+    if (!customDir.existsSync()) {
+      customDir.createSync(recursive: true);
+    }
+    return customDir.path;
   }
-  return dir.path;
+  final preferredPath = (Platform.isIOS || Platform.isAndroid)
+      ? '${Directory.systemTemp.path}/${defaultPosixDir.split('/').last}'
+      : defaultPosixDir;
+  try {
+    final dir = Directory(preferredPath);
+    if (!dir.existsSync()) {
+      dir.createSync(recursive: true);
+    }
+    return dir.path;
+  } on FileSystemException {
+    final fallbackDir = Directory(
+      '${Directory.systemTemp.path}/${defaultPosixDir.split('/').last}',
+    );
+    if (!fallbackDir.existsSync()) {
+      fallbackDir.createSync(recursive: true);
+    }
+    return fallbackDir.path;
+  }
 }
+
+String _resolveRecipesDir(String? overrideDir) =>
+    _resolveWritableDefaultDir(overrideDir, AppConstants.defaultFilmicRecipesDir);
 
 String saveFilmicRecipePlatform({
   required FilmRecipe recipe,
@@ -120,13 +140,12 @@ ExportedPhotoBundle exportCaptureBundlePlatform({
   Uint8List? dngBytes,
   String? exportDirOverride,
 }) {
-  final dirPath = (exportDirOverride != null && exportDirOverride.trim().isNotEmpty)
-      ? exportDirOverride.trim()
-      : AppConstants.defaultFilmicExportsDir;
-  final dir = Directory(dirPath);
-  if (!dir.existsSync()) {
-    dir.createSync(recursive: true);
-  }
+  final dir = Directory(
+    _resolveWritableDefaultDir(
+      exportDirOverride,
+      AppConstants.defaultFilmicExportsDir,
+    ),
+  );
 
   final safeId = frameId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
   final jpgPath = '${dir.path}/$safeId.jpg';

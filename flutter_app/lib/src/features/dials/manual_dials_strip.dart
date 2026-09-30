@@ -52,8 +52,9 @@ class ManualDialsStrip extends StatelessWidget {
           studioState.activeRecipe.tint >= 0
               ? '+${studioState.activeRecipe.tint.toStringAsFixed(0)}'
               : studioState.activeRecipe.tint.toStringAsFixed(0),
-        ManualDialParameter.focusDistance =>
-          AppConstants.formatFocusDistance(studioState.focusDistanceM),
+        ManualDialParameter.focusDistance => studioState.isAutoFocus
+            ? 'AF'
+            : AppConstants.formatFocusDistance(studioState.focusDistanceM),
       };
 
   double _normalizedDialPosition(ManualDialParameter dial) => switch (dial) {

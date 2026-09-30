@@ -9,6 +9,7 @@ import '../../core/theme/filmic_colors.dart';
 import '../../core/theme/filmic_theme.dart';
 import '../../rust/recipe.dart';
 import '../../services/filmic_recipe_io_service.dart';
+import '../../services/native_share_service.dart';
 import '../../state/filmic_controller.dart';
 
 /// `.filmic` Recipe Studio panel for editing recipe metadata (`name`, `author`, `description`),
@@ -216,6 +217,7 @@ class _FilmicRecipeIoPanelState extends ConsumerState<FilmicRecipeIoPanel> {
                       _importPayloadController.text = link;
                     });
                   }
+                  await controller.shareActiveRecipe();
                 },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -241,10 +243,17 @@ class _FilmicRecipeIoPanelState extends ConsumerState<FilmicRecipeIoPanel> {
                 onTap: () async {
                   final json =
                       await controller.copyActiveRecipeFilmicJsonToClipboard();
+                  final savedPath = controller.saveActiveRecipeAsFilmicFile();
                   if (mounted) {
                     setState(() {
-                      _importPayloadController.text = json;
+                      _importPayloadController.text = savedPath ?? json;
                     });
+                  }
+                  if (savedPath != null) {
+                    await const NativeShareService().shareFiles(
+                      paths: <String>[savedPath],
+                      text: 'Filmic Recipe: ${recipe.name}',
+                    );
                   }
                 },
                 child: Padding(

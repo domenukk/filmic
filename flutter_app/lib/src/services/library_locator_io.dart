@@ -14,6 +14,19 @@ ExternalLibrary? resolveNativeExternalLibrary() {
       return ExternalLibrary.open(envFile.absolute.path);
     }
   }
+  if (Platform.isIOS) {
+    final executableDir = File(Platform.resolvedExecutable).parent.path;
+    final bundledFramework =
+        File('$executableDir/${AppConstants.iosFrameworkRelativePath}');
+    if (bundledFramework.existsSync()) {
+      return ExternalLibrary.open(bundledFramework.path);
+    }
+    try {
+      return ExternalLibrary.open(AppConstants.iosFrameworkLoaderPath);
+    } on Object {
+      return ExternalLibrary.process(iKnowHowToUseIt: true);
+    }
+  }
   File? newestFile;
   DateTime? newestMtime;
   for (final candidate in AppConstants.desktopLibrarySearchPaths) {

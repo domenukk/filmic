@@ -1,11 +1,16 @@
-import 'dart:typed_data';
+import 'dart:async';
+import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/models/camera_enums.dart';
 import '../core/models/camera_state.dart';
 import '../core/models/recipe_extensions.dart';
+import 'filmic_dial_stepper.dart';
+import 'filmic_recipe_studio_ops.dart';
+import 'filmic_shutter_ops.dart';
 import '../rust/api.dart';
 import '../rust/presets.dart';
 import '../rust/recipe.dart';
@@ -13,6 +18,7 @@ import '../rust/scopes.dart';
 import '../services/cross_platform_camera_service.dart';
 import '../services/filmic_bridge_service.dart';
 import '../services/filmic_recipe_io_service.dart';
+import '../services/native_share_service.dart';
 
 /// Provider for the underlying Rust FFI bridge service.
 final filmicBridgeServiceProvider = Provider<FilmicBridgeService>(
@@ -44,7 +50,9 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
   late FilmicBridgeService _bridge;
   late FilmicRecipeIoService _recipeIo;
   late CrossPlatformCameraService _cameraService;
+  final NativeShareService _shareService = const NativeShareService();
   int _captureCounter = 1;
+  Timer? _liveCameraTicker;
 
   @override
   FilmicStudioState build() {
@@ -127,6 +135,14 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
       initialSavedPath = savedFilmicRecipes.first.filePath;
     }
 
+    if (!kIsWeb &&
+        (Platform.isIOS || Platform.isAndroid) &&
+        !Platform.environment.containsKey('FLUTTER_TEST')) {
+      Future<void>.microtask(() async {
+        await selectFeedSourceMode(CameraFeedSourceMode.webOrDeviceCamera);
+      });
+    }
+
     return FilmicStudioState(
       engineInfo: engineInfo,
       filmStockCatalog: catalog,
@@ -146,6 +162,7 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
       awbAlgorithm: AwbAlgorithm.weightedGrayWorld,
       shutterSpeedS: initialShutterS,
       focusDistanceM: initialFocusM,
+      isAutoFocus: true,
       useBayerRawPipeline: true,
       splitCompareEnabled: false,
       splitCompareRatio: AppConstants.defaultSplitCompareRatio,
@@ -196,6 +213,7 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
   /// Selects a prime lens focal length preset on the rangefinder turret.
   void selectLensPreset(FocalLensPreset lens) {
     state = state.copyWith(lensPreset: lens);
+    _cameraService.setZoomFactor(lens.zoomFactor);
   }
 
   /// Selects the scope HUD display mode (`DUAL`, `HIST`, `WAVE`, `MINI`).
@@ -222,6 +240,12 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
   /// Switches between the Rust 16-bit Bayer Sensor Simulator and Live Web/Hardware Camera API.
   Future<void> selectFeedSourceMode(CameraFeedSourceMode mode) async {
     if (mode == CameraFeedSourceMode.webOrDeviceCamera) {
+      _cameraService.setFrameCallback(() {
+        if (state.feedSourceMode == CameraFeedSourceMode.webOrDeviceCamera &&
+            state.webCameraActive) {
+          _refreshViewfinder();
+        }
+      });
       final started = await _cameraService.enableLiveCamera(
         width: AppConstants.viewfinderDefaultWidth,
         height: AppConstants.viewfinderDefaultHeight,
@@ -230,8 +254,13 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
         feedSourceMode: mode,
         webCameraActive: started,
       );
+      if (started) {
+        _startLiveCameraTicker();
+        _cameraService.setZoomFactor(state.lensPreset.zoomFactor);
+      }
       _refreshViewfinder();
     } else {
+      _stopLiveCameraTicker();
       _cameraService.disableLiveCamera();
       state = state.copyWith(
         feedSourceMode: CameraFeedSourceMode.rustSensorSimulator,
@@ -239,6 +268,31 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
       );
       _refreshViewfinder();
     }
+  }
+
+  /// Toggles between Live Camera and Built-in Test Scenes.
+  Future<void> toggleFeedSourceMode() async {
+    final nextMode =
+        state.feedSourceMode == CameraFeedSourceMode.webOrDeviceCamera
+            ? CameraFeedSourceMode.rustSensorSimulator
+            : CameraFeedSourceMode.webOrDeviceCamera;
+    await selectFeedSourceMode(nextMode);
+  }
+
+  void _startLiveCameraTicker() {
+    _liveCameraTicker?.cancel();
+    _liveCameraTicker = Timer.periodic(const Duration(milliseconds: 33), (_) {
+      if (state.feedSourceMode == CameraFeedSourceMode.webOrDeviceCamera &&
+          state.webCameraActive) {
+        _refreshViewfinder();
+      }
+    });
+  }
+
+  void _stopLiveCameraTicker() {
+    _liveCameraTicker?.cancel();
+    _liveCameraTicker = null;
+    _cameraService.setFrameCallback(null);
   }
 
   /// Loads a canonical [FilmStockId] preset from Rust, preserving current exposure settings.
@@ -352,14 +406,28 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
     );
   }
 
-  /// Sets the manual focus distance in meters (`[0.3, 10.0]`).
+  /// Sets the manual focus distance in meters (`[0.3, 10.0]`) and positions camera optics.
   void setFocusDistance(double meters) {
     final clamped = meters.clamp(
       AppConstants.minFocusDistanceM,
       AppConstants.maxFocusDistanceM,
     );
-    state = state.copyWith(focusDistanceM: clamped);
+    state = state.copyWith(focusDistanceM: clamped, isAutoFocus: false);
+    _cameraService.setFocusDistance(clamped);
     _refreshViewfinder();
+  }
+
+  /// Restores continuous autofocus and autoexposure tracking on hardware camera.
+  void setAutoFocus() {
+    state = state.copyWith(isAutoFocus: true);
+    _cameraService.setAutoFocus();
+    _refreshViewfinder();
+  }
+
+  /// Sets point-of-interest focus and exposure coordinates from a viewfinder tap (`[0.0, 1.0]`).
+  void setFocusPoint(double x, double y) {
+    state = state.copyWith(isAutoFocus: true);
+    _cameraService.setFocusPoint(x: x, y: y);
   }
 
   /// Sets the silver-halide film grain strength (`[0.0, 1.0]`).
@@ -403,147 +471,76 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
     if (deltaSteps == 0) {
       return;
     }
-    switch (state.activeDial) {
-      case ManualDialParameter.shutterSpeed:
-        const stops = AppConstants.standardShutterSeconds;
-        var closestIdx = 0;
-        var bestDiff = double.infinity;
-        for (var i = 0; i < stops.length; i++) {
-          final diff = (stops[i] - state.shutterSpeedS).abs();
-          if (diff < bestDiff) {
-            bestDiff = diff;
-            closestIdx = i;
-          }
-        }
-        final nextIdx = (closestIdx + deltaSteps).clamp(0, stops.length - 1);
-        setShutterSpeed(stops[nextIdx]);
-      case ManualDialParameter.isoSensitivity:
-        const stops = AppConstants.standardIsoStops;
-        var closestIdx = 0;
-        var bestDiff = 999999;
-        for (var i = 0; i < stops.length; i++) {
-          final diff = (stops[i] - state.activeRecipe.iso).abs();
-          if (diff < bestDiff) {
-            bestDiff = diff;
-            closestIdx = i;
-          }
-        }
-        final nextIdx = (closestIdx + deltaSteps).clamp(0, stops.length - 1);
-        setIso(stops[nextIdx]);
-      case ManualDialParameter.exposureComp:
-        setExposureCompensation(
-          state.activeRecipe.exposureCompensation + deltaSteps * 0.1,
-        );
-      case ManualDialParameter.grainAmount:
-        setGrainAmount(state.activeRecipe.grainAmount + deltaSteps * 0.02);
-      case ManualDialParameter.grainRoughness:
-        setGrainRoughness(
-          state.activeRecipe.grainRoughness + deltaSteps * 0.05,
-        );
-      case ManualDialParameter.halationAmount:
-        setHalationAmount(
-          state.activeRecipe.halationAmount + deltaSteps * 0.02,
-        );
-      case ManualDialParameter.contrast:
-        setContrast(state.activeRecipe.contrast + deltaSteps * 0.02);
-      case ManualDialParameter.saturation:
-        setSaturation(state.activeRecipe.saturation + deltaSteps * 0.02);
-      case ManualDialParameter.vignetteAmount:
-        setVignetteAmount(
-          state.activeRecipe.vignetteAmount + deltaSteps * 0.02,
-        );
-      case ManualDialParameter.whiteBalanceK:
-        setWhiteBalanceTemperature(
-          state.activeRecipe.temperature + deltaSteps * 100.0,
-        );
-      case ManualDialParameter.whiteBalanceTint:
-        setWhiteBalanceTint(
-          state.activeRecipe.tint + deltaSteps * 2.0,
-        );
-      case ManualDialParameter.focusDistance:
-        setFocusDistance(state.focusDistanceM + deltaSteps * 0.10);
-    }
+    final dial = state.activeDial;
+    final currentVal = switch (dial) {
+      ManualDialParameter.shutterSpeed => state.shutterSpeedS,
+      ManualDialParameter.isoSensitivity => state.activeRecipe.iso.toDouble(),
+      ManualDialParameter.exposureComp =>
+        state.activeRecipe.exposureCompensation,
+      ManualDialParameter.grainAmount => state.activeRecipe.grainAmount,
+      ManualDialParameter.grainRoughness => state.activeRecipe.grainRoughness,
+      ManualDialParameter.halationAmount => state.activeRecipe.halationAmount,
+      ManualDialParameter.contrast => state.activeRecipe.contrast,
+      ManualDialParameter.saturation => state.activeRecipe.saturation,
+      ManualDialParameter.vignetteAmount => state.activeRecipe.vignetteAmount,
+      ManualDialParameter.whiteBalanceK => state.activeRecipe.temperature,
+      ManualDialParameter.whiteBalanceTint => state.activeRecipe.tint,
+      ManualDialParameter.focusDistance => state.focusDistanceM,
+    };
+    final nextVal = FilmicDialStepper.stepValue(
+      dial: dial,
+      currentValue: currentVal,
+      deltaSteps: deltaSteps,
+    );
+    _applyDialValue(dial, nextVal);
   }
 
   /// Sets the currently active [ManualDialParameter] from a normalized `[0.0, 1.0]` Vernier scale position.
   void setActiveManualDialNormalized(double normalized) {
-    final t = normalized.clamp(0.0, 1.0);
-    switch (state.activeDial) {
-      case ManualDialParameter.shutterSpeed:
-        const stops = AppConstants.standardShutterSeconds;
-        final idx = (t * (stops.length - 1)).round().clamp(0, stops.length - 1);
-        setShutterSpeed(stops[idx]);
-      case ManualDialParameter.isoSensitivity:
-        const stops = AppConstants.standardIsoStops;
-        final idx = (t * (stops.length - 1)).round().clamp(0, stops.length - 1);
-        setIso(stops[idx]);
-      case ManualDialParameter.exposureComp:
-        setExposureCompensation(
-          AppConstants.minExposureCompEv +
-              t *
-                  (AppConstants.maxExposureCompEv -
-                      AppConstants.minExposureCompEv),
-        );
-      case ManualDialParameter.grainAmount:
-        setGrainAmount(t);
-      case ManualDialParameter.grainRoughness:
-        setGrainRoughness(t * 2.0);
-      case ManualDialParameter.halationAmount:
-        setHalationAmount(t);
-      case ManualDialParameter.contrast:
-        setContrast(0.5 + t * 1.3);
-      case ManualDialParameter.saturation:
-        setSaturation(t * 2.0);
-      case ManualDialParameter.vignetteAmount:
-        setVignetteAmount(t);
-      case ManualDialParameter.whiteBalanceK:
-        setWhiteBalanceTemperature(
-          AppConstants.minTemperatureK +
-              t * (AppConstants.maxTemperatureK - AppConstants.minTemperatureK),
-        );
-      case ManualDialParameter.whiteBalanceTint:
-        setWhiteBalanceTint(
-          AppConstants.minTint +
-              t * (AppConstants.maxTint - AppConstants.minTint),
-        );
-      case ManualDialParameter.focusDistance:
-        setFocusDistance(
-          AppConstants.minFocusDistanceM +
-              t *
-                  (AppConstants.maxFocusDistanceM -
-                      AppConstants.minFocusDistanceM),
-        );
-    }
+    final dial = state.activeDial;
+    final value = FilmicDialStepper.normalizedToValue(dial, normalized);
+    _applyDialValue(dial, value);
   }
 
   /// Resets the specified [ManualDialParameter] to its canonical stock preset or camera default.
   void resetManualDial(ManualDialParameter parameter) {
-    final base = state.activeStockPreset.recipe;
-    switch (parameter) {
+    if (parameter == ManualDialParameter.focusDistance) {
+      setAutoFocus();
+      return;
+    }
+    final resetVal = FilmicDialStepper.resetValue(
+      parameter,
+      state.activeStockPreset.recipe,
+    );
+    _applyDialValue(parameter, resetVal);
+  }
+
+  void _applyDialValue(ManualDialParameter dial, double value) {
+    switch (dial) {
       case ManualDialParameter.shutterSpeed:
-        setShutterSpeed(AppConstants.defaultShutterSpeedS);
+        setShutterSpeed(value);
       case ManualDialParameter.isoSensitivity:
-        setIso(state.activeStockPreset.isoNative);
+        setIso(value.round());
       case ManualDialParameter.exposureComp:
-        setExposureCompensation(0.0);
+        setExposureCompensation(value);
       case ManualDialParameter.grainAmount:
-        setGrainAmount(base.grainAmount);
+        setGrainAmount(value);
       case ManualDialParameter.grainRoughness:
-        setGrainRoughness(base.grainRoughness);
+        setGrainRoughness(value);
       case ManualDialParameter.halationAmount:
-        setHalationAmount(base.halationAmount);
+        setHalationAmount(value);
       case ManualDialParameter.contrast:
-        setContrast(base.contrast);
+        setContrast(value);
       case ManualDialParameter.saturation:
-        setSaturation(base.saturation);
+        setSaturation(value);
       case ManualDialParameter.vignetteAmount:
-        setVignetteAmount(base.vignetteAmount);
+        setVignetteAmount(value);
       case ManualDialParameter.whiteBalanceK:
-        setWhiteBalanceTemperature(base.temperature);
+        setWhiteBalanceTemperature(value);
       case ManualDialParameter.whiteBalanceTint:
-        setWhiteBalanceTint(base.tint);
+        setWhiteBalanceTint(value);
       case ManualDialParameter.focusDistance:
-        setFocusDistance(AppConstants.defaultFocusDistanceM);
+        setFocusDistance(value);
     }
   }
 
@@ -602,149 +599,13 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
 
   /// Releases the shutter and executes the selected [CaptureMode] in Rust.
   void triggerShutterCapture() {
-    final mode = state.captureMode;
-    final recipe = state.activeRecipe;
-    final stockId = state.activeStockId;
-    final stockPreset = state.activeStockPreset;
-    final scene = state.scenePreset;
-    const width = AppConstants.darkroomRenderWidth;
-    const height = AppConstants.darkroomRenderHeight;
-
-    try {
-      switch (mode) {
-        case CaptureMode.singleRawDng:
-          final dngBytes = _bridge.exportSyntheticDng(
-            scene: scene,
-            width: width,
-            height: height,
-            iso: recipe.iso,
-            shutterSpeedS: state.shutterSpeedS,
-            focusDistanceM: state.focusDistanceM,
-          );
-          final metadata = _bridge.inspectDngMetadata(dngBytes);
-          final developed = _bridge.developDngFileBytes(
-            dngBytes: dngBytes,
-            recipe: recipe,
-            stockId: stockId,
-          );
-          _recordCapture(
-            mode: mode,
-            stockPreset: stockPreset,
-            recipe: recipe,
-            developed: developed,
-            rawMetadata: metadata,
-            summary:
-                'Developed 16-bit DNG (${width}x$height, ${metadata.cfaPattern}) in ${developed.processingTimeMs.toStringAsFixed(1)} ms',
-          );
-        case CaptureMode.singleFilmJpeg:
-          final simFrame = _bridge.renderSimulatedViewfinderFrame(
-            scene: scene,
-            width: width,
-            height: height,
-            recipe: recipe,
-            stockId: stockId,
-            iso: recipe.iso,
-            shutterSpeedS: state.shutterSpeedS,
-            focusDistanceM: state.focusDistanceM,
-            timeSec: state.simulationTimeSec,
-            useBayerRawPipeline: false,
-          );
-          final developed = _bridge.developEncodedPhoto(
-            encodedBytes: simFrame.ungradedBmpBytes,
-            recipe: recipe,
-            stockId: stockId,
-          );
-          _recordCapture(
-            mode: mode,
-            stockPreset: stockPreset,
-            recipe: recipe,
-            developed: developed,
-            summary:
-                'Encoded ICC-profiled Film JPEG (${(developed.jpegBytes.length / 1024).toStringAsFixed(1)} KB) in ${developed.processingTimeMs.toStringAsFixed(1)} ms',
-          );
-        case CaptureMode.burstStack4x:
-          // Capture 4 temporal RAW DNG frames and merge them via Rust mergeAndDevelopBurst.
-          final burstFrames = <Uint8List>[];
-          for (var i = 0; i < AppConstants.burstFrameCount; i++) {
-            final dng = _bridge.exportSyntheticDng(
-              scene: scene,
-              width: AppConstants.viewfinderDefaultWidth,
-              height: AppConstants.viewfinderDefaultHeight,
-              iso: recipe.iso,
-              shutterSpeedS: state.shutterSpeedS,
-              focusDistanceM: state.focusDistanceM,
-            );
-            burstFrames.add(dng);
-          }
-          final mergedDeveloped = _bridge.mergeAndDevelopBurst(
-            frames: burstFrames,
-            width: AppConstants.viewfinderDefaultWidth,
-            height: AppConstants.viewfinderDefaultHeight,
-            recipe: recipe,
-            stockId: stockId,
-          );
-          final dngMeta = mergedDeveloped.dngBytes != null
-              ? _bridge.inspectDngMetadata(mergedDeveloped.dngBytes!)
-              : state.inspectedDngMetadata;
-          _recordCapture(
-            mode: mode,
-            stockPreset: stockPreset,
-            recipe: recipe,
-            developed: mergedDeveloped,
-            rawMetadata: dngMeta,
-            summary:
-                'Stacked & merged 4× 16-bit Bayer RAW frames (+6 dB SNR) in ${mergedDeveloped.processingTimeMs.toStringAsFixed(1)} ms',
-          );
-        case CaptureMode.bracketHdr3x:
-          // Synthesize 3 bracketed 16-bit RAW DNG exposures (-1.5 EV, 0.0 EV, +1.5 EV)
-          // and merge them through Rust's multi-frame RAW burst pipeline with AgX tonemapping.
-          final hdrRecipe = recipe.copyWith(
-            hdrIntensity: recipe.hdrIntensity > 0.05 ? recipe.hdrIntensity : 0.65,
-            localTonemapStrength: recipe.localTonemapStrength > 0.05
-                ? recipe.localTonemapStrength
-                : 0.55,
-            tonemapMode: TonemapCurveMode.agxDefault.id,
-          );
-          const bracketMultipliers = <double>[0.35355339, 1.0, 2.82842712];
-          final bracketFrames = <Uint8List>[];
-          for (final mult in bracketMultipliers) {
-            final bracketShutter =
-                (state.shutterSpeedS * mult).clamp(1.0 / 8000.0, 1.0);
-            final dng = _bridge.exportSyntheticDng(
-              scene: scene,
-              width: AppConstants.viewfinderDefaultWidth,
-              height: AppConstants.viewfinderDefaultHeight,
-              iso: hdrRecipe.iso,
-              shutterSpeedS: bracketShutter,
-              focusDistanceM: state.focusDistanceM,
-            );
-            bracketFrames.add(dng);
-          }
-          final mergedHdr = _bridge.mergeAndDevelopBurst(
-            frames: bracketFrames,
-            width: AppConstants.viewfinderDefaultWidth,
-            height: AppConstants.viewfinderDefaultHeight,
-            recipe: hdrRecipe,
-            stockId: stockId,
-          );
-          final metadata = mergedHdr.dngBytes != null
-              ? _bridge.inspectDngMetadata(mergedHdr.dngBytes!)
-              : state.inspectedDngMetadata;
-          _recordCapture(
-            mode: mode,
-            stockPreset: stockPreset,
-            recipe: hdrRecipe,
-            developed: mergedHdr,
-            rawMetadata: metadata,
-            summary:
-                'Merged 3× (±1.5 EV) AgX HDR RAW bracket (${mergedHdr.scopes.dynamicRangeStops.toStringAsFixed(1)} stops DR) in ${mergedHdr.processingTimeMs.toStringAsFixed(1)} ms',
-          );
-      }
-    } on Object catch (err) {
-      state = state.copyWith(
-        captureStatus: CaptureStatusFailed(errorMessage: err.toString()),
-      );
-    }
+    unawaited(FilmicShutterOps.executeShutterCapture(
+      bridge: _bridge,
+      cameraService: _cameraService,
+      state: state,
+      updateState: (fn) => state = fn(state),
+      recordCapture: _recordCapture,
+    ));
   }
 
   /// Re-develops the currently selected capture in the Darkroom using the active [FilmRecipe].
@@ -814,28 +675,14 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
 
   /// Parses, validates, and activates a custom `.cube` 3D LUT in Rust
   /// and refreshes the live viewfinder immediately.
-  CustomLutSummary? importCustomCubeLut(String cubeText) {
-    try {
-      final summary = _bridge.parseCustomCubeLut(cubeText);
-      state = state.copyWith(
-        customLutSummary: summary.latticePoints > 0 ? summary : null,
-        clearCustomLutSummary: summary.latticePoints == 0,
-        captureStatus: CaptureStatusSucceeded(
-          summary: summary.latticePoints > 0
-              ? 'Applied 3D LUT "${summary.title}" (${summary.dimension}³)'
-              : 'Cleared custom 3D LUT; restored built-in film stock LUT',
-          processingTimeMs: 0.5,
-        ),
+  CustomLutSummary? importCustomCubeLut(String cubeText) =>
+      FilmicRecipeStudioOps.importCustomCubeLut(
+        cubeText: cubeText,
+        bridge: _bridge,
+        state: state,
+        updateState: (fn) => state = fn(state),
+        refreshViewfinder: _refreshViewfinder,
       );
-      _refreshViewfinder();
-      return summary;
-    } on Object catch (err) {
-      state = state.copyWith(
-        captureStatus: CaptureStatusFailed(errorMessage: err.toString()),
-      );
-      return null;
-    }
-  }
 
   /// Loads a `.cube` 3D LUT file from disk and applies it to the grading pipeline.
   CustomLutSummary? importCustomCubeLutFromFile(String filePath) {
@@ -862,32 +709,14 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
 
   /// Saves/exports the active [FilmRecipe] to a `.filmic` file on disk (or browser download)
   /// and refreshes the saved `.filmic` recipe library.
-  String? saveActiveRecipeAsFilmicFile({String? customPath}) {
-    try {
-      final serialized = _bridge.toJson(state.activeRecipe);
-      final savedPath = _recipeIo.saveRecipeToFilmicFile(
-        recipe: state.activeRecipe,
-        serializedFilmicJson: serialized,
+  String? saveActiveRecipeAsFilmicFile({String? customPath}) =>
+      FilmicRecipeStudioOps.saveActiveRecipeAsFilmicFile(
+        bridge: _bridge,
+        recipeIo: _recipeIo,
+        state: state,
+        updateState: (fn) => state = fn(state),
         customPath: customPath,
       );
-      final updatedList = _recipeIo.listSavedFilmicRecipes(_bridge.fromJson);
-      state = state.copyWith(
-        savedFilmicRecipes: updatedList,
-        lastSavedFilmicPath: savedPath,
-        lastExportedDeepLink: _bridge.encodeDeepLink(state.activeRecipe),
-        captureStatus: CaptureStatusSucceeded(
-          summary: 'Saved "${state.activeRecipe.name}" to library',
-          processingTimeMs: 0.4,
-        ),
-      );
-      return savedPath;
-    } on Object catch (err) {
-      state = state.copyWith(
-        captureStatus: CaptureStatusFailed(errorMessage: err.toString()),
-      );
-      return null;
-    }
-  }
 
   /// Copies the active `.filmic` recipe document JSON to the clipboard for sharing.
   Future<String> copyActiveRecipeFilmicJsonToClipboard() async {
@@ -964,116 +793,59 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
   bool importRecipeDeepLinkOrJson(
     String input, {
     bool saveToLibrary = false,
-  }) {
-    final trimmed = input.trim();
-    if (trimmed.isEmpty) {
-      state = state.copyWith(
-        captureStatus: const CaptureStatusFailed(
-          errorMessage: 'Provide a .filmic file path, .filmic JSON, or filmic:// link',
-        ),
+  }) =>
+      FilmicRecipeStudioOps.importRecipeDeepLinkOrJson(
+        input: input,
+        bridge: _bridge,
+        recipeIo: _recipeIo,
+        state: state,
+        onApplyRecipe: updateRecipe,
+        updateState: (fn) => state = fn(state),
+        saveToLibrary: saveToLibrary,
       );
-      return false;
-    }
-    try {
-      final imported =
-          trimmed.startsWith(AppConstants.recipeDeepLinkSchemePrefix)
-              ? _bridge.decodeDeepLink(trimmed)
-              : _bridge.fromJson(trimmed);
-      updateRecipe(imported);
-      if (saveToLibrary) {
-        saveActiveRecipeAsFilmicFile();
-      } else {
-        final updatedList = _recipeIo.listSavedFilmicRecipes(_bridge.fromJson);
-        state = state.copyWith(
-          savedFilmicRecipes: updatedList,
-          captureStatus: CaptureStatusSucceeded(
-            summary:
-                'Imported "${imported.name}" (${AppConstants.filmicFileExtension})',
-            processingTimeMs: 0.4,
-          ),
-        );
-      }
-      return true;
-    } on Object catch (err) {
-      state = state.copyWith(
-        captureStatus: CaptureStatusFailed(errorMessage: err.toString()),
-      );
-      return false;
-    }
-  }
 
-  /// Exports the currently selected Darkroom capture as a `.jpg` + `.filmic` sidecar (+ `.dng` if RAW).
-  ExportedPhotoBundle? exportSelectedCaptureBundle({String? exportDirOverride}) {
-    final current = state.selectedCapture;
-    if (current == null) {
-      return null;
-    }
-    try {
-      final serializedFilmic = _bridge.toJson(current.recipeSnapshot);
-      final bundle = _recipeIo.exportCaptureBundle(
-        frameId: current.id,
-        jpegBytes: current.developedResult.jpegBytes,
-        serializedFilmicJson: serializedFilmic,
-        dngBytes: current.developedResult.dngBytes,
+  /// Exports the currently selected Darkroom capture as a `.jpg` + `.filmic` sidecar (+ `.dng` if RAW)
+  /// and opens the native iOS / Android Share Sheet & Photos export.
+  ExportedPhotoBundle? exportSelectedCaptureBundle(
+          {String? exportDirOverride}) =>
+      FilmicRecipeStudioOps.exportSelectedCaptureBundle(
+        bridge: _bridge,
+        recipeIo: _recipeIo,
+        shareService: _shareService,
+        state: state,
+        updateState: (fn) => state = fn(state),
         exportDirOverride: exportDirOverride,
       );
-      state = state.copyWith(
-        lastExportedBundle: bundle,
-        captureStatus: CaptureStatusSucceeded(
-          summary:
-              'Exported ${bundle.jpgPath}${bundle.dngPath != null ? ", ${bundle.dngPath}" : ""} & ${bundle.filmicSidecarPath}',
-          processingTimeMs: 0.8,
-        ),
+
+  /// Shares the currently selected photo and its film recipe via the native Share Sheet.
+  Future<bool> shareSelectedCapture() =>
+      FilmicRecipeStudioOps.shareSelectedCapture(
+        bridge: _bridge,
+        recipeIo: _recipeIo,
+        shareService: _shareService,
+        state: state,
+        updateState: (fn) => state = fn(state),
       );
-      return bundle;
-    } on Object catch (err) {
-      state = state.copyWith(
-        captureStatus: CaptureStatusFailed(errorMessage: err.toString()),
+
+  /// Shares the active recipe deep link and metadata via the native Share Sheet.
+  Future<bool> shareActiveRecipe() => FilmicRecipeStudioOps.shareActiveRecipe(
+        bridge: _bridge,
+        recipeIo: _recipeIo,
+        shareService: _shareService,
+        state: state,
       );
-      return null;
-    }
-  }
 
   /// Imports an external `.dng`, `.jpg`, `.png`, or `.bmp` file from disk into the Darkroom roll
   /// and develops it with the active [FilmRecipe].
-  bool importExternalPhotoFile(String filePath) {
-    final trimmed = filePath.trim();
-    if (trimmed.isEmpty) {
-      return false;
-    }
-    try {
-      final bytes = _recipeIo.readBinaryFile(trimmed);
-      final isDng = trimmed.toLowerCase().endsWith('.dng');
-      final RawMetadataInfo? metadata =
-          isDng ? _bridge.inspectDngMetadata(bytes) : null;
-      final developed = isDng
-          ? _bridge.developDngFileBytes(
-              dngBytes: bytes,
-              recipe: state.activeRecipe,
-              stockId: state.activeStockId,
-            )
-          : _bridge.developEncodedPhoto(
-              encodedBytes: bytes,
-              recipe: state.activeRecipe,
-              stockId: state.activeStockId,
-            );
-      _recordCapture(
-        mode: isDng ? CaptureMode.singleRawDng : CaptureMode.singleFilmJpeg,
-        stockPreset: state.activeStockPreset,
-        recipe: state.activeRecipe,
-        developed: developed,
-        rawMetadata: metadata,
-        summary:
-            'Imported & developed $trimmed (${developed.width}x${developed.height}) in ${developed.processingTimeMs.toStringAsFixed(1)} ms',
+  bool importExternalPhotoFile(String filePath) =>
+      FilmicRecipeStudioOps.importExternalPhotoFile(
+        filePath: filePath,
+        bridge: _bridge,
+        recipeIo: _recipeIo,
+        state: state,
+        recordCapture: _recordCapture,
+        updateState: (fn) => state = fn(state),
       );
-      return true;
-    } on Object catch (err) {
-      state = state.copyWith(
-        captureStatus: CaptureStatusFailed(errorMessage: err.toString()),
-      );
-      return false;
-    }
-  }
 
   void _recordCapture({
     required CaptureMode mode,

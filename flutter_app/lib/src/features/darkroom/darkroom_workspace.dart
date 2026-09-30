@@ -179,13 +179,21 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace> {
           const SizedBox(width: LayoutConstants.space6),
           _TopActionPill(
             buttonKey: const Key('darkroom_toggle_deeplink_button'),
-            label: 'Share',
+            label: 'Recipe',
             isActive: _showDeepLinkBar,
             onTap: () {
               _deepLinkController.text =
                   studioState.lastExportedDeepLink ?? '';
               setState(() => _showDeepLinkBar = !_showDeepLinkBar);
             },
+          ),
+          const SizedBox(width: LayoutConstants.space6),
+          _TopActionPill(
+            buttonKey: const Key('darkroom_share_photo_button'),
+            label: 'Share',
+            isActive: false,
+            accentColor: FilmicColors.tungstenBlueInfo,
+            onTap: controller.shareSelectedCapture,
           ),
         ],
       ),
@@ -326,6 +334,7 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace> {
                   final link =
                       await controller.copyActiveRecipeDeepLinkToClipboard();
                   _deepLinkController.text = link;
+                  await controller.shareActiveRecipe();
                 },
               ),
               _TopActionPill(

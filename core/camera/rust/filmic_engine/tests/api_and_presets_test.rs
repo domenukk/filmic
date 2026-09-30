@@ -53,6 +53,8 @@ const LUT_SIZE_2: usize = 2;
 const LUT_SIZE_3: usize = 3;
 const EPSILON_F32: f32 = 1e-4;
 const FULL_CLIP_RATIO_MIN: f32 = 0.99;
+const MIN_BALANCED_LUMA_IRE: f32 = 25.0;
+const MAX_BALANCED_SHADOW_CLIP: f32 = 0.25;
 const MAX_U8: u8 = 255;
 const MID_U8: u8 = 128;
 const EXTREME_TEMP_K: f32 = 99_999.0;
@@ -333,6 +335,31 @@ fn test_api_endpoints_recipes_deep_links_and_viewfinder() {
         .expect("render_live_viewfinder_frame should succeed");
         assert!(vf.graded_bmp_bytes.starts_with(&BMP_MAGIC));
     }
+
+    let chrome64 = get_preset_by_id(FilmStockId::Kodachrome64);
+    let chrome_vf = render_live_viewfinder_frame(
+        SyntheticScenePreset::ColorCheckerStudio,
+        TEST_WIDTH,
+        TEST_HEIGHT,
+        chrome64.recipe.clone(),
+        Some(FilmStockId::Kodachrome64),
+        chrome64.recipe.iso,
+        TEST_SHUTTER_S,
+        TEST_FOCUS_M,
+        0.0,
+        true,
+    )
+    .expect("Kodachrome64 Bayer RAW viewfinder should render");
+    assert!(
+        chrome_vf.scopes.mean_luma_ire >= MIN_BALANCED_LUMA_IRE,
+        "Expected balanced mean luma IRE >= {MIN_BALANCED_LUMA_IRE}, got {}",
+        chrome_vf.scopes.mean_luma_ire
+    );
+    assert!(
+        chrome_vf.scopes.shadow_clipping_ratio <= MAX_BALANCED_SHADOW_CLIP,
+        "Expected shadow clipping ratio <= {MAX_BALANCED_SHADOW_CLIP}, got {}",
+        chrome_vf.scopes.shadow_clipping_ratio
+    );
     assert!(
         render_live_viewfinder_frame(
             SyntheticScenePreset::ColorCheckerStudio,

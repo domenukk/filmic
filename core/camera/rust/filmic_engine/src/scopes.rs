@@ -33,8 +33,15 @@ const SHADOW_CLIP_MAX_BIN: usize = 5;
 const HIGHLIGHT_CLIP_MIN_BIN: usize = 250;
 const OPTIMAL_SUBJECT_FOCUS_M: f32 = 1.2;
 const OPTIMAL_BACKGROUND_FOCUS_M: f32 = 4.5;
-const BASE_ISO_REFERENCE: f32 = 400.0;
+const BASE_ISO_REFERENCE: f32 = 100.0;
 const BASE_SHUTTER_REFERENCE_S: f32 = 1.0 / 125.0;
+const BAYER_EXPOSURE_GAMMA: f32 = 0.35;
+const BAYER_MIN_EXPOSURE_GAIN: f32 = 0.72;
+const BAYER_MAX_EXPOSURE_GAIN: f32 = 2.40;
+const BAYER_SENSOR_FLOOR: f32 = 0.20;
+const BAYER_SENSOR_SPAN: f32 = 0.80;
+const BAYER_SENSOR_GAMMA: f32 = 1.10;
+const BAYER_SHOULDER_ROLLOFF: f32 = 0.20;
 const U16_MAX_F32: f32 = 65535.0;
 const DAYLIGHT_REFERENCE_K: f32 = 5500.0;
 
@@ -244,7 +251,9 @@ pub fn compute_frame_scopes(
     let mut col_counts: Vec<usize> = vec![0; col_count];
 
     for (px_idx, rgb) in rgb_bytes[..expected_len]
-        .chunks_exact(RGB_CHANNELS)
+        .as_chunks::<RGB_CHANNELS>()
+        .0
+        .iter()
         .enumerate()
     {
         let red_u8 = rgb[0];
@@ -509,9 +518,11 @@ pub fn generate_synthetic_bayer_16bit_le(
     let img_h = height.max(2) as usize;
     let mut raw_bytes = Vec::with_capacity(img_w * img_h * 2);
 
-    let exposure_gain = ((iso.max(25) as f32 / BASE_ISO_REFERENCE)
-        * (shutter_speed_s.max(1.0 / 16000.0) / BASE_SHUTTER_REFERENCE_S))
-        .clamp(0.15, 6.0);
+    let raw_exposure = (iso.max(25) as f32 / BASE_ISO_REFERENCE)
+        * (shutter_speed_s.max(1.0 / 16000.0) / BASE_SHUTTER_REFERENCE_S);
+    let exposure_gain = raw_exposure
+        .powf(BAYER_EXPOSURE_GAMMA)
+        .clamp(BAYER_MIN_EXPOSURE_GAIN, BAYER_MAX_EXPOSURE_GAIN);
     let subject_defocus =
         ((focus_distance_m - OPTIMAL_SUBJECT_FOCUS_M).abs() / 2.5).clamp(0.0, 1.0);
     let bg_defocus = ((focus_distance_m - OPTIMAL_BACKGROUND_FOCUS_M).abs() / 3.5).clamp(0.0, 1.0);
@@ -542,8 +553,11 @@ pub fn generate_synthetic_bayer_16bit_le(
                 _ => rgb[2],
             };
             // Map scene reflectance into balanced sensor photon counts for the RAW grading pipeline
-            let sensor_signal = (0.16 + 0.84 * cfa_val.max(0.0).powf(1.25)) * exposure_gain;
-            let normalized = (sensor_signal / (1.0 + 0.22 * sensor_signal)).clamp(0.0, 1.0);
+            let sensor_signal = (BAYER_SENSOR_FLOOR
+                + BAYER_SENSOR_SPAN * cfa_val.max(0.0).powf(BAYER_SENSOR_GAMMA))
+                * exposure_gain;
+            let normalized =
+                (sensor_signal / (1.0 + BAYER_SHOULDER_ROLLOFF * sensor_signal)).clamp(0.0, 1.0);
             let sample_u16 = (normalized * U16_MAX_F32) as u16;
             raw_bytes.extend_from_slice(&sample_u16.to_le_bytes());
         }

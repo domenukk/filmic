@@ -31,7 +31,9 @@ class ViewfinderCanvas extends StatelessWidget {
     this.showMiniHistogram = false,
     this.showLevelIndicator = false,
     this.rollAngleDegrees = 0.0,
+    this.focusTapPoint,
     this.onSelectLens,
+    this.onTapFocusPoint,
   });
 
   final Uint8List gradedBmpBytes;
@@ -49,8 +51,10 @@ class ViewfinderCanvas extends StatelessWidget {
   final bool showMiniHistogram;
   final bool showLevelIndicator;
   final double rollAngleDegrees;
+  final Offset? focusTapPoint;
   final ValueChanged<double> onUpdateSplitRatio;
   final ValueChanged<FocalLensPreset>? onSelectLens;
+  final ValueChanged<Offset>? onTapFocusPoint;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +69,20 @@ class ViewfinderCanvas extends StatelessWidget {
           builder: (context, constraints) {
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
+              onTapUp: onTapFocusPoint != null
+                  ? (details) {
+                      if (constraints.maxWidth > 0 &&
+                          constraints.maxHeight > 0) {
+                        final nx = (details.localPosition.dx /
+                                constraints.maxWidth)
+                            .clamp(0.0, 1.0);
+                        final ny = (details.localPosition.dy /
+                                constraints.maxHeight)
+                            .clamp(0.0, 1.0);
+                        onTapFocusPoint!(Offset(nx, ny));
+                      }
+                    }
+                  : null,
               onHorizontalDragUpdate: splitCompareEnabled
                   ? (details) {
                       if (constraints.maxWidth > 0) {
@@ -139,6 +157,36 @@ class ViewfinderCanvas extends StatelessWidget {
                       child: _CurtainPill(label: stockName ?? stockCode),
                     ),
                   ],
+                  if (focusTapPoint != null)
+                    Positioned(
+                      left: constraints.maxWidth * focusTapPoint!.dx - 28.0,
+                      top: constraints.maxHeight * focusTapPoint!.dy - 28.0,
+                      child: IgnorePointer(
+                        child: Container(
+                          width: 56.0,
+                          height: 56.0,
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: FilmicColors.brassDialAccent,
+                              width: 1.5,
+                            ),
+                            borderRadius: BorderRadius.circular(
+                              LayoutConstants.radiusSmall,
+                            ),
+                          ),
+                          child: Center(
+                            child: Container(
+                              width: 4.0,
+                              height: 4.0,
+                              decoration: const BoxDecoration(
+                                color: FilmicColors.brassDialAccent,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   if (onSelectLens != null)
                     Positioned(
                       left: 0,

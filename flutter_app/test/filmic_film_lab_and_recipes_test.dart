@@ -412,7 +412,10 @@ void main() {
             .read(filmicStudioControllerProvider)
             .activeRecipe
             .temperature;
-        await tester.tap(find.byKey(const Key('dial_tab_whiteBalanceK')));
+        final wbDialFinder = find.byKey(const Key('dial_tab_whiteBalanceK'));
+        await tester.ensureVisible(wbDialFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(wbDialFinder);
         await tester.pumpAndSettle();
         await tester.tap(stepPlusBtn);
         await tester.pumpAndSettle();
@@ -427,7 +430,10 @@ void main() {
         // Step Focus Distance dial.
         final initialFocus =
             container.read(filmicStudioControllerProvider).focusDistanceM;
-        await tester.tap(find.byKey(const Key('dial_tab_focusDistance')));
+        final focusDialFinder = find.byKey(const Key('dial_tab_focusDistance'));
+        await tester.ensureVisible(focusDialFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(focusDialFinder);
         await tester.pumpAndSettle();
         await tester.tap(stepPlusBtn);
         await tester.pumpAndSettle();

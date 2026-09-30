@@ -1,3 +1,5 @@
+import 'dart:async' show Timer;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -49,6 +51,8 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
   bool _showMiniHistogram = false;
   bool _showLiveScopes = false;
   bool _showLevel = false;
+  Offset? _focusReticlePoint;
+  Timer? _focusReticleTimer;
 
   @override
   void initState() {
@@ -63,6 +67,7 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
 
   @override
   void dispose() {
+    _focusReticleTimer?.cancel();
     _shutterAnimController.dispose();
     super.dispose();
   }
@@ -160,6 +165,7 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
                 controller.selectCaptureMode(modes[nextIdx]);
               },
               onSelectScene: controller.selectScenePreset,
+              onToggleCameraSource: controller.toggleFeedSourceMode,
             ),
             Expanded(
               child: RepaintBoundary(
@@ -188,6 +194,20 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
                   showLevelIndicator: _showLevel,
                   onUpdateSplitRatio: controller.setSplitCompareRatio,
                   onSelectLens: controller.selectLensPreset,
+                  focusTapPoint: _focusReticlePoint,
+                  onTapFocusPoint: (offset) {
+                    setState(() {
+                      _focusReticlePoint = offset;
+                    });
+                    _focusReticleTimer?.cancel();
+                    _focusReticleTimer =
+                        Timer(const Duration(milliseconds: 1500), () {
+                      if (mounted) {
+                        setState(() => _focusReticlePoint = null);
+                      }
+                    });
+                    controller.setFocusPoint(offset.dx, offset.dy);
+                  },
                 ),
               ),
             ),

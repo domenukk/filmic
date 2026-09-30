@@ -1,6 +1,8 @@
+import '../core/models/camera_state.dart' show NativePhotoCapture;
 import 'camera_feed_io.dart'
     if (dart.library.js_interop) 'camera_feed_web.dart';
 
+export '../core/models/camera_state.dart' show NativePhotoCapture;
 export 'camera_feed_io.dart'
     if (dart.library.js_interop) 'camera_feed_web.dart';
 
@@ -26,8 +28,26 @@ class CrossPlatformCameraService {
         targetHeight: height,
       );
 
+  void setFrameCallback(void Function()? onFrame) {
+    _webController.onFrameAvailable = onFrame;
+  }
+
   CapturedRgbCameraFrame? pollLiveCameraRgbFrame() =>
       _webController.grabCurrentRgbFrame();
 
   void disableLiveCamera() => _webController.stopVideoStream();
+
+  Future<bool> setFocusDistance(double distanceM) =>
+      _webController.setFocusDistance(distanceM);
+
+  Future<bool> setAutoFocus() => _webController.setAutoFocus();
+
+  Future<bool> setFocusPoint({required double x, required double y}) =>
+      _webController.setFocusPoint(x: x, y: y);
+
+  Future<bool> setZoomFactor(double factor) =>
+      _webController.setZoomFactor(factor);
+
+  Future<NativePhotoCapture?> captureStillPhoto({bool isRaw = false}) =>
+      _webController.captureStillPhoto(isRaw: isRaw);
 }

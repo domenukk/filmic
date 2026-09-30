@@ -33,6 +33,7 @@ class TopTelemetryPlate extends StatelessWidget {
     required this.onToggleSplitCompare,
     required this.onCycleCaptureMode,
     required this.onSelectScene,
+    this.onToggleCameraSource,
   });
 
   final FilmicStudioState studioState;
@@ -54,6 +55,7 @@ class TopTelemetryPlate extends StatelessWidget {
   final VoidCallback onToggleSplitCompare;
   final VoidCallback onCycleCaptureMode;
   final ValueChanged<SyntheticScenePreset> onSelectScene;
+  final VoidCallback? onToggleCameraSource;
 
   @override
   Widget build(BuildContext context) {
@@ -323,6 +325,17 @@ class TopTelemetryPlate extends StatelessWidget {
               activeColor: FilmicColors.brassDialAccent,
               onTap: onToggleBayerRaw,
             ),
+            if (onToggleCameraSource != null) ...<Widget>[
+              const SizedBox(width: LayoutConstants.space6),
+              _TopPill(
+                pillKey: const Key('assist_toggle_live_camera'),
+                label: 'Live Cam',
+                isActive: studioState.feedSourceMode ==
+                    CameraFeedSourceMode.webOrDeviceCamera,
+                activeColor: FilmicColors.rangefinderGreenOk,
+                onTap: onToggleCameraSource!,
+              ),
+            ],
             const SizedBox(width: LayoutConstants.space8),
             for (final scene in SyntheticScenePreset.values) ...<Widget>[
               _TopPill(

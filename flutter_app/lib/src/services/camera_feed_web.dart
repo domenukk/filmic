@@ -1,6 +1,8 @@
 import 'dart:js_interop';
 import 'dart:typed_data';
 
+import '../core/models/camera_state.dart' show NativePhotoCapture;
+
 import 'package:web/web.dart' as web;
 
 /// Captured RGB frame from a live hardware or Web `getUserMedia` camera stream.
@@ -26,6 +28,7 @@ class PlatformWebCameraController {
   int _width = 0;
   int _height = 0;
   bool _streaming = false;
+  void Function()? onFrameAvailable;
 
   bool get isSupported => true;
   bool get isStreaming => _streaming;
@@ -118,4 +121,18 @@ class PlatformWebCameraController {
     _ctx2d = null;
     _streaming = false;
   }
+
+  Future<bool> switchCamera() async => false;
+
+  Future<bool> setFocusDistance(double distanceM) async => true;
+
+  Future<bool> setAutoFocus() async => true;
+
+  Future<bool> setFocusPoint({required double x, required double y}) async =>
+      true;
+
+  Future<bool> setZoomFactor(double factor) async => true;
+
+  Future<NativePhotoCapture?> captureStillPhoto({bool isRaw = false}) async =>
+      null;
 }

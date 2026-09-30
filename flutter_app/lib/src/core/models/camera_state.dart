@@ -86,6 +86,7 @@ class FilmicStudioState {
     required this.awbAlgorithm,
     required this.shutterSpeedS,
     required this.focusDistanceM,
+    this.isAutoFocus = true,
     required this.useBayerRawPipeline,
     required this.splitCompareEnabled,
     required this.splitCompareRatio,
@@ -122,6 +123,7 @@ class FilmicStudioState {
 
   final double shutterSpeedS;
   final double focusDistanceM;
+  final bool isAutoFocus;
   final bool useBayerRawPipeline;
   final bool splitCompareEnabled;
   final double splitCompareRatio;
@@ -183,6 +185,7 @@ class FilmicStudioState {
     AwbAlgorithm? awbAlgorithm,
     double? shutterSpeedS,
     double? focusDistanceM,
+    bool? isAutoFocus,
     bool? useBayerRawPipeline,
     bool? splitCompareEnabled,
     double? splitCompareRatio,
@@ -218,6 +221,7 @@ class FilmicStudioState {
       awbAlgorithm: awbAlgorithm ?? this.awbAlgorithm,
       shutterSpeedS: shutterSpeedS ?? this.shutterSpeedS,
       focusDistanceM: focusDistanceM ?? this.focusDistanceM,
+      isAutoFocus: isAutoFocus ?? this.isAutoFocus,
       useBayerRawPipeline: useBayerRawPipeline ?? this.useBayerRawPipeline,
       splitCompareEnabled: splitCompareEnabled ?? this.splitCompareEnabled,
       splitCompareRatio: splitCompareRatio ?? this.splitCompareRatio,
@@ -236,4 +240,19 @@ class FilmicStudioState {
       inspectedDngMetadata: inspectedDngMetadata ?? this.inspectedDngMetadata,
     );
   }
+}
+
+/// Uncompressed or raw still capture bundle delivered from native camera hardware.
+class NativePhotoCapture {
+  const NativePhotoCapture({
+    required this.bytes,
+    required this.width,
+    required this.height,
+    required this.isRaw,
+  });
+
+  final Uint8List bytes;
+  final int width;
+  final int height;
+  final bool isRaw;
 }

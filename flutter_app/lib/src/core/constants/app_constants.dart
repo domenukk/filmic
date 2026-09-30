@@ -14,8 +14,29 @@ abstract final class AppConstants {
   static const String linuxSoName = 'libfilmic_engine.so';
   static const String macosDylibName = 'libfilmic_engine.dylib';
   static const String windowsDllName = 'filmic_engine.dll';
+  static const String iosFrameworkRelativePath =
+      'Frameworks/filmic_engine.framework/filmic_engine';
+  static const String iosFrameworkLoaderPath =
+      'filmic_engine.framework/filmic_engine';
 
   static const String envLibPathKey = 'FILMIC_ENGINE_LIB_PATH';
+
+  // Native hardware camera platform channels & method names.
+  static const String cameraMethodChannel = 'co.dmnk.filmic/camera';
+  static const String cameraFramesMessageChannel =
+      'co.dmnk.filmic/camera_frames';
+  static const String methodStartCamera = 'startCamera';
+  static const String methodStopCamera = 'stopCamera';
+  static const String methodSwitchCamera = 'switchCamera';
+  static const String methodIsCameraAvailable = 'isAvailable';
+  static const String methodSetFocusDistance = 'setFocusDistance';
+  static const String methodSetAutoFocus = 'setAutoFocus';
+  static const String methodSetFocusPoint = 'setFocusPoint';
+  static const String methodSetZoomFactor = 'setZoomFactor';
+  static const String methodCaptureStillPhoto = 'captureStillPhoto';
+  static const String methodShareFiles = 'shareFiles';
+  static const String methodShareText = 'shareText';
+  static const String methodSaveImageToPhotos = 'saveImageToPhotos';
 
   static const List<String> desktopLibrarySearchPaths = <String>[
     '../target/release/libfilmic_engine.so',

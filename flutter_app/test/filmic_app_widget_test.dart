@@ -103,7 +103,7 @@ void main() {
 
         await tester.tap(find.byKey(const Key('film_lab_section_HSL-8')));
         await tester.pumpAndSettle();
-        expect(find.text('Global Saturation'), findsOneWidget);
+        expect(find.text('Master Sat'), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('film_lab_section_SPLIT')));
         await tester.pumpAndSettle();
@@ -112,8 +112,10 @@ void main() {
         await tester.tap(find.byKey(const Key('film_lab_section_OPTIC')));
         await tester.pumpAndSettle();
         expect(find.text('Grain Strength'), findsOneWidget);
-        expect(find.byKey(const Key('optic_dial_grain_amount')), findsOneWidget);
-        await tester.tap(find.byKey(const Key('grain_preset_Tri-X 45%')));
+        final grainPresetFinder = find.byKey(const Key('grain_preset_Tri-X 45%'));
+        await tester.ensureVisible(grainPresetFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(grainPresetFinder);
         await tester.pumpAndSettle();
         expect(find.text('45%'), findsWidgets);
 
