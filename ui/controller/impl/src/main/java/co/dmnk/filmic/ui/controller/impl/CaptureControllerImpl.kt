@@ -218,17 +218,26 @@ class CaptureControllerImpl(
                     if (jpegData != null && jpegData.isNotEmpty()) {
                         saveJpegBytes(jpegData, saveLocation, contentResolver)
                     } else {
-                        throw Exception("Hi-Res Burst failed: no frames")
+                        Log.w(
+                            TAG,
+                            "RAW_SENSOR burst buffer empty or unsupported on this lens; " +
+                                "falling back to hardware JPEG capture stack"
+                        )
+                        val fallbackResults = cameraSystem.takePicture(
+                            contentResolver,
+                            saveLocation
+                        ) {}
+                        fallbackResults.savedUri ?: android.net.Uri.EMPTY
                     }
                 },
-                onSuccess = {
+                onSuccess = { savedUri ->
                     val event = if (progress != null) {
-                        ImageCaptureEvent.SequentialImageSaved(android.net.Uri.EMPTY, progress)
+                        ImageCaptureEvent.SequentialImageSaved(savedUri, progress)
                     } else {
                         if (saveLocation is SaveLocation.Cache) {
-                            ImageCaptureEvent.SingleImageCached(android.net.Uri.EMPTY)
+                            ImageCaptureEvent.SingleImageCached(savedUri)
                         } else {
-                            ImageCaptureEvent.SingleImageSaved(android.net.Uri.EMPTY)
+                            ImageCaptureEvent.SingleImageSaved(savedUri)
                         }
                     }
                     captureEvents.trySend(event)

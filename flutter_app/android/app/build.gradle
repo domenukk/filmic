@@ -5,10 +5,65 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// ---- Rust engine (libfilmic_engine.so) -------------------------------------
+// The Dart side loads libfilmic_engine.so through flutter_rust_bridge; cargo-ndk
+// builds it for every packaged ABI into build/rustJniLibs (never src/main/jniLibs).
+
+/** Repository root holding the Cargo workspace (Cargo.toml + Cargo.lock). */
+def rustWorkspaceDir = file("../../..")
+def rustCrateName = "filmic_engine"
+def rustCrateDir = new File(rustWorkspaceDir, "core/camera/rust/filmic_engine")
+def rustJniLibsDir = layout.buildDirectory.dir("rustJniLibs")
+/** Parallel rustc jobs (host resource budget). */
+def rustBuildJobs = "4"
+/**
+ * NDK used by AGP and cargo-ndk. Pinned instead of `flutter.ndkVersion`
+ * (26.1.10909125), which is not installed on the build hosts.
+ */
+def androidNdkVersion = "27.0.12077973"
+
+/** Android ABI -> Rust target triple for the ABIs the engine ships on. */
+def rustAbiTriples = [
+    "arm64-v8a": "aarch64-linux-android",
+    "x86_64"   : "x86_64-linux-android",
+]
+/** Flutter `-Ptarget-platform` names -> Android ABI. */
+def flutterPlatformAbis = [
+    "android-arm"  : "armeabi-v7a",
+    "android-arm64": "arm64-v8a",
+    "android-x64"  : "x86_64",
+    "android-x86"  : "x86",
+]
+def flutterTargetPlatformProperty = "target-platform"
+
+/**
+ * ABIs to build: Flutter's requested target platforms that the engine ships
+ * on, or every engine ABI when Gradle runs without `-Ptarget-platform`.
+ */
+def requestedRustAbis = {
+    def requested = project.findProperty(flutterTargetPlatformProperty)
+    if (requested == null) {
+        return rustAbiTriples.keySet().toList()
+    }
+    def abis = requested.toString().split(",").collect { platform ->
+        def abi = flutterPlatformAbis[platform.trim()]
+        if (abi == null) {
+            throw new GradleException("Unknown Flutter target platform '${platform}'")
+        }
+        abi
+    }.findAll { rustAbiTriples.containsKey(it) }
+    if (abis.isEmpty()) {
+        throw new GradleException(
+            "target-platform '${requested}' has no ABI with a Rust engine build; " +
+            "supported: ${rustAbiTriples.keySet()}")
+    }
+    return abis
+}
+
 android {
     namespace = "com.example.filmic_flutter_ui"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = androidNdkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
@@ -28,6 +83,17 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Only ABIs with a Rust engine build are packaged; any other ABI
+        // would crash at RustLib.init.
+        ndk {
+            abiFilters.addAll(rustAbiTriples.keySet())
+        }
+    }
+
+    sourceSets {
+        main {
+            jniLibs.srcDirs += rustJniLibsDir
+        }
     }
 
     buildTypes {
@@ -36,6 +102,58 @@ android {
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.debug
         }
+    }
+}
+
+/** Fails with an actionable message when cargo-ndk or a Rust target is missing. */
+def checkRustToolchain = { List<String> abis ->
+    def cargoNdk = ["cargo", "ndk", "--version"].execute()
+    cargoNdk.waitFor()
+    if (cargoNdk.exitValue() != 0) {
+        throw new GradleException(
+            "cargo-ndk is required to package ${rustCrateName}: run `cargo install cargo-ndk`\n" +
+            cargoNdk.errorStream.text)
+    }
+    def rustup = ["rustup", "target", "list", "--installed"].execute()
+    rustup.waitFor()
+    if (rustup.exitValue() != 0) {
+        throw new GradleException("`rustup target list --installed` failed:\n${rustup.errorStream.text}")
+    }
+    def installed = rustup.inputStream.text.readLines()*.trim()
+    def missing = abis.collect { rustAbiTriples[it] }.findAll { !installed.contains(it) }
+    if (!missing.isEmpty()) {
+        throw new GradleException(
+            "Missing Rust targets for ${rustCrateName}: run `rustup target add ${missing.join(' ')}`")
+    }
+}
+
+def buildRustJniLibs = tasks.register("buildRustJniLibs", Exec) {
+    description = "Builds lib${rustCrateName}.so with cargo-ndk for the packaged ABIs."
+    def abis = requestedRustAbis()
+    inputs.dir(new File(rustCrateDir, "src"))
+    inputs.files(
+        new File(rustCrateDir, "Cargo.toml"),
+        new File(rustCrateDir, "build.rs"),
+        new File(rustWorkspaceDir, "Cargo.toml"),
+        new File(rustWorkspaceDir, "Cargo.lock"),
+    )
+    inputs.property("abis", abis)
+    outputs.dir(rustJniLibsDir)
+    workingDir = rustWorkspaceDir
+    environment("ANDROID_NDK_HOME", android.ndkDirectory.absolutePath)
+    commandLine(["cargo", "ndk"] +
+        abis.collectMany { ["-t", it] } +
+        ["--platform", flutter.minSdkVersion.toString(),
+         "-o", rustJniLibsDir.get().asFile.absolutePath,
+         "build", "--release", "--lib", "-p", rustCrateName, "-j", rustBuildJobs])
+    doFirst {
+        checkRustToolchain(abis)
+    }
+}
+
+tasks.configureEach { task ->
+    if (task.name ==~ /merge\w*JniLibFolders/) {
+        task.dependsOn(buildRustJniLibs)
     }
 }
 

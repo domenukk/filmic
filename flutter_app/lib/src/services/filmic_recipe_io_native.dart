@@ -1,57 +1,41 @@
+import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 
 import '../core/constants/app_constants.dart';
 import '../rust/recipe.dart';
 import 'filmic_recipe_io_service.dart';
+import 'storage_locations_io.dart';
 
-String _resolveRecipesDir(String? overrideDir) {
-  final path = (overrideDir != null && overrideDir.trim().isNotEmpty)
-      ? overrideDir.trim()
-      : AppConstants.defaultFilmicRecipesDir;
-  final dir = Directory(path);
-  if (!dir.existsSync()) {
-    dir.createSync(recursive: true);
-  }
-  return dir.path;
+/// Resolves a user-supplied path: bare file names live in [recipesDir],
+/// anything containing a path separator is used as given.
+File _resolveRecipeFile(String path, String recipesDir) {
+  final trimmed = path.trim();
+  final isBareName = !trimmed.contains('/') &&
+      !trimmed.contains(Platform.pathSeparator);
+  return File(isBareName ? joinStoragePath(recipesDir, trimmed) : trimmed);
 }
 
 String saveFilmicRecipePlatform({
   required FilmRecipe recipe,
   required String serializedFilmicJson,
+  required String recipesDir,
   String? customPath,
-  String? recipesDirOverride,
 }) {
-  final String targetPath;
-  if (customPath != null && customPath.trim().isNotEmpty) {
-    final normalized = AppConstants.ensureFilmicExtension(customPath.trim());
-    if (normalized.contains('/')) {
-      targetPath = normalized;
-    } else {
-      final baseDir = _resolveRecipesDir(recipesDirOverride);
-      targetPath = '$baseDir/$normalized';
-    }
-  } else {
-    final baseDir = _resolveRecipesDir(recipesDirOverride);
-    final fileName = AppConstants.slugifyFilmicFilename(recipe.name);
-    targetPath = '$baseDir/$fileName';
-  }
-
-  final file = File(targetPath);
-  file.parent.createSync(recursive: true);
-  file.writeAsStringSync(serializedFilmicJson, flush: true);
+  final fileName = (customPath != null && customPath.trim().isNotEmpty)
+      ? AppConstants.ensureFilmicExtension(customPath.trim())
+      : AppConstants.slugifyFilmicFilename(recipe.name);
+  final file = _resolveRecipeFile(fileName, recipesDir);
+  writeFileAtomically(file, utf8.encode(serializedFilmicJson));
   return file.path;
 }
 
 List<SavedFilmicRecipeEntry> listSavedFilmicRecipesPlatform({
   required FilmRecipe Function(String) decodeFn,
-  String? recipesDirOverride,
+  required String recipesDir,
 }) {
-  final baseDir = Directory(_resolveRecipesDir(recipesDirOverride));
-  if (!baseDir.existsSync()) {
-    return const <SavedFilmicRecipeEntry>[];
-  }
-
+  final baseDir = Directory(recipesDir);
   final entries = <SavedFilmicRecipeEntry>[];
   final files = baseDir
       .listSync()
@@ -78,8 +62,10 @@ List<SavedFilmicRecipeEntry> listSavedFilmicRecipesPlatform({
           rawFilmicContent: rawText,
         ),
       );
-    } on Object {
-      // Skip malformed files in directory scan without crashing the studio.
+    } on Object catch (err) {
+      debugPrint(
+        'filmic_recipe_io_native: skipping malformed .filmic file ${file.path}: $err',
+      );
     }
   }
   return entries;
@@ -87,9 +73,9 @@ List<SavedFilmicRecipeEntry> listSavedFilmicRecipesPlatform({
 
 bool deleteSavedFilmicRecipePlatform(
   String filePath, {
-  String? recipesDirOverride,
+  required String recipesDir,
 }) {
-  final file = File(filePath);
+  final file = _resolveRecipeFile(filePath, recipesDir);
   if (file.existsSync()) {
     file.deleteSync();
     return true;
@@ -97,8 +83,8 @@ bool deleteSavedFilmicRecipePlatform(
   return false;
 }
 
-String readTextFilePlatform(String filePath) {
-  final file = File(filePath.trim());
+String readTextFilePlatform(String filePath, {required String recipesDir}) {
+  final file = _resolveRecipeFile(filePath, recipesDir);
   if (!file.existsSync()) {
     throw FileSystemException('File does not exist', file.path);
   }
@@ -117,34 +103,32 @@ ExportedPhotoBundle exportCaptureBundlePlatform({
   required String frameId,
   required Uint8List jpegBytes,
   required String serializedFilmicJson,
+  required String exportDir,
   Uint8List? dngBytes,
-  String? exportDirOverride,
 }) {
-  final dirPath = (exportDirOverride != null && exportDirOverride.trim().isNotEmpty)
-      ? exportDirOverride.trim()
-      : AppConstants.defaultFilmicExportsDir;
-  final dir = Directory(dirPath);
-  if (!dir.existsSync()) {
-    dir.createSync(recursive: true);
-  }
+  final safeId = AppConstants.safeFileStem(frameId);
+  final jpgFile = File(
+    joinStoragePath(exportDir, '$safeId${AppConstants.jpegFileExtension}'),
+  );
+  writeFileAtomically(jpgFile, jpegBytes);
 
-  final safeId = frameId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
-  final jpgPath = '${dir.path}/$safeId.jpg';
-  File(jpgPath).writeAsBytesSync(jpegBytes, flush: true);
-
-  final filmicSidecarPath =
-      '${dir.path}/$safeId${AppConstants.filmicFileExtension}';
-  File(filmicSidecarPath).writeAsStringSync(serializedFilmicJson, flush: true);
+  final sidecarFile = File(
+    joinStoragePath(exportDir, '$safeId${AppConstants.filmicFileExtension}'),
+  );
+  writeFileAtomically(sidecarFile, utf8.encode(serializedFilmicJson));
 
   String? dngPath;
   if (dngBytes != null && dngBytes.isNotEmpty) {
-    dngPath = '${dir.path}/$safeId.dng';
-    File(dngPath).writeAsBytesSync(dngBytes, flush: true);
+    final dngFile = File(
+      joinStoragePath(exportDir, '$safeId${AppConstants.dngFileExtension}'),
+    );
+    writeFileAtomically(dngFile, dngBytes);
+    dngPath = dngFile.path;
   }
 
   return ExportedPhotoBundle(
-    jpgPath: jpgPath,
-    filmicSidecarPath: filmicSidecarPath,
+    jpgPath: jpgFile.path,
+    filmicSidecarPath: sidecarFile.path,
     dngPath: dngPath,
   );
 }

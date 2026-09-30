@@ -52,7 +52,15 @@ mod bayer {
 use bayer::{BayerDepth, Demosaic, RasterDepth, RasterMut};
 use rayon::prelude::*;
 
-use super::RgbBuffer;
+use super::{
+    RgbBuffer,
+    cfa::BayerCfa,
+    negative::{decode_raw_image, merge_mosaics, normalized_mosaic},
+};
+use crate::capture::{
+    error::{CaptureError, CaptureErrorKind},
+    transform::PixelSize,
+};
 
 pub const CFA_CHANNELS: usize = 4;
 pub const RGB_CHANNELS: u32 = 3;
@@ -60,9 +68,6 @@ pub const RGBA_CHANNELS: usize = 4;
 pub const SINGLE_FRAME: usize = 1;
 
 const JPEG_SOI_MARKER: &[u8] = &[0xFF, 0xD8];
-const CFA_NAME_BGGR_STR: &str = "BGGR";
-const CFA_NAME_GRBG_STR: &str = "GRBG";
-const CFA_NAME_GBRG_STR: &str = "GBRG";
 
 const BYTES_PER_U16_U32: u32 = 2;
 const BYTES_PER_U16_USIZE: usize = 2;
@@ -120,8 +125,11 @@ pub fn demosaic_raw<'a>(
     }
 
     let mut cursor = std::io::Cursor::new(file_bytes);
-    if let Ok(image) = rawloader::decode(&mut cursor) {
-        return demosaic_decoded_raw_image(image, buffer);
+    match rawloader::decode(&mut cursor) {
+        Ok(image) => return demosaic_decoded_raw_image(image, buffer),
+        Err(err) => {
+            log::debug!("rawloader decode skipped, attempting direct Bayer CFA demosaic: {err}");
+        }
     }
 
     // Direct Bayer CFA data: exactly width*height bytes (8-bit) or width*height*2 (16-bit)
@@ -158,12 +166,7 @@ fn demosaic_decoded_raw_image(
     let h = u32::try_from(image.height).map_err(|_| "RAW height overflows u32")?;
     *buffer = RgbBuffer::try_new_rgb(w, h)?;
 
-    let bayer_cfa = match image.cfa.name.as_str() {
-        CFA_NAME_BGGR_STR => bayer::CFA::BGGR,
-        CFA_NAME_GRBG_STR => bayer::CFA::GRBG,
-        CFA_NAME_GBRG_STR => bayer::CFA::GBRG,
-        _ => bayer::CFA::RGGB,
-    };
+    let bayer_cfa = bayer_crate_cfa(BayerCfa::from_rawloader(&image.cfa)?);
 
     match image.data {
         rawloader::RawImageData::Integer(ref mut data) => {
@@ -181,6 +184,31 @@ fn demosaic_decoded_raw_image(
         }
         rawloader::RawImageData::Float(_) => Err("Float raw data not supported".into()),
     }
+}
+
+/// The `bayer` crate layout for a [`BayerCfa`].
+const fn bayer_crate_cfa(cfa: BayerCfa) -> bayer::CFA {
+    match cfa {
+        BayerCfa::Rggb => bayer::CFA::RGGB,
+        BayerCfa::Bggr => bayer::CFA::BGGR,
+        BayerCfa::Grbg => bayer::CFA::GRBG,
+        BayerCfa::Gbrg => bayer::CFA::GBRG,
+    }
+}
+
+/// Demosaics a 16-bit little-endian RGGB mosaic (for example an
+/// [`AlignedMosaic`](super::negative::AlignedMosaic)) to 8-bit interleaved RGB on the CPU.
+///
+/// # Errors
+///
+/// Returns an error if the buffer is shorter than `width × height` samples or the size
+/// overflows.
+pub fn demosaic_rggb_u16_le(
+    u16_le_bytes: &[u8],
+    width: u32,
+    height: u32,
+) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    demosaic_bayer_u16_le(u16_le_bytes, width, height, bayer::CFA::RGGB)
 }
 
 fn demosaic_bayer_u16_le(
@@ -247,7 +275,7 @@ pub fn merge_burst_frames(
 
     let mut first_cursor = std::io::Cursor::new(burst[FIRST_INDEX]);
     if rawloader::decode(&mut first_cursor).is_ok() {
-        return merge_dng_burst_frames(&burst, pixel_count, expected_16bit).map(Cow::Owned);
+        return merge_dng_burst_frames(&burst, width, height).map(Cow::Owned);
     }
 
     if burst.len() == SINGLE_FRAME {
@@ -269,50 +297,44 @@ pub fn merge_burst_frames(
     merge_aligned_rgba_burst(&burst, width, height).map(Cow::Owned)
 }
 
-// SAFETY-OF-CAST: Averaged u32 sum divided by frame count is clamped to u16::MAX.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "averaged u32 sum is clamped to u16::MAX before casting to u16"
-)]
+/// Merges DNG/RAW burst frames through the shared negative layer and returns the averaged
+/// mosaic as 16-bit little-endian samples in stored geometry.
+///
+/// The byte-level callers of [`merge_burst_frames`] develop the result as RGGB, so any other
+/// layout is rejected here instead of being developed with swapped colors; those captures go
+/// through the CFA-aware negative path (`merge_and_develop_burst_dng_files`).
 fn merge_dng_burst_frames(
     burst: &[&[u8]],
-    pixel_count: usize,
-    expected_16bit: usize,
+    width: u32,
+    height: u32,
 ) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
-    let count = u32::try_from(burst.len()).unwrap_or(1).max(1);
-    let mut accum = vec![0u32; pixel_count];
-    for frame in burst {
-        let mut cursor = std::io::Cursor::new(*frame);
-        let mut decoded = rawloader::decode(&mut cursor)?;
-        let rawloader::RawImageData::Integer(ref mut data) = decoded.data else {
-            return Err("Floating-point DNG data not supported in burst merge".into());
-        };
-        if data.len() != pixel_count {
-            return Err(format!(
-                "DNG burst frame pixel count {} does not match expected {}",
-                data.len(),
-                pixel_count
-            )
-            .into());
-        }
-        normalize_raw_image(
-            decoded.width,
-            decoded.height,
-            &decoded.cfa,
-            &decoded.blacklevels,
-            &decoded.whitelevels,
-            data,
-        );
-        for (acc, &sample) in accum.iter_mut().zip(data.iter()) {
-            *acc += u32::from(sample);
-        }
+    let frames = burst
+        .iter()
+        .map(|frame| decode_raw_image(frame).and_then(normalized_mosaic))
+        .collect::<Result<Vec<_>, CaptureError>>()?;
+    let merged = merge_mosaics(frames)?;
+    let expected = PixelSize { width, height };
+    if merged.size != expected {
+        return Err(CaptureError::new(
+            CaptureErrorKind::DimensionMismatch,
+            format!(
+                "DNG burst is {:?}, caller expected {expected:?}",
+                merged.size
+            ),
+        )
+        .into());
     }
-    let mut merged = Vec::with_capacity(expected_16bit);
-    for sum in accum {
-        let avg = (sum / count).min(u32::from(u16::MAX)) as u16;
-        merged.extend_from_slice(&avg.to_le_bytes());
+    if merged.cfa != BayerCfa::Rggb {
+        return Err(CaptureError::new(
+            CaptureErrorKind::UnsupportedCfa,
+            format!(
+                "{:?} DNG burst cannot be returned as RGGB bytes; use the CFA-aware negative path",
+                merged.cfa
+            ),
+        )
+        .into());
     }
-    Ok(merged)
+    Ok(merged.to_le_bytes())
 }
 
 // SAFETY-OF-CAST: Averaged u32 sum divided by frame count is clamped to u16::MAX.
@@ -434,101 +456,7 @@ fn merge_aligned_rgba_burst(
     Ok(merged)
 }
 
-const DNG_VERSION_TAG: u16 = 0xC612;
-const CFA_PATTERN_TAG: u16 = 0x828E;
-const WHITE_LEVEL_TAG: u16 = 0xC61D;
-const CFA_PHOTOMETRIC_INTERPRETATION: u16 = 32803;
-const DNG_VERSION_VALUE: &[u8] = &[1, 4, 0, 0];
-const CFA_PATTERN_RGGB: &[u8] = &[0, 1, 1, 2];
-const WHITE_LEVEL_16BIT: u32 = 65535;
-const WHITE_LEVEL_8BIT: u32 = 255;
-const DNG_CAMERA_MAKE: &str = "Filmic";
-const DNG_CAMERA_MODEL: &str = "Filmic Digital Negative";
-
-/// Exports raw Bayer data as a DNG file.
-///
-/// # Errors
-///
-/// Returns an error if the raw data length doesn't match the expected dimensions
-/// or if TIFF encoding fails.
-pub fn export_dng<W: std::io::Write + std::io::Seek>(
-    writer: W,
-    raw_data: &[u8],
-    width: u32,
-    height: u32,
-) -> Result<(), Box<dyn std::error::Error>> {
-    use tiff::encoder::{TiffEncoder, colortype};
-
-    let length = (width as usize)
-        .checked_mul(height as usize)
-        .and_then(|n| n.checked_mul(BYTES_PER_U16_U32 as usize));
-    let is_16bit = match length {
-        Some(len) => raw_data.len() == len,
-        None => return Err("Buffer size overflow".into()),
-    };
-    let mut encoder = TiffEncoder::new(writer)?;
-
-    if is_16bit {
-        let mut image = encoder.new_image::<colortype::Gray16>(width, height)?;
-        let dir = image.encoder();
-
-        // DNG specific & required TIFF/DNG camera identification tags
-        dir.write_tag(tiff::tags::Tag::Make, DNG_CAMERA_MAKE)?;
-        dir.write_tag(tiff::tags::Tag::Model, DNG_CAMERA_MODEL)?;
-        dir.write_tag(tiff::tags::Tag::Unknown(DNG_VERSION_TAG), DNG_VERSION_VALUE)?;
-        dir.write_tag(tiff::tags::Tag::Unknown(CFA_PATTERN_TAG), CFA_PATTERN_RGGB)?;
-        dir.write_tag(tiff::tags::Tag::Unknown(WHITE_LEVEL_TAG), WHITE_LEVEL_16BIT)?;
-
-        // Override PhotometricInterpretation to CFA
-        dir.write_tag(
-            tiff::tags::Tag::PhotometricInterpretation,
-            CFA_PHOTOMETRIC_INTERPRETATION,
-        )?;
-
-        let u16_data: Vec<u16> = raw_data
-            .as_chunks::<BYTES_PER_U16_USIZE>()
-            .0
-            .iter()
-            .map(|chunk| u16::from_le_bytes([chunk[FIRST_INDEX], chunk[SECOND_INDEX]]))
-            .collect();
-        image.write_data(&u16_data)?;
-    } else {
-        let mut image = encoder.new_image::<colortype::Gray8>(width, height)?;
-        let dir = image.encoder();
-
-        // DNG specific & required TIFF/DNG camera identification tags
-        dir.write_tag(tiff::tags::Tag::Make, DNG_CAMERA_MAKE)?;
-        dir.write_tag(tiff::tags::Tag::Model, DNG_CAMERA_MODEL)?;
-        dir.write_tag(tiff::tags::Tag::Unknown(DNG_VERSION_TAG), DNG_VERSION_VALUE)?;
-        dir.write_tag(tiff::tags::Tag::Unknown(CFA_PATTERN_TAG), CFA_PATTERN_RGGB)?;
-        dir.write_tag(tiff::tags::Tag::Unknown(WHITE_LEVEL_TAG), WHITE_LEVEL_8BIT)?;
-
-        // Override PhotometricInterpretation to CFA
-        dir.write_tag(
-            tiff::tags::Tag::PhotometricInterpretation,
-            CFA_PHOTOMETRIC_INTERPRETATION,
-        )?;
-
-        let expected_8bit_len = (width as usize)
-            .checked_mul(height as usize)
-            .ok_or("Buffer size overflow")?;
-        if raw_data.len() != expected_8bit_len {
-            let data_len = raw_data.len();
-            return Err(format!(
-                "8-bit raw data length {data_len} does not match expected {width}×{height}={expected_8bit_len}"
-            ).into());
-        }
-        image.write_data(raw_data)?;
-    }
-
-    Ok(())
-}
-
 /// Normalizes raw uncompressed integer Bayer data from sensor black/white levels to full 16-bit range [0, 65535].
-///
-/// # Panics
-///
-/// Panics if `data.len() != width * height`.
 pub fn normalize_raw_image(
     width: usize,
     height: usize,
@@ -537,13 +465,17 @@ pub fn normalize_raw_image(
     whitelevels: &[u16; CFA_CHANNELS],
     data: &mut [u16],
 ) {
-    assert_eq!(
-        data.len(),
-        width * height,
-        "raw data length must match width × height"
-    );
-
-    if data.is_empty() {
+    let Some(expected_len) = width.checked_mul(height) else {
+        log::warn!("normalize_raw_image dimension overflow: {width}x{height}");
+        return;
+    };
+    if data.len() != expected_len || data.is_empty() || width == 0 {
+        if data.len() != expected_len {
+            log::warn!(
+                "normalize_raw_image data length {} does not match {width}x{height}={expected_len}",
+                data.len()
+            );
+        }
         return;
     }
 

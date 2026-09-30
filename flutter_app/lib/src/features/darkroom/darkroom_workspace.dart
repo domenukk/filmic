@@ -1,16 +1,23 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/layout_constants.dart';
+import '../../core/constants/string_constants.dart';
 import '../../core/models/camera_enums.dart';
 import '../../core/models/camera_state.dart';
 import '../../core/theme/filmic_colors.dart';
 import '../../core/theme/filmic_theme.dart';
 import '../../state/filmic_controller.dart';
 import '../scopes/scopes_hud_panel.dart';
+import '../viewfinder/focus_exposure_hud_overlay.dart';
 import '../viewfinder/viewfinder_canvas.dart';
+import '../viewfinder/viewfinder_plate.dart';
+import 'film_roll_contact_sheet.dart';
 import 'raw_metadata_inspector.dart';
+import 'video_clip_player_card.dart';
 
 /// Phone-first Darkroom & Roll viewer:
 /// - Full-screen photo preview as the dominant centerpiece
@@ -25,9 +32,13 @@ class DarkroomWorkspace extends ConsumerStatefulWidget {
 }
 
 class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace> {
+  static final Uint8List _emptyBmpBytes = Uint8List(0);
+
   late final TextEditingController _deepLinkController;
   bool _showDeepLinkBar = false;
   bool _showInfoSheet = false;
+  String? _loadedUngradedFrameId;
+  Uint8List? _loadedUngradedBmpBytes;
 
   @override
   void initState() {
@@ -41,11 +52,45 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace> {
     super.dispose();
   }
 
+  void _ensureUngradedPreviewLoaded(
+    FilmicStudioController controller,
+    CapturedFrameRecord capture,
+  ) {
+    if (_loadedUngradedFrameId == capture.id &&
+        _loadedUngradedBmpBytes != null) {
+      return;
+    }
+    final requestedId = capture.id;
+    _loadedUngradedFrameId = requestedId;
+    var resolvedSynchronously = false;
+    controller.loadUngradedPreview(requestedId).then(
+      (bytes) {
+        if (!mounted || _loadedUngradedFrameId != requestedId) {
+          return;
+        }
+        if (!resolvedSynchronously) {
+          _loadedUngradedBmpBytes = bytes;
+        } else {
+          setState(() {
+            _loadedUngradedBmpBytes = bytes;
+          });
+        }
+      },
+      onError: (Object _) {},
+    );
+    resolvedSynchronously = true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final studioState = ref.watch(filmicStudioControllerProvider);
     final controller = ref.read(filmicStudioControllerProvider.notifier);
     final selectedCapture = studioState.selectedCapture;
+    final selectedVideoClip = studioState.selectedVideoClip;
+
+    if (studioState.splitCompareEnabled && selectedCapture != null) {
+      _ensureUngradedPreviewLoaded(controller, selectedCapture);
+    }
 
     if (_deepLinkController.text.isEmpty &&
         studioState.lastExportedDeepLink != null) {
@@ -56,27 +101,111 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _buildTopBar(studioState, controller, selectedCapture),
+        FilmRollModeControls(
+          studioState: studioState,
+          controller: controller,
+        ),
+        if (selectedVideoClip != null)
+          VideoClipPlayerCard(
+            clip: selectedVideoClip,
+            controller: controller,
+            allClips: studioState.capturedVideoClips,
+          ),
         if (_showDeepLinkBar) _buildDeepLinkPanel(studioState, controller),
         Expanded(
-          child: ViewfinderCanvas(
-            gradedBmpBytes: studioState.activeGradedPreviewBmp,
-            ungradedBmpBytes: studioState.activeUngradedPreviewBmp,
-            gridMode: ViewfinderGridMode.none,
-            lensPreset: selectedCapture?.lensPreset ?? studioState.lensPreset,
-            splitCompareEnabled: studioState.splitCompareEnabled,
-            splitCompareRatio: studioState.splitCompareRatio,
-            falseColorEnabled: false,
-            focusDistanceM:
-                selectedCapture?.focusDistanceM ?? studioState.focusDistanceM,
-            focusSharpnessScore: selectedCapture
-                    ?.developedResult.scopes.focusSharpnessScore ??
-                studioState.liveFrame.scopes.focusSharpnessScore,
-            stockCode: selectedCapture?.stockPreset.code ??
-                studioState.activeStockPreset.code,
-            stockName: selectedCapture?.stockPreset.name ??
-                studioState.activeStockPreset.name,
-            onUpdateSplitRatio: controller.setSplitCompareRatio,
-          ),
+          child: studioState.filmRollSession.arePreviewsHidden
+              ? NoPeekingHiddenPreviewCard(
+                  session: studioState.filmRollSession,
+                )
+              : switch (selectedCapture) {
+                  final CapturedFrameRecord capture => LayoutBuilder(
+                      builder: (context, constraints) {
+                        Offset normalizePos(Offset local) {
+                          final w = constraints.maxWidth > 0
+                              ? constraints.maxWidth
+                              : 360.0;
+                          final h = constraints.maxHeight > 0
+                              ? constraints.maxHeight
+                              : 480.0;
+                          return Offset(
+                            (local.dx / w).clamp(0.0, 1.0),
+                            (local.dy / h).clamp(0.0, 1.0),
+                          );
+                        }
+
+                        return GestureDetector(
+                          key: const Key('darkroom_loupe_gesture_detector'),
+                          behavior: HitTestBehavior.opaque,
+                          onLongPressStart: (details) =>
+                              controller.setDarkroomOneToOneLoupe(
+                            active: true,
+                            normalizedPosition:
+                                normalizePos(details.localPosition),
+                          ),
+                          onLongPressMoveUpdate: (details) =>
+                              controller.setDarkroomOneToOneLoupe(
+                            active: true,
+                            normalizedPosition:
+                                normalizePos(details.localPosition),
+                          ),
+                          onLongPressEnd: (_) =>
+                              controller.setDarkroomOneToOneLoupe(
+                            active: false,
+                          ),
+                          onLongPressCancel: () =>
+                              controller.setDarkroomOneToOneLoupe(
+                            active: false,
+                          ),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: <Widget>[
+                              ViewfinderCanvas(
+                                gradedBmpBytes: capture.summary.previewBmpBytes,
+                                ungradedBmpBytes:
+                                    _loadedUngradedFrameId == capture.id
+                                        ? (_loadedUngradedBmpBytes ??
+                                            _emptyBmpBytes)
+                                        : _emptyBmpBytes,
+                                gridMode: ViewfinderGridMode.none,
+                                lensPreset: capture.lensPreset,
+                                framingViewMode: capture.showFullNegative
+                                    ? FramingViewMode.frameLines
+                                    : FramingViewMode.cropView,
+                                cropFactor: studioState
+                                        .routeForPreset(capture.lensPreset)
+                                        ?.cropFactor ??
+                                    LayoutConstants.unscaledCropFactor,
+                                splitCompareEnabled:
+                                    studioState.splitCompareEnabled,
+                                splitCompareRatio:
+                                    studioState.splitCompareRatio,
+                                falseColorEnabled: false,
+                                focusDistanceM: capture.focusDistanceM,
+                                focusSharpnessScore: capture
+                                    .summary.scopes.focusSharpnessScore,
+                                stockCode: capture.stockPreset.code,
+                                stockName: capture.stockPreset.name,
+                                onUpdateSplitRatio:
+                                    controller.setSplitCompareRatio,
+                              ),
+                              if (studioState
+                                  .focusExposureHud.darkroomOneToOneLoupeActive)
+                                DarkroomOneToOneLoupeOverlay(
+                                  normalizedPosition: studioState
+                                      .focusExposureHud.darkroomLoupeNormalized,
+                                  previewBmpBytes:
+                                      capture.summary.previewBmpBytes,
+                                ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  null => const ViewfinderPlate(
+                      key: Key('viewfinder_plate_emptyRoll'),
+                      kind: ViewfinderPlateKind.emptyRoll,
+                    ),
+                },
         ),
         _buildExifAndActionsBar(studioState, controller, selectedCapture),
         if (_showInfoSheet)
@@ -91,23 +220,27 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace> {
                     capture: selectedCapture,
                     fallbackDngMetadata: studioState.inspectedDngMetadata,
                   ),
-                  ScopesHudPanel(
-                    scopes: selectedCapture?.developedResult.scopes ??
-                        studioState.liveFrame.scopes,
-                    displayMode: studioState.scopeDisplayMode,
-                    awbAlgorithm: studioState.awbAlgorithm,
-                    onSelectDisplayMode: controller.selectScopeDisplayMode,
-                    onSelectAwbAlgorithm: controller.selectAwbAlgorithm,
-                    onCalibrateOneShotAwb:
-                        controller.triggerOneShotAwbCalibration,
-                    compact: true,
-                  ),
+                  if (selectedCapture != null)
+                    ScopesHudPanel(
+                      scopes: selectedCapture.summary.scopes,
+                      displayMode: studioState.scopeDisplayMode,
+                      awbAlgorithm: studioState.awbAlgorithm,
+                      onSelectDisplayMode: controller.selectScopeDisplayMode,
+                      onSelectAwbAlgorithm: controller.selectAwbAlgorithm,
+                      onCalibrateOneShotAwb:
+                          controller.triggerOneShotAwbCalibration,
+                      compact: true,
+                    ),
                 ],
               ),
             ),
           ),
         const Divider(height: 1),
-        _buildContactSheetRoll(studioState, controller),
+        FilmRollContactSheet(
+          key: const Key('film_roll_contact_sheet'),
+          studioState: studioState,
+          controller: controller,
+        ),
       ],
     );
   }
@@ -163,29 +296,50 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace> {
               ),
             ),
           ),
-          _TopActionPill(
-            buttonKey: const Key('darkroom_toggle_split_button'),
-            label: 'A/B',
-            isActive: studioState.splitCompareEnabled,
-            onTap: controller.toggleSplitCompare,
-          ),
-          const SizedBox(width: LayoutConstants.space6),
-          _TopActionPill(
-            buttonKey: const Key('darkroom_toggle_info_button'),
-            label: 'Info',
-            isActive: _showInfoSheet,
-            onTap: () => setState(() => _showInfoSheet = !_showInfoSheet),
-          ),
-          const SizedBox(width: LayoutConstants.space6),
-          _TopActionPill(
-            buttonKey: const Key('darkroom_toggle_deeplink_button'),
-            label: 'Share',
-            isActive: _showDeepLinkBar,
-            onTap: () {
-              _deepLinkController.text =
-                  studioState.lastExportedDeepLink ?? '';
-              setState(() => _showDeepLinkBar = !_showDeepLinkBar);
-            },
+          const SizedBox(width: LayoutConstants.space4),
+          Flexible(
+            flex: 2,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  _TopActionPill(
+                    buttonKey: const Key('darkroom_show_full_negative_toggle'),
+                    label: StringConstants.darkroomFullNegativeLabel,
+                    isActive: selectedCapture?.showFullNegative ?? false,
+                    onTap: controller.toggleSelectedCaptureFullNegative,
+                  ),
+                  const SizedBox(width: LayoutConstants.space4),
+                  _TopActionPill(
+                    buttonKey: const Key('darkroom_toggle_split_button'),
+                    label: 'A/B',
+                    isActive: studioState.splitCompareEnabled,
+                    onTap: controller.toggleSplitCompare,
+                  ),
+                  const SizedBox(width: LayoutConstants.space4),
+                  _TopActionPill(
+                    buttonKey: const Key('darkroom_toggle_info_button'),
+                    label: 'Info',
+                    isActive: _showInfoSheet,
+                    onTap: () =>
+                        setState(() => _showInfoSheet = !_showInfoSheet),
+                  ),
+                  const SizedBox(width: LayoutConstants.space4),
+                  _TopActionPill(
+                    buttonKey: const Key('darkroom_toggle_deeplink_button'),
+                    label: 'Share',
+                    isActive: _showDeepLinkBar,
+                    onTap: () {
+                      _deepLinkController.text =
+                          studioState.lastExportedDeepLink ?? '';
+                      setState(() => _showDeepLinkBar = !_showDeepLinkBar);
+                    },
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -354,88 +508,6 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace> {
             ),
           ],
         ],
-      ),
-    );
-  }
-
-  Widget _buildContactSheetRoll(
-    FilmicStudioState studioState,
-    FilmicStudioController controller,
-  ) {
-    return Container(
-      height: 58.0,
-      color: FilmicColors.vulcaniteSurface,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(
-          horizontal: LayoutConstants.space12,
-          vertical: LayoutConstants.space6,
-        ),
-        itemCount: studioState.capturedRoll.length,
-        separatorBuilder: (context, index) =>
-            const SizedBox(width: LayoutConstants.space8),
-        itemBuilder: (context, index) {
-          final item = studioState.capturedRoll[index];
-          final isSelected = index == studioState.selectedCaptureIndex;
-          return InkWell(
-            key: Key('contact_sheet_item_${item.id}'),
-            borderRadius: BorderRadius.circular(LayoutConstants.radiusSmall),
-            onTap: () => controller.selectCapturedFrame(index),
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: LayoutConstants.space8,
-                vertical: LayoutConstants.space4,
-              ),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? FilmicColors.elevatedRowSurface
-                    : Colors.transparent,
-                borderRadius:
-                    BorderRadius.circular(LayoutConstants.radiusSmall),
-                border: Border.all(
-                  color: isSelected
-                      ? FilmicColors.brassDialAccent
-                      : FilmicColors.hairlineDivider,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(3.0),
-                    child: Image.memory(
-                      item.developedResult.previewBmpBytes,
-                      width: 28.0,
-                      height: 36.0,
-                      fit: BoxFit.cover,
-                      gaplessPlayback: true,
-                    ),
-                  ),
-                  const SizedBox(width: LayoutConstants.space8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Text(
-                        '${item.id} · ${item.stockPreset.code}',
-                        style: FilmicTheme.captionMonoStyle.copyWith(
-                          color: isSelected
-                              ? FilmicColors.brassDialAccent
-                              : FilmicColors.silverHalidePrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        '${item.captureMode.code} · ${(item.jpegSizeBytes / 1024).toStringAsFixed(0)} KB',
-                        style: FilmicTheme.microEngravedStyle,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
       ),
     );
   }

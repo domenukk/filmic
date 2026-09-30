@@ -723,7 +723,7 @@ mod tests {
         let bayer_u16 = vec![TEST_MID_U16; (TEST_WIDTH * TEST_HEIGHT) as usize];
         let bayer_bytes: &[u8] = bytemuck::cast_slice(&bayer_u16);
         let mut dng_cursor = std::io::Cursor::new(Vec::new());
-        pipeline::raw::export_dng(&mut dng_cursor, bayer_bytes, TEST_WIDTH, TEST_HEIGHT)
+        pipeline::dng::export_dng(&mut dng_cursor, bayer_bytes, TEST_WIDTH, TEST_HEIGHT)
             .expect("DNG export should succeed");
         fs::write(&dng_path, dng_cursor.into_inner()).expect("Write DNG should succeed");
 

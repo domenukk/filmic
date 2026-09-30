@@ -172,15 +172,18 @@ fn test_encode_jpeg_zero_dimensions_returns_error() {
     );
 }
 
-/// JPEG encoding with mismatched pixel count vs dimensions panics in the image
-/// crate's internal assertion. This test documents that behavior.
+/// JPEG encoding with a pixel count that does not match the dimensions returns an error
+/// (library code never panics on bad input).
 #[test]
-#[should_panic(expected = "RgbBuffer pixel count does not match")]
-fn test_encode_jpeg_mismatched_dimensions_panics() {
+fn test_encode_jpeg_mismatched_dimensions_returns_error() {
     let buffer = RgbBuffer {
         width: MISMATCH_DIM,
         height: MISMATCH_DIM,
         pixels: vec![0u8; MISMATCH_SHORT_LEN],
     };
-    drop(encode_jpeg(&buffer, TEST_QUALITY));
+    let err = encode_jpeg(&buffer, TEST_QUALITY).expect_err("mismatched buffer must fail");
+    assert!(
+        err.contains("RgbBuffer pixel count does not match"),
+        "{err}"
+    );
 }

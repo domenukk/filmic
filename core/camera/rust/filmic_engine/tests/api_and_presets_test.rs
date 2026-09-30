@@ -12,6 +12,7 @@ use filmic_engine::{
         set_active_engine_recipe,
     },
     constants::{JPEG_SOI_MARKER, RGB_CHANNELS},
+    cpu_reference::cpu_grade_rgb_reference,
     presets::{
         CubeLut3D, FilmStockId, LUT_TEXEL_COMPONENTS, SHADER_BUFFER_LUT_DIM,
         all_film_stock_presets, default_curve_sample_points, evaluate_channel_curve_scalar,
@@ -64,6 +65,11 @@ const FULL_MATRIX_LEN: usize = 16;
 const CURVE_TOE_TEST: f32 = 0.25;
 const CURVE_SHOULDER_TEST: f32 = 0.30;
 const CURVE_MID_INPUT: f32 = 0.5;
+const SPATIAL_CLARITY_TEST: f32 = 0.65;
+const SPATIAL_HALATION_TEST: f32 = 0.70;
+const SPATIAL_SHARPENING_TEST: f32 = 0.75;
+const SUBTRACTIVE_SATURATION_TEST: f32 = 1.65;
+const LIGHT_LEAK_INTENSITY_TEST: f32 = 0.55;
 
 // Tetrahedral coordinates covering all 6 sub-tetrahedra inside a unit cube cell:
 // T1: fx > fy > fz
@@ -484,5 +490,114 @@ fn test_api_develop_dng_bayer_and_burst_raw() {
             TEST_QUALITY
         )
         .is_err()
+    );
+}
+
+#[test]
+fn test_spatial_grading_subtractive_dye_and_light_leak_cpu_reference() {
+    let rgb = generate_synthetic_rgb_frame(
+        SyntheticScenePreset::ColorCheckerStudio,
+        SMALL_WIDTH,
+        SMALL_HEIGHT,
+        TEST_ISO,
+        TEST_SHUTTER_S,
+        TEST_FOCUS_M,
+        TEST_TIME_SEC,
+    );
+    let base_recipe = get_default_recipe();
+    let base_dev = develop_rgb_image(
+        rgb.clone(),
+        SMALL_WIDTH,
+        SMALL_HEIGHT,
+        base_recipe.clone(),
+        None,
+        TEST_QUALITY,
+    )
+    .expect("baseline develop_rgb_image should succeed");
+    let base_cpu = cpu_grade_rgb_reference(&rgb, SMALL_WIDTH, SMALL_HEIGHT, &base_recipe, None);
+
+    let mut clarity_recipe = base_recipe.clone();
+    clarity_recipe.clarity = SPATIAL_CLARITY_TEST;
+    let clarity_dev = develop_rgb_image(
+        rgb.clone(),
+        SMALL_WIDTH,
+        SMALL_HEIGHT,
+        clarity_recipe.clone(),
+        None,
+        TEST_QUALITY,
+    )
+    .expect("clarity develop_rgb_image should succeed");
+    assert_ne!(clarity_dev.jpeg_bytes, base_dev.jpeg_bytes);
+    assert_ne!(
+        cpu_grade_rgb_reference(&rgb, SMALL_WIDTH, SMALL_HEIGHT, &clarity_recipe, None),
+        base_cpu
+    );
+
+    let mut halation_recipe = base_recipe.clone();
+    halation_recipe.halation_amount = SPATIAL_HALATION_TEST;
+    let halation_dev = develop_rgb_image(
+        rgb.clone(),
+        SMALL_WIDTH,
+        SMALL_HEIGHT,
+        halation_recipe.clone(),
+        None,
+        TEST_QUALITY,
+    )
+    .expect("halation develop_rgb_image should succeed");
+    assert_ne!(halation_dev.jpeg_bytes, base_dev.jpeg_bytes);
+    assert_ne!(
+        cpu_grade_rgb_reference(&rgb, SMALL_WIDTH, SMALL_HEIGHT, &halation_recipe, None),
+        base_cpu
+    );
+
+    let mut sharp_recipe = base_recipe.clone();
+    sharp_recipe.sharpening = SPATIAL_SHARPENING_TEST;
+    let sharp_dev = develop_rgb_image(
+        rgb.clone(),
+        SMALL_WIDTH,
+        SMALL_HEIGHT,
+        sharp_recipe.clone(),
+        None,
+        TEST_QUALITY,
+    )
+    .expect("sharpening develop_rgb_image should succeed");
+    assert_ne!(sharp_dev.jpeg_bytes, base_dev.jpeg_bytes);
+    assert_ne!(
+        cpu_grade_rgb_reference(&rgb, SMALL_WIDTH, SMALL_HEIGHT, &sharp_recipe, None),
+        base_cpu
+    );
+
+    let mut subtractive_recipe = base_recipe.clone();
+    subtractive_recipe.saturation = SUBTRACTIVE_SATURATION_TEST;
+    let subtractive_dev = develop_rgb_image(
+        rgb.clone(),
+        SMALL_WIDTH,
+        SMALL_HEIGHT,
+        subtractive_recipe.clone(),
+        None,
+        TEST_QUALITY,
+    )
+    .expect("subtractive saturation develop_rgb_image should succeed");
+    assert_ne!(subtractive_dev.jpeg_bytes, base_dev.jpeg_bytes);
+    assert_ne!(
+        cpu_grade_rgb_reference(&rgb, SMALL_WIDTH, SMALL_HEIGHT, &subtractive_recipe, None),
+        base_cpu
+    );
+
+    let mut leak_recipe = base_recipe;
+    leak_recipe.light_leak_intensity = LIGHT_LEAK_INTENSITY_TEST;
+    let leak_dev = develop_rgb_image(
+        rgb.clone(),
+        SMALL_WIDTH,
+        SMALL_HEIGHT,
+        leak_recipe.clone(),
+        None,
+        TEST_QUALITY,
+    )
+    .expect("light leak develop_rgb_image should succeed");
+    assert_ne!(leak_dev.jpeg_bytes, base_dev.jpeg_bytes);
+    assert_ne!(
+        cpu_grade_rgb_reference(&rgb, SMALL_WIDTH, SMALL_HEIGHT, &leak_recipe, None),
+        base_cpu
     );
 }

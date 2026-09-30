@@ -155,6 +155,7 @@ void main() {
     test('mergeAndDevelopBurst aligns and stacks 4 16-bit Bayer RAW frames', () {
       const width = 64;
       const height = 48;
+      const tiffHeaderBytes = 8;
       const rawByteLen = width * height * 2;
       final frames = <Uint8List>[];
       for (var i = 0; i < 4; i++) {
@@ -162,13 +163,17 @@ void main() {
           scene: SyntheticScenePreset.neonNightStreet,
           width: width,
           height: height,
-          iso: 800,
+          iso: 800 + i * 50,
           shutterSpeedS: 1.0 / 60.0,
           focusDistanceM: 1.2,
         );
+        // TiffEncoder writes the uncompressed 16-bit LE Bayer strip immediately
+        // after the 8-byte TIFF header (followed by the trailing IFD directory).
         frames.add(
-          Uint8List.fromList(
-            Uint8List.sublistView(dng, dng.length - rawByteLen),
+          Uint8List.sublistView(
+            dng,
+            tiffHeaderBytes,
+            tiffHeaderBytes + rawByteLen,
           ),
         );
       }

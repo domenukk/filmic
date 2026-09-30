@@ -810,39 +810,39 @@ pub extern "system" fn java_capture_retroactive_frame<'local>(
 
                     // Try to reuse the active VulkanContext
                     let mut processed_bytes = None;
-                    if let Ok(mut guard) = get_vulkan_context().lock() {
-                        if let Some(ctx) = guard.as_mut() {
-                            match ctx.process_offline_capture(
-                                slice,
-                                description.width,
-                                description.height,
-                                &recipe_clone,
-                                95,
-                            ) {
-                                Ok(jpeg) => {
-                                    processed_bytes = Some(jpeg);
-                                }
-                                Err(e) => {
-                                    let msg = format!(
-                                        "Active context capture failed: {}. Falling back.",
-                                        e
+                    let mut guard = get_vulkan_context()
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    if let Some(ctx) = guard.as_mut() {
+                        match ctx.process_offline_capture(
+                            slice,
+                            description.width,
+                            description.height,
+                            &recipe_clone,
+                            95,
+                        ) {
+                            Ok(jpeg) => {
+                                processed_bytes = Some(jpeg);
+                            }
+                            Err(e) => {
+                                let msg =
+                                    format!("Active context capture failed: {}. Falling back.", e);
+                                let msg_c = std::ffi::CString::new(msg).unwrap_or_else(|e| {
+                                    log::error!("Fallback used due to: {:?}", e);
+                                    c"Fallback capture".into()
+                                });
+                                // SAFETY: CString pointer and static tag are valid for the NDK log call.
+                                unsafe {
+                                    ndk_sys::__android_log_print(
+                                        ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
+                                        b"RustFilmic\0".as_ptr() as *const std::ffi::c_char,
+                                        msg_c.as_ptr(),
                                     );
-                                    let msg_c = std::ffi::CString::new(msg).unwrap_or_else(|e| {
-                                        log::error!("Fallback used due to: {:?}", e);
-                                        c"Fallback capture".into()
-                                    });
-                                    // SAFETY: CString pointer and static tag are valid for the NDK log call.
-                                    unsafe {
-                                        ndk_sys::__android_log_print(
-                                            ndk_sys::android_LogPriority::ANDROID_LOG_WARN.0 as _, // WARN
-                                            b"RustFilmic\0".as_ptr() as *const std::ffi::c_char,
-                                            msg_c.as_ptr(),
-                                        );
-                                    }
                                 }
                             }
                         }
                     }
+                    drop(guard);
 
                     let jpeg_bytes = match processed_bytes {
                         Some(bytes) => bytes,

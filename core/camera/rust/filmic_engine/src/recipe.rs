@@ -2,6 +2,11 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use serde::{Deserialize, Serialize};
 
+use crate::constants::{
+    MONO_FILTER_GREEN_WEIGHTS, MONO_FILTER_NONE_WEIGHTS, MONO_FILTER_ORANGE_WEIGHTS,
+    MONO_FILTER_RED_WEIGHTS, MONO_FILTER_YELLOW_WEIGHTS,
+};
+
 /// Number of elements in the 4×4 [`FilmRecipe::color_matrix`] (row-major).
 pub const COLOR_MATRIX_LEN: usize = 16;
 
@@ -12,6 +17,95 @@ pub const IDENTITY_COLOR_MATRIX: [f32; COLOR_MATRIX_LEN] = [
     0.0, 0.0, 1.0, 0.0, //
     0.0, 0.0, 0.0, 1.0,
 ];
+
+/// Colored optical contrast filter applied in linear light before monochrome conversion (`S9`).
+///
+/// Models classical Kodak Wratten glass filters (`#8 Yellow`, `#21 Orange`, `#25 Red`, `#11 Green`)
+/// whose spectral RGB channel weights are normalized to sum to `1.0` so neutral gray tones
+/// maintain identical luminance across all filters.
+#[cfg_attr(not(target_arch = "wasm32"), derive(uniffi::Enum))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+pub enum MonoContrastFilter {
+    /// Unfiltered panchromatic Rec.709 spectral response (`[0.2126, 0.7152, 0.0722]`).
+    #[default]
+    None = 0,
+    /// Wratten `#8` Yellow filter (`[0.34, 0.58, 0.08]`): gentle sky darkening and natural cloud separation.
+    Yellow = 1,
+    /// Wratten `#21` Orange filter (`[0.48, 0.47, 0.05]`): smooths skin blemishes and deepens blue skies.
+    Orange = 2,
+    /// Wratten `#25` Red filter (`[0.72, 0.26, 0.02]`): turns blue skies nearly black and makes clouds pop.
+    Red = 3,
+    /// Wratten `#11` Green filter (`[0.16, 0.76, 0.08]`): lightens foliage and separates greens.
+    Green = 4,
+}
+
+impl MonoContrastFilter {
+    /// Returns all canonical [`MonoContrastFilter`] variants in selector order.
+    #[must_use]
+    pub const fn all() -> &'static [Self] {
+        &[
+            Self::None,
+            Self::Yellow,
+            Self::Orange,
+            Self::Red,
+            Self::Green,
+        ]
+    }
+
+    /// Integer code (`0..=4`) passed in GPU shader push constants.
+    #[must_use]
+    pub const fn code(self) -> i32 {
+        match self {
+            Self::None => 0,
+            Self::Yellow => 1,
+            Self::Orange => 2,
+            Self::Red => 3,
+            Self::Green => 4,
+        }
+    }
+
+    /// Reconstructs a [`MonoContrastFilter`] from its shader push-constant integer code (`0..=4`).
+    #[must_use]
+    pub const fn from_code(code: i32) -> Self {
+        match code {
+            1 => Self::Yellow,
+            2 => Self::Orange,
+            3 => Self::Red,
+            4 => Self::Green,
+            _ => Self::None,
+        }
+    }
+
+    /// Human-readable Wratten filter label.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::None => "None",
+            Self::Yellow => "Yellow (#8)",
+            Self::Orange => "Orange (#21)",
+            Self::Red => "Red (#25)",
+            Self::Green => "Green (#11)",
+        }
+    }
+
+    /// Normalized linear-light RGB channel weights (`w_r + w_g + w_b == 1.0`).
+    #[must_use]
+    pub const fn luma_weights(self) -> [f32; 3] {
+        match self {
+            Self::None => MONO_FILTER_NONE_WEIGHTS,
+            Self::Yellow => MONO_FILTER_YELLOW_WEIGHTS,
+            Self::Orange => MONO_FILTER_ORANGE_WEIGHTS,
+            Self::Red => MONO_FILTER_RED_WEIGHTS,
+            Self::Green => MONO_FILTER_GREEN_WEIGHTS,
+        }
+    }
+
+    /// Alias for [`Self::luma_weights`] returning normalized linear-light RGB channel weights.
+    #[must_use]
+    pub const fn channel_weights(self) -> [f32; 3] {
+        self.luma_weights()
+    }
+}
 
 /// Complete set of user-adjustable parameters for the filmic image processing pipeline.
 ///
@@ -206,6 +300,8 @@ pub struct FilmRecipe {
     pub lens_shading_b: f32,
     #[cfg_attr(not(target_arch = "wasm32"), uniffi(default = 0.0))]
     pub local_tonemap_strength: f32,
+    #[serde(default)]
+    pub mono_contrast_filter: MonoContrastFilter,
 }
 
 impl Default for FilmRecipe {
@@ -286,6 +382,7 @@ impl Default for FilmRecipe {
             lens_shading_g: 0.0,
             lens_shading_b: 0.0,
             local_tonemap_strength: 0.0,
+            mono_contrast_filter: MonoContrastFilter::None,
         }
     }
 }
@@ -325,6 +422,15 @@ impl FilmRecipe {
     pub fn color_matrix_array(&self) -> [f32; COLOR_MATRIX_LEN] {
         <[f32; COLOR_MATRIX_LEN]>::try_from(self.color_matrix.as_slice())
             .unwrap_or(IDENTITY_COLOR_MATRIX)
+    }
+
+    /// Returns `true` when monochrome conversion is active (either `saturation <= 0.01` or
+    /// a non-`None` [`MonoContrastFilter`] is selected).
+    #[must_use]
+    pub const fn monochrome_mode(&self) -> bool {
+        const MONO_SATURATION_EPSILON: f32 = 0.01;
+        self.saturation <= MONO_SATURATION_EPSILON
+            || !matches!(self.mono_contrast_filter, MonoContrastFilter::None)
     }
 
     /// Converts a recipe name into a canonical `<slug>.filmic` filename.
@@ -488,7 +594,7 @@ impl FilmRecipe {
                Curves RGB Toe: [{:.2}, {:.2}, {:.2}] | Shoulder: [{:.2}, {:.2}, {:.2}]\n\
                Tonemap Mode: {} | Local Tonemap: {:.0}%\n\
              ─ Color & Split Toning ─\n\
-               Saturation: {:.2}× | Color Space: {} | Log Mode: {}\n\
+               Saturation: {:.2}× | Mono Filter: {} | Color Space: {} | Log Mode: {}\n\
                Split Shadows: {:.0}° (Sat: {:.0}%) | Split Highlights: {:.0}° (Sat: {:.0}%) | Balance: {:.2}\n\
              ─ Grain, Halation & Optics ─\n\
                Grain: {:.0}% (Roughness: {:.2}, Correlation: {:.0}%)\n\
@@ -519,6 +625,7 @@ impl FilmRecipe {
             self.tonemap_mode,
             self.local_tonemap_strength * 100.0,
             self.saturation,
+            self.mono_contrast_filter.label(),
             self.color_space,
             self.log_mode,
             self.split_shadow_hue,
@@ -758,11 +865,42 @@ mod tests {
             lens_shading_g: 0.05,
             lens_shading_b: 0.12,
             local_tonemap_strength: 0.3,
+            mono_contrast_filter: MonoContrastFilter::Red,
         };
 
         let json = original.to_json().expect("serialization must succeed");
         let restored = FilmRecipe::from_json(&json).expect("deserialization must succeed");
         assert_recipes_equal(&original, &restored);
+        assert!(
+            restored
+                .parameter_summary()
+                .contains("Mono Filter: Red (#25)")
+        );
+    }
+
+    #[test]
+    fn test_mono_contrast_filter_variants_and_legacy_json_compatibility() {
+        for (idx, &filter) in MonoContrastFilter::all().iter().enumerate() {
+            let code = i32::try_from(idx).expect("index fits in i32");
+            assert_eq!(filter.code(), code);
+            assert_eq!(MonoContrastFilter::from_code(code), filter);
+            assert!(!filter.label().is_empty());
+            let weights = filter.luma_weights();
+            assert!((weights[0] + weights[1] + weights[2] - 1.0).abs() <= 1e-4);
+        }
+        assert_eq!(MonoContrastFilter::from_code(-1), MonoContrastFilter::None);
+        assert_eq!(MonoContrastFilter::from_code(99), MonoContrastFilter::None);
+
+        // Verify legacy `.filmic` JSON without `mono_contrast_filter` deserializes to `None`.
+        let mut val: serde_json::Value =
+            serde_json::to_value(FilmRecipe::default()).expect("to_value must succeed");
+        val.as_object_mut()
+            .expect("recipe JSON is an object")
+            .remove("mono_contrast_filter");
+        let legacy_json = serde_json::to_string(&val).expect("to_string must succeed");
+        let restored =
+            FilmRecipe::from_json(&legacy_json).expect("legacy JSON without field must parse");
+        assert_eq!(restored.mono_contrast_filter, MonoContrastFilter::None);
     }
 
     #[test]
@@ -772,6 +910,7 @@ mod tests {
             temperature: 7200.0,
             grain_amount: 0.42,
             log_mode: 2,
+            mono_contrast_filter: MonoContrastFilter::Orange,
             ..Default::default()
         };
 

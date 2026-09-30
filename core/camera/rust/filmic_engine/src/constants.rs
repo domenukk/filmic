@@ -90,6 +90,84 @@ pub const BITS_PER_BYTE: u32 = 8;
 /// Number of bytes per 32-bit SPIR-V instruction word (`4`).
 pub const SPIRV_WORD_BYTES: usize = 4;
 
+/// Number of compiled WGSL compute kernels reported by `filmic_engine_info`.
+pub const COMPILED_KERNEL_COUNT: u32 = 6;
+
+/// Number of embedded `.cube` 3D LUTs reported by `filmic_engine_info`.
+pub const EMBEDDED_LUT_COUNT: u32 = 7;
+
+/// Daylight white balance multipliers `[R, G, B, E]` used when a RAW file has no usable WB.
+pub const DEFAULT_DAYLIGHT_WB_COEFFS: [f32; 4] = [2.04, 1.00, 1.62, 1.00];
+
+/// Lower clamp for estimated RAW white balance gains.
+pub const WB_GAIN_MIN: f32 = 0.5;
+
+/// Upper clamp for estimated RAW white balance gains.
+pub const WB_GAIN_MAX: f32 = 4.0;
+
+/// Milliseconds per second, for reporting processing times.
+pub const MILLIS_PER_SECOND: f32 = 1000.0;
+
+/// Spectral RGB channel weights for [`crate::recipe::MonoContrastFilter::None`] (Rec.709 neutral).
+pub const MONO_FILTER_NONE_WEIGHTS: [f32; 3] = [LUMA_R, LUMA_G, LUMA_B];
+
+/// Spectral RGB channel weights for [`crate::recipe::MonoContrastFilter::Yellow`] (Wratten #8).
+pub const MONO_FILTER_YELLOW_WEIGHTS: [f32; 3] = [0.34, 0.58, 0.08];
+
+/// Spectral RGB channel weights for [`crate::recipe::MonoContrastFilter::Orange`] (Wratten #21).
+pub const MONO_FILTER_ORANGE_WEIGHTS: [f32; 3] = [0.48, 0.47, 0.05];
+
+/// Spectral RGB channel weights for [`crate::recipe::MonoContrastFilter::Red`] (Wratten #25).
+pub const MONO_FILTER_RED_WEIGHTS: [f32; 3] = [0.72, 0.26, 0.02];
+
+/// Spectral RGB channel weights for [`crate::recipe::MonoContrastFilter::Green`] (Wratten #11).
+pub const MONO_FILTER_GREEN_WEIGHTS: [f32; 3] = [0.16, 0.76, 0.08];
+
+/// Foreground subject plane depth in meters (`1.2 m`) on the synthetic calibration bench.
+pub const SYNTHETIC_SUBJECT_DEPTH_M: f32 = 1.2;
+
+/// Mid-ground plane depth in meters (`2.5 m`) on the synthetic calibration bench.
+pub const SYNTHETIC_MIDGROUND_DEPTH_M: f32 = 2.5;
+
+/// Background infinity plane depth in meters (`15.0 m`) on the synthetic calibration bench.
+pub const SYNTHETIC_BACKGROUND_DEPTH_M: f32 = 15.0;
+
+/// Minimum clamped optical focus distance in meters (`0.1 m`) to prevent division by zero.
+pub const MIN_FOCUS_DISTANCE_M: f32 = 0.1;
+
+/// Scale factor converting thin-lens diopter defocus (`|d_f - d_s| / (d_f * d_s)`) into pixel `CoC` radius.
+pub const COC_DIOPTER_TO_PX_SCALE: f32 = 3.2;
+
+/// Upper bound on synthetic Circle-of-Confusion blur radius in pixels so test benches remain fast.
+pub const MAX_COC_RADIUS_PX: f32 = 4.0;
+
+/// Left boundary (`0.35`) of the central rangefinder focus patch in normalized frame coordinates.
+pub const RANGEFINDER_PATCH_X_MIN: f32 = 0.35;
+
+/// Right boundary (`0.65`) of the central rangefinder focus patch in normalized frame coordinates.
+pub const RANGEFINDER_PATCH_X_MAX: f32 = 0.65;
+
+/// Top boundary (`0.40`) of the central rangefinder focus patch in normalized frame coordinates.
+pub const RANGEFINDER_PATCH_Y_MIN: f32 = 0.40;
+
+/// Bottom boundary (`0.60`) of the central rangefinder focus patch in normalized frame coordinates.
+pub const RANGEFINDER_PATCH_Y_MAX: f32 = 0.60;
+
+/// Minimum floor for running peak Sobel sharpness (`1e-4`) in [`crate::scopes::compute_rangefinder_patch_state`].
+pub const RANGEFINDER_MIN_PEAK_SHARPNESS: f32 = 1e-4;
+
+/// Relative sharpness deficit threshold (`1e-4`) below which the rangefinder split patch locks (`aligned = true`).
+pub const RANGEFINDER_ALIGNED_EPSILON: f32 = 1e-4;
+
+/// Gain factor `k` mapping normalized sharpness deficit `1 - S / S_peak` to `offset_norm`.
+pub const RANGEFINDER_OFFSET_GAIN: f32 = 1.0;
+
+/// Scale factor applied to mean Sobel gradient magnitude inside the rangefinder patch.
+pub const RANGEFINDER_SHARPNESS_SCALE: f32 = 100.0;
+
+/// Default WebGPU / Vulkan `max_storage_buffer_binding_size` limit (`128 MiB = 134,217,728` bytes).
+pub const DEFAULT_MAX_STORAGE_BUFFER_BINDING_SIZE: u64 = 128 * 1024 * 1024;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -100,12 +178,20 @@ mod tests {
     const EXPECTED_ICC_HEADER_LEN: usize = 12;
 
     #[test]
-    fn test_rec709_luma_weights_sum_to_unity() {
-        let sum = LUMA_R + LUMA_G + LUMA_B;
-        assert!(
-            (sum - EXPECTED_LUMA_SUM).abs() <= LUMA_SUM_TOLERANCE,
-            "Rec.709 luma weights must sum to 1.0 within tolerance, got {sum}"
-        );
+    fn test_rec709_and_mono_filter_luma_weights_sum_to_unity() {
+        for (name, weights) in [
+            ("None (Rec.709)", MONO_FILTER_NONE_WEIGHTS),
+            ("Yellow (#8)", MONO_FILTER_YELLOW_WEIGHTS),
+            ("Orange (#21)", MONO_FILTER_ORANGE_WEIGHTS),
+            ("Red (#25)", MONO_FILTER_RED_WEIGHTS),
+            ("Green (#11)", MONO_FILTER_GREEN_WEIGHTS),
+        ] {
+            let sum = weights[0] + weights[1] + weights[2];
+            assert!(
+                (sum - EXPECTED_LUMA_SUM).abs() <= LUMA_SUM_TOLERANCE,
+                "{name} weights must sum to 1.0 within tolerance, got {sum}"
+            );
+        }
     }
 
     #[test]

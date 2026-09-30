@@ -683,9 +683,25 @@ class CameraXCameraSystem(
     override suspend fun takeZslPicture(timestampNs: Long, onCaptureStarted: (() -> Unit)): Uri {
         onCaptureStarted()
         val jpegBytes = FilmicEngine.captureRetroactiveFrame(timestampNs)
-            ?: throw RuntimeException(
+        if (jpegBytes == null || jpegBytes.isEmpty()) {
+            if (imageCaptureUseCase != null) {
+                Log.w(
+                    TAG,
+                    "No RAW ZSL frame available for timestamp $timestampNs; " +
+                        "falling back to hardware JPEG capture stack"
+                )
+                val fallbackResult = takePicture(
+                    contentResolver = application.contentResolver,
+                    saveLocation = SaveLocation.Default,
+                    onCaptureStarted = {}
+                )
+                return fallbackResult.savedUri
+                    ?: throw RuntimeException("JPEG fallback capture returned null URI")
+            }
+            throw RuntimeException(
                 "Failed to capture retroactive ZSL frame for timestamp $timestampNs"
             )
+        }
 
         val contentResolver = application.contentResolver
         val contentValues = ContentValues().apply {

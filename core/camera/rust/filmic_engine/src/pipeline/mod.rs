@@ -2,7 +2,11 @@ use std::{io::Cursor, sync::LazyLock};
 
 use image::{ColorType, codecs::jpeg::JpegEncoder};
 
+pub mod cfa;
+pub mod dng;
 pub mod formats;
+pub mod grading;
+pub mod negative;
 pub mod raw;
 
 use formats::{OutputFormat, PipelineOutput};
@@ -82,21 +86,23 @@ fn srgb_icc_profile() -> &'static [u8] {
 /// following the ICC specification for JPEG embedding.
 fn build_icc_app2_segments(profile: &[u8]) -> Vec<u8> {
     let num_chunks = profile.len().div_ceil(ICC_MAX_CHUNK_DATA);
-    assert!(
-        u8::try_from(num_chunks).is_ok(),
-        "ICC profile too large: {num_chunks} chunks exceeds the 255-chunk APP2 limit"
-    );
+    let Ok(total_chunks) = u8::try_from(num_chunks) else {
+        log::error!("ICC profile too large: {num_chunks} chunks exceeds the 255-chunk APP2 limit");
+        return Vec::new();
+    };
     let mut segments = Vec::with_capacity(profile.len() + num_chunks * ICC_SEGMENT_OVERHEAD);
 
     for (i, chunk) in profile.chunks(ICC_MAX_CHUNK_DATA).enumerate() {
-        let segment_len = u16::try_from(2 + ICC_PROFILE_HEADER.len() + 2 + chunk.len())
-            .expect("ICC APP2 segment length bounded by 65535");
+        let Ok(segment_len) = u16::try_from(2 + ICC_PROFILE_HEADER.len() + 2 + chunk.len()) else {
+            return Vec::new();
+        };
+        let Ok(chunk_num) = u8::try_from(i + 1) else {
+            return Vec::new();
+        };
         segments.extend_from_slice(&JPEG_APP2_MARKER);
         segments.extend_from_slice(&segment_len.to_be_bytes());
         segments.extend_from_slice(ICC_PROFILE_HEADER);
-        let chunk_num = u8::try_from(i + 1).expect("ICC APP2 chunk index bounded by 255");
         segments.push(chunk_num);
-        let total_chunks = u8::try_from(num_chunks).expect("ICC APP2 chunk count bounded by 255");
         segments.push(total_chunks);
         segments.extend_from_slice(chunk);
     }
@@ -109,11 +115,19 @@ fn build_icc_app2_segments(profile: &[u8]) -> Vec<u8> {
 ///
 /// Returns a `String` description if JPEG encoding fails.
 pub fn encode_jpeg(buffer: &RgbBuffer, quality: u8) -> Result<Vec<u8>, String> {
-    debug_assert_eq!(
-        buffer.pixels.len(),
-        (buffer.width as usize) * (buffer.height as usize) * 3,
-        "RgbBuffer pixel count does not match width × height × 3"
-    );
+    let expected_len = (buffer.width as usize)
+        .checked_mul(buffer.height as usize)
+        .and_then(|px| px.checked_mul(RGB_CHANNELS));
+    if expected_len != Some(buffer.pixels.len()) {
+        let message = format!(
+            "RgbBuffer pixel count does not match width × height × 3: {} bytes for {}x{}",
+            buffer.pixels.len(),
+            buffer.width,
+            buffer.height
+        );
+        log::error!("{message}");
+        return Err(message);
+    }
     let mut jpeg_bytes = Vec::new();
     let mut cursor = Cursor::new(&mut jpeg_bytes);
     let mut encoder = JpegEncoder::new_with_quality(&mut cursor, quality);
@@ -270,7 +284,7 @@ pub fn export_dng(
     height: u32,
 ) -> Result<Vec<u8>, crate::EngineError> {
     let mut out_buffer = Cursor::new(Vec::new());
-    raw::export_dng(&mut out_buffer, &raw_data, width, height).map_err(|e| {
+    dng::export_dng(&mut out_buffer, &raw_data, width, height).map_err(|e| {
         log::error!("Processing error: {e:?}");
         crate::EngineError::ProcessingError
     })?;

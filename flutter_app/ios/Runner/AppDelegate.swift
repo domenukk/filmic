@@ -8,6 +8,7 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
+    FilmicHardwareCameraPlugin.register(with: registrar(forPlugin: "FilmicHardwareCameraPlugin")!)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 }

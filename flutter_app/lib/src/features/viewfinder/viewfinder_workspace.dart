@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/layout_constants.dart';
@@ -6,15 +9,19 @@ import '../../core/models/camera_enums.dart';
 import '../../core/models/camera_state.dart';
 import '../../core/theme/filmic_colors.dart';
 import '../../core/theme/filmic_theme.dart';
+import '../../rust/api.dart';
 import '../../rust/presets.dart';
 import '../../services/filmic_recipe_io_service.dart';
 import '../../state/filmic_controller.dart';
 import '../dials/manual_dials_strip.dart';
 import '../scopes/scopes_hud_panel.dart';
+import 'focus_exposure_hud_overlay.dart';
 import 'shutter_control_deck.dart';
 import 'shutter_snap_overlay.dart';
 import 'top_telemetry_plate.dart';
+import 'video_recording_hud_bar.dart';
 import 'viewfinder_canvas.dart';
+import 'viewfinder_plate.dart';
 
 /// Primary Phone Camera Viewfinder screen:
 /// - Minimal top bar (`1/125 · ISO 100`, `RAW+JPG`, `Grid`, `⋯`)
@@ -36,6 +43,9 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
   final GlobalKey _workspaceStackKey = GlobalKey();
   final GlobalKey _viewfinderBoxKey = GlobalKey();
   final GlobalKey _rollThumbBoxKey = GlobalKey();
+  final FocusNode _hardwareKeyFocusNode = FocusNode(
+    debugLabel: 'viewfinder_hardware_key_listener',
+  );
 
   late final AnimationController _shutterAnimController;
   CapturedFrameRecord? _snappedRecord;
@@ -59,10 +69,16 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
         milliseconds: LayoutConstants.shutterSnapDurationMs,
       ),
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_hardwareKeyFocusNode.hasFocus) {
+        _hardwareKeyFocusNode.requestFocus();
+      }
+    });
   }
 
   @override
   void dispose() {
+    _hardwareKeyFocusNode.dispose();
     _shutterAnimController.dispose();
     super.dispose();
   }
@@ -102,8 +118,38 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
     _shutterAnimController.forward(from: 0.0);
   }
 
+  KeyEventResult _dispatchHardwareKeyEvent(
+    KeyEvent event,
+    FilmicStudioController controller,
+  ) {
+    if (event is! KeyDownEvent) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.space ||
+        key == LogicalKeyboardKey.audioVolumeUp ||
+        key == LogicalKeyboardKey.audioVolumeDown ||
+        key == LogicalKeyboardKey.camera) {
+      unawaited(controller.triggerShutterCapture());
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.keyF ||
+        key == LogicalKeyboardKey.cameraFocus) {
+      controller.triggerFocusAction();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!_hardwareKeyFocusNode.hasFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_hardwareKeyFocusNode.hasFocus) {
+          _hardwareKeyFocusNode.requestFocus();
+        }
+      });
+    }
     ref.listen<FilmicStudioState>(
       filmicStudioControllerProvider,
       (previous, next) {
@@ -118,135 +164,200 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
 
     final studioState = ref.watch(filmicStudioControllerProvider);
     final controller = ref.read(filmicStudioControllerProvider.notifier);
+    final liveFrame = studioState.liveFrame;
 
+    return Focus(
+      key: const Key('viewfinder_hardware_key_listener'),
+      focusNode: _hardwareKeyFocusNode,
+      autofocus: true,
+      onKeyEvent: (_, event) => _dispatchHardwareKeyEvent(event, controller),
+      child: Stack(
+        key: _workspaceStackKey,
+        fit: StackFit.expand,
+        children: <Widget>[
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              TopTelemetryPlate(
+                studioState: studioState,
+                showManualDials: _showManualDials,
+                showToolsBar: _showToolsBar,
+                showMiniHistogram: _showMiniHistogram,
+                showLiveScopes: _showLiveScopes,
+                showLevel: _showLevel,
+                onToggleManualDials: () =>
+                    setState(() => _showManualDials = !_showManualDials),
+                onToggleToolsBar: () =>
+                    setState(() => _showToolsBar = !_showToolsBar),
+                onToggleMiniHistogram: () =>
+                    setState(() => _showMiniHistogram = !_showMiniHistogram),
+                onToggleLiveScopes: () =>
+                    setState(() => _showLiveScopes = !_showLiveScopes),
+                onToggleLevel: () => setState(() => _showLevel = !_showLevel),
+                onToggleBayerRaw: controller.toggleBayerRawPipeline,
+                onToggleFalseColor: controller.toggleFalseColor,
+                onToggleZebra: controller.toggleZebraStripes,
+                onToggleFocusPeaking: () {
+                  final current = studioState.activeRecipe.peakingSensitivity;
+                  controller.setFocusPeakingSensitivity(
+                    current > 0.01 ? 0.0 : 0.75,
+                  );
+                },
+                onCycleGridMode: controller.cycleGridMode,
+                onToggleSplitCompare: controller.toggleSplitCompare,
+                onToggleFramingViewMode: controller.toggleFramingViewMode,
+                onCycleCaptureMode: () {
+                  const modes = CaptureMode.values;
+                  final nextIdx =
+                      (studioState.captureMode.index + 1) % modes.length;
+                  controller.selectCaptureMode(modes[nextIdx]);
+                },
+              ),
+              VideoRecordingHudBar(
+                studioState: studioState,
+                controller: controller,
+              ),
+              Expanded(
+                child: RepaintBoundary(
+                  key: _viewfinderBoxKey,
+                  child: switch (liveFrame) {
+                    final LiveViewfinderFrame frame =>
+                      _buildLiveCanvas(studioState, controller, frame),
+                    null => ViewfinderPlate.forLiveState(
+                        studioState,
+                        onRetry: controller.connectLiveCamera,
+                      ),
+                  },
+                ),
+              ),
+              if (_showLiveScopes && liveFrame != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    LayoutConstants.space10,
+                    0.0,
+                    LayoutConstants.space10,
+                    LayoutConstants.space4,
+                  ),
+                  child: ScopesHudPanel(
+                    scopes: liveFrame.scopes,
+                    displayMode: studioState.scopeDisplayMode,
+                    awbAlgorithm: studioState.awbAlgorithm,
+                    onSelectDisplayMode: controller.selectScopeDisplayMode,
+                    onSelectAwbAlgorithm: controller.selectAwbAlgorithm,
+                    onCalibrateOneShotAwb:
+                        controller.triggerOneShotAwbCalibration,
+                    compact: true,
+                  ),
+                ),
+              if (studioState.activeRecipe.monochromeMode)
+                _MonoContrastFilterStrip(
+                  activeFilter: studioState.monoContrastFilter,
+                  onSelectFilter: controller.setMonoContrastFilter,
+                ),
+              if (_showManualDials)
+                ManualDialsStrip(
+                  studioState: studioState,
+                  onSelectDial: controller.selectManualDial,
+                  onStepDial: controller.stepActiveManualDial,
+                  onChangedNormalized: controller.setActiveManualDialNormalized,
+                  onResetActiveDial: () =>
+                      controller.resetManualDial(studioState.activeDial),
+                )
+              else
+                _QuickFilmStockStrip(
+                  catalog: studioState.filmStockCatalog,
+                  activeStockId: studioState.activeStockId,
+                  savedFilmicRecipes: studioState.savedFilmicRecipes,
+                  activeRecipeName: studioState.activeRecipe.name,
+                  onSelectStock: controller.selectFilmStock,
+                  onSelectSavedFilmicRecipe: controller.loadSavedFilmicRecipe,
+                ),
+              ShutterControlDeck(
+                studioState: studioState,
+                shutterAnimation: _shutterAnimController,
+                rollThumbnailKey: _rollThumbBoxKey,
+                previousCaptureBeforeSnap: _previousCaptureBeforeSnap,
+                previousRollCountBeforeSnap: _previousRollCountBeforeSnap,
+                onOpenDarkroom: () =>
+                    controller.selectWorkspace(WorkspaceTab.darkroom),
+                onTriggerShutter: studioState.canReleaseShutter
+                    ? controller.triggerShutterCapture
+                    : null,
+                onOpenFilmLab: () =>
+                    controller.selectWorkspace(WorkspaceTab.filmLab),
+              ),
+            ],
+          ),
+          ShutterSnapOverlay(
+            animation: _shutterAnimController,
+            viewfinderRect: _viewfinderRect,
+            rollThumbRect: _rollThumbRect,
+            snappedRecord: _snappedRecord,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLiveCanvas(
+    FilmicStudioState studioState,
+    FilmicStudioController controller,
+    LiveViewfinderFrame frame,
+  ) {
+    final activeRoute = studioState.routeForPreset(studioState.lensPreset);
+    final displayedBmp = studioState.logFlatViewEnabled
+        ? frame.ungradedBmpBytes
+        : frame.gradedBmpBytes;
     return Stack(
-      key: _workspaceStackKey,
       fit: StackFit.expand,
       children: <Widget>[
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            TopTelemetryPlate(
-              studioState: studioState,
-              showManualDials: _showManualDials,
-              showToolsBar: _showToolsBar,
-              showMiniHistogram: _showMiniHistogram,
-              showLiveScopes: _showLiveScopes,
-              showLevel: _showLevel,
-              onToggleManualDials: () =>
-                  setState(() => _showManualDials = !_showManualDials),
-              onToggleToolsBar: () =>
-                  setState(() => _showToolsBar = !_showToolsBar),
-              onToggleMiniHistogram: () =>
-                  setState(() => _showMiniHistogram = !_showMiniHistogram),
-              onToggleLiveScopes: () =>
-                  setState(() => _showLiveScopes = !_showLiveScopes),
-              onToggleLevel: () => setState(() => _showLevel = !_showLevel),
-              onToggleBayerRaw: controller.toggleBayerRawPipeline,
-              onToggleFalseColor: controller.toggleFalseColor,
-              onToggleZebra: controller.toggleZebraStripes,
-              onToggleFocusPeaking: () {
-                final current = studioState.activeRecipe.peakingSensitivity;
-                controller.setFocusPeakingSensitivity(
-                  current > 0.01 ? 0.0 : 0.75,
-                );
-              },
-              onCycleGridMode: controller.cycleGridMode,
-              onToggleSplitCompare: controller.toggleSplitCompare,
-              onCycleCaptureMode: () {
-                const modes = CaptureMode.values;
-                final nextIdx =
-                    (studioState.captureMode.index + 1) % modes.length;
-                controller.selectCaptureMode(modes[nextIdx]);
-              },
-              onSelectScene: controller.selectScenePreset,
-            ),
-            Expanded(
-              child: RepaintBoundary(
-                key: _viewfinderBoxKey,
-                child: ViewfinderCanvas(
-                  gradedBmpBytes: studioState.liveFrame.gradedBmpBytes,
-                  ungradedBmpBytes: studioState.liveFrame.ungradedBmpBytes,
-                  gridMode: studioState.gridMode,
-                  lensPreset: studioState.lensPreset,
-                  splitCompareEnabled: studioState.splitCompareEnabled,
-                  splitCompareRatio: studioState.splitCompareRatio,
-                  falseColorEnabled:
-                      studioState.activeRecipe.falseColorEnabled,
-                  focusDistanceM: studioState.focusDistanceM,
-                  focusSharpnessScore:
-                      studioState.liveFrame.scopes.focusSharpnessScore,
-                  stockCode: studioState.activeStockPreset.code,
-                  stockName: studioState.activeStockPreset.name,
-                  scopes: studioState.liveFrame.scopes,
-                  showMiniHistogram: _showMiniHistogram &&
-                      !(_showLiveScopes &&
-                          (studioState.scopeDisplayMode ==
-                                  ScopeDisplayMode.dualScopes ||
-                              studioState.scopeDisplayMode ==
-                                  ScopeDisplayMode.rgbParadeHistogram)),
-                  showLevelIndicator: _showLevel,
-                  onUpdateSplitRatio: controller.setSplitCompareRatio,
-                  onSelectLens: controller.selectLensPreset,
-                ),
-              ),
-            ),
-            if (_showLiveScopes)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  LayoutConstants.space10,
-                  0.0,
-                  LayoutConstants.space10,
-                  LayoutConstants.space4,
-                ),
-                child: ScopesHudPanel(
-                  scopes: studioState.liveFrame.scopes,
-                  displayMode: studioState.scopeDisplayMode,
-                  awbAlgorithm: studioState.awbAlgorithm,
-                  onSelectDisplayMode: controller.selectScopeDisplayMode,
-                  onSelectAwbAlgorithm: controller.selectAwbAlgorithm,
-                  onCalibrateOneShotAwb:
-                      controller.triggerOneShotAwbCalibration,
-                  compact: true,
-                ),
-              ),
-            if (_showManualDials)
-              ManualDialsStrip(
-                studioState: studioState,
-                onSelectDial: controller.selectManualDial,
-                onStepDial: controller.stepActiveManualDial,
-                onChangedNormalized: controller.setActiveManualDialNormalized,
-                onResetActiveDial: () =>
-                    controller.resetManualDial(studioState.activeDial),
-              )
-            else
-              _QuickFilmStockStrip(
-                catalog: studioState.filmStockCatalog,
-                activeStockId: studioState.activeStockId,
-                savedFilmicRecipes: studioState.savedFilmicRecipes,
-                activeRecipeName: studioState.activeRecipe.name,
-                onSelectStock: controller.selectFilmStock,
-                onSelectSavedFilmicRecipe: controller.loadSavedFilmicRecipe,
-              ),
-            ShutterControlDeck(
-              studioState: studioState,
-              shutterAnimation: _shutterAnimController,
-              rollThumbnailKey: _rollThumbBoxKey,
-              previousCaptureBeforeSnap: _previousCaptureBeforeSnap,
-              previousRollCountBeforeSnap: _previousRollCountBeforeSnap,
-              onOpenDarkroom: () =>
-                  controller.selectWorkspace(WorkspaceTab.darkroom),
-              onTriggerShutter: controller.triggerShutterCapture,
-              onOpenFilmLab: () =>
-                  controller.selectWorkspace(WorkspaceTab.filmLab),
-            ),
-          ],
+        ViewfinderCanvas(
+          gradedBmpBytes: displayedBmp,
+          ungradedBmpBytes: frame.ungradedBmpBytes,
+          gridMode: studioState.gridMode,
+          lensPreset: studioState.lensPreset,
+          framingViewMode: studioState.framingViewMode,
+          cropFactor:
+              activeRoute?.cropFactor ?? LayoutConstants.unscaledCropFactor,
+          splitCompareEnabled: studioState.splitCompareEnabled,
+          splitCompareRatio: studioState.splitCompareRatio,
+          falseColorEnabled: studioState.activeRecipe.falseColorEnabled,
+          focusDistanceM: studioState.focusDistanceM,
+          focusSharpnessScore: frame.scopes.focusSharpnessScore,
+          stockCode: studioState.activeStockPreset.code,
+          stockName: studioState.activeStockPreset.name,
+          scopes: frame.scopes,
+          showMiniHistogram: _showMiniHistogram &&
+              !(_showLiveScopes &&
+                  (studioState.scopeDisplayMode ==
+                          ScopeDisplayMode.dualScopes ||
+                      studioState.scopeDisplayMode ==
+                          ScopeDisplayMode.rgbParadeHistogram)),
+          showLevelIndicator: _showLevel,
+          levelAngleDegrees: studioState.horizonRollDegrees,
+          routeForPreset: studioState.routeForPreset,
+          onUpdateSplitRatio: controller.setSplitCompareRatio,
+          onSelectLens: controller.selectLensPreset,
         ),
-        ShutterSnapOverlay(
-          animation: _shutterAnimController,
-          viewfinderRect: _viewfinderRect,
-          rollThumbRect: _rollThumbRect,
-          snappedRecord: _snappedRecord,
+        FocusExposureHudOverlay(
+          hudState: studioState.focusExposureHud,
+          previewBmpBytes: frame.gradedBmpBytes,
+          onTapFocusAndMeter: (norm, size) => unawaited(
+            controller.tapFocusAndMeterAt(norm, viewportSize: size),
+          ),
+          onDragEvThirdStops: (delta) => unawaited(
+            controller.dragExposureBiasByThirdStops(delta),
+          ),
+          onLongPressAeAfLock: (norm) => unawaited(
+            controller.toggleAeAfLock(atPoint: norm),
+          ),
+          onPinchScale: (scale) => unawaited(
+            controller.pinchStepFocalLens(scale),
+          ),
+          onToggleLoupeMagnification: controller.toggleFocusLoupeMagnification,
+          onSnapHyperfocal: () => unawaited(
+            controller.snapFocusToHyperfocal(),
+          ),
         ),
       ],
     );
@@ -350,7 +461,7 @@ class _QuickFilmStockStripState extends State<_QuickFilmStockStrip> {
                           width: 6.0,
                           height: 6.0,
                           decoration: BoxDecoration(
-                            color: Color(0xFF000000 | preset.accentHex),
+                            color: preset.accentColor,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -429,6 +540,87 @@ class _QuickFilmStockStripState extends State<_QuickFilmStockStrip> {
                   ),
                 ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MonoContrastFilterStrip extends StatelessWidget {
+  const _MonoContrastFilterStrip({
+    required this.activeFilter,
+    required this.onSelectFilter,
+  });
+
+  final MonoContrastGlassFilter activeFilter;
+  final ValueChanged<MonoContrastGlassFilter> onSelectFilter;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      key: const Key('mono_contrast_filter_strip'),
+      height: LayoutConstants.tactileDialRowHeight,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(
+          horizontal: LayoutConstants.space10,
+        ),
+        child: Row(
+          children: <Widget>[
+            for (final filter in MonoContrastGlassFilter.values)
+              Padding(
+                padding: const EdgeInsets.only(right: LayoutConstants.space6),
+                child: InkWell(
+                  key: Key('mono_filter_chip_${filter.name}'),
+                  borderRadius:
+                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  onTap: () => onSelectFilter(filter),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: LayoutConstants.space8,
+                      vertical: LayoutConstants.space4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: filter == activeFilter
+                          ? FilmicColors.elevatedRowSurface
+                          : Colors.transparent,
+                      borderRadius:
+                          BorderRadius.circular(LayoutConstants.radiusPill),
+                      border: Border.all(
+                        color: filter == activeFilter
+                            ? FilmicColors.brassDialAccent
+                            : FilmicColors.hairlineDivider,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Container(
+                          width: LayoutConstants.space6,
+                          height: LayoutConstants.space6,
+                          decoration: BoxDecoration(
+                            color: filter.glassColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: LayoutConstants.space4),
+                        Text(
+                          filter.label,
+                          style: FilmicTheme.microEngravedStyle.copyWith(
+                            color: filter == activeFilter
+                                ? FilmicColors.silverHalidePrimary
+                                : FilmicColors.seleniumSecondary,
+                            fontWeight: filter == activeFilter
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

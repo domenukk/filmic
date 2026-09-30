@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/layout_constants.dart';
+import '../../core/constants/string_constants.dart';
 import '../../core/models/camera_enums.dart';
+import '../../core/models/camera_state.dart';
 import '../../core/models/recipe_extensions.dart';
 import '../../core/theme/filmic_colors.dart';
 import '../../core/theme/filmic_theme.dart';
+import '../../rust/api.dart';
 import '../../rust/scopes.dart';
 import '../../state/filmic_controller.dart';
 import '../dials/tactile_dial_row.dart';
@@ -80,12 +83,36 @@ class DiagnosticsWorkspace extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                const _SectionLabel(title: 'CAMERA SOURCE'),
+                const _SectionLabel(
+                  title: StringConstants.settingsCameraSourceSection,
+                ),
                 for (final mode in CameraFeedSourceMode.values) ...<Widget>[
                   _FeedSourceRow(
                     mode: mode,
                     isSelected: studioState.feedSourceMode == mode,
                     onSelect: () => controller.selectFeedSourceMode(mode),
+                  ),
+                  const Divider(height: 1),
+                ],
+                _SummaryRow(
+                  label: StringConstants.settingsLiveStatusLabel,
+                  value: _liveStatusText(studioState.liveCameraStatus),
+                  valueColor: _liveStatusColor(studioState.liveCameraStatus),
+                ),
+                const Divider(height: 1),
+                if (studioState.feedSourceMode ==
+                    CameraFeedSourceMode.calibrationBench) ...<Widget>[
+                  _SettingsPillRow(
+                    label: StringConstants.settingsBenchSceneLabel,
+                    children: <Widget>[
+                      for (final scene in SyntheticScenePreset.values)
+                        _ChoicePill(
+                          pillKey: Key('bench_scene_${scene.name}'),
+                          label: scene.code,
+                          isSelected: studioState.scenePreset == scene,
+                          onTap: () => controller.selectScenePreset(scene),
+                        ),
+                    ],
                   ),
                   const Divider(height: 1),
                 ],
@@ -98,6 +125,19 @@ class DiagnosticsWorkspace extends ConsumerWidget {
                         label: mode.code,
                         isSelected: studioState.captureMode == mode,
                         onTap: () => controller.selectCaptureMode(mode),
+                      ),
+                  ],
+                ),
+                const Divider(height: 1),
+                _SettingsPillRow(
+                  label: StringConstants.settingsOutputResolutionLabel,
+                  children: <Widget>[
+                    for (final res in OutputResolution.values)
+                      _ChoicePill(
+                        pillKey: Key('output_resolution_${res.name}'),
+                        label: res.code,
+                        isSelected: studioState.outputResolution == res,
+                        onTap: () => controller.setOutputResolution(res),
                       ),
                   ],
                 ),
@@ -224,7 +264,7 @@ class DiagnosticsWorkspace extends ConsumerWidget {
                 _SummaryRow(
                   label: 'Sensor Mode',
                   value:
-                      '${studioState.useBayerRawPipeline ? "RAW" : "Standard"} (${studioState.liveFrame.width}×${studioState.liveFrame.height})',
+                      '${studioState.useBayerRawPipeline ? "RAW" : "Standard"} (${_frameSizeText(studioState.liveFrame)})',
                   valueColor: FilmicColors.rangefinderGreenOk,
                 ),
                 const Divider(height: 1),
@@ -241,6 +281,26 @@ class DiagnosticsWorkspace extends ConsumerWidget {
     );
   }
 }
+
+String _liveStatusText(LiveCameraStatus status) => switch (status) {
+      LiveCameraIdle() => StringConstants.liveStatusIdle,
+      LiveCameraConnecting() => StringConstants.liveStatusConnecting,
+      LiveCameraStreaming() => StringConstants.liveStatusStreaming,
+      LiveCameraUnavailable(:final reason) =>
+        '${StringConstants.liveStatusUnavailable}: $reason',
+    };
+
+Color _liveStatusColor(LiveCameraStatus status) => switch (status) {
+      LiveCameraStreaming() => FilmicColors.rangefinderGreenOk,
+      LiveCameraUnavailable() => FilmicColors.safelightRedAccent,
+      LiveCameraIdle() || LiveCameraConnecting() =>
+        FilmicColors.seleniumSecondary,
+    };
+
+String _frameSizeText(LiveViewfinderFrame? frame) => switch (frame) {
+      final LiveViewfinderFrame live => '${live.width}×${live.height}',
+      null => StringConstants.sensorModeNoFrame,
+    };
 
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel({required this.title});
@@ -316,8 +376,10 @@ class _ChoicePill extends StatelessWidget {
     required this.label,
     required this.isSelected,
     required this.onTap,
+    this.pillKey,
   });
 
+  final Key? pillKey;
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
@@ -325,6 +387,7 @@ class _ChoicePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
+      key: pillKey,
       borderRadius: BorderRadius.circular(LayoutConstants.radiusPill),
       onTap: onTap,
       child: Container(
@@ -411,6 +474,7 @@ class _FeedSourceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
+      key: Key('feed_source_${mode.name}'),
       onTap: onSelect,
       child: Container(
         color: isSelected

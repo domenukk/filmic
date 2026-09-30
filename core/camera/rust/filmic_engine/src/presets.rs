@@ -78,6 +78,69 @@ impl FilmStockId {
             Self::FadedNewsprint,
         ]
     }
+
+    /// Resolves a [`FilmStockId`] from its display name, canister code, or slug.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        let normalized = name.trim();
+        if normalized.eq_ignore_ascii_case("Standard")
+            || normalized.eq_ignore_ascii_case("standard")
+            || normalized.eq_ignore_ascii_case("STD-100")
+        {
+            Some(Self::Standard)
+        } else if normalized.eq_ignore_ascii_case("Nostalgic Sun")
+            || normalized.eq_ignore_ascii_case("nostalgic-sun")
+            || normalized.eq_ignore_ascii_case("NS-160")
+        {
+            Some(Self::NostalgicSun)
+        } else if normalized.eq_ignore_ascii_case("Golden 200")
+            || normalized.eq_ignore_ascii_case("golden-200")
+            || normalized.eq_ignore_ascii_case("GLD-200")
+        {
+            Some(Self::Golden200)
+        } else if normalized.eq_ignore_ascii_case("Vivid 400")
+            || normalized.eq_ignore_ascii_case("vivid-400")
+            || normalized.eq_ignore_ascii_case("VIV-400")
+        {
+            Some(Self::Vivid400)
+        } else if normalized.eq_ignore_ascii_case("Chrome 64")
+            || normalized.eq_ignore_ascii_case("Kodachrome 64")
+            || normalized.eq_ignore_ascii_case("chrome-64")
+            || normalized.eq_ignore_ascii_case("kodachrome-64")
+            || normalized.eq_ignore_ascii_case("CHR-64")
+        {
+            Some(Self::Kodachrome64)
+        } else if normalized.eq_ignore_ascii_case("Sunday Morning")
+            || normalized.eq_ignore_ascii_case("sunday-morning")
+            || normalized.eq_ignore_ascii_case("SUN-200")
+        {
+            Some(Self::SundayMorning)
+        } else if normalized.eq_ignore_ascii_case("Tungsten 800T")
+            || normalized.eq_ignore_ascii_case("CineStill 800T")
+            || normalized.eq_ignore_ascii_case("tungsten-800t")
+            || normalized.eq_ignore_ascii_case("cinestill-800t")
+            || normalized.eq_ignore_ascii_case("TNG-800T")
+        {
+            Some(Self::Cinestill800T)
+        } else if normalized.eq_ignore_ascii_case("Iron & Silver")
+            || normalized.eq_ignore_ascii_case("iron-and-silver")
+            || normalized.eq_ignore_ascii_case("IRS-400")
+        {
+            Some(Self::IronAndSilver)
+        } else if normalized.eq_ignore_ascii_case("Classic B&W")
+            || normalized.eq_ignore_ascii_case("classic-bw")
+            || normalized.eq_ignore_ascii_case("CBW-100")
+        {
+            Some(Self::ClassicBw)
+        } else if normalized.eq_ignore_ascii_case("Faded Newsprint")
+            || normalized.eq_ignore_ascii_case("faded-newsprint")
+            || normalized.eq_ignore_ascii_case("FNP-400")
+        {
+            Some(Self::FadedNewsprint)
+        } else {
+            None
+        }
+    }
 }
 
 /// Emulsion family category for grouping film stocks in the UI.
@@ -984,13 +1047,30 @@ pub fn evaluate_master_curve_scalar(x_in: f32, recipe: &FilmRecipe) -> f32 {
     c.clamp(0.0, 1.0)
 }
 
-/// Evaluates per-channel toe and shoulder adjustments matching `apply_per_channel_curves` in WGSL.
+/// Evaluates per-channel toe and shoulder adjustments matching `apply_channel_curve` in `film_grade_image.tmpl.wgsl`.
 #[must_use]
 pub fn evaluate_channel_curve_scalar(val: f32, toe: f32, shoulder: f32) -> f32 {
-    let v = val.clamp(0.0, 1.0);
-    let shadow_weight = (1.0 - v) * (1.0 - v);
-    let highlight_weight = v * v;
-    (v - toe * shadow_weight * v + shoulder * highlight_weight * (1.0 - v)).clamp(0.0, 1.0)
+    if toe == 0.0 && shoulder == 0.0 {
+        return val.clamp(0.0, 1.0);
+    }
+    let mut v = val.clamp(0.0, 1.0);
+    if toe > 0.0 && v < S_CURVE_NEUTRAL_MIDPOINT {
+        let t = (v / S_CURVE_NEUTRAL_MIDPOINT).max(S_CURVE_MIN_DENOM);
+        v = S_CURVE_NEUTRAL_MIDPOINT * t.powf(1.0 + toe * 2.0);
+    } else if toe < 0.0 && v < S_CURVE_NEUTRAL_MIDPOINT {
+        let shadow_weight = (1.0 - v) * (1.0 - v);
+        v = (v - toe * shadow_weight * v).clamp(0.0, 1.0);
+    }
+    if shoulder > 0.0 && v >= S_CURVE_NEUTRAL_MIDPOINT {
+        let t = ((v - S_CURVE_NEUTRAL_MIDPOINT) / S_CURVE_NEUTRAL_MIDPOINT).clamp(0.0, 1.0);
+        v = S_CURVE_NEUTRAL_MIDPOINT
+            + S_CURVE_NEUTRAL_MIDPOINT
+                * (1.0 - (1.0 - t).max(S_CURVE_MIN_DENOM).powf(1.0 + shoulder * 2.0));
+    } else if shoulder < 0.0 && v >= S_CURVE_NEUTRAL_MIDPOINT {
+        let highlight_weight = v * v;
+        v = (v + shoulder * highlight_weight * (1.0 - v)).clamp(0.0, 1.0);
+    }
+    v.clamp(0.0, 1.0)
 }
 
 /// Default number of sample points for tone curve UI visualization.

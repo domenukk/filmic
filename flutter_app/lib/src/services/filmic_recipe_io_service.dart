@@ -1,8 +1,15 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
+import '../core/constants/app_constants.dart';
+import '../rust/api/capture.dart';
+import '../rust/presets.dart';
 import '../rust/recipe.dart';
+import 'capture_roll_blobs.dart';
 import 'filmic_recipe_io_native.dart'
     if (dart.library.js_interop) 'filmic_recipe_io_web.dart';
+import 'storage_locations.dart';
 
 /// Immutable record of a saved `.filmic` film recipe file on disk or browser storage.
 class SavedFilmicRecipeEntry {
@@ -33,12 +40,16 @@ class ExportedPhotoBundle {
 }
 
 /// Cross-platform `.filmic` recipe file & photo bundle I/O service.
+///
+/// Recipes live in [StorageLocations.recipesDir] and exports in
+/// [StorageLocations.exportsDir] (app storage on native, IndexedDB /
+/// downloads on the web).
 class FilmicRecipeIoService {
-  const FilmicRecipeIoService({this.recipesDirectoryOverride});
+  const FilmicRecipeIoService({required this.locations});
 
-  final String? recipesDirectoryOverride;
+  final StorageLocations locations;
 
-  /// Saves a serialized `.filmic` JSON document to disk (or Web download/storage)
+  /// Saves a serialized `.filmic` JSON document to the recipe library
   /// and returns the canonical `.filmic` file path.
   String saveRecipeToFilmicFile({
     required FilmRecipe recipe,
@@ -49,17 +60,17 @@ class FilmicRecipeIoService {
       recipe: recipe,
       serializedFilmicJson: serializedFilmicJson,
       customPath: customPath,
-      recipesDirOverride: recipesDirectoryOverride,
+      recipesDir: locations.recipesDir,
     );
   }
 
-  /// Lists all saved `.filmic` recipes from the recipes directory (or Web storage).
+  /// Lists all saved `.filmic` recipes from the recipe library.
   List<SavedFilmicRecipeEntry> listSavedFilmicRecipes(
     FilmRecipe Function(String) decodeFn,
   ) {
     return listSavedFilmicRecipesPlatform(
       decodeFn: decodeFn,
-      recipesDirOverride: recipesDirectoryOverride,
+      recipesDir: locations.recipesDir,
     );
   }
 
@@ -67,13 +78,13 @@ class FilmicRecipeIoService {
   bool deleteSavedFilmicRecipe(String filePath) {
     return deleteSavedFilmicRecipePlatform(
       filePath,
-      recipesDirOverride: recipesDirectoryOverride,
+      recipesDir: locations.recipesDir,
     );
   }
 
   /// Reads raw text from a `.filmic` or `.cube` file path.
   String readTextFile(String filePath) {
-    return readTextFilePlatform(filePath);
+    return readTextFilePlatform(filePath, recipesDir: locations.recipesDir);
   }
 
   /// Reads raw bytes from a `.dng`, `.jpg`, or `.png` file on disk.
@@ -81,7 +92,7 @@ class FilmicRecipeIoService {
     return readBinaryFilePlatform(filePath);
   }
 
-  /// Writes a `.dng` + `.jpg` + `.filmic` sidecar bundle to disk.
+  /// Writes a `.dng` + `.jpg` + `.filmic` sidecar bundle to the exports location.
   ExportedPhotoBundle exportCaptureBundle({
     required String frameId,
     required Uint8List jpegBytes,
@@ -94,8 +105,50 @@ class FilmicRecipeIoService {
       jpegBytes: jpegBytes,
       serializedFilmicJson: serializedFilmicJson,
       dngBytes: dngBytes,
-      exportDirOverride: exportDirOverride,
+      exportDir: exportDirOverride ?? locations.exportsDir,
     );
+  }
+
+  /// Exports a 33³ Adobe/Iridas `.cube` 3D LUT file (`${slug}.cube`) into
+  /// [StorageLocations.exportsDir] mapping ACEScct -> Rec.709 through [recipe] via Rust `exportAcesCctLookCubeLut` (S7b).
+  Future<String> exportLookCubeLutFile({
+    required FilmRecipe recipe,
+    FilmStockId? stockId,
+    String? recipeName,
+  }) async {
+    final effectiveName =
+        (recipeName != null && recipeName.trim().isNotEmpty)
+            ? recipeName.trim()
+            : recipe.name.trim();
+    final safeTitle = effectiveName.isEmpty
+        ? 'Filmic Look'
+        : effectiveName.replaceAll('"', "'");
+    final filmicFileName = AppConstants.slugifyFilmicFilename(safeTitle);
+    final stem = filmicFileName.endsWith(AppConstants.filmicFileExtension)
+        ? filmicFileName.substring(
+            0,
+            filmicFileName.length - AppConstants.filmicFileExtension.length,
+          )
+        : filmicFileName;
+    final cubeFileName = '$stem.cube';
+    final cubeText = exportAcesCctLookCubeLut(
+      recipe: recipe,
+      stockId: stockId,
+      title: safeTitle,
+    );
+
+    final exportStore = openCaptureRollBlobs(
+      StorageLocations(
+        recipesDir: locations.recipesDir,
+        exportsDir: locations.exportsDir,
+        rollDir: locations.exportsDir,
+      ),
+    );
+    await exportStore.write(
+      cubeFileName,
+      Uint8List.fromList(utf8.encode(cubeText)),
+    );
+    return exportStore.describe(cubeFileName);
   }
 
   /// Copies a `.filmic` recipe document or `filmic://` deep link to the system clipboard.

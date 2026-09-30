@@ -1,6 +1,6 @@
 /*! ---
 name: bayer_denoise
-description: "Same-phase 5x5 (9x9 span) bilateral Bayer denoiser with cooperative workgroup shared memory tile"
+description: "Same-phase 5x5 (9x9 span) bilateral Bayer denoiser with hot/dead impulse clamping and cooperative workgroup shared memory tile"
 --- */
 
 const WG_WIDTH: u32 = 16u;
@@ -14,6 +14,7 @@ const TILE_ELEMENTS: u32 = TILE_WIDTH * TILE_HEIGHT;
 const INV_TWO_SIGMA_S_SQ: f32 = 0.125; // 1.0 / (2.0 * 2.0 * 2.0)
 const MIN_SIGMA_R: f32 = 0.01;
 const WEIGHT_EPSILON: f32 = 1e-5;
+const DPC_RING_NEIGHBORS: u32 = 8u;
 
 @group(0) @binding(0) var<storage, read> input_pixels: array<f32>;
 @group(0) @binding(1) var<storage, read_write> output_pixels: array<f32>;
@@ -50,7 +51,29 @@ fn main(
 
     let lx = i32(local_id.x) + HALO_RADIUS;
     let ly = i32(local_id.y) + HALO_RADIUS;
-    let center_val = shared_bayer[ly][lx];
+    var center_val = shared_bayer[ly][lx];
+
+    // Pre-bilateral defective pixel impulse clamp across the 8 immediate same-phase (±2, ±2)
+    // Bayer neighbors so a hot/dead sensor sample does not drive bilateral range weights to zero.
+    let ring = array<f32, DPC_RING_NEIGHBORS>(
+        shared_bayer[ly - BAYER_PHASE_STEP][lx - BAYER_PHASE_STEP],
+        shared_bayer[ly - BAYER_PHASE_STEP][lx],
+        shared_bayer[ly - BAYER_PHASE_STEP][lx + BAYER_PHASE_STEP],
+        shared_bayer[ly][lx - BAYER_PHASE_STEP],
+        shared_bayer[ly][lx + BAYER_PHASE_STEP],
+        shared_bayer[ly + BAYER_PHASE_STEP][lx - BAYER_PHASE_STEP],
+        shared_bayer[ly + BAYER_PHASE_STEP][lx],
+        shared_bayer[ly + BAYER_PHASE_STEP][lx + BAYER_PHASE_STEP],
+    );
+    var min_ring = ring[0];
+    var max_ring = ring[0];
+    for (var i = 1u; i < DPC_RING_NEIGHBORS; i++) {
+        min_ring = min(min_ring, ring[i]);
+        max_ring = max(max_ring, ring[i]);
+    }
+    if (center_val > max_ring + pc.dpc_threshold || center_val < min_ring - pc.dpc_threshold) {
+        center_val = clamp(center_val, min_ring, max_ring);
+    }
 
     // Precompute reciprocal range variance outside the 5x5 loop
     let sigma_r = max(pc.denoise_luma, MIN_SIGMA_R);
@@ -62,7 +85,10 @@ fn main(
     // 5x5 neighborhood of the SAME Bayer color channel (step 2 spans a 9x9 sensor window)
     for (var dy: i32 = -HALO_RADIUS; dy <= HALO_RADIUS; dy += BAYER_PHASE_STEP) {
         for (var dx: i32 = -HALO_RADIUS; dx <= HALO_RADIUS; dx += BAYER_PHASE_STEP) {
-            let val = shared_bayer[ly + dy][lx + dx];
+            var val = shared_bayer[ly + dy][lx + dx];
+            if (dx == 0 && dy == 0) {
+                val = center_val;
+            }
 
             let dist_sq = f32(dx * dx + dy * dy);
             let diff = val - center_val;

@@ -1,14 +1,19 @@
 //! Real-time Frame Scopes (256-bin RGB/Luma Histogram, 64-column IRE Waveform, Clipping,
-//! Focus Sharpness, and AWB Telemetry) and Physically-Modeled Synthetic Scene / Bayer Sensor Generator.
+//! Focus Sharpness, and AWB Telemetry).
 
 use serde::{Deserialize, Serialize};
 
 use crate::color_science::awb::{AwbMethod, calculate_awb_gains};
+pub use crate::synthetic_scenes::{
+    generate_synthetic_bayer_16bit_le, generate_synthetic_rgb_frame,
+};
 
 /// Number of bins in per-channel and luma histograms.
 pub const HISTOGRAM_BIN_COUNT: usize = 256;
 /// Number of horizontal columns in the IRE waveform monitor.
 pub const WAVEFORM_COLUMN_COUNT: usize = 64;
+/// Default maximum dimension (width or height) for downscaled real-time scope evaluation (`S1`).
+pub const DEFAULT_SCOPE_MAX_DIM: u32 = 256;
 
 pub(crate) const RGB_CHANNELS: usize = 3;
 pub(crate) const LUMA_R_COEFF: f32 = 0.2126;
@@ -31,12 +36,49 @@ pub(crate) const RECIPE_DEEP_LINK_PREFIX: &str = "filmic://recipe?json=";
 const IRE_MAX: f32 = 100.0;
 const SHADOW_CLIP_MAX_BIN: usize = 5;
 const HIGHLIGHT_CLIP_MIN_BIN: usize = 250;
-const OPTIMAL_SUBJECT_FOCUS_M: f32 = 1.2;
-const OPTIMAL_BACKGROUND_FOCUS_M: f32 = 4.5;
-const BASE_ISO_REFERENCE: f32 = 400.0;
-const BASE_SHUTTER_REFERENCE_S: f32 = 1.0 / 125.0;
-const U16_MAX_F32: f32 = 65535.0;
 const DAYLIGHT_REFERENCE_K: f32 = 5500.0;
+
+/// Built-in physically-modeled synthetic test scenes for live viewfinder simulation and RAW pipeline testing.
+#[cfg_attr(not(target_arch = "wasm32"), derive(uniffi::Enum))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum SyntheticScenePreset {
+    /// Macbeth 24-patch color rendition chart, grayscale step wedge, skin-tone patch, and specular filament.
+    ColorCheckerStudio,
+    /// Rainy night street with high-contrast neon signage, specular reflections, and deep shadows.
+    NeonNightStreet,
+    /// Warm golden-hour portrait sphere at 1.2m focus plane with background bokeh highlights at 4.5m.
+    GoldenHourPortrait,
+    /// High-contrast brutalist concrete geometry with fine resolution grates and sunlight shafts.
+    HighContrastArchitecture,
+    /// Silver-gelatin darkroom still life with 11-zone tonal scale and metallic highlights.
+    MonochromeStillLife,
+}
+
+impl SyntheticScenePreset {
+    /// Returns all synthetic scene presets.
+    #[must_use]
+    pub const fn all() -> &'static [Self] {
+        &[
+            Self::ColorCheckerStudio,
+            Self::NeonNightStreet,
+            Self::GoldenHourPortrait,
+            Self::HighContrastArchitecture,
+            Self::MonochromeStillLife,
+        ]
+    }
+
+    /// Human-readable title for the scene.
+    #[must_use]
+    pub const fn title(self) -> &'static str {
+        match self {
+            Self::ColorCheckerStudio => "ColorChecker Studio",
+            Self::NeonNightStreet => "Neon Night Street",
+            Self::GoldenHourPortrait => "Golden Hour Portrait",
+            Self::HighContrastArchitecture => "Brutalist Sunlight",
+            Self::MonochromeStillLife => "Zone System Still Life",
+        }
+    }
+}
 
 /// Auto white balance algorithm selection for live scopes and one-shot WB calibration.
 #[cfg_attr(not(target_arch = "wasm32"), derive(uniffi::Enum))]
@@ -152,46 +194,95 @@ pub struct FrameScopes {
     pub estimated_tint: f32,
 }
 
-/// Built-in physically-modeled synthetic test scenes for live viewfinder simulation and RAW pipeline testing.
-#[cfg_attr(not(target_arch = "wasm32"), derive(uniffi::Enum))]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum SyntheticScenePreset {
-    /// Macbeth 24-patch color rendition chart, grayscale step wedge, skin-tone patch, and specular filament.
-    ColorCheckerStudio,
-    /// Rainy night street with high-contrast neon signage, specular reflections, and deep shadows.
-    NeonNightStreet,
-    /// Warm golden-hour portrait sphere at 1.2m focus plane with background bokeh highlights at 4.5m.
-    GoldenHourPortrait,
-    /// High-contrast brutalist concrete geometry with fine resolution grates and sunlight shafts.
-    HighContrastArchitecture,
-    /// Silver-gelatin darkroom still life with 11-zone tonal scale and metallic highlights.
-    MonochromeStillLife,
-}
-
-impl SyntheticScenePreset {
-    /// Returns all synthetic scene presets.
+impl FrameScopes {
+    /// Returns a zeroed [`FrameScopes`] used when an empty or invalid buffer is supplied.
     #[must_use]
-    pub const fn all() -> &'static [Self] {
-        &[
-            Self::ColorCheckerStudio,
-            Self::NeonNightStreet,
-            Self::GoldenHourPortrait,
-            Self::HighContrastArchitecture,
-            Self::MonochromeStillLife,
-        ]
-    }
-
-    /// Human-readable title for the scene.
-    #[must_use]
-    pub const fn title(self) -> &'static str {
-        match self {
-            Self::ColorCheckerStudio => "ColorChecker Studio",
-            Self::NeonNightStreet => "Neon Night Street",
-            Self::GoldenHourPortrait => "Golden Hour Portrait",
-            Self::HighContrastArchitecture => "Brutalist Sunlight",
-            Self::MonochromeStillLife => "Zone System Still Life",
+    pub fn empty() -> Self {
+        Self {
+            luma_histogram: vec![0; HISTOGRAM_BIN_COUNT],
+            red_histogram: vec![0; HISTOGRAM_BIN_COUNT],
+            green_histogram: vec![0; HISTOGRAM_BIN_COUNT],
+            blue_histogram: vec![0; HISTOGRAM_BIN_COUNT],
+            waveform_columns: Vec::new(),
+            shadow_clipping_ratio: 0.0,
+            highlight_clipping_ratio: 0.0,
+            mean_luma_ire: 0.0,
+            dynamic_range_stops: 0.0,
+            focus_sharpness_score: 0.0,
+            estimated_temperature_k: DAYLIGHT_REFERENCE_K,
+            estimated_tint: 0.0,
         }
     }
+}
+
+/// Downscales an 8-bit RGB buffer into a small buffer whose `width` and `height` are at most
+/// `max_scope_dim` (`<= 256×256` by default) while preserving aspect ratio.
+#[must_use]
+// SAFETY-OF-CAST: Scaled dimensions are bounded by max_scope_dim (<= u32::MAX).
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "scaled dimensions are bounded by max_scope_dim which fits in u32"
+)]
+pub fn downscale_rgb_for_scopes(
+    rgb: &[u8],
+    width: u32,
+    height: u32,
+    max_scope_dim: u32,
+) -> (Vec<u8>, u32, u32) {
+    let limit = max_scope_dim.max(1);
+    let max_dim = width.max(height);
+    if width == 0 || height == 0 || max_dim <= limit {
+        return (rgb.to_vec(), width, height);
+    }
+    let dst_w = ((u64::from(width) * u64::from(limit)) / u64::from(max_dim)).max(1) as u32;
+    let dst_h = ((u64::from(height) * u64::from(limit)) / u64::from(max_dim)).max(1) as u32;
+    let src_w = width as usize;
+    let src_h = height as usize;
+    let out_w = dst_w as usize;
+    let out_h = dst_h as usize;
+    let expected_src_len = src_w.saturating_mul(src_h).saturating_mul(RGB_CHANNELS);
+    if rgb.len() < expected_src_len {
+        return (Vec::new(), 0, 0);
+    }
+
+    let mut downscaled = vec![0u8; out_w * out_h * RGB_CHANNELS];
+    for dy in 0..out_h {
+        let sy = (dy * src_h) / out_h;
+        let src_row = sy * src_w;
+        let dst_row = dy * out_w;
+        for dx in 0..out_w {
+            let sx = (dx * src_w) / out_w;
+            let src_idx = (src_row + sx) * RGB_CHANNELS;
+            let dst_idx = (dst_row + dx) * RGB_CHANNELS;
+            downscaled[dst_idx] = rgb[src_idx];
+            downscaled[dst_idx + 1] = rgb[src_idx + 1];
+            downscaled[dst_idx + 2] = rgb[src_idx + 2];
+        }
+    }
+    (downscaled, dst_w, dst_h)
+}
+
+/// Computes [`FrameScopes`] (256-bin RGB/Luma histograms, 64-column IRE waveform, focus sharpness
+/// score, and AWB telemetry) on a downscaled copy of `rgb` (`<= max_scope_dim × max_scope_dim`)
+/// whenever `width > max_scope_dim || height > max_scope_dim`, returning [`FrameScopes`] only (`S1`).
+#[must_use]
+pub fn compute_frame_scopes_downscaled(
+    rgb: &[u8],
+    width: u32,
+    height: u32,
+    max_scope_dim: u32,
+) -> FrameScopes {
+    let limit = max_scope_dim.max(1);
+    if width == 0 || height == 0 {
+        return FrameScopes::empty();
+    }
+    if width <= limit && height <= limit {
+        return compute_frame_scopes(rgb, width, height, AwbAlgorithm::WeightedGrayWorld)
+            .unwrap_or_else(|_| FrameScopes::empty());
+    }
+    let (downscaled, dst_w, dst_h) = downscale_rgb_for_scopes(rgb, width, height, limit);
+    compute_frame_scopes(&downscaled, dst_w, dst_h, AwbAlgorithm::WeightedGrayWorld)
+        .unwrap_or_else(|_| FrameScopes::empty())
 }
 
 /// Computes full [`FrameScopes`] (256-bin RGB/Luma histograms, 64-column IRE waveform,
@@ -239,9 +330,10 @@ pub fn compute_frame_scopes(
 
     let mut luma_sum = 0.0_f64;
     let col_count = WAVEFORM_COLUMN_COUNT.min(img_w).max(1);
-    let mut col_lumas: Vec<Vec<f32>> = vec![Vec::with_capacity(img_h); col_count];
-    let mut col_rgb_sums: Vec<[f64; 3]> = vec![[0.0; 3]; col_count];
-    let mut col_counts: Vec<usize> = vec![0; col_count];
+    let col_stride = img_h * img_w.div_ceil(col_count);
+    let mut col_lumas_flat = vec![0.0_f32; col_count * col_stride];
+    let mut col_rgb_sums = [[0.0_f64; 3]; WAVEFORM_COLUMN_COUNT];
+    let mut col_counts = [0usize; WAVEFORM_COLUMN_COUNT];
 
     for (px_idx, rgb) in rgb_bytes[..expected_len]
         .chunks_exact(RGB_CHANNELS)
@@ -265,15 +357,23 @@ pub fn compute_frame_scopes(
 
         let px_x = px_idx % img_w;
         let col_idx = (px_x * col_count) / img_w;
-        col_lumas[col_idx].push(luma * IRE_MAX);
+        let sample_offset = col_counts[col_idx];
+        if sample_offset < col_stride {
+            col_lumas_flat[col_idx * col_stride + sample_offset] = luma * IRE_MAX;
+        }
         col_rgb_sums[col_idx][0] += f64::from(rf * IRE_MAX);
         col_rgb_sums[col_idx][1] += f64::from(gf * IRE_MAX);
         col_rgb_sums[col_idx][2] += f64::from(bf * IRE_MAX);
         col_counts[col_idx] += 1;
     }
 
-    let waveform_columns =
-        build_waveform_columns(&mut col_lumas, &col_rgb_sums, &col_counts, col_count);
+    let waveform_columns = build_waveform_columns(
+        &mut col_lumas_flat,
+        col_stride,
+        &col_rgb_sums[..col_count],
+        &col_counts[..col_count],
+        col_count,
+    );
 
     let total_f32 = pixel_count as f32;
     let shadow_clipped: u32 = luma_histogram[..=SHADOW_CLIP_MAX_BIN].iter().sum();
@@ -308,7 +408,8 @@ pub fn compute_frame_scopes(
     reason = "column counts and IRE sums are bounded by image dimensions and [0.0, 100.0]"
 )]
 fn build_waveform_columns(
-    col_lumas: &mut [Vec<f32>],
+    col_lumas_flat: &mut [f32],
+    col_stride: usize,
     col_rgb_sums: &[[f64; 3]],
     col_counts: &[usize],
     col_count: usize,
@@ -316,9 +417,10 @@ fn build_waveform_columns(
     let mut waveform_columns = Vec::with_capacity(col_count);
     let col_denom = (col_count.saturating_sub(1)).max(1) as f32;
     for col_idx in 0..col_count {
-        let samples = &mut col_lumas[col_idx];
-        samples.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-        let count_samples = samples.len();
+        let count_samples = col_counts[col_idx].min(col_stride);
+        let base = col_idx * col_stride;
+        let samples = &mut col_lumas_flat[base..base + count_samples];
+        samples.sort_unstable_by(f32::total_cmp);
         let (min_ire, p10_ire, median_ire, p90_ire, max_ire) = if count_samples == 0 {
             (0.0, 0.0, 0.0, 0.0, 0.0)
         } else {
@@ -419,140 +521,115 @@ fn compute_sobel_sharpness(rgb_bytes: &[u8], img_w: usize, img_h: usize) -> f32 
     ((edge_sum / sample_count as f32) * 320.0).clamp(0.0, 100.0)
 }
 
-/// Generates an 8-bit RGB synthetic camera frame (`width * height * 3` bytes) modeling
-/// optical depth-of-field (`focus_distance_m`), exposure (`iso`, `shutter_speed_s`), and photon noise.
-#[must_use]
-// SAFETY-OF-CAST: Clamped [0.0, 1.0] RGB channels and bounded pixel coordinates are converted between usize, f32, and u8.
-#[expect(
-    clippy::cast_precision_loss,
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "clamped [0.0, 1.0] RGB channels and bounded pixel coordinates are converted between usize, f32, and u8"
-)]
-pub fn generate_synthetic_rgb_frame(
-    scene: SyntheticScenePreset,
-    width: u32,
-    height: u32,
-    iso: u32,
-    shutter_speed_s: f32,
-    focus_distance_m: f32,
-    time_sec: f32,
-) -> Vec<u8> {
-    let img_w = width.max(1) as usize;
-    let img_h = height.max(1) as usize;
-    let mut out = vec![0u8; img_w * img_h * RGB_CHANNELS];
+const RANGEFINDER_PATCH_MIN_NORM: f32 = 0.30;
+const RANGEFINDER_PATCH_MAX_NORM: f32 = 0.70;
+const RANGEFINDER_SOBEL_SCALE: f32 = 320.0;
+const RANGEFINDER_ALIGNED_TOLERANCE: f32 = 0.05;
+const RANGEFINDER_OFFSET_GAIN: f32 = 1.35;
+const RANGEFINDER_MIN_PEAK_SHARPNESS: f32 = 1e-4;
+const RANGEFINDER_DIRECTION_EPSILON: f32 = 1e-5;
 
-    let exposure_gain = ((iso.max(25) as f32 / BASE_ISO_REFERENCE)
-        * (shutter_speed_s.max(1.0 / 16000.0) / BASE_SHUTTER_REFERENCE_S))
-        .clamp(0.15, 6.0);
-    let noise_amplitude = ((iso.saturating_sub(1600) as f32) / 64000.0).clamp(0.0, 0.04);
-    let subject_defocus =
-        ((focus_distance_m - OPTIMAL_SUBJECT_FOCUS_M).abs() / 2.5).clamp(0.0, 1.0);
-    let bg_defocus = ((focus_distance_m - OPTIMAL_BACKGROUND_FOCUS_M).abs() / 3.5).clamp(0.0, 1.0);
-
-    let du = 0.30 / img_w as f32;
-    let dv = 0.30 / img_h as f32;
-
-    for py in 0..img_h {
-        let v_coord = (py as f32 + 0.5) / img_h as f32;
-        for px in 0..img_w {
-            let u_coord = (px as f32 + 0.5) / img_w as f32;
-            let mut rgb = sample_scene_olpf(
-                scene,
-                (u_coord, v_coord),
-                (du, dv),
-                (subject_defocus, bg_defocus),
-                time_sec,
-            );
-
-            // Apply exposure gain & subtle high-ISO (>1600) sensor read floor in perceptual space
-            let hash = pseudo_noise(px as u32, py as u32, (time_sec * 60.0) as u32);
-            let shot_noise = (hash - 0.5) * noise_amplitude;
-            for ch in &mut rgb {
-                let linear = ch.max(0.0).powf(2.2);
-                let exposed = (linear * exposure_gain).max(0.0);
-                // Soft highlight compression + sRGB gamma approximation for 8-bit preview
-                let mapped = exposed / (1.0 + 0.25 * exposed);
-                *ch = (mapped.powf(1.0 / 2.2) + shot_noise).clamp(0.0, 1.0);
-            }
-
-            let idx = (py * img_w + px) * RGB_CHANNELS;
-            out[idx] = (rgb[0] * U8_MAX_F32) as u8;
-            out[idx + 1] = (rgb[1] * U8_MAX_F32) as u8;
-            out[idx + 2] = (rgb[2] * U8_MAX_F32) as u8;
-        }
-    }
-
-    out
+/// Optical rangefinder split-image / ghost patch alignment state (`S5`).
+#[cfg_attr(not(target_arch = "wasm32"), derive(uniffi::Record))]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct RangefinderPatchState {
+    /// Signed normalized horizontal ghost displacement in `[-1.0, 1.0]` (`0.0` when aligned).
+    pub offset_norm: f32,
+    /// Current central-patch Sobel edge energy `S` (`0.0..=100.0`).
+    pub current_sharpness: f32,
+    /// Running peak central-patch Sobel edge energy `S_peak` (`>= current_sharpness`).
+    pub peak_sharpness: f32,
+    /// `true` when `(1.0 - S / S_peak) <= 0.05` (within 5% of peak sharpness).
+    pub aligned: bool,
 }
 
-/// Generates a 16-bit little-endian RGGB Bayer RAW sensor buffer (`width * height * 2` bytes)
-/// from the synthetic scene for full RAW demosaic pipeline and DNG export testing.
+/// Computes the Sobel edge sharpness score (`0.0..=100.0`) inside the central rangefinder patch
+/// `[0.30..0.70] x [0.30..0.70]` of an 8-bit RGB frame buffer.
 #[must_use]
-// SAFETY-OF-CAST: Clamped [0.0, 1.0] CFA signal and bounded pixel coordinates are converted between usize, f32, and u16.
+// SAFETY-OF-CAST: Bounded image dimensions and central-patch pixel counts fit in usize and f32.
 #[expect(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "clamped [0.0, 1.0] CFA signal and bounded pixel coordinates are converted between usize, f32, and u16"
+    reason = "bounded image dimensions and central-patch pixel counts fit in usize and f32"
 )]
-pub fn generate_synthetic_bayer_16bit_le(
-    scene: SyntheticScenePreset,
-    width: u32,
-    height: u32,
-    iso: u32,
-    shutter_speed_s: f32,
-    focus_distance_m: f32,
-    time_sec: f32,
-) -> Vec<u8> {
-    let img_w = width.max(2) as usize;
-    let img_h = height.max(2) as usize;
-    let mut raw_bytes = Vec::with_capacity(img_w * img_h * 2);
+pub fn compute_central_patch_sharpness(rgb_bytes: &[u8], width: u32, height: u32) -> f32 {
+    let img_w = width as usize;
+    let img_h = height as usize;
+    if img_w < 3 || img_h < 3 || rgb_bytes.len() < img_w * img_h * RGB_CHANNELS {
+        return 0.0;
+    }
+    let luma_at = |px: usize, py: usize| -> f32 {
+        let idx = (py * img_w + px) * RGB_CHANNELS;
+        let red = f32::from(rgb_bytes[idx]);
+        let green = f32::from(rgb_bytes[idx + 1]);
+        let blue = f32::from(rgb_bytes[idx + 2]);
+        (LUMA_R_COEFF * red + LUMA_G_COEFF * green + LUMA_B_COEFF * blue) / U8_MAX_F32
+    };
 
-    let exposure_gain = ((iso.max(25) as f32 / BASE_ISO_REFERENCE)
-        * (shutter_speed_s.max(1.0 / 16000.0) / BASE_SHUTTER_REFERENCE_S))
-        .clamp(0.15, 6.0);
-    let subject_defocus =
-        ((focus_distance_m - OPTIMAL_SUBJECT_FOCUS_M).abs() / 2.5).clamp(0.0, 1.0);
-    let bg_defocus = ((focus_distance_m - OPTIMAL_BACKGROUND_FOCUS_M).abs() / 3.5).clamp(0.0, 1.0);
-    // Physically-modeled birefringent Optical Low-Pass Filter (OLPF) kernel radius
-    // across a 2x2 RGGB Bayer cell to prevent Nyquist chrominance aliasing ("zippering").
-    let olpf_step_u = 0.52 / img_w as f32;
-    let olpf_step_v = 0.52 / img_h as f32;
-
-    for py in 0..img_h {
-        let v_coord = (py as f32 + 0.5) / img_h as f32;
-        for px in 0..img_w {
-            let u_coord = (px as f32 + 0.5) / img_w as f32;
-            let rgb = sample_scene_olpf(
-                scene,
-                (u_coord, v_coord),
-                (olpf_step_u, olpf_step_v),
-                (subject_defocus, bg_defocus),
-                time_sec,
-            );
-            // RGGB CFA pattern:
-            // Even row, even col -> R
-            // Even row, odd col  -> G
-            // Odd row,  even col -> G
-            // Odd row,  odd col  -> B
-            let cfa_val = match (py & 1, px & 1) {
-                (0, 0) => rgb[0],
-                (0, 1) | (1, 0) => rgb[1],
-                _ => rgb[2],
-            };
-            // Map scene reflectance into balanced sensor photon counts for the RAW grading pipeline.
-            // The 0.16 ADC black pedestal is added after photon exposure so manual underexposure
-            // darkens smoothly without dropping below the sensor black level.
-            let exposed_cfa = (cfa_val.max(0.0).powf(1.25) * exposure_gain).max(0.0);
-            let compressed_cfa = exposed_cfa / (1.0 + 0.22 * exposed_cfa);
-            let normalized = (0.16 + 0.84 * compressed_cfa).clamp(0.0, 1.0);
-            let sample_u16 = (normalized * U16_MAX_F32) as u16;
-            raw_bytes.extend_from_slice(&sample_u16.to_le_bytes());
-        }
+    let x_start = ((img_w as f32 * RANGEFINDER_PATCH_MIN_NORM).floor() as usize).max(1);
+    let x_end = ((img_w as f32 * RANGEFINDER_PATCH_MAX_NORM).ceil() as usize).min(img_w - 1);
+    let y_start = ((img_h as f32 * RANGEFINDER_PATCH_MIN_NORM).floor() as usize).max(1);
+    let y_end = ((img_h as f32 * RANGEFINDER_PATCH_MAX_NORM).ceil() as usize).min(img_h - 1);
+    if x_start >= x_end || y_start >= y_end {
+        return compute_sobel_sharpness(rgb_bytes, img_w, img_h);
     }
 
-    raw_bytes
+    let mut edge_sum = 0.0_f32;
+    let mut sample_count = 0usize;
+    for py in y_start..y_end {
+        for px in x_start..x_end {
+            let gx = luma_at(px + 1, py) - luma_at(px - 1, py);
+            let gy = luma_at(px, py + 1) - luma_at(px, py - 1);
+            edge_sum += (gx * gx + gy * gy).sqrt();
+            sample_count += 1;
+        }
+    }
+    if sample_count == 0 {
+        return 0.0;
+    }
+    ((edge_sum / sample_count as f32) * RANGEFINDER_SOBEL_SCALE).clamp(0.0, 100.0)
+}
+
+/// Computes the optical rangefinder split-image patch state (`S5`) from the central-patch
+/// Sobel edge sharpness `S`, running peak sharpness `S_peak`, and focus dial movement `dial_delta_m`:
+/// `offset = sign * k * (1 - S / S_peak)` with `aligned = (1 - S / S_peak) <= 0.05`.
+#[must_use]
+pub fn compute_rangefinder_patch_state(
+    rgb: &[u8],
+    width: u32,
+    height: u32,
+    prev_peak_sharpness: f32,
+    prev_sharpness: f32,
+    dial_delta_m: f32,
+) -> RangefinderPatchState {
+    let current_sharpness = compute_central_patch_sharpness(rgb, width, height);
+    let peak_sharpness = prev_peak_sharpness
+        .max(current_sharpness)
+        .max(RANGEFINDER_MIN_PEAK_SHARPNESS);
+    let relative_deficit = (1.0 - current_sharpness / peak_sharpness).clamp(0.0, 1.0);
+    let aligned = relative_deficit <= RANGEFINDER_ALIGNED_TOLERANCE;
+    let offset_norm = if aligned {
+        0.0
+    } else {
+        let direction_product = (current_sharpness - prev_sharpness) * dial_delta_m;
+        let sign = if direction_product < -RANGEFINDER_DIRECTION_EPSILON {
+            -1.0
+        } else if direction_product > RANGEFINDER_DIRECTION_EPSILON {
+            1.0
+        } else if dial_delta_m < 0.0 {
+            -1.0
+        } else {
+            1.0
+        };
+        (sign * RANGEFINDER_OFFSET_GAIN * relative_deficit).clamp(-1.0, 1.0)
+    };
+    RangefinderPatchState {
+        offset_norm,
+        current_sharpness,
+        peak_sharpness,
+        aligned,
+    }
 }
 
 /// Encodes an 8-bit RGB buffer into an uncompressed 24-bit BMP image in memory for instant
@@ -612,468 +689,10 @@ pub fn encode_rgb_to_bmp(rgb_bytes: &[u8], width: u32, height: u32) -> Vec<u8> {
     bmp
 }
 
-const MACBETH_PATCHES: [[f32; 3]; 24] = [
-    [0.45, 0.32, 0.27], // Dark skin
-    [0.76, 0.58, 0.50], // Light skin
-    [0.36, 0.48, 0.62], // Blue sky
-    [0.34, 0.42, 0.26], // Foliage
-    [0.51, 0.50, 0.69], // Blue flower
-    [0.40, 0.74, 0.67], // Bluish green
-    [0.84, 0.49, 0.18], // Orange
-    [0.29, 0.36, 0.65], // Purplish blue
-    [0.76, 0.33, 0.38], // Moderate red
-    [0.36, 0.24, 0.42], // Purple
-    [0.62, 0.74, 0.25], // Yellow green
-    [0.88, 0.64, 0.18], // Orange yellow
-    [0.18, 0.24, 0.58], // Blue
-    [0.27, 0.58, 0.28], // Green
-    [0.69, 0.20, 0.22], // Red
-    [0.91, 0.78, 0.12], // Yellow
-    [0.73, 0.34, 0.58], // Magenta
-    [0.12, 0.52, 0.65], // Cyan
-    [0.95, 0.95, 0.94], // White 9.5
-    [0.78, 0.78, 0.78], // Neutral 8
-    [0.62, 0.62, 0.62], // Neutral 6.5
-    [0.44, 0.44, 0.44], // Neutral 5
-    [0.27, 0.27, 0.27], // Neutral 3.5
-    [0.10, 0.10, 0.10], // Black 2
-];
-
-#[inline]
-fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
-    let t = ((x - edge0) / (edge1 - edge0).max(1e-5)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-#[inline]
-fn lerp_rgb(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
-    [
-        a[0] + (b[0] - a[0]) * t,
-        a[1] + (b[1] - a[1]) * t,
-        a[2] + (b[2] - a[2]) * t,
-    ]
-}
-
-#[inline]
-fn sample_scene_olpf(
-    scene: SyntheticScenePreset,
-    uv: (f32, f32),
-    step: (f32, f32),
-    defocus: (f32, f32),
-    time_sec: f32,
-) -> [f32; 3] {
-    let (u, v) = uv;
-    let (step_u, step_v) = step;
-    let (subject_defocus, bg_defocus) = defocus;
-    let c = sample_scene_linear(scene, u, v, subject_defocus, bg_defocus, time_sec);
-    let tl = sample_scene_linear(
-        scene,
-        (u - step_u).clamp(0.0, 1.0),
-        (v - step_v).clamp(0.0, 1.0),
-        subject_defocus,
-        bg_defocus,
-        time_sec,
-    );
-    let tr = sample_scene_linear(
-        scene,
-        (u + step_u).clamp(0.0, 1.0),
-        (v - step_v).clamp(0.0, 1.0),
-        subject_defocus,
-        bg_defocus,
-        time_sec,
-    );
-    let bl = sample_scene_linear(
-        scene,
-        (u - step_u).clamp(0.0, 1.0),
-        (v + step_v).clamp(0.0, 1.0),
-        subject_defocus,
-        bg_defocus,
-        time_sec,
-    );
-    let br = sample_scene_linear(
-        scene,
-        (u + step_u).clamp(0.0, 1.0),
-        (v + step_v).clamp(0.0, 1.0),
-        subject_defocus,
-        bg_defocus,
-        time_sec,
-    );
-    [
-        0.40 * c[0] + 0.15 * (tl[0] + tr[0] + bl[0] + br[0]),
-        0.40 * c[1] + 0.15 * (tl[1] + tr[1] + bl[1] + br[1]),
-        0.40 * c[2] + 0.15 * (tl[2] + tr[2] + bl[2] + br[2]),
-    ]
-}
-
-fn sample_scene_linear(
-    scene: SyntheticScenePreset,
-    u: f32,
-    v: f32,
-    subject_defocus: f32,
-    bg_defocus: f32,
-    time_sec: f32,
-) -> [f32; 3] {
-    match scene {
-        SyntheticScenePreset::ColorCheckerStudio => {
-            sample_color_checker_studio(u, v, subject_defocus, bg_defocus)
-        }
-        SyntheticScenePreset::NeonNightStreet => {
-            sample_neon_night_street(u, v, subject_defocus, bg_defocus, time_sec)
-        }
-        SyntheticScenePreset::GoldenHourPortrait => {
-            sample_golden_hour_portrait(u, v, subject_defocus, bg_defocus)
-        }
-        SyntheticScenePreset::HighContrastArchitecture => {
-            let beam_coord = u * 1.35 - v * 0.85;
-            let softness = 0.015 + 0.035 * subject_defocus;
-            let shaft_1 = smoothstep(0.05 - softness, 0.05 + softness, beam_coord)
-                * (1.0 - smoothstep(0.46 - softness, 0.46 + softness, beam_coord));
-            let shaft_2 = smoothstep(0.62 - softness, 0.62 + softness, beam_coord)
-                * (1.0 - smoothstep(0.84 - softness, 0.84 + softness, beam_coord));
-            let shaft = (shaft_1 + 0.75 * shaft_2).clamp(0.0, 1.0);
-            let rib = ((u * 110.0).sin() * (1.0 - 0.85 * subject_defocus)) * 0.16;
-            let pillar = ((u * 18.0).cos() * 0.06) * (1.0 - 0.5 * subject_defocus);
-            let base = (0.11 + rib * 0.25 + pillar) + shaft * (0.62 + rib * 0.75);
-            [base * 1.03, base * 0.99, base * 0.94]
-        }
-        SyntheticScenePreset::MonochromeStillLife => {
-            let zone = ((u * 11.0).floor() / 10.0).clamp(0.0, 1.0);
-            let mut val = 0.06 + 0.72 * zone.powf(1.6) * (0.85 - 0.25 * v);
-            // Brushed silver cylinder on the left-center
-            let cyl_offset_u = (u - 0.38).abs();
-            let cyl_offset_v = (v - 0.52).abs();
-            let cyl_mask = (1.0 - smoothstep(0.11, 0.12 + 0.02 * subject_defocus, cyl_offset_u))
-                * (1.0 - smoothstep(0.24, 0.25 + 0.02 * subject_defocus, cyl_offset_v));
-            if cyl_mask > 0.0 {
-                let cyl_norm = ((u - 0.38) / 0.12 * std::f32::consts::FRAC_PI_2)
-                    .cos()
-                    .max(0.0);
-                let fine_etch = ((v * 180.0).sin() * 0.07) * (1.0 - subject_defocus);
-                let cyl_val = (0.10 + 0.86 * cyl_norm.powf(1.3) + fine_etch).clamp(0.0, 1.15);
-                val = val * (1.0 - cyl_mask) + cyl_val * cyl_mask;
-            }
-            // Glass sphere on the right-center with specular highlight
-            let sph_offset_u = u - 0.64;
-            let sph_offset_v = (v - 0.58) * 0.85;
-            let sph_r = (sph_offset_u * sph_offset_u + sph_offset_v * sph_offset_v).sqrt();
-            let sph_mask = 1.0 - smoothstep(0.13, 0.14 + 0.02 * subject_defocus, sph_r);
-            if sph_mask > 0.0 {
-                let rim = (sph_r / 0.14).clamp(0.0, 1.0).powi(2);
-                let spec_d = ((u - 0.60).powi(2) + (v - 0.51).powi(2)).sqrt();
-                let spec = (1.0 - smoothstep(0.01, 0.035 + 0.02 * subject_defocus, spec_d)) * 0.95;
-                let sph_val = (0.18 + 0.52 * rim + spec).clamp(0.0, 1.15);
-                val = val * (1.0 - sph_mask) + sph_val * sph_mask;
-            }
-            [val, val, val]
-        }
-    }
-}
-
-// SAFETY-OF-CAST: Clamped [0.0, 0.9999] chart UV coordinates map into 6x4 Macbeth grid indices.
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "clamped [0.0, 0.9999] chart UV coordinates map into 6x4 Macbeth grid indices"
-)]
-fn sample_color_checker_studio(u: f32, v: f32, subject_defocus: f32, bg_defocus: f32) -> [f32; 3] {
-    let dx = u - 0.5;
-    let dy = v - 0.5;
-    let dist = (dx * dx + dy * dy).sqrt();
-    let mut rgb = [
-        0.15 * (1.0 - 0.48 * dist),
-        0.15 * (1.0 - 0.48 * dist),
-        0.16 * (1.0 - 0.40 * dist),
-    ];
-
-    // Warm tungsten studio key lamp with smooth inverse-square bloom
-    let bulb_d = ((u - 0.84).powi(2) + (v - 0.15).powi(2)).sqrt();
-    let bulb_radius = 0.055 + 0.035 * bg_defocus;
-    if bulb_d < bulb_radius {
-        let falloff = (1.0 - smoothstep(0.0, bulb_radius, bulb_d)).powi(2);
-        rgb[0] += 1.35 * falloff;
-        rgb[1] += 1.08 * falloff;
-        rgb[2] += 0.78 * falloff;
-    }
-
-    // Smooth matte chart holder surround
-    let chart_feather = 0.008 + 0.015 * subject_defocus;
-    let in_chart_u = smoothstep(0.14 - chart_feather, 0.14 + chart_feather, u)
-        * (1.0 - smoothstep(0.86 - chart_feather, 0.86 + chart_feather, u));
-    let in_chart_v = smoothstep(0.20 - chart_feather, 0.20 + chart_feather, v)
-        * (1.0 - smoothstep(0.79 - chart_feather, 0.79 + chart_feather, v));
-    let chart_mask = in_chart_u * in_chart_v;
-
-    if chart_mask > 0.001 {
-        let cu = ((u - 0.15) / 0.70).clamp(0.0, 0.9999);
-        let cv = ((v - 0.22) / 0.55).clamp(0.0, 0.9999);
-        let col = ((cu * 6.0).floor() as usize).min(5);
-        let row = ((cv * 4.0).floor() as usize).min(3);
-        let cell_u = (cu * 6.0).fract();
-        let cell_v = (cv * 4.0).fract();
-        let border = 0.065 + 0.10 * subject_defocus;
-        let mut patch_color = MACBETH_PATCHES[row * 6 + col];
-
-        if row == 0 && col == 0 {
-            let stripe = ((cu * 140.0).sin() * (cv * 140.0).cos()).abs();
-            let contrast_atten = 1.0 - 0.85 * subject_defocus;
-            let mod_factor = 0.86 + 0.26 * stripe * contrast_atten;
-            patch_color[0] *= mod_factor;
-            patch_color[1] *= mod_factor;
-            patch_color[2] *= mod_factor;
-        }
-
-        let edge_dist = cell_u.min(1.0 - cell_u).min(cell_v.min(1.0 - cell_v));
-        let blend = smoothstep(0.02, border, edge_dist);
-        let frame_gray = [0.045, 0.045, 0.048];
-        let chart_rgb = lerp_rgb(frame_gray, patch_color, blend);
-        rgb = lerp_rgb(rgb, chart_rgb, chart_mask);
-    }
-
-    // Continuous + stepped densitometer wedge below the Macbeth chart
-    let in_wedge_v = smoothstep(0.825 - chart_feather, 0.825 + chart_feather, v)
-        * (1.0 - smoothstep(0.915 - chart_feather, 0.915 + chart_feather, v));
-    let wedge_mask = in_chart_u * in_wedge_v;
-    if wedge_mask > 0.001 {
-        let ramp = ((u - 0.15) / 0.70).clamp(0.0, 1.0);
-        let wedge_rgb = [ramp, ramp, ramp];
-        rgb = lerp_rgb(rgb, wedge_rgb, wedge_mask);
-    }
-
-    rgb
-}
-
-fn sample_neon_night_street(
-    u: f32,
-    v: f32,
-    subject_defocus: f32,
-    bg_defocus: f32,
-    time_sec: f32,
-) -> [f32; 3] {
-    let horizon = 0.54;
-    let horizon_blend = smoothstep(horizon - 0.02, horizon + 0.02, v);
-    let sky_ratio = (v / horizon).clamp(0.0, 1.0);
-    let sky_rgb = [
-        0.025 + 0.06 * sky_ratio,
-        0.035 + 0.09 * sky_ratio,
-        0.09 + 0.18 * sky_ratio,
-    ];
-    let road_ratio = ((v - horizon) / (1.0 - horizon)).clamp(0.0, 1.0);
-    let ripple = ((v * 115.0 + time_sec * 2.0).sin() * 0.5 + 0.5) * (1.0 - subject_defocus * 0.7);
-    // Wet asphalt reflections of left magenta neon and right cyan neon
-    let left_refl = (-((u - 0.27) / 0.14).powi(2)).exp() * (1.0 - road_ratio * 0.55);
-    let right_refl = (-((u - 0.73) / 0.14).powi(2)).exp() * (1.0 - road_ratio * 0.55);
-    let road_rgb = [
-        0.03 + (0.14 + 0.42 * left_refl) * ripple,
-        0.04 + (0.10 + 0.34 * right_refl) * ripple,
-        0.07 + (0.18 + 0.18 * left_refl + 0.46 * right_refl) * ripple,
-    ];
-    let mut rgb = lerp_rgb(sky_rgb, road_rgb, horizon_blend);
-
-    let feather = 0.012 + 0.022 * subject_defocus;
-
-    // Left warm crimson/magenta neon sign with soft halation aura
-    let left_u = smoothstep(0.16 - feather, 0.16 + feather, u)
-        * (1.0 - smoothstep(0.38 - feather, 0.38 + feather, u));
-    let left_v = smoothstep(0.20 - feather, 0.20 + feather, v)
-        * (1.0 - smoothstep(0.44 - feather, 0.44 + feather, v));
-    let left_mask = left_u * left_v;
-    if left_mask > 0.001 {
-        let grill = ((v * 120.0).sin().abs()) * (1.0 - 0.85 * subject_defocus);
-        let sign_rgb = [1.18 * (0.70 + 0.30 * grill), 0.18, 0.28];
-        rgb = lerp_rgb(rgb, sign_rgb, left_mask);
-    }
-
-    // Right electric cyan/teal neon sign with soft aura
-    let right_u = smoothstep(0.62 - feather, 0.62 + feather, u)
-        * (1.0 - smoothstep(0.84 - feather, 0.84 + feather, u));
-    let right_v = smoothstep(0.24 - feather, 0.24 + feather, v)
-        * (1.0 - smoothstep(0.46 - feather, 0.46 + feather, v));
-    let right_mask = right_u * right_v;
-    if right_mask > 0.001 {
-        let grill = ((u * 120.0).cos().abs()) * (1.0 - 0.85 * subject_defocus);
-        let sign_rgb = [0.14, 0.88 * (0.70 + 0.30 * grill), 1.14];
-        rgb = lerp_rgb(rgb, sign_rgb, right_mask);
-    }
-
-    // Distant streetlamp & taillight bokeh orbs
-    for (bx, by, col) in [
-        (0.46_f32, 0.48_f32, [1.25, 0.34, 0.14]),
-        (0.54_f32, 0.45_f32, [1.15, 0.86, 0.30]),
-        (0.50_f32, 0.51_f32, [0.26, 0.82, 1.18]),
-    ] {
-        let dist = ((u - bx).powi(2) + (v - by).powi(2)).sqrt();
-        let rad = 0.026 + 0.042 * bg_defocus;
-        if dist < rad {
-            let edge_fade = 1.0 - smoothstep(rad * 0.65, rad, dist);
-            let intensity = edge_fade * (1.0 - 0.35 * bg_defocus);
-            rgb[0] += col[0] * intensity;
-            rgb[1] += col[1] * intensity;
-            rgb[2] += col[2] * intensity;
-        }
-    }
-
-    rgb
-}
-
-fn sample_golden_hour_backdrop(u: f32, v: f32, bg_defocus: f32) -> [f32; 3] {
-    let mut rgb = [
-        (0.78 - 0.40 * v).clamp(0.10, 0.90),
-        (0.50 - 0.26 * v).clamp(0.08, 0.70),
-        (0.30 - 0.12 * v).clamp(0.06, 0.50),
-    ];
-    let hill_line = 0.66 + 0.03 * (u * 5.5).sin();
-    let hill_mask = smoothstep(hill_line - 0.03, hill_line + 0.03, v);
-    let hill_rgb = [0.22, 0.15, 0.14];
-    rgb = lerp_rgb(rgb, hill_rgb, hill_mask * 0.65);
-
-    // Setting golden sun & soft background bokeh circles at 4.5m
-    let sun_d = ((u - 0.24).powi(2) + (v - 0.22).powi(2)).sqrt();
-    let sun_r = 0.085 + 0.045 * bg_defocus;
-    if sun_d < sun_r {
-        let glow = (1.0 - smoothstep(0.0, sun_r, sun_d)).powi(2);
-        rgb[0] += 1.15 * glow;
-        rgb[1] += 0.86 * glow;
-        rgb[2] += 0.42 * glow;
-    }
-    for (bx, by, b_rad, b_col) in [
-        (0.18_f32, 0.48_f32, 0.042_f32, [0.45, 0.32, 0.16]),
-        (0.80_f32, 0.34_f32, 0.050_f32, [0.42, 0.28, 0.18]),
-        (0.76_f32, 0.60_f32, 0.038_f32, [0.38, 0.26, 0.15]),
-    ] {
-        let bd = ((u - bx).powi(2) + (v - by).powi(2)).sqrt();
-        let rad = b_rad + 0.025 * bg_defocus;
-        if bd < rad {
-            let fade = 1.0 - smoothstep(rad * 0.55, rad, bd);
-            rgb[0] += b_col[0] * fade;
-            rgb[1] += b_col[1] * fade;
-            rgb[2] += b_col[2] * fade;
-        }
-    }
-    rgb
-}
-
-fn sample_golden_hour_portrait(u: f32, v: f32, subject_defocus: f32, bg_defocus: f32) -> [f32; 3] {
-    let mut rgb = sample_golden_hour_backdrop(u, v, bg_defocus);
-    let feather = 0.010 + 0.024 * subject_defocus;
-
-    // Shoulders & collar silhouette (v in 0.72..1.0)
-    let shoulder_u = (u - 0.52) / 0.29;
-    let shoulder_v = (v - 0.96) / 0.28;
-    let sh_d = (shoulder_u * shoulder_u + shoulder_v * shoulder_v).sqrt();
-    let shoulder_mask = 1.0 - smoothstep(1.0 - feather * 2.5, 1.0 + feather * 2.5, sh_d);
-    if shoulder_mask > 0.001 {
-        let rim = (1.0 - shoulder_u.clamp(-1.0, 1.0)) * 0.12;
-        let jacket_rgb = [0.16 + rim, 0.14 + rim * 0.7, 0.15 + rim * 0.4];
-        rgb = lerp_rgb(rgb, jacket_rgb, shoulder_mask);
-    }
-
-    // Neck column with soft chin shadow
-    let neck_dx = (u - 0.52).abs();
-    let neck_in_v = smoothstep(0.60, 0.64, v) * (1.0 - smoothstep(0.78, 0.83, v));
-    let neck_mask = (1.0 - smoothstep(0.058 - feather, 0.058 + feather, neck_dx)) * neck_in_v;
-    if neck_mask > 0.001 {
-        let chin_shadow = smoothstep(0.62, 0.74, v);
-        let neck_light = 0.52 + 0.26 * chin_shadow - (u - 0.52) * 1.1;
-        let neck_rgb = [0.74 * neck_light, 0.54 * neck_light, 0.42 * neck_light];
-        rgb = lerp_rgb(rgb, neck_rgb, neck_mask);
-    }
-
-    // Hair silhouette & warm golden rim-light around head
-    let hx = (u - 0.52) / 0.195;
-    let hy = (v - 0.45) / 0.235;
-    let hd = (hx * hx + hy * hy).sqrt();
-    let hair_mask = 1.0 - smoothstep(1.0 - feather * 2.0, 1.0 + feather * 2.0, hd);
-    if hair_mask > 0.001 {
-        let strand = ((u * 95.0 + v * 30.0).sin() * 0.045) * (1.0 - subject_defocus);
-        let rim_sun = ((-hx).max(0.0) * (-hy + 0.3).max(0.0)).powf(1.4) * 0.55;
-        let hair_rgb = [
-            (0.20 + rim_sun * 0.95 + strand).clamp(0.05, 1.0),
-            (0.13 + rim_sun * 0.62 + strand * 0.7).clamp(0.04, 0.85),
-            (0.10 + rim_sun * 0.28 + strand * 0.4).clamp(0.03, 0.65),
-        ];
-        rgb = lerp_rgb(rgb, hair_rgb, hair_mask);
-    }
-
-    // Sculpted 3D Face oval with eyes, catchlights, eyebrows, nose bridge, and lips
-    let fx = (u - 0.52) / 0.145;
-    let fy = (v - 0.47) / 0.185;
-    let fd = (fx * fx + fy * fy).sqrt();
-    let face_mask = 1.0 - smoothstep(1.0 - feather * 2.2, 1.0 + feather * 2.2, fd);
-    if face_mask > 0.001 {
-        let nz = (1.0 - (fd.min(1.0)).powi(2)).sqrt();
-        let key_light = (-fx * 0.42 - fy * 0.22 + nz * 0.82).clamp(0.28, 1.12);
-        let pore_tex = ((u * 72.0).sin() * (v * 72.0).cos()) * 0.015 * (1.0 - subject_defocus);
-        let cheek_blush = (-((fx.abs() - 0.45).powi(2) + (fy - 0.12).powi(2)) * 12.0).exp() * 0.06;
-        let mut face_rgb = [
-            (0.80 * key_light + cheek_blush + pore_tex).clamp(0.08, 1.05),
-            (0.59 * key_light + pore_tex).clamp(0.06, 0.96),
-            (0.46 * key_light + pore_tex).clamp(0.05, 0.88),
-        ];
-
-        for eye_cx in [0.472_f32, 0.568_f32] {
-            let brow_d = (((u - eye_cx) / 0.028).powi(2) + ((v - 0.418) / 0.007).powi(2)).sqrt();
-            let brow_w = 1.0 - smoothstep(0.7, 1.2 + subject_defocus, brow_d);
-            face_rgb = lerp_rgb(face_rgb, [0.18, 0.12, 0.10], brow_w * 0.75);
-
-            let eye_d = (((u - eye_cx) / 0.020).powi(2) + ((v - 0.445) / 0.011).powi(2)).sqrt();
-            let eye_w = 1.0 - smoothstep(0.75, 1.15 + subject_defocus * 0.8, eye_d);
-            if eye_w > 0.001 {
-                face_rgb = lerp_rgb(face_rgb, [0.86, 0.83, 0.80], eye_w);
-                let iris_d = ((u - eye_cx).powi(2) + (v - 0.445).powi(2)).sqrt();
-                let iris_w = 1.0 - smoothstep(0.006, 0.011 + 0.005 * subject_defocus, iris_d);
-                face_rgb = lerp_rgb(face_rgb, [0.16, 0.11, 0.09], iris_w);
-                let catch_d = ((u - (eye_cx - 0.003)).powi(2) + (v - 0.442).powi(2)).sqrt();
-                let catch_w = (1.0 - smoothstep(0.0015, 0.0045 + 0.006 * subject_defocus, catch_d))
-                    * (1.0 - 0.6 * subject_defocus);
-                face_rgb = lerp_rgb(face_rgb, [1.0, 0.98, 0.94], catch_w);
-            }
-        }
-
-        let nose_bridge = (-((u - 0.516) / 0.010).powi(2)).exp()
-            * smoothstep(0.44, 0.47, v)
-            * (1.0 - smoothstep(0.51, 0.54, v));
-        face_rgb[0] += 0.07 * nose_bridge;
-        face_rgb[1] += 0.05 * nose_bridge;
-        face_rgb[2] += 0.04 * nose_bridge;
-
-        let lip_d =
-            (((u - eye_lip_center()) / 0.032).powi(2) + ((v - 0.562) / 0.013).powi(2)).sqrt();
-        let lip_w = 1.0 - smoothstep(0.7, 1.15 + subject_defocus * 0.6, lip_d);
-        face_rgb = lerp_rgb(face_rgb, [0.64, 0.34, 0.32], lip_w * 0.72);
-
-        let bang_mask = (1.0 - smoothstep(0.30, 0.37, v + (u - 0.48) * 0.25)) * face_mask;
-        face_rgb = lerp_rgb(face_rgb, [0.22, 0.14, 0.11], bang_mask * 0.85);
-
-        rgb = lerp_rgb(rgb, face_rgb, face_mask);
-    }
-
-    rgb
-}
-
-#[inline]
-const fn eye_lip_center() -> f32 {
-    0.52
-}
-
-#[inline]
-// SAFETY-OF-CAST: 24-bit masked integer (n & 0x00FF_FFFF) fits losslessly in f32 mantissa.
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "24-bit masked integer (n & 0x00FF_FFFF) fits losslessly in 24-bit f32 mantissa"
-)]
-fn pseudo_noise(x: u32, y: u32, frame: u32) -> f32 {
-    let mut n = x
-        .wrapping_mul(374_761_393)
-        .wrapping_add(y.wrapping_mul(668_265_263))
-        .wrapping_add(frame.wrapping_mul(2_147_483_647));
-    n = (n ^ (n >> 13)).wrapping_mul(1_274_126_177);
-    n ^= n >> 16;
-    (n & 0x00FF_FFFF) as f32 / 16_777_215.0
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::synthetic_scenes::{OPTIMAL_SUBJECT_FOCUS_M, synthetic_scene_depth_meters};
 
     #[test]
     fn test_compute_frame_scopes_histograms_and_waveform() {
@@ -1131,10 +750,143 @@ mod tests {
     }
 
     #[test]
+    fn test_rangefinder_patch_state_sweep_peaks_and_aligns_at_subject_focus() {
+        const FOCUS_SWEEP_M: [f32; 5] = [0.5, 0.8, 1.2, 2.5, 5.0];
+        const OPTIMAL_INDEX: usize = 2;
+        const W: u32 = 128;
+        const H: u32 = 96;
+
+        for &scene in SyntheticScenePreset::all() {
+            assert!(
+                (synthetic_scene_depth_meters(scene, 0.5, 0.5) - OPTIMAL_SUBJECT_FOCUS_M).abs()
+                    < f32::EPSILON
+            );
+            assert!((synthetic_scene_depth_meters(scene, 0.05, 0.05) - 12.0).abs() < f32::EPSILON);
+
+            let frames: Vec<Vec<u8>> = FOCUS_SWEEP_M
+                .iter()
+                .map(|&d| generate_synthetic_rgb_frame(scene, W, H, 100, 1.0 / 125.0, d, 0.0))
+                .collect();
+
+            let sharpnesses: Vec<f32> = frames
+                .iter()
+                .map(|rgb| compute_central_patch_sharpness(rgb, W, H))
+                .collect();
+
+            let peak_s = sharpnesses[OPTIMAL_INDEX];
+            for (idx, &s) in sharpnesses.iter().enumerate() {
+                if idx != OPTIMAL_INDEX {
+                    assert!(
+                        peak_s > s,
+                        "Expected central-patch sharpness for {scene:?} to peak at 1.2m ({peak_s}), but got {s} at {}m",
+                        FOCUS_SWEEP_M[idx]
+                    );
+                }
+            }
+
+            // Simulate sweeping the focus dial across [0.5, 0.8, 1.2, 2.5, 5.0]
+            let mut running_peak = 0.0_f32;
+            let mut prev_s = 0.0_f32;
+            let mut prev_d = FOCUS_SWEEP_M[0];
+            let mut states = Vec::with_capacity(FOCUS_SWEEP_M.len());
+            for (idx, (&d, rgb)) in FOCUS_SWEEP_M.iter().zip(frames.iter()).enumerate() {
+                let delta_m = if idx == 0 { 0.1 } else { d - prev_d };
+                let state =
+                    compute_rangefinder_patch_state(rgb, W, H, running_peak, prev_s, delta_m);
+                running_peak = state.peak_sharpness;
+                prev_s = state.current_sharpness;
+                prev_d = d;
+                states.push(state);
+            }
+
+            // At 1.2m (index 2), rangefinder patch must be aligned with offset_norm == 0.0
+            assert!(
+                states[OPTIMAL_INDEX].aligned,
+                "Expected RangefinderPatchState.aligned == true at 1.2m for {scene:?}"
+            );
+            assert!(
+                states[OPTIMAL_INDEX].offset_norm.abs() <= f32::EPSILON,
+                "Expected offset_norm == 0.0 at 1.2m for {scene:?}, got {}",
+                states[OPTIMAL_INDEX].offset_norm
+            );
+            // At 2.5m and 5.0m (after passing the 1.2m peak), patch must be unaligned with non-zero offset
+            for &defocused_idx in &[3usize, 4usize] {
+                assert!(
+                    !states[defocused_idx].aligned,
+                    "Expected unaligned patch at {}m for {scene:?}",
+                    FOCUS_SWEEP_M[defocused_idx]
+                );
+                assert!(
+                    states[defocused_idx].offset_norm.abs() > 0.05,
+                    "Expected non-zero offset_norm at {}m for {scene:?}, got {}",
+                    FOCUS_SWEEP_M[defocused_idx],
+                    states[defocused_idx].offset_norm
+                );
+            }
+
+            // Also verify approaching 1.2m when peak_sharpness is already known (e.g. return sweep)
+            let state_at_0_5 =
+                compute_rangefinder_patch_state(&frames[0], W, H, peak_s, peak_s, -0.7);
+            assert!(!state_at_0_5.aligned);
+            assert!(state_at_0_5.offset_norm.abs() > 0.05);
+            let state_at_1_2 = compute_rangefinder_patch_state(
+                &frames[OPTIMAL_INDEX],
+                W,
+                H,
+                state_at_0_5.peak_sharpness,
+                state_at_0_5.current_sharpness,
+                0.7,
+            );
+            assert!(state_at_1_2.aligned);
+            assert!(state_at_1_2.offset_norm.abs() <= f32::EPSILON);
+        }
+    }
+
+    #[test]
     fn test_encode_rgb_to_bmp_valid_header_and_size() {
         let rgb = vec![128u8; 16 * 12 * 3];
         let bmp = encode_rgb_to_bmp(&rgb, 16, 12);
         assert_eq!(&bmp[0..2], b"BM");
         assert_eq!(bmp.len(), 54 + 16 * 12 * 3);
+    }
+
+    #[test]
+    // SAFETY-OF-CAST: Test pixel coordinates (0..1920, 0..1440) scaled to [0..255] fit in u8.
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "test pixel coordinates scaled to [0..255] fit in u8"
+    )]
+    fn test_compute_frame_scopes_downscaled_1920x1440_matches_downscaled_image() {
+        const FULL_W: u32 = 1920;
+        const FULL_H: u32 = 1440;
+        let mut rgb = vec![0u8; (FULL_W as usize) * (FULL_H as usize) * RGB_CHANNELS];
+        for py in 0..(FULL_H as usize) {
+            for px in 0..(FULL_W as usize) {
+                let idx = (py * (FULL_W as usize) + px) * RGB_CHANNELS;
+                rgb[idx] = ((px * 255) / (FULL_W as usize - 1)) as u8;
+                rgb[idx + 1] = ((py * 255) / (FULL_H as usize - 1)) as u8;
+                rgb[idx + 2] = if ((px / 32) + (py / 32)) % 2 == 0 {
+                    220
+                } else {
+                    35
+                };
+            }
+        }
+
+        let scopes = compute_frame_scopes_downscaled(&rgb, FULL_W, FULL_H, DEFAULT_SCOPE_MAX_DIM);
+        let (downscaled, dst_w, dst_h) =
+            downscale_rgb_for_scopes(&rgb, FULL_W, FULL_H, DEFAULT_SCOPE_MAX_DIM);
+        assert_eq!(dst_w, 256);
+        assert_eq!(dst_h, 192);
+        let expected =
+            compute_frame_scopes(&downscaled, dst_w, dst_h, AwbAlgorithm::WeightedGrayWorld)
+                .expect("downscaled scopes should succeed");
+
+        assert_eq!(scopes, expected);
+        assert_eq!(scopes.luma_histogram.len(), HISTOGRAM_BIN_COUNT);
+        assert_eq!(scopes.waveform_columns.len(), WAVEFORM_COLUMN_COUNT);
+        let total_luma: u32 = scopes.luma_histogram.iter().sum();
+        assert_eq!(total_luma, dst_w * dst_h);
+        assert!(scopes.focus_sharpness_score > 0.0);
     }
 }

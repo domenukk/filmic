@@ -124,7 +124,7 @@ internal fun CaptureKeyHandler(
     fun keyCodeToCaptureSource(keyCode: Int): CaptureSource = when (keyCode) {
         KeyEvent.KEYCODE_VOLUME_UP -> CaptureSource.VOLUME_UP
         KeyEvent.KEYCODE_VOLUME_DOWN -> CaptureSource.VOLUME_DOWN
-        else -> TODO("Keycode not assigned to CaptureSource")
+        else -> CaptureSource.CAPTURE_BUTTON
     }
 
     DisposableEffect(view) {

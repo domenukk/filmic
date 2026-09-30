@@ -142,6 +142,7 @@ extension FilmRecipeCopyAndTypedAccessX on FilmRecipe {
     double? lensShadingG,
     double? lensShadingB,
     double? localTonemapStrength,
+    MonoContrastFilter? monoContrastFilter,
   }) {
     return FilmRecipe(
       smartAwb: smartAwb ?? this.smartAwb,
@@ -223,6 +224,7 @@ extension FilmRecipeCopyAndTypedAccessX on FilmRecipe {
       lensShadingG: lensShadingG ?? this.lensShadingG,
       lensShadingB: lensShadingB ?? this.lensShadingB,
       localTonemapStrength: localTonemapStrength ?? this.localTonemapStrength,
+      monoContrastFilter: monoContrastFilter ?? this.monoContrastFilter,
     );
   }
 }

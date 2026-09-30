@@ -59,8 +59,12 @@ tasks.register<Delete>("clean") {
 
 subprojects {
     tasks.withType<Test> {
-        systemProperty("java.io.tmpdir", "/usr/local/google/home/dmnk/tmp/jetski_gradle_tmp")
-        systemProperty("jna.tmpdir", "/usr/local/google/home/dmnk/tmp/jetski_gradle_tmp")
+        val testTmpDir = layout.buildDirectory.dir("tmp/test").get().asFile
+        doFirst {
+            testTmpDir.mkdirs()
+        }
+        systemProperty("java.io.tmpdir", testTmpDir.absolutePath)
+        systemProperty("jna.tmpdir", testTmpDir.absolutePath)
     }
 
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {

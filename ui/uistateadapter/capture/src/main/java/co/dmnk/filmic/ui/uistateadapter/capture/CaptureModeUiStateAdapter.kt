@@ -321,7 +321,7 @@ private fun getCaptureModeDisabledReason(
         }
 
         CaptureMode.STANDARD -> {
-            TODO()
+            return DisabledReason.HDR_SIMULTANEOUS_IMAGE_VIDEO_UNSUPPORTED
         }
     }
 }

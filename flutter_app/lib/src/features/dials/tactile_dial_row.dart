@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/layout_constants.dart';
 import '../../core/theme/filmic_colors.dart';
 import '../../core/theme/filmic_theme.dart';
+import '../../services/haptic_service.dart';
 
 /// Tactile Vernier scale dial row for continuous and stepped parameter control.
 ///
@@ -59,11 +62,17 @@ class TactileDialRow extends StatelessWidget {
     return null;
   }
 
+  HapticPattern get _stepHapticPattern =>
+      (label.contains('EV') || label.contains('Exposure'))
+          ? HapticPattern.evThird
+          : HapticPattern.dialDetent;
+
   void _emitClamped(double next) {
     onChanged(next.clamp(min, max));
   }
 
   void _stepBy(int direction) {
+    unawaited(FilmicHapticService.instance.trigger(_stepHapticPattern));
     _emitClamped(value + direction * _effectiveStep);
   }
 

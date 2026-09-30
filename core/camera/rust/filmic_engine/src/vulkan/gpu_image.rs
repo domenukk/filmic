@@ -75,6 +75,7 @@ impl GpuImage2D {
         let memory = match unsafe { device.allocate_memory(&alloc_info, None) } {
             Ok(mem) => mem,
             Err(e) => {
+                // SAFETY: `image` was created on `device` above and is not yet bound or in use.
                 unsafe { device.destroy_image(image, None) };
                 return Err(format!("Failed to allocate GPU memory for 2D image: {e:?}"));
             }
@@ -82,6 +83,7 @@ impl GpuImage2D {
 
         // SAFETY: The image and memory were just created and are valid.
         if let Err(e) = unsafe { device.bind_image_memory(image, memory, 0) } {
+            // SAFETY: `memory` and `image` were allocated on `device` above and are not in use.
             unsafe {
                 device.free_memory(memory, None);
                 device.destroy_image(image, None);
@@ -105,6 +107,7 @@ impl GpuImage2D {
         let view = match unsafe { device.create_image_view(&view_info, None) } {
             Ok(v) => v,
             Err(e) => {
+                // SAFETY: `image` and `memory` were created on `device` above and are not in use.
                 unsafe {
                     device.destroy_image(image, None);
                     device.free_memory(memory, None);
@@ -127,6 +130,7 @@ impl GpuImage2D {
     ///
     /// The struct must not be used after calling this method.
     pub fn destroy(&self, device: &Device) {
+        // SAFETY: `self.view`, `self.image`, and `self.memory` were allocated from `device` and are no longer in use.
         unsafe {
             device.destroy_image_view(self.view, None);
             device.destroy_image(self.image, None);

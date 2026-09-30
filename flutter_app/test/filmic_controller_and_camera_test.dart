@@ -1,8 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:filmic_flutter/main.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'test_support.dart';
 
 void main() {
   setUpAll(() async {
@@ -13,9 +14,8 @@ void main() {
   group('FilmicStudioController & CrossPlatformCameraService Integration', () {
     test(
       'FilmicStudioController drives manual dials, lens/scene presets, AWB, and non-destructive RAW re-development',
-      () {
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
+      () async {
+        final container = createTestContainer();
 
         final initialState = container.read(filmicStudioControllerProvider);
         final controller = container.read(
@@ -23,9 +23,15 @@ void main() {
         );
 
         expect(initialState.activeStockId, equals(FilmStockId.kodachrome64));
-        expect(initialState.capturedRoll, hasLength(1));
-        expect(initialState.inspectedDngMetadata, isNotNull);
-        expect(initialState.inspectedDngMetadata!.make, equals('Filmic'));
+        expect(initialState.capturedRoll, isEmpty);
+        expect(initialState.inspectedDngMetadata, isNull);
+        expect(initialState.liveFrame, isNull);
+
+        await selectCalibrationBench(container);
+        await controller.triggerShutterCapture();
+        final afterBenchCapture = container.read(filmicStudioControllerProvider);
+        expect(afterBenchCapture.capturedRoll, hasLength(1));
+        expect(afterBenchCapture.inspectedDngMetadata!.make, equals('Filmic'));
 
         // Step every manual dial parameter and verify recipe/state updates.
         for (final dial in ManualDialParameter.values) {
@@ -60,7 +66,7 @@ void main() {
 
         // Switch film stock to Nostalgic Sun and re-develop the initial capture in Darkroom.
         controller.selectFilmStock(FilmStockId.nostalgicSun);
-        controller.redevelopSelectedCaptureWithActiveRecipe();
+        await controller.redevelopSelectedCaptureWithActiveRecipe();
         final afterRedevelop = container.read(filmicStudioControllerProvider);
         expect(
           afterRedevelop.selectedCapture!.stockPreset.id,
@@ -90,8 +96,7 @@ void main() {
     test(
       'All 4 CaptureModes (RAW+DNG, Film JPEG, 4x Burst Stack, 3x HDR Bracket) and CrossPlatformCameraService work cleanly',
       () async {
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
+        final container = createTestContainer();
 
         final cameraService = container.read(crossPlatformCameraServiceProvider);
         final controller = container.read(
@@ -102,12 +107,21 @@ void main() {
         await controller.selectFeedSourceMode(
           CameraFeedSourceMode.webOrDeviceCamera,
         );
-        await controller.selectFeedSourceMode(
-          CameraFeedSourceMode.rustSensorSimulator,
+        final noCamera = container.read(filmicStudioControllerProvider);
+        expect(noCamera.liveCameraStatus, isA<LiveCameraUnavailable>());
+        expect(noCamera.canReleaseShutter, isFalse);
+        await controller.triggerShutterCapture();
+        final refused = container.read(filmicStudioControllerProvider);
+        expect(refused.capturedRoll, isEmpty);
+        expect(
+          (refused.captureStatus as CaptureStatusFailed).errorMessage,
+          contains(StringConstants.liveCameraNotStreaming),
         );
+
+        await selectCalibrationBench(container);
         expect(
           container.read(filmicStudioControllerProvider).feedSourceMode,
-          equals(CameraFeedSourceMode.rustSensorSimulator),
+          equals(CameraFeedSourceMode.calibrationBench),
         );
 
         // Toggle diagnostic overlays (False Color, Zebra, Focus Peaking).
@@ -130,7 +144,7 @@ void main() {
         }
 
         final finalRoll = container.read(filmicStudioControllerProvider).capturedRoll;
-        expect(finalRoll.length, equals(1 + CaptureMode.values.length));
+        expect(finalRoll.length, equals(CaptureMode.values.length));
 
         // Exercise workspace, section, grid, scope, split-compare, LUT, and roll selection.
         for (final tab in WorkspaceTab.values) {
@@ -218,8 +232,7 @@ void main() {
     test(
       '.filmic Recipe Studio roundtrip, sharing, bundle export, and all 51 FilmRecipe fields',
       () async {
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
+        final container = createTestContainer();
 
         final controller = container.read(
           filmicStudioControllerProvider.notifier,
@@ -300,7 +313,10 @@ void main() {
           equals(entry.filePath),
         );
 
-        // 6. Export Darkroom bundle (.jpg + .filmic + .dng)
+        // 6. Develop a Calibration Bench frame, then export its Darkroom
+        // bundle (.jpg + .filmic + .dng).
+        await selectCalibrationBench(container);
+        await controller.triggerShutterCapture();
         final bundle = controller.exportSelectedCaptureBundle();
         expect(bundle, isNotNull);
         expect(bundle!.jpgPath.endsWith('.jpg'), isTrue);

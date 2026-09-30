@@ -10,12 +10,18 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
     required super.generalizedFrbRustBinding,
     required super.portManager,
   });
-
   @protected
   String sse_decode_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_list_prim_u_8_strict(deserializer);
     return utf8.decoder.convert(inner);
+  }
+
+  @protected
+  AspectFrame sse_decode_aspect_frame(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return AspectFrame.values[inner];
   }
 
   @protected
@@ -48,6 +54,20 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
   }
 
   @protected
+  CaptureFinishing sse_decode_box_autoadd_capture_finishing(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_capture_finishing(deserializer));
+  }
+
+  @protected
+  DevelopedFrameManifest sse_decode_box_autoadd_developed_frame_manifest(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_developed_frame_manifest(deserializer));
+  }
+
+  @protected
   FilmRecipe sse_decode_box_autoadd_film_recipe(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_film_recipe(deserializer));
@@ -58,6 +78,93 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_film_stock_id(deserializer));
+  }
+
+  @protected
+  FrameScopes sse_decode_box_autoadd_frame_scopes(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_frame_scopes(deserializer));
+  }
+
+  @protected
+  GravityVector sse_decode_box_autoadd_gravity_vector(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_gravity_vector(deserializer));
+  }
+
+  @protected
+  LensRoute sse_decode_box_autoadd_lens_route(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_lens_route(deserializer));
+  }
+
+  @protected
+  RawMetadataInfo sse_decode_box_autoadd_raw_metadata_info(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_raw_metadata_info(deserializer));
+  }
+
+  @protected
+  RollCharacter sse_decode_box_autoadd_roll_character(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_roll_character(deserializer));
+  }
+
+  @protected
+  ViewPoint sse_decode_box_autoadd_view_point(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_view_point(deserializer));
+  }
+
+  @protected
+  ViewTransform sse_decode_box_autoadd_view_transform(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_view_transform(deserializer));
+  }
+
+  @protected
+  CaptureError sse_decode_capture_error(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_capture_error_kind(deserializer);
+    var var_detail = sse_decode_String(deserializer);
+    return CaptureError(kind: var_kind, detail: var_detail);
+  }
+
+  @protected
+  CaptureErrorKind sse_decode_capture_error_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return CaptureErrorKind.values[inner];
+  }
+
+  @protected
+  CaptureFinishing sse_decode_capture_finishing(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_framing = sse_decode_framing_spec(deserializer);
+    var var_orientation = sse_decode_tiff_orientation(deserializer);
+    var var_output = sse_decode_output_resolution(deserializer);
+    return CaptureFinishing(
+        framing: var_framing, orientation: var_orientation, output: var_output);
+  }
+
+  @protected
+  CaptureOrientation sse_decode_capture_orientation(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return CaptureOrientation.values[inner];
+  }
+
+  @protected
+  CaptureTier sse_decode_capture_tier(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return CaptureTier.values[inner];
   }
 
   @protected
@@ -74,6 +181,50 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
         latticePoints: var_latticePoints,
         domainMin: var_domainMin,
         domainMax: var_domainMax);
+  }
+
+  @protected
+  DevelopedCaptureFile sse_decode_developed_capture_file(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_outputJpegPath = sse_decode_String(deserializer);
+    var var_outputDngPath = sse_decode_opt_String(deserializer);
+    var var_previewJpegBytes = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_ungradedPreviewJpegBytes =
+        sse_decode_list_prim_u_8_strict(deserializer);
+    var var_tier = sse_decode_capture_tier(deserializer);
+    var var_plan = sse_decode_finishing_plan(deserializer);
+    var var_manifest = sse_decode_developed_frame_manifest(deserializer);
+    return DevelopedCaptureFile(
+        outputJpegPath: var_outputJpegPath,
+        outputDngPath: var_outputDngPath,
+        previewJpegBytes: var_previewJpegBytes,
+        ungradedPreviewJpegBytes: var_ungradedPreviewJpegBytes,
+        tier: var_tier,
+        plan: var_plan,
+        manifest: var_manifest);
+  }
+
+  @protected
+  DevelopedFrameManifest sse_decode_developed_frame_manifest(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_formatVersion = sse_decode_u_32(deserializer);
+    var var_width = sse_decode_u_32(deserializer);
+    var var_height = sse_decode_u_32(deserializer);
+    var var_executionBackend = sse_decode_String(deserializer);
+    var var_processingTimeMs = sse_decode_f_32(deserializer);
+    var var_scopes = sse_decode_frame_scopes(deserializer);
+    var var_rawMetadata =
+        sse_decode_opt_box_autoadd_raw_metadata_info(deserializer);
+    return DevelopedFrameManifest(
+        formatVersion: var_formatVersion,
+        width: var_width,
+        height: var_height,
+        executionBackend: var_executionBackend,
+        processingTimeMs: var_processingTimeMs,
+        scopes: var_scopes,
+        rawMetadata: var_rawMetadata);
   }
 
   @protected
@@ -123,6 +274,13 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
   double sse_decode_f_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getFloat32();
+  }
+
+  @protected
+  FilmExpiry sse_decode_film_expiry(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return FilmExpiry.values[inner];
   }
 
   @protected
@@ -203,6 +361,7 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
     var var_lensShadingG = sse_decode_f_32(deserializer);
     var var_lensShadingB = sse_decode_f_32(deserializer);
     var var_localTonemapStrength = sse_decode_f_32(deserializer);
+    var var_monoContrastFilter = sse_decode_mono_contrast_filter(deserializer);
     return FilmRecipe(
         smartAwb: var_smartAwb,
         temperature: var_temperature,
@@ -278,7 +437,8 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
         lensShadingR: var_lensShadingR,
         lensShadingG: var_lensShadingG,
         lensShadingB: var_lensShadingB,
-        localTonemapStrength: var_localTonemapStrength);
+        localTonemapStrength: var_localTonemapStrength,
+        monoContrastFilter: var_monoContrastFilter);
   }
 
   @protected
@@ -325,6 +485,24 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
   }
 
   @protected
+  FinishingPlan sse_decode_finishing_plan(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_storedSize = sse_decode_pixel_size(deserializer);
+    var var_displayCrop = sse_decode_pixel_rect(deserializer);
+    var var_sensorCrop = sse_decode_pixel_rect(deserializer);
+    var var_orientation = sse_decode_tiff_orientation(deserializer);
+    var var_outputSize = sse_decode_pixel_size(deserializer);
+    var var_previewSize = sse_decode_pixel_size(deserializer);
+    return FinishingPlan(
+        storedSize: var_storedSize,
+        displayCrop: var_displayCrop,
+        sensorCrop: var_sensorCrop,
+        orientation: var_orientation,
+        outputSize: var_outputSize,
+        previewSize: var_previewSize);
+  }
+
+  @protected
   FrameScopes sse_decode_frame_scopes(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_lumaHistogram = sse_decode_list_prim_u_32_strict(deserializer);
@@ -355,9 +533,67 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
   }
 
   @protected
+  FramingSpec sse_decode_framing_spec(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_cropFactor = sse_decode_f_32(deserializer);
+    var var_aspect = sse_decode_aspect_frame(deserializer);
+    return FramingSpec(cropFactor: var_cropFactor, aspect: var_aspect);
+  }
+
+  @protected
+  GravitySource sse_decode_gravity_source(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return GravitySource.values[inner];
+  }
+
+  @protected
+  GravityVector sse_decode_gravity_vector(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_x = sse_decode_f_32(deserializer);
+    var var_y = sse_decode_f_32(deserializer);
+    var var_z = sse_decode_f_32(deserializer);
+    var var_source = sse_decode_gravity_source(deserializer);
+    return GravityVector(x: var_x, y: var_y, z: var_z, source: var_source);
+  }
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  LensFacing sse_decode_lens_facing(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return LensFacing.values[inner];
+  }
+
+  @protected
+  LensRoute sse_decode_lens_route(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_physicalCameraId = sse_decode_String(deserializer);
+    var var_cropFactor = sse_decode_f_32(deserializer);
+    var var_equivalentFocalMm = sse_decode_f_32(deserializer);
+    var var_effectiveMegapixels = sse_decode_f_32(deserializer);
+    return LensRoute(
+        physicalCameraId: var_physicalCameraId,
+        cropFactor: var_cropFactor,
+        equivalentFocalMm: var_equivalentFocalMm,
+        effectiveMegapixels: var_effectiveMegapixels);
+  }
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <String>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -382,6 +618,19 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
     var ans_ = <Uint8List>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_list_prim_u_8_strict(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<PhysicalCamera> sse_decode_list_physical_camera(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PhysicalCamera>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_physical_camera(deserializer));
     }
     return ans_;
   }
@@ -456,6 +705,31 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
   }
 
   @protected
+  ManifestCodecError sse_decode_manifest_codec_error(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_manifest_codec_error_kind(deserializer);
+    var var_detail = sse_decode_String(deserializer);
+    return ManifestCodecError(kind: var_kind, detail: var_detail);
+  }
+
+  @protected
+  ManifestCodecErrorKind sse_decode_manifest_codec_error_kind(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ManifestCodecErrorKind.values[inner];
+  }
+
+  @protected
+  MonoContrastFilter sse_decode_mono_contrast_filter(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return MonoContrastFilter.values[inner];
+  }
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -479,6 +753,30 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
   }
 
   @protected
+  LensRoute? sse_decode_opt_box_autoadd_lens_route(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_lens_route(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  RawMetadataInfo? sse_decode_opt_box_autoadd_raw_metadata_info(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_raw_metadata_info(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -487,6 +785,63 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
     } else {
       return null;
     }
+  }
+
+  @protected
+  OutputResolution sse_decode_output_resolution(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return OutputResolution.values[inner];
+  }
+
+  @protected
+  PhysicalCamera sse_decode_physical_camera(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_cameraId = sse_decode_String(deserializer);
+    var var_focalLengthMm = sse_decode_f_32(deserializer);
+    var var_sensorWidthMm = sse_decode_f_32(deserializer);
+    var var_sensorHeightMm = sse_decode_f_32(deserializer);
+    var var_pixelWidth = sse_decode_u_32(deserializer);
+    var var_pixelHeight = sse_decode_u_32(deserializer);
+    return PhysicalCamera(
+        cameraId: var_cameraId,
+        focalLengthMm: var_focalLengthMm,
+        sensorWidthMm: var_sensorWidthMm,
+        sensorHeightMm: var_sensorHeightMm,
+        pixelWidth: var_pixelWidth,
+        pixelHeight: var_pixelHeight);
+  }
+
+  @protected
+  PixelRect sse_decode_pixel_rect(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_x = sse_decode_u_32(deserializer);
+    var var_y = sse_decode_u_32(deserializer);
+    var var_width = sse_decode_u_32(deserializer);
+    var var_height = sse_decode_u_32(deserializer);
+    return PixelRect(x: var_x, y: var_y, width: var_width, height: var_height);
+  }
+
+  @protected
+  PixelSize sse_decode_pixel_size(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_width = sse_decode_u_32(deserializer);
+    var var_height = sse_decode_u_32(deserializer);
+    return PixelSize(width: var_width, height: var_height);
+  }
+
+  @protected
+  PreviewFit sse_decode_preview_fit(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return PreviewFit.values[inner];
+  }
+
+  @protected
+  PushPull sse_decode_push_pull(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return PushPull.values[inner];
   }
 
   @protected
@@ -512,11 +867,54 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
   }
 
   @protected
+  RollCharacter sse_decode_roll_character(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_batchSeed = sse_decode_u_64(deserializer);
+    var var_expiry = sse_decode_film_expiry(deserializer);
+    var var_pushPull = sse_decode_push_pull(deserializer);
+    var var_authenticLeader = sse_decode_bool(deserializer);
+    return RollCharacter(
+        batchSeed: var_batchSeed,
+        expiry: var_expiry,
+        pushPull: var_pushPull,
+        authenticLeader: var_authenticLeader);
+  }
+
+  @protected
+  SensorRegion sse_decode_sensor_region(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_left = sse_decode_u_32(deserializer);
+    var var_top = sse_decode_u_32(deserializer);
+    var var_right = sse_decode_u_32(deserializer);
+    var var_bottom = sse_decode_u_32(deserializer);
+    var var_centerX = sse_decode_u_32(deserializer);
+    var var_centerY = sse_decode_u_32(deserializer);
+    var var_normX = sse_decode_f_32(deserializer);
+    var var_normY = sse_decode_f_32(deserializer);
+    return SensorRegion(
+        left: var_left,
+        top: var_top,
+        right: var_right,
+        bottom: var_bottom,
+        centerX: var_centerX,
+        centerY: var_centerY,
+        normX: var_normX,
+        normY: var_normY);
+  }
+
+  @protected
   SyntheticScenePreset sse_decode_synthetic_scene_preset(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return SyntheticScenePreset.values[inner];
+  }
+
+  @protected
+  TiffOrientation sse_decode_tiff_orientation(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return TiffOrientation.values[inner];
   }
 
   @protected
@@ -565,437 +963,38 @@ abstract class RustLibApiImplSse extends RustLibApiImplDco {
   }
 
   @protected
-  WaveformColumn sse_decode_waveform_column(SseDeserializer deserializer) {
+  ViewPoint sse_decode_view_point(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_xNorm = sse_decode_f_32(deserializer);
-    var var_minIre = sse_decode_f_32(deserializer);
-    var var_p10Ire = sse_decode_f_32(deserializer);
-    var var_medianIre = sse_decode_f_32(deserializer);
-    var var_p90Ire = sse_decode_f_32(deserializer);
-    var var_maxIre = sse_decode_f_32(deserializer);
-    var var_meanRIre = sse_decode_f_32(deserializer);
-    var var_meanGIre = sse_decode_f_32(deserializer);
-    var var_meanBIre = sse_decode_f_32(deserializer);
-    return WaveformColumn(
-        xNorm: var_xNorm,
-        minIre: var_minIre,
-        p10Ire: var_p10Ire,
-        medianIre: var_medianIre,
-        p90Ire: var_p90Ire,
-        maxIre: var_maxIre,
-        meanRIre: var_meanRIre,
-        meanGIre: var_meanGIre,
-        meanBIre: var_meanBIre);
+    var var_yNorm = sse_decode_f_32(deserializer);
+    return ViewPoint(xNorm: var_xNorm, yNorm: var_yNorm);
   }
 
   @protected
-  void sse_encode_String(String self, SseSerializer serializer) {
+  ViewTransform sse_decode_view_transform(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer);
-  }
-
-  @protected
-  void sse_encode_awb_algorithm(AwbAlgorithm self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_awb_telemetry(AwbTelemetry self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_f_32(self.rGain, serializer);
-    sse_encode_f_32(self.gGain, serializer);
-    sse_encode_f_32(self.bGain, serializer);
-    sse_encode_f_32(self.estimatedTemperatureK, serializer);
-    sse_encode_f_32(self.estimatedTint, serializer);
-  }
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint8(self ? 1 : 0);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_film_recipe(
-      FilmRecipe self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_film_recipe(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_film_stock_id(
-      FilmStockId self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_film_stock_id(self, serializer);
-  }
-
-  @protected
-  void sse_encode_custom_lut_summary(
-      CustomLutSummary self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.title, serializer);
-    sse_encode_u_32(self.dimension, serializer);
-    sse_encode_u_32(self.latticePoints, serializer);
-    sse_encode_list_prim_f_32_strict(self.domainMin, serializer);
-    sse_encode_list_prim_f_32_strict(self.domainMax, serializer);
-  }
-
-  @protected
-  void sse_encode_developed_photo_result(
-      DevelopedPhotoResult self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_32(self.width, serializer);
-    sse_encode_u_32(self.height, serializer);
-    sse_encode_list_prim_u_8_strict(self.jpegBytes, serializer);
-    sse_encode_list_prim_u_8_strict(self.previewBmpBytes, serializer);
-    sse_encode_list_prim_u_8_strict(self.ungradedBmpBytes, serializer);
-    sse_encode_opt_list_prim_u_8_strict(self.dngBytes, serializer);
-    sse_encode_frame_scopes(self.scopes, serializer);
-    sse_encode_String(self.executionBackend, serializer);
-    sse_encode_f_32(self.processingTimeMs, serializer);
-  }
-
-  @protected
-  void sse_encode_engine_status_info(
-      EngineStatusInfo self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.engineVersion, serializer);
-    sse_encode_String(self.activeBackend, serializer);
-    sse_encode_bool(self.gpuAccelerated, serializer);
-    sse_encode_u_32(self.compiledKernelCount, serializer);
-    sse_encode_u_32(self.filmStockCount, serializer);
-    sse_encode_u_32(self.embeddedLutCount, serializer);
-  }
-
-  @protected
-  void sse_encode_f_32(double self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putFloat32(self);
-  }
-
-  @protected
-  void sse_encode_film_recipe(FilmRecipe self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_bool(self.smartAwb, serializer);
-    sse_encode_f_32(self.temperature, serializer);
-    sse_encode_f_32(self.tint, serializer);
-    sse_encode_bool(self.smartExposure, serializer);
-    sse_encode_f_32(self.shadowLift, serializer);
-    sse_encode_f_32(self.highlightRolloff, serializer);
-    sse_encode_f_32(self.saturation, serializer);
-    sse_encode_f_32(self.contrast, serializer);
-    sse_encode_f_32(self.clarity, serializer);
-    sse_encode_f_32(self.sharpening, serializer);
-    sse_encode_f_32(self.denoiseChroma, serializer);
-    sse_encode_f_32(self.denoiseLuma, serializer);
-    sse_encode_f_32(self.facePriorityWeight, serializer);
-    sse_encode_f_32(self.vignetteAmount, serializer);
-    sse_encode_f_32(self.hdrIntensity, serializer);
-    sse_encode_f_32(self.curvesMidpoint, serializer);
-    sse_encode_f_32(self.lightLeakIntensity, serializer);
-    sse_encode_f_32(self.halationAmount, serializer);
-    sse_encode_f_32(self.grainAmount, serializer);
-    sse_encode_f_32(self.grainRoughness, serializer);
-    sse_encode_f_32(self.grainColorCorrelation, serializer);
-    sse_encode_f_32(self.chromaticAberrationAmount, serializer);
-    sse_encode_f_32(self.lensDistortionAmount, serializer);
-    sse_encode_u_32(self.iso, serializer);
-    sse_encode_u_64(self.exposureTimeNs, serializer);
-    sse_encode_f_32(self.exposureCompensation, serializer);
-    sse_encode_String(self.filmStock, serializer);
-    sse_encode_list_prim_f_32_strict(self.colorMatrix, serializer);
-    sse_encode_String(self.name, serializer);
-    sse_encode_String(self.author, serializer);
-    sse_encode_String(self.description, serializer);
-    sse_encode_f_32(self.peakingSensitivity, serializer);
-    sse_encode_i_32(self.peakingColor, serializer);
-    sse_encode_bool(self.zebraStripesEnabled, serializer);
-    sse_encode_bool(self.falseColorEnabled, serializer);
-    sse_encode_bool(self.waveformEnabled, serializer);
-    sse_encode_f_32(self.curvesToeR, serializer);
-    sse_encode_f_32(self.curvesToeG, serializer);
-    sse_encode_f_32(self.curvesToeB, serializer);
-    sse_encode_f_32(self.curvesShoulderR, serializer);
-    sse_encode_f_32(self.curvesShoulderG, serializer);
-    sse_encode_f_32(self.curvesShoulderB, serializer);
-    sse_encode_f_32(self.hslSatReds, serializer);
-    sse_encode_f_32(self.hslSatOranges, serializer);
-    sse_encode_f_32(self.hslSatYellows, serializer);
-    sse_encode_f_32(self.hslSatGreens, serializer);
-    sse_encode_f_32(self.hslSatCyans, serializer);
-    sse_encode_f_32(self.hslSatBlues, serializer);
-    sse_encode_f_32(self.hslSatPurples, serializer);
-    sse_encode_f_32(self.hslSatMagentas, serializer);
-    sse_encode_f_32(self.hslLumReds, serializer);
-    sse_encode_f_32(self.hslLumOranges, serializer);
-    sse_encode_f_32(self.hslLumYellows, serializer);
-    sse_encode_f_32(self.hslLumGreens, serializer);
-    sse_encode_f_32(self.hslLumCyans, serializer);
-    sse_encode_f_32(self.hslLumBlues, serializer);
-    sse_encode_f_32(self.hslLumPurples, serializer);
-    sse_encode_f_32(self.hslLumMagentas, serializer);
-    sse_encode_f_32(self.splitShadowHue, serializer);
-    sse_encode_f_32(self.splitShadowSaturation, serializer);
-    sse_encode_f_32(self.splitHighlightHue, serializer);
-    sse_encode_f_32(self.splitHighlightSaturation, serializer);
-    sse_encode_f_32(self.splitBalance, serializer);
-    sse_encode_f_32(self.time, serializer);
-    sse_encode_i_32(self.logMode, serializer);
-    sse_encode_i_32(self.tonemapMode, serializer);
-    sse_encode_f_32(self.blackLevel, serializer);
-    sse_encode_i_32(self.isRaw, serializer);
-    sse_encode_String(self.colorSpace, serializer);
-    sse_encode_f_32(self.dpcThreshold, serializer);
-    sse_encode_f_32(self.gicThreshold, serializer);
-    sse_encode_f_32(self.lensShadingR, serializer);
-    sse_encode_f_32(self.lensShadingG, serializer);
-    sse_encode_f_32(self.lensShadingB, serializer);
-    sse_encode_f_32(self.localTonemapStrength, serializer);
-  }
-
-  @protected
-  void sse_encode_film_stock_category(
-      FilmStockCategory self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_film_stock_id(FilmStockId self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_film_stock_preset(
-      FilmStockPreset self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_film_stock_id(self.id, serializer);
-    sse_encode_String(self.slug, serializer);
-    sse_encode_String(self.name, serializer);
-    sse_encode_String(self.code, serializer);
-    sse_encode_String(self.tagline, serializer);
-    sse_encode_film_stock_category(self.category, serializer);
-    sse_encode_u_32(self.isoNative, serializer);
-    sse_encode_String(self.characteristicSummary, serializer);
-    sse_encode_u_32(self.accentHex, serializer);
-    sse_encode_opt_String(self.lutAssetName, serializer);
-    sse_encode_film_recipe(self.recipe, serializer);
-  }
-
-  @protected
-  void sse_encode_frame_scopes(FrameScopes self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_prim_u_32_strict(self.lumaHistogram, serializer);
-    sse_encode_list_prim_u_32_strict(self.redHistogram, serializer);
-    sse_encode_list_prim_u_32_strict(self.greenHistogram, serializer);
-    sse_encode_list_prim_u_32_strict(self.blueHistogram, serializer);
-    sse_encode_list_waveform_column(self.waveformColumns, serializer);
-    sse_encode_f_32(self.shadowClippingRatio, serializer);
-    sse_encode_f_32(self.highlightClippingRatio, serializer);
-    sse_encode_f_32(self.meanLumaIre, serializer);
-    sse_encode_f_32(self.dynamicRangeStops, serializer);
-    sse_encode_f_32(self.focusSharpnessScore, serializer);
-    sse_encode_f_32(self.estimatedTemperatureK, serializer);
-    sse_encode_f_32(self.estimatedTint, serializer);
-  }
-
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putInt32(self);
-  }
-
-  @protected
-  void sse_encode_list_film_stock_preset(
-      List<FilmStockPreset> self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_film_stock_preset(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_list_prim_u_8_strict(
-      List<Uint8List> self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_list_prim_u_8_strict(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_prim_f_32_strict(
-      Float32List self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    serializer.buffer.putFloat32List(self);
-  }
-
-  @protected
-  void sse_encode_list_prim_u_16_strict(
-      Uint16List self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    serializer.buffer.putUint16List(self);
-  }
-
-  @protected
-  void sse_encode_list_prim_u_32_strict(
-      Uint32List self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    serializer.buffer.putUint32List(self);
-  }
-
-  @protected
-  void sse_encode_list_prim_u_8_loose(
-      List<int> self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    serializer.buffer
-        .putUint8List(self is Uint8List ? self : Uint8List.fromList(self));
-  }
-
-  @protected
-  void sse_encode_list_prim_u_8_strict(
-      Uint8List self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    serializer.buffer.putUint8List(self);
-  }
-
-  @protected
-  void sse_encode_list_waveform_column(
-      List<WaveformColumn> self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_waveform_column(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_live_viewfinder_frame(
-      LiveViewfinderFrame self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_32(self.width, serializer);
-    sse_encode_u_32(self.height, serializer);
-    sse_encode_list_prim_u_8_strict(self.gradedBmpBytes, serializer);
-    sse_encode_list_prim_u_8_strict(self.ungradedBmpBytes, serializer);
-    sse_encode_frame_scopes(self.scopes, serializer);
-    sse_encode_String(self.executionBackend, serializer);
-    sse_encode_f_32(self.processingTimeMs, serializer);
-  }
-
-  @protected
-  void sse_encode_opt_String(String? self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_String(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_film_stock_id(
-      FilmStockId? self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_film_stock_id(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_list_prim_u_8_strict(
-      Uint8List? self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_list_prim_u_8_strict(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_raw_metadata_info(
-      RawMetadataInfo self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.make, serializer);
-    sse_encode_String(self.model, serializer);
-    sse_encode_u_32(self.width, serializer);
-    sse_encode_u_32(self.height, serializer);
-    sse_encode_String(self.cfaPattern, serializer);
-    sse_encode_list_prim_f_32_strict(self.wbCoeffs, serializer);
-    sse_encode_list_prim_u_16_strict(self.blackLevels, serializer);
-    sse_encode_list_prim_u_16_strict(self.whiteLevels, serializer);
-  }
-
-  @protected
-  void sse_encode_synthetic_scene_preset(
-      SyntheticScenePreset self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_tone_curve_samples(
-      ToneCurveSamples self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_prim_f_32_strict(self.xAxis, serializer);
-    sse_encode_list_prim_f_32_strict(self.masterLuma, serializer);
-    sse_encode_list_prim_f_32_strict(self.red, serializer);
-    sse_encode_list_prim_f_32_strict(self.green, serializer);
-    sse_encode_list_prim_f_32_strict(self.blue, serializer);
-  }
-
-  @protected
-  void sse_encode_u_16(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint16(self);
-  }
-
-  @protected
-  void sse_encode_u_32(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint32(self);
-  }
-
-  @protected
-  void sse_encode_u_64(BigInt self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putBigUint64(self);
-  }
-
-  @protected
-  void sse_encode_u_8(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint8(self);
-  }
-
-  @protected
-  void sse_encode_unit(void self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-  }
-
-  @protected
-  void sse_encode_waveform_column(
-      WaveformColumn self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_f_32(self.xNorm, serializer);
-    sse_encode_f_32(self.minIre, serializer);
-    sse_encode_f_32(self.p10Ire, serializer);
-    sse_encode_f_32(self.medianIre, serializer);
-    sse_encode_f_32(self.p90Ire, serializer);
-    sse_encode_f_32(self.maxIre, serializer);
-    sse_encode_f_32(self.meanRIre, serializer);
-    sse_encode_f_32(self.meanGIre, serializer);
-    sse_encode_f_32(self.meanBIre, serializer);
+    var var_viewportWidth = sse_decode_f_32(deserializer);
+    var var_viewportHeight = sse_decode_f_32(deserializer);
+    var var_sensorWidth = sse_decode_u_32(deserializer);
+    var var_sensorHeight = sse_decode_u_32(deserializer);
+    var var_fit = sse_decode_preview_fit(deserializer);
+    var var_cropFactor = sse_decode_f_32(deserializer);
+    var var_aspect = sse_decode_aspect_frame(deserializer);
+    var var_sensorOrientationDegrees = sse_decode_i_32(deserializer);
+    var var_lensFacing = sse_decode_lens_facing(deserializer);
+    var var_captureOrientation = sse_decode_capture_orientation(deserializer);
+    var var_regionHalfSizeNorm = sse_decode_f_32(deserializer);
+    return ViewTransform(
+        viewportWidth: var_viewportWidth,
+        viewportHeight: var_viewportHeight,
+        sensorWidth: var_sensorWidth,
+        sensorHeight: var_sensorHeight,
+        fit: var_fit,
+        cropFactor: var_cropFactor,
+        aspect: var_aspect,
+        sensorOrientationDegrees: var_sensorOrientationDegrees,
+        lensFacing: var_lensFacing,
+        captureOrientation: var_captureOrientation,
+        regionHalfSizeNorm: var_regionHalfSizeNorm);
   }
 }

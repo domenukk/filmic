@@ -361,45 +361,52 @@ impl GpuPipeline {
         lut: Option<&dyn Binding>,
         pc: &PushConstants,
     ) -> Result<Vec<u8>, String> {
-        let temp_blur_img = Image2D::new_rgba16f(&self.compute_ctx, width, height)
-            .map_err(|e| format!("Failed to allocate temp blur image: {e}"))?;
-        let blurred_img = Image2D::new_rgba16f(&self.compute_ctx, width, height)
-            .map_err(|e| format!("Failed to allocate blurred image: {e}"))?;
         let output_img = Image2D::new_rgba16f(&self.compute_ctx, width, height)
             .map_err(|e| format!("Failed to allocate output image: {e}"))?;
 
         cmd.image_barrier(&ImageBarrier::general_to_shader_read(intermediate_img))
             .map_err(|e| format!("Failed to transition intermediate image to shader read: {e}"))?;
-        cmd.image_barrier(&ImageBarrier::to_general(&temp_blur_img))
-            .map_err(|e| format!("Failed to transition temp blur image: {e}"))?;
-        cmd.image_barrier(&ImageBarrier::to_general(&blurred_img))
-            .map_err(|e| format!("Failed to transition blurred image: {e}"))?;
         cmd.image_barrier(&ImageBarrier::to_general(&output_img))
             .map_err(|e| format!("Failed to transition output image: {e}"))?;
 
         let sampled_inter = intermediate_img.as_sampled_optimal();
-        let blur_pc_h = BlurPushConstants::horizontal(width, height);
-        cmd.dispatch_pushed(
-            &self.kernels.blur,
-            self.kernels.blur.grid(width, height),
-            &[&sampled_inter as &dyn Binding, &temp_blur_img],
-            &blur_pc_h,
-        )
-        .map_err(|e| format!("Failed to record horizontal blur dispatch: {e}"))?;
-        cmd.image_barrier(&ImageBarrier::general_to_shader_read(&temp_blur_img))
-            .map_err(|e| format!("Failed to transition temp blur image to shader read: {e}"))?;
+        let (_temp_blur_img, blurred_img) = if recipe.halation_amount > 0.0 {
+            let temp_blur = Image2D::new_rgba16f(&self.compute_ctx, width, height)
+                .map_err(|e| format!("Failed to allocate temp blur image: {e}"))?;
+            let blurred = Image2D::new_rgba16f(&self.compute_ctx, width, height)
+                .map_err(|e| format!("Failed to allocate blurred image: {e}"))?;
 
-        let sampled_temp = temp_blur_img.as_sampled_optimal();
-        let blur_pc_v = BlurPushConstants::vertical(width, height);
-        cmd.dispatch_pushed(
-            &self.kernels.blur,
-            self.kernels.blur.grid(width, height),
-            &[&sampled_temp as &dyn Binding, &blurred_img],
-            &blur_pc_v,
-        )
-        .map_err(|e| format!("Failed to record vertical blur dispatch: {e}"))?;
-        cmd.image_barrier(&ImageBarrier::general_to_shader_read(&blurred_img))
-            .map_err(|e| format!("Failed to transition blurred image to shader read: {e}"))?;
+            cmd.image_barrier(&ImageBarrier::to_general(&temp_blur))
+                .map_err(|e| format!("Failed to transition temp blur image: {e}"))?;
+            cmd.image_barrier(&ImageBarrier::to_general(&blurred))
+                .map_err(|e| format!("Failed to transition blurred image: {e}"))?;
+
+            let blur_pc_h = BlurPushConstants::horizontal(width, height);
+            cmd.dispatch_pushed(
+                &self.kernels.blur,
+                self.kernels.blur.grid(width, height),
+                &[&sampled_inter as &dyn Binding, &temp_blur],
+                &blur_pc_h,
+            )
+            .map_err(|e| format!("Failed to record horizontal blur dispatch: {e}"))?;
+            cmd.image_barrier(&ImageBarrier::general_to_shader_read(&temp_blur))
+                .map_err(|e| format!("Failed to transition temp blur image to shader read: {e}"))?;
+
+            let sampled_temp = temp_blur.as_sampled_optimal();
+            let blur_pc_v = BlurPushConstants::vertical(width, height);
+            cmd.dispatch_pushed(
+                &self.kernels.blur,
+                self.kernels.blur.grid(width, height),
+                &[&sampled_temp as &dyn Binding, &blurred],
+                &blur_pc_v,
+            )
+            .map_err(|e| format!("Failed to record vertical blur dispatch: {e}"))?;
+            cmd.image_barrier(&ImageBarrier::general_to_shader_read(&blurred))
+                .map_err(|e| format!("Failed to transition blurred image to shader read: {e}"))?;
+            (Some(temp_blur), Some(blurred))
+        } else {
+            (None, None)
+        };
 
         let uniforms = FilmSimUniforms::from_matrix(recipe.color_matrix_array(), recipe.saturation);
         let film_sim_buf = self
@@ -413,7 +420,9 @@ impl GpuPipeline {
             recipe.tonemap_mode,
             recipe.is_raw,
         )?;
-        let sampled_blurred = blurred_img.as_sampled_optimal();
+        let sampled_blurred = blurred_img
+            .as_ref()
+            .map_or(sampled_inter, Image2D::as_sampled_optimal);
         let lut_binding: &dyn Binding = lut.unwrap_or(&self.fallback_lut);
 
         cmd.dispatch_pushed(
@@ -459,11 +468,48 @@ impl GpuPipeline {
             .map_err(|e| format!("Failed to read back GPU buffer: {e}"))
     }
 
+    /// Uploads a flat RGBA32F 3D LUT slice (`dim * dim * dim * 4` floats) into a [`GpuImage3D`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the slice length is not a valid cube or GPU upload fails.
+    pub fn upload_lut_slice(&self, lut_floats: &[f32], dim: u32) -> Result<GpuImage3D, String> {
+        let expected_len = (dim as usize)
+            .saturating_mul(dim as usize)
+            .saturating_mul(dim as usize)
+            .saturating_mul(4);
+        if lut_floats.len() < expected_len || dim == 0 {
+            return Err(format!(
+                "Invalid 3D LUT slice length {} for dimension {dim}",
+                lut_floats.len()
+            ));
+        }
+        let lut_img = GpuImage3D::new(
+            self.compute_ctx.raw_instance(),
+            self.compute_ctx.raw_physical_device(),
+            self.compute_ctx.raw_device(),
+            dim,
+        )
+        .map_err(|e| format!("Failed to allocate 3D LUT image: {e}"))?;
+        let byte_size = size_of_val(&lut_floats[..expected_len]) as u64;
+        if let Err(e) = lut_img.write_data(
+            self.compute_ctx.raw_device(),
+            &lut_floats[..expected_len],
+            byte_size,
+        ) {
+            lut_img.destroy(self.compute_ctx.raw_device());
+            return Err(format!("Failed to upload 3D LUT data: {e}"));
+        }
+        Ok(lut_img)
+    }
+
     /// Releases resources owned by `self.common` and clears cached specialized kernels.
     pub fn destroy(&self) {
-        if let Ok(mut cache) = self.specialized_kernels.write() {
-            cache.clear();
-        }
+        let mut cache = self
+            .specialized_kernels
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        cache.clear();
         self.common.destroy();
     }
 }

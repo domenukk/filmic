@@ -19,6 +19,7 @@ pub struct ZslFrame {
 // ensuring exclusive access. The AHardwareBuffer pointer remains valid for the
 // lifetime of the frame (acquired via AHardwareBuffer_acquire, released on drop).
 unsafe impl Send for ZslFrame {}
+// SAFETY: Concurrent access to ZslFrame is synchronized via the global ZSL_BUFFER Mutex.
 unsafe impl Sync for ZslFrame {}
 
 static ZSL_BUFFER: OnceLock<Mutex<VecDeque<ZslFrame>>> = OnceLock::new();
@@ -59,8 +60,10 @@ pub fn pop_burst_frames(count: usize) -> Vec<ZslFrame> {
 }
 
 pub mod api;
+pub mod capture;
 pub mod color_science;
 pub mod constants;
+pub mod cpu_reference;
 pub mod gpu_compute_kernels;
 pub mod gpu_compute_pipeline;
 #[cfg(not(target_arch = "wasm32"))]
@@ -74,12 +77,33 @@ pub mod jni;
 pub mod pipeline;
 pub mod presets;
 pub mod recipe;
+pub mod roll_character;
 pub mod scopes;
+pub mod synthetic_scenes;
+pub mod tiling;
+pub mod video_pipeline;
 
+pub use capture::exif_xmp::{
+    PhotoExifMetadata, embed_jpeg_exif_and_recipe_xmp, extract_recipe_from_photo_xmp,
+    import_recipe_from_photo_file, parse_jpeg_exif_metadata,
+};
 pub use pipeline::{encode_jpeg, export_dng};
 pub use presets::{FilmStockCategory, FilmStockId, FilmStockPreset, ToneCurveSamples};
-pub use recipe::FilmRecipe;
-pub use scopes::{FrameScopes, SyntheticScenePreset, WaveformColumn};
+pub use recipe::{FilmRecipe, MonoContrastFilter};
+pub use roll_character::{FilmExpiry, PushPull, RollCharacter, apply_roll_character};
+pub use scopes::{
+    FrameScopes, RangefinderPatchState, SyntheticScenePreset, WaveformColumn,
+    compute_central_patch_sharpness, compute_rangefinder_patch_state,
+};
+pub use synthetic_scenes::synthetic_scene_depth_meters;
+pub use tiling::{TileGridPlan, TileRect, plan_tiles_from_binding_limit};
+pub use video_pipeline::{
+    LogTransferKind, Mp4ColrBox, VideoBenchmarkReport, VideoModeSpec, VideoTemporalSmoother,
+    VideoTemporalState, benchmark_video_grading_mode, build_mp4_colr_box_10bit,
+    default_180_degree_shutter_denominator, develop_log_clip_frames,
+    develop_log_frame_10bit_to_graded_rgb8, encode_linear_srgb_to_aces_cct_10bit,
+    grade_video_frame_rgb, next_video_frame_grain_seed, prepare_video_frame_recipe,
+};
 
 /// Default JPEG quality (0–100) used by the FFI still-capture entry point.
 const DEFAULT_JPEG_QUALITY: u8 = 95;

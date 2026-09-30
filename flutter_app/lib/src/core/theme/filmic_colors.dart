@@ -32,10 +32,25 @@ abstract final class FilmicColors {
   static const Color scopeBlueChannel = Color(0xFF5294E2);
   static const Color scopeGraticuleLine = Color(0xFF2B2B34);
 
-  // False color IRE zone legend swatches (matching false_color.wgsl).
+  // False color IRE zone legend swatches (matching scopes.rs FALSE_COLOR_*).
   static const Color ireZoneClippedBlack = Color(0xFF8B3ECA);
   static const Color ireZoneUnderexposed = Color(0xFF3A7BD5);
   static const Color ireZoneMiddleGrey = Color(0xFF4CA96B);
   static const Color ireZoneSkinHighlight = Color(0xFFE5A93B);
+  static const Color ireZoneShoulderHighlight = Color(0xFFE6D440);
   static const Color ireZoneClippedWhite = Color(0xFFD94338);
+
+  // 8-band selective HSL mixer swatches.
+  static const Color hslRedSwatch = Color(0xFFD94E47);
+  static const Color hslOrangeSwatch = Color(0xFFE0823D);
+  static const Color hslYellowSwatch = Color(0xFFD9B83B);
+  static const Color hslGreenSwatch = Color(0xFF4FA866);
+  static const Color hslCyanSwatch = Color(0xFF3FA6B8);
+  static const Color hslBlueSwatch = Color(0xFF4778D9);
+  static const Color hslPurpleSwatch = Color(0xFF885CE0);
+  static const Color hslMagentaSwatch = Color(0xFFC94FA3);
+
+  // Slider overlay and RGB24-to-ARGB32 bitmask.
+  static const Color brassSliderOverlay = Color(0x22D49B35);
+  static const int opaqueAlphaMask = 0xFF000000;
 }

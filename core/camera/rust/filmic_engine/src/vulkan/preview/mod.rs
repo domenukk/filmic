@@ -108,12 +108,17 @@ impl PreviewPipeline {
         let swapchain_support =
             crate::vulkan::swapchain::query_swapchain_support(&surface_loader, surface, pdevice)?;
 
+        let first_format = swapchain_support
+            .formats
+            .first()
+            .copied()
+            .ok_or_else(|| "Swapchain supports zero surface formats".to_string())?;
         let surface_format = swapchain_support
             .formats
             .iter()
             .find(|f| f.format == vk::Format::R8G8B8A8_UNORM)
             .copied()
-            .unwrap_or(swapchain_support.formats[0]);
+            .unwrap_or(first_format);
         let extent = swapchain_support.capabilities.current_extent;
 
         let swapchain_loader = ash::khr::swapchain::Device::new(instance, device);
@@ -521,13 +526,13 @@ impl PreviewPipeline {
                     components.b,
                     components.a
                 );
-                let c_msg = std::ffi::CString::new(log_msg)
-                    .expect("log message must not contain null bytes");
-                ndk_sys::__android_log_print(
-                    ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
-                    c"RustFilmic".as_ptr(),
-                    c_msg.as_ptr(),
-                );
+                if let Ok(c_msg) = std::ffi::CString::new(log_msg) {
+                    ndk_sys::__android_log_print(
+                        ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _,
+                        c"RustFilmic".as_ptr(),
+                        c_msg.as_ptr(),
+                    );
+                }
 
                 // The camera ISP outputs BT.601 YCbCr with full range.
                 // Force the correct model since the driver's suggested value
@@ -806,8 +811,7 @@ impl Drop for PreviewPipeline {
         unsafe {
             if let Err(e) = self.common.device.device_wait_idle() {
                 let msg = format!("Vulkan: device_wait_idle failed in drop: {:?}", e);
-                let c_msg =
-                    std::ffi::CString::new(msg).expect("log message must not contain null bytes");
+                let c_msg = std::ffi::CString::new(msg).unwrap_or_default();
                 ndk_sys::__android_log_print(
                     ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _, // ERROR
                     c"RustFilmic".as_ptr(),
@@ -826,8 +830,7 @@ impl Drop for PreviewPipeline {
                     .free_descriptor_sets(self.common.descriptor_pool, &sets_to_free)
                 {
                     let msg = format!("Vulkan: free_descriptor_sets failed in drop: {:?}", e);
-                    let c_msg = std::ffi::CString::new(msg)
-                        .expect("log message must not contain null bytes");
+                    let c_msg = std::ffi::CString::new(msg).unwrap_or_default();
                     ndk_sys::__android_log_print(
                         ndk_sys::android_LogPriority::ANDROID_LOG_ERROR.0 as _, // ERROR
                         c"RustFilmic".as_ptr(),

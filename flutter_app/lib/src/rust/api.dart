@@ -9,7 +9,15 @@ import 'presets.dart';
 import 'recipe.dart';
 import 'scopes.dart';
 
-// These functions are ignored because they are not marked as `pub`: `apply_preview_overlays_in_place`, `cpu_grade_rgb_reference`, `get_or_init_compute_pipeline`, `grade_bayer_or_fallback`, `grade_rgb_or_fallback`
+export 'api/capture.dart';
+export 'api/manifest.dart';
+export 'capture/error.dart';
+export 'capture/finishing.dart';
+export 'capture/lens.dart';
+export 'capture/orientation.dart';
+export 'capture/transform.dart';
+
+// These functions are ignored because they are not marked as `pub`: `is_tiff_container`, `merge_and_develop_dng_frames`, `package_developed_photo`, `raw_metadata_from_image`, `sanitize_or_estimate_wb_coeffs`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Clamps all numeric fields of a [`FilmRecipe`] to valid pipeline ranges and ensures
@@ -50,11 +58,12 @@ FilmRecipe setActiveEngineRecipe({required FilmRecipe recipe}) =>
 String serializeRecipeToJson({required FilmRecipe recipe}) =>
     RustLib.instance.api.crateApiSerializeRecipeToJson(recipe: recipe);
 
-/// Deserializes and sanitizes a [`FilmRecipe`] from a JSON string.
+/// Deserializes and sanitizes a [`FilmRecipe`] from a `.filmic` JSON string, a `.filmic` file path,
+/// or a `filmic://recipe?json=...` deep-link URL.
 ///
 /// # Errors
 ///
-/// Returns an error string if the JSON is malformed.
+/// Returns an error string if the `.filmic` content or path is invalid.
 FilmRecipe deserializeRecipeFromJson({required String jsonStr}) =>
     RustLib.instance.api.crateApiDeserializeRecipeFromJson(jsonStr: jsonStr);
 
@@ -74,7 +83,8 @@ String encodeRecipeDeepLink({required FilmRecipe recipe}) =>
 FilmRecipe decodeRecipeDeepLink({required String url}) =>
     RustLib.instance.api.crateApiDecodeRecipeDeepLink(url: url);
 
-/// Parses and validates an Adobe/Iridas `.cube` 3D LUT file and returns its [`CustomLutSummary`].
+/// Parses, validates, and activates an Adobe/Iridas `.cube` 3D LUT file (or clears the active custom
+/// LUT when `cube_text` is empty) and returns its [`CustomLutSummary`].
 ///
 /// # Errors
 ///

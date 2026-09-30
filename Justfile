@@ -41,7 +41,7 @@ fmt-kotlin-java:
 
 # Format WGSL files (requires cargo install wgslfmt)
 fmt-wgsl:
-    command -v wgslfmt >/dev/null && find . -name "*.wgsl" -exec wgslfmt {} + || echo "wgslfmt not found. Skipping WGSL formatting."
+    command -v wgslfmt >/dev/null && find . \( -name "*.wgsl" -o -name "*.tmpl.wgsl" \) -exec wgslfmt {} + || echo "wgslfmt not found. Skipping WGSL formatting."
 
 # Format UDL files (No standard formatter, using prettier as fallback)
 fmt-udl:
@@ -73,7 +73,7 @@ lint-markdown:
 
 # Lint Shell scripts using ShellCheck
 lint-sh:
-    shellcheck scripts/*.sh scripts/git-hooks/* || echo "ShellCheck failed. Skipping Shell linting."
+    shellcheck scripts/*.sh hooks/pre-commit
 
 # Build the camera app (Debug APK)
 build:

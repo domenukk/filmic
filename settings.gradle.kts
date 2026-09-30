@@ -32,7 +32,7 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Jetpack Camera"
+rootProject.name = "Filmic"
 include(":app")
 include(":feature:preview")
 include(":core:camera")
@@ -57,7 +57,6 @@ include(":ui:uistate:capture")
 include(":ui:uistateadapter:capture")
 include(":ui:components")
 include(":ui:components:capture")
-include(":data:model")
 include(":core:model")
 include(":ui:uistate:postcapture")
 include(":ui:uistateadapter:postcapture")
