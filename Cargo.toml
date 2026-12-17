@@ -1,0 +1,160 @@
+[workspace]
+members = [
+  "core/camera/rust/filmic_engine",
+  "crates/camera-metering",
+  "crates/cube-lut",
+  "crates/dng-io",
+  "crates/gainmap-iso",
+  "crates/img-codecs",
+  "crates/img-meta",
+  "crates/lens-optics",
+  "crates/raw-develop",
+  "crates/yuv-log",
+]
+resolver = "2"
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.93.1"
+license = "MIT OR Apache-2.0"
+authors = ["Filmic Contributors"]
+repository = "https://github.com/domenukk/filmic"
+
+[workspace.dependencies]
+gpu-compute = { version = "0.2.2", default-features = false }
+gpu-compute-derive = "0.2.2"
+wgsl-tmpl = "0.2.2"
+ash = "0.38"
+blake3 = "1.8"
+bytemuck = { version = "1.25", features = ["derive", "min_const_generics"] }
+flutter_rust_bridge = { version = "=2.13.0", default-features = false, features = [
+  "anyhow",
+  "dart-opaque",
+  "log",
+  "portable-atomic",
+  "rust-async",
+  "thread-pool",
+  "wasm-start",
+] }
+futures = { version = "0.3", features = ["executor"] }
+naga = { version = "30.0.2", default-features = false, features = [
+  "wgsl-in",
+  "spv-out",
+] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tempfile = "3.27"
+thiserror = "2.0"
+wgpu = { version = "30.0.2", default-features = false, features = [
+  "std",
+  "wgsl",
+  "webgpu",
+  "fragile-send-sync-non-atomic-wasm",
+] }
+wide = "1.7.1"
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+image = { version = "0.25.10", default-features = false, features = [
+  "bmp",
+  "jpeg",
+  "png",
+  "tiff",
+  "webp",
+] }
+jpeg-encoder = { version = "0.7.1", features = ["simd"] }
+md-5 = "0.11.0"
+moxcms = "0.8.1"
+png = "0.18.1"
+qrcode = { version = "0.15.0", default-features = false }
+rqrr = { version = "0.11.0", default-features = false }
+tiff = "0.11.3"
+# Pure-Rust OpenEXR 2.0 encoder/decoder (BSD-3-Clause, zero unsafe code).
+exr = { version = "1.74.3", default-features = false }
+# libwebp (BSD-3-Clause, vendored C) via MIT bindings; SSE4.1 on x86/x86_64 and NEON on aarch64.
+libwebp-sys = { version = "0.14.5", default-features = false, features = [
+  "std",
+  "parallel",
+  "neon",
+  "sse41",
+] }
+# Hardware-SIMD JPEG XL encoder (BSD-3-Clause OR Apache-2.0: AVX2/SSE/NEON/WASM128 + multithreading).
+jixel = { version = "0.5.16", default-features = false, features = [
+  "avx",
+  "neon",
+  "sse",
+  "wasm",
+] }
+# Official JPEG XL Project hardware-SIMD decoder (BSD-3-Clause: AVX-512/AVX2/SSE4.2/NEON/WASM128 + Brotli boxes).
+jxl = { version = "0.8.0", default-features = false, features = [
+  "all-simd",
+  "brotli",
+] }
+camera-metering = { version = "1.0.0", path = "crates/camera-metering" }
+cube-lut = { version = "1.0.0", path = "crates/cube-lut", default-features = false }
+dng-io = { version = "1.0.0", path = "crates/dng-io", default-features = false }
+gainmap-iso = { version = "1.0.0", path = "crates/gainmap-iso", default-features = false }
+img-codecs = { version = "1.0.0", path = "crates/img-codecs" }
+img-meta = { version = "1.0.0", path = "crates/img-meta" }
+lens-optics = { version = "1.0.0", path = "crates/lens-optics" }
+raw-develop = { version = "1.0.0", path = "crates/raw-develop" }
+tonband = { version = "0.2.0", default-features = false, features = [
+  "time-stretch",
+] }
+yuv-log = { version = "1.0.0", path = "crates/yuv-log" }
+
+[workspace.lints.rust]
+unused_variables = "deny"
+dead_code = "deny"
+unused_assignments = "deny"
+unused_imports = "deny"
+bad_style = { level = "deny", priority = -1 }
+improper_ctypes = "deny"
+missing_debug_implementations = "deny"
+non_shorthand_field_patterns = "deny"
+overflowing_literals = "deny"
+path_statements = "deny"
+patterns_in_fns_without_body = "deny"
+trivial_numeric_casts = "deny"
+unconditional_recursion = "deny"
+unused_allocation = "deny"
+unused_comparisons = "deny"
+unused_parens = "deny"
+deprecated = "deny"
+unexpected_cfgs = { level = "forbid", check-cfg = ['cfg(frb_expand)'] }
+unused_must_use = "deny"
+let_underscore = { level = "deny", priority = -1 }
+unused_extern_crates = "deny"
+unused_import_braces = "deny"
+unused_qualifications = "deny"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+undocumented_unsafe_blocks = "deny"
+
+[profile.dev]
+debug = false
+incremental = false
+
+[profile.test]
+debug = false
+incremental = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+[profile.perf-dev]
+inherits = "release"
+opt-level = 3
+lto = "off"
+codegen-units = 16
+strip = "none"

@@ -1,0 +1,279 @@
+{
+  "schema_version": 1,
+  "description": "Pinned real-world RAW corpus manifest for Filmic IQ & skin-tone regression checks with explicit provenance & licensing. Files are downloaded out-of-tree into captures/raw_corpus/ (gitignored) and never committed to git.",
+  "entries": [
+    {
+      "id": "apple_iphone_xs",
+      "tier": "cc0",
+      "filename": "apple_iphone_xs.dng",
+      "original_filename": "Apple - iPhone XS - 16bit (4:3).dng",
+      "make": "Apple",
+      "model": "iPhone XS",
+      "category": "smartphone_bayer_dng",
+      "scene": "Architecture glass reflection & ivy (Apple 16-bit 4:3 Bayer DNG, 12 MP mobile sensor)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "raw.pixls.us anonymous contributor (sample #3372)",
+      "source_url": "https://raw.pixls.us/getfile.php/3372/nice/Apple%20-%20iPhone%20XS%20-%2016bit%20(4:3).dng",
+      "attribution": "RAW sample #3372 submitted to raw.pixls.us (Raw Samples Repository, no portrait policy); dedicated to the public domain under CC0 1.0.",
+      "url": "https://raw.pixls.us/getfile.php/3372/nice/Apple%20-%20iPhone%20XS%20-%2016bit%20(4:3).dng",
+      "sha256": "50bc64ee8cfbbfb6c0531e29ab428ff985506a16fe2d1d2e74656f21b54505f6",
+      "crop_anchor": [
+        0.5,
+        0.42
+      ]
+    },
+    {
+      "id": "apple_iphone_8",
+      "tier": "cc0",
+      "filename": "apple_iphone_8.dng",
+      "original_filename": "Apple - iPhone 8 - 16bit (4:3).dng",
+      "make": "Apple",
+      "model": "iPhone 8",
+      "category": "smartphone_colorchecker_dng",
+      "scene": "X-Rite ColorChecker 24-patch chart (Apple 16-bit 4:3 Bayer DNG, 12 MP)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "raw.pixls.us anonymous contributor (sample #2835)",
+      "source_url": "https://raw.pixls.us/getfile.php/2835/nice/Apple%20-%20iPhone%208%20-%2016bit%20(4:3).dng",
+      "attribution": "RAW sample #2835 submitted to raw.pixls.us (Raw Samples Repository); dedicated to the public domain under CC0 1.0.",
+      "url": "https://raw.pixls.us/getfile.php/2835/nice/Apple%20-%20iPhone%208%20-%2016bit%20(4:3).dng",
+      "sha256": "75cc053e427c3ca2dfa8526dc6c9c77fdb265bc5d005af1fd408b5084250a9fc",
+      "crop_anchor": [
+        0.78,
+        0.3
+      ]
+    },
+    {
+      "id": "google_pixel_7_pro",
+      "tier": "cc0",
+      "filename": "google_pixel_7_pro.dng",
+      "original_filename": "Google - Pixel 7 Pro - 16bit (4:3).dng",
+      "make": "Google",
+      "model": "Pixel 7 Pro",
+      "category": "smartphone_bayer_dng",
+      "scene": "Potted succulents in bright outdoor shade (Android Camera2 16-bit 4:3 DNG)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "raw.pixls.us anonymous contributor (sample #6168)",
+      "source_url": "https://raw.pixls.us/getfile.php/6168/nice/Google%20-%20Pixel%207%20Pro%20-%2016bit%20(4:3).dng",
+      "attribution": "RAW sample #6168 submitted to raw.pixls.us (Raw Samples Repository); dedicated to the public domain under CC0 1.0.",
+      "url": "https://raw.pixls.us/getfile.php/6168/nice/Google%20-%20Pixel%207%20Pro%20-%2016bit%20(4:3).dng",
+      "sha256": "6b921558944db5fdb4f1c63dc64919b6666ef700857a187e18500099c6e7c6c6",
+      "crop_anchor": [
+        0.5,
+        0.42
+      ]
+    },
+    {
+      "id": "google_pixel_4a",
+      "tier": "cc0",
+      "filename": "google_pixel_4a.dng",
+      "original_filename": "Google - Pixel 4a - 16bit (4:3).dng",
+      "make": "Google",
+      "model": "Pixel 4a",
+      "category": "smartphone_bayer_dng",
+      "scene": "Woodland tree trunk with bracket mushrooms & backlit canopy (16-bit 4:3 DNG)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "raw.pixls.us anonymous contributor (sample #4176)",
+      "source_url": "https://raw.pixls.us/getfile.php/4176/nice/Google%20-%20Pixel%204a%20-%2016bit%20(4:3).dng",
+      "attribution": "RAW sample #4176 submitted to raw.pixls.us (Raw Samples Repository); dedicated to the public domain under CC0 1.0.",
+      "url": "https://raw.pixls.us/getfile.php/4176/nice/Google%20-%20Pixel%204a%20-%2016bit%20(4:3).dng",
+      "sha256": "11b38186ee3455376291bcdb3049728a3f9dcd94b9e82ff76855d9f3430e44be",
+      "crop_anchor": [
+        0.5,
+        0.55
+      ]
+    },
+    {
+      "id": "ricoh_gr_ii",
+      "tier": "cc0",
+      "filename": "ricoh_gr_ii.dng",
+      "original_filename": "Ricoh - GR II - 12bit (3:2).DNG",
+      "make": "Ricoh",
+      "model": "GR II",
+      "category": "camera_dng",
+      "scene": "Canal urban scene with high-DR overcast sky highlights (APS-C 12-bit DNG)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "raw.pixls.us anonymous contributor (sample #1955)",
+      "source_url": "https://raw.pixls.us/getfile.php/1955/nice/Ricoh%20-%20GR%20II%20-%2012bit%20(3:2).DNG",
+      "attribution": "RAW sample #1955 submitted to raw.pixls.us (Raw Samples Repository); dedicated to the public domain under CC0 1.0.",
+      "url": "https://raw.pixls.us/getfile.php/1955/nice/Ricoh%20-%20GR%20II%20-%2012bit%20(3:2).DNG",
+      "sha256": "bc8e00ccfd8e4753e8ee0735255bff4dcca5fb8d1a1352adfa59b86806d03f44",
+      "crop_anchor": [
+        0.48,
+        0.35
+      ]
+    },
+    {
+      "id": "sony_a7s",
+      "tier": "cc0",
+      "filename": "sony_a7s.arw",
+      "original_filename": "Sony - ILCE-7S - 14bit compressed (3:2).ARW",
+      "make": "Sony",
+      "model": "ILCE-7S",
+      "category": "full_frame_arw",
+      "scene": "Daylight hillside architecture & dark foliage (12 MP 14-bit compressed ARW)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "raw.pixls.us anonymous contributor (sample #1581)",
+      "source_url": "https://raw.pixls.us/getfile.php/1581/nice/Sony%20-%20ILCE-7S%20-%2014bit%2014bit%20compressed%20(3:2).ARW",
+      "attribution": "RAW sample #1581 submitted to raw.pixls.us (Raw Samples Repository); dedicated to the public domain under CC0 1.0.",
+      "url": "https://raw.pixls.us/getfile.php/1581/nice/Sony%20-%20ILCE-7S%20-%2014bit%2014bit%20compressed%20(3:2).ARW",
+      "sha256": "7cc338a0abc8fdad32d61006f1f8f412297b93e040c7efba572eb2bd8f8e8be2",
+      "crop_anchor": [
+        0.55,
+        0.5
+      ]
+    },
+    {
+      "id": "canon_eos_6d",
+      "tier": "cc0",
+      "filename": "canon_eos_6d.cr2",
+      "original_filename": "Canon - EOS 6D - RAW.CR2",
+      "make": "Canon",
+      "model": "EOS 6D",
+      "category": "full_frame_cr2",
+      "scene": "Still life with SpyderCube WB target, white linen, orange, red apple & blue blower (CR2)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "raw.pixls.us anonymous contributor (sample #799)",
+      "source_url": "https://raw.pixls.us/getfile.php/799/nice/Canon%20-%20EOS%206D%20-%20RAW.CR2",
+      "attribution": "RAW sample #799 submitted to raw.pixls.us (Raw Samples Repository); dedicated to the public domain under CC0 1.0.",
+      "url": "https://raw.pixls.us/getfile.php/799/nice/Canon%20-%20EOS%206D%20-%20RAW.CR2",
+      "sha256": "360842779d08fe4805b4a2fe4979f06fdc6da982c85c3acb181f25bcf4c9f536",
+      "crop_anchor": [
+        0.55,
+        0.45
+      ]
+    },
+    {
+      "id": "olympus_em10",
+      "tier": "cc0",
+      "filename": "olympus_em10.orf",
+      "original_filename": "Olympus - E-M10 - 16bit (4:3).ORF",
+      "make": "Olympus",
+      "model": "E-M10",
+      "category": "mft_orf",
+      "scene": "Coastal bakery stand in direct daylight with blue sky & warm sand (16 MP ORF)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "raw.pixls.us anonymous contributor (sample #1331)",
+      "source_url": "https://raw.pixls.us/getfile.php/1331/nice/Olympus%20-%20E-M10%20-%2016bit%20(4:3).ORF",
+      "attribution": "RAW sample #1331 submitted to raw.pixls.us (Raw Samples Repository); dedicated to the public domain under CC0 1.0.",
+      "url": "https://raw.pixls.us/getfile.php/1331/nice/Olympus%20-%20E-M10%20-%2016bit%20(4:3).ORF",
+      "sha256": "d7f6ac99ee1f824e81ec0e71599f0f87f9b2e2675f7ddfdb21202281b8bdc5e0",
+      "crop_anchor": [
+        0.5,
+        0.42
+      ]
+    },
+    {
+      "id": "playraw_summer_portrait",
+      "tier": "portrait",
+      "filename": "playraw_summer_portrait.arw",
+      "original_filename": "_DSC5565.ARW",
+      "make": "Sony",
+      "model": "Play Raw \u2014 Summer Portrait (fwolny)",
+      "category": "portrait_skin_shaded_daylight",
+      "scene": "Outdoor summer portrait with hat shade over face (Sony ARW, fair/light skin under backlit sun)",
+      "license": "CC-BY-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "author": "fwolny (discuss.pixls.us)",
+      "source_url": "https://discuss.pixls.us/t/14077",
+      "attribution": "\"summer portrait\" (_DSC5565.ARW) by fwolny on discuss.pixls.us/t/14077, licensed under CC BY-SA 4.0.",
+      "url": "https://discuss.pixls.us/uploads/short-url/d3JuA2OONxBY9ssM104GkbfZzmJ.ARW",
+      "sha256": "3c4141424ae2a296f050a2ba34581c93eba5dcec9f3573e529c44362cbce9dd5",
+      "crop_anchor": [
+        0.5,
+        0.35
+      ]
+    },
+    {
+      "id": "playraw_character_portrait_cr2",
+      "tier": "portrait",
+      "filename": "playraw_character_portrait_cr2.cr2",
+      "original_filename": "dcc_0013.cr2",
+      "make": "Canon",
+      "model": "Play Raw \u2014 Character Portrait (Jacal)",
+      "category": "portrait_skin_fair_cr2",
+      "scene": "Close-up character portrait in directional light (Canon CR2, detailed fair/weathered skin tone)",
+      "license": "CC-BY-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "author": "Jacal (discuss.pixls.us)",
+      "source_url": "https://discuss.pixls.us/t/5518",
+      "attribution": "\"[PlayRaw] Hillbilly portrait\" (dcc_0013.cr2) by Jacal on discuss.pixls.us/t/5518, licensed under CC BY-SA.",
+      "url": "https://pixls-discuss.s3.amazonaws.com/original/2X/0/008de84a1c44360df89fd4ecad35f22f83cf2a5d.cr2",
+      "sha256": "d85d30466fcee80282a09be2a4a0984f4e3ebc050425a27de53e8f1ecf663345",
+      "crop_anchor": [
+        0.5,
+        0.38
+      ]
+    },
+    {
+      "id": "playraw_sunset_portrait_rw2",
+      "tier": "portrait",
+      "filename": "playraw_sunset_portrait_rw2.rw2",
+      "original_filename": "P1050981.RW2",
+      "make": "Panasonic",
+      "model": "Play Raw \u2014 Sunset Portrait (Jragon)",
+      "category": "portrait_skin_sunset_rw2",
+      "scene": "Backlit sunset outdoor portrait with bright sky vs dark foreground (Panasonic RW2)",
+      "license": "CC-BY-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "author": "Jragon / Rory (discuss.pixls.us)",
+      "source_url": "https://discuss.pixls.us/t/26313",
+      "attribution": "\"Dark sunset portrait - noisy t-shirt\" (P1050981.RW2) by Jragon (Rory) on discuss.pixls.us/t/26313, licensed under CC BY-SA 4.0.",
+      "url": "https://discuss.pixls.us/uploads/short-url/dWrWOI88qiOi6EUdgrQK4fLxplC.RW2",
+      "sha256": "b7e2b98087133bb3091e3203260ee17749ea20c41a3965d72add64510ecbf39c",
+      "crop_anchor": [
+        0.5,
+        0.42
+      ]
+    },
+    {
+      "id": "playraw_skin_tone_pitfall",
+      "tier": "portrait",
+      "filename": "playraw_skin_tone_pitfall.nef",
+      "original_filename": "DSC_7895.nef",
+      "make": "Nikon",
+      "model": "Play Raw \u2014 Market Portrait (gadolf)",
+      "category": "portrait_skin_deep_nef",
+      "scene": "Outdoor street market portrait ('Skin tone pitfall' thread, deep brown skin next to white shirt)",
+      "license": "CC-BY-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "author": "gadolf (discuss.pixls.us)",
+      "source_url": "https://discuss.pixls.us/t/24902",
+      "attribution": "\"Skin tone pitfall\" (DSC_7895.nef) by gadolf on discuss.pixls.us/t/24902, licensed under CC BY-SA 4.0.",
+      "url": "https://discuss.pixls.us/uploads/short-url/iPIbD0AEXr6vauqtfwe1m6EGj2K.nef",
+      "sha256": "3dd19ba419b6dcca3fd86e4f7ca6c0c81ff35b0d6ea82cfe3b81f185d12b082c",
+      "crop_anchor": [
+        0.51,
+        0.21
+      ]
+    },
+    {
+      "id": "playraw_birthday_lowlight",
+      "tier": "portrait",
+      "filename": "playraw_birthday_lowlight.nef",
+      "original_filename": "20200927_19.30.38_DSC_2839.nef",
+      "make": "Nikon",
+      "model": "Play Raw \u2014 Indoor Portrait (zhopudey)",
+      "category": "portrait_skin_warm_indoor_nef",
+      "scene": "Low-light indoor portrait (mixed warm indoor lighting on olive/tan South Asian skin & red shirt)",
+      "license": "CC-BY-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "author": "zhopudey (discuss.pixls.us)",
+      "source_url": "https://discuss.pixls.us/t/20538",
+      "attribution": "\"Help with a poorly lit portrait\" (20200927_19.30.38_DSC_2839.nef) by zhopudey on discuss.pixls.us/t/20538, licensed under CC BY-SA 4.0.",
+      "url": "https://discuss.pixls.us/uploads/short-url/pk2jtdF24R5ErKmS2I5WnjSY2YE.nef",
+      "sha256": "7d74e7b354688cf6e51a8b1606a474edcd0a29006e093ced93e67de58debc114",
+      "crop_anchor": [
+        0.5,
+        0.36
+      ]
+    }
+  ]
+}

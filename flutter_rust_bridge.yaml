@@ -1,0 +1,7 @@
+# flutter_rust_bridge.yaml — repository root
+rust_input: "crate::api,crate::api::capture,crate::api::framing_and_limits,crate::api::gpu_cache,crate::api::manifest,crate::api::video"
+rust_root: "core/camera/rust/filmic_engine/"
+dart_output: "flutter_app/lib/src/rust"
+dart_entrypoint_class_name: "RustLib"
+full_dep: false
+build_runner: false

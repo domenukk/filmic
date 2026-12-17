@@ -1,0 +1,60 @@
+[package]
+name = "gainmap-iso"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "ISO/TS 21496-1 shoulder-gated HDR gain-map synthesizer (gpu-compute WGSL + wide f32x8 SIMD) and Ultra HDR JPEG / JPEG XL jhgm muxer."
+readme = "README.md"
+keywords = ["hdr", "gain-map", "jpeg-xl", "wgsl", "simd"]
+categories = ["multimedia::images", "graphics"]
+
+[lints]
+workspace = true
+
+[features]
+default = ["gpu", "rayon"]
+gpu = [
+  "dep:bytemuck",
+  "dep:gpu-compute",
+  "dep:gpu-compute-derive",
+  "dep:wgsl-tmpl",
+]
+rayon = ["dep:rayon"]
+
+[dependencies]
+bytemuck = { workspace = true, features = ["derive"], optional = true }
+gpu-compute-derive = { workspace = true, optional = true }
+jixel = { workspace = true }
+jpeg-encoder = { workspace = true }
+thiserror = { workspace = true }
+wgsl-tmpl = { workspace = true, optional = true }
+wide = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rayon = { version = "1.12.0", optional = true }
+
+[target.'cfg(any(target_os = "macos", target_os = "ios", target_os = "windows"))'.dependencies]
+gpu-compute = { workspace = true, default-features = true, optional = true }
+
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+gpu-compute = { workspace = true, features = [
+  "vulkan",
+  "half",
+], optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+gpu-compute = { workspace = true, features = [
+  "wgpu",
+  "half",
+  "wgsl",
+], optional = true }
+
+[build-dependencies]
+wgsl-tmpl = { workspace = true, optional = true }
+
+[dev-dependencies]
+image = { workspace = true }
+jxl = { workspace = true }

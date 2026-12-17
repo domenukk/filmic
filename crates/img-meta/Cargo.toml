@@ -1,0 +1,36 @@
+[package]
+name = "img-meta"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Zero-pixel-decode EXIF/TIFF/GPS/timestamp parser, image header dimension sniffer, and container utilities for JPEG, WebP, JPEG XL, PNG, BMP, TIFF/DNG, and MP4."
+readme = "README.md"
+keywords = ["exif", "jpeg-xl", "webp", "dng", "metadata"]
+categories = ["multimedia::images", "parser-implementations"]
+
+[lints]
+workspace = true
+
+[features]
+default = ["jxl"]
+jxl = ["dep:brotli-decompressor", "dep:jxl"]
+
+[dependencies]
+brotli-decompressor = { version = "6", optional = true }
+jxl = { workspace = true, optional = true }
+log = "0.4"
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+image = { workspace = true }
+jixel = { workspace = true }
+jpeg-encoder = { workspace = true }
+kamadak-exif = "0.6.1"
+matroska-demuxer = "0.8.1"
+png = "0.18.1"
+rawloader = "0.37.1"
+tiff = "0.11.3"

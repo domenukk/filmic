@@ -1,0 +1,23 @@
+__pycache__
+uidump.xml
+*.iml
+.gradle
+/local.properties
+**/.idea/**
+.DS_Store
+**/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+.kotlin/
+target
+*.so
+*.wgsl.processed
+# Flutter / Dart generated artifacts
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+*.dill
+flutter_app/web/pkg/
+/_site

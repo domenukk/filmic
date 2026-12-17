@@ -1,0 +1,4 @@
+# Enforce Unix LF line endings across all operating systems to match rustfmt.toml (newline_style = "Unix")
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

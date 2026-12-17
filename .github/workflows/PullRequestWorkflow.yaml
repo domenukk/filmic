@@ -1,0 +1,324 @@
+name: Presubmit
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "Runner (host machine) to use for Linux jobs in presubmit"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FRB_CODEGEN_VERSION: "2.13.0"
+  CARGO_BUILD_JOBS: "4"
+  RUST_TEST_THREADS: "2"
+  LP_NUM_THREADS: "2"
+  RAYON_NUM_THREADS: "4"
+
+jobs:
+  choose_runner:
+    name: Choose Runner
+    uses: ./.github/workflows/ChooseRunner.yaml
+    with:
+      forced_runner: ${{ inputs.runner }}
+
+  rust_engine:
+    name: Rust Workspace, Fuzz & Hygiene
+    needs: choose_runner
+    runs-on: ${{ needs.choose_runner.outputs.chosen_runner }}
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Nightly rustfmt
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rustfmt
+
+      - name: Install Rust Toolchain (Stable)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown, aarch64-linux-android
+
+      - name: Run Hygiene, Reference, Script Self-Tests & ShellCheck Gates
+        run: |
+          set -euo pipefail
+          python3 scripts/lint_hygiene.py --self-test
+          python3 scripts/lint_hygiene.py
+          python3 scripts/check_references.py --self-test
+          python3 scripts/check_references.py
+          python3 scripts/dev_tasks.py check-web-worker
+          python3 scripts/dev_tasks.py check-wasm-time-stretch --typecheck-only
+          python3 scripts/embed_apple_rust.py --self-test
+          python3 scripts/generate_frb.py --self-test
+          shellcheck hooks/pre-commit scripts/git-hooks/pre-push scripts/ios_bundle_id.sh \
+            flutter_app/ios/Flutter/embed_rust_framework.sh \
+            flutter_app/macos/Flutter/embed_rust_dylib.sh \
+            flutter_app/tool/app_icons/generate_app_icons.sh
+
+      - name: Check Rust Formatting (Nightly)
+        run: |
+          set -euo pipefail
+          cargo +nightly fmt --all -- --check
+
+      - name: Run Clippy (Host, Default FFI, Android arm64 & WebAssembly)
+        run: |
+          set -euo pipefail
+          cargo clippy --workspace --all-targets --all-features -j 4 -- -D warnings
+          cargo clippy -p filmic_engine --lib -j 4 -- -D warnings
+          NDK_BIN="$(python3 - <<'PY'
+          import glob, os, sys
+          cands = []
+          if os.environ.get("ANDROID_NDK_HOME"):
+              cands.append(os.environ["ANDROID_NDK_HOME"])
+          for env_name in ("ANDROID_SDK_ROOT", "ANDROID_HOME"):
+              root = os.environ.get(env_name, "")
+              if root:
+                  cands.extend(sorted(glob.glob(os.path.join(root, "ndk", "*")), reverse=True))
+          cands.extend(sorted(glob.glob(os.path.expanduser("~/Android/Sdk/ndk/*")), reverse=True))
+          for base in cands:
+              bindir = os.path.join(base, "toolchains/llvm/prebuilt/linux-x86_64/bin")
+              if os.path.isfile(os.path.join(bindir, "aarch64-linux-android28-clang")):
+                  print(bindir)
+                  sys.exit(0)
+          sys.exit("Android NDK r27+ toolchain not found for aarch64-linux-android clippy")
+          PY
+          )"
+          CC_aarch64_linux_android="$NDK_BIN/aarch64-linux-android28-clang" \
+            AR_aarch64_linux_android="$NDK_BIN/llvm-ar" \
+            cargo clippy -p filmic_engine --lib --target aarch64-linux-android -j 4 -- -D warnings
+          cargo clippy --workspace --lib --target wasm32-unknown-unknown -j 4 -- -D warnings
+
+      - name: Check Rust Documentation
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+        run: |
+          set -euo pipefail
+          cargo doc --workspace --no-deps --all-features -j 4
+
+      - name: Verify Standalone Crates (--no-default-features --all-targets)
+        run: |
+          set -euo pipefail
+          for crate in \
+            camera-metering \
+            cube-lut \
+            dng-io \
+            gainmap-iso \
+            img-codecs \
+            img-meta \
+            lens-optics \
+            raw-develop \
+            yuv-log; do
+            cargo clippy -p "$crate" --no-default-features --all-targets -j 4 -- -D warnings
+            cargo test -p "$crate" --no-default-features -j 4 -- --test-threads=2
+          done
+
+      - name: Run Standalone fuzz/ LibAFL Clippy & Regression Tests
+        run: |
+          set -euo pipefail
+          cargo clippy --manifest-path fuzz/Cargo.toml --all-targets -j 4 -- -D warnings
+          cargo test --manifest-path fuzz/Cargo.toml -j 4 -- --test-threads=2
+
+      - name: Run Rust Workspace, CLI & Shader Tests
+        run: |
+          set -euo pipefail
+          cargo test --workspace --all-features -j 4 -- --test-threads=2
+
+  flutter_app:
+    name: Flutter Studio & Android JVM (flutter_app)
+    needs: choose_runner
+    runs-on: ${{ needs.choose_runner.outputs.chosen_runner }}
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Nightly rustfmt
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rustfmt
+
+      - name: Install Rust Toolchain (Stable)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Build libfilmic_engine for Flutter FFI Tests
+        run: |
+          set -euo pipefail
+          cargo build --release -p filmic_engine --lib -j 4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Fetch Flutter Dependencies
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter pub get
+
+      - name: Cache flutter_rust_bridge_codegen
+        id: cache_frb
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/flutter_rust_bridge_codegen
+          key: ${{ runner.os }}-${{ runner.arch }}-frb-codegen-${{ env.FRB_CODEGEN_VERSION }}
+
+      - name: Install flutter_rust_bridge_codegen
+        if: steps.cache_frb.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          FRB_BIN="$HOME/.cargo/bin/flutter_rust_bridge_codegen"
+          if [ ! -x "$FRB_BIN" ] || ! "$FRB_BIN" --version 2>/dev/null | grep -Fxq "flutter_rust_bridge_codegen ${FRB_CODEGEN_VERSION}"; then
+            cargo install flutter_rust_bridge_codegen --version "=${FRB_CODEGEN_VERSION}" --locked --force -j 4
+          fi
+
+      - name: Verify FRB Bindings Up To Date
+        run: |
+          set -euo pipefail
+          python3 scripts/generate_frb.py --self-test
+          python3 scripts/generate_frb.py --check
+
+      - name: Check Dart Formatting
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          dart format --output=none --set-exit-if-changed lib test integration_test
+
+      - name: Run Flutter Analyzer
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter analyze --no-pub
+
+      - name: Bootstrap Gradle Wrapper & Run Android JVM Unit Tests
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          test -x android/gradlew || flutter build apk --config-only --no-pub
+          ./android/gradlew -p android --no-daemon -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m" :app:testDebugUnitTest :app:testReleaseUnitTest
+
+      - name: Run Flutter Widget & Unit Tests
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter test --no-pub --concurrency=2
+
+  apple-build:
+    name: Apple macOS & iOS Build (Xcode)
+    runs-on: macos-15
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Nightly rustfmt
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rustfmt
+
+      - name: Install Rust Toolchain (Apple Targets)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+          targets: aarch64-apple-darwin, x86_64-apple-darwin, aarch64-apple-ios, aarch64-apple-ios-sim, x86_64-apple-ios
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Verify Apple Embedding & Xcode Reference Gates
+        run: |
+          set -euo pipefail
+          python3 scripts/embed_apple_rust.py --self-test
+          python3 scripts/check_references.py
+
+      - name: Fetch Flutter Dependencies
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter pub get
+
+      - name: Cache flutter_rust_bridge_codegen
+        id: cache_frb
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/flutter_rust_bridge_codegen
+          key: ${{ runner.os }}-${{ runner.arch }}-frb-codegen-${{ env.FRB_CODEGEN_VERSION }}
+
+      - name: Install flutter_rust_bridge_codegen
+        if: steps.cache_frb.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          FRB_BIN="$HOME/.cargo/bin/flutter_rust_bridge_codegen"
+          if [ ! -x "$FRB_BIN" ] || ! "$FRB_BIN" --version 2>/dev/null | grep -Fxq "flutter_rust_bridge_codegen ${FRB_CODEGEN_VERSION}"; then
+            cargo install flutter_rust_bridge_codegen --version "=${FRB_CODEGEN_VERSION}" --locked --force -j 4
+          fi
+
+      - name: Build macOS Release Bundle
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter build macos --release --no-pub
+
+      - name: Build iOS Simulator Runner (Unsigned)
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter build ios --simulator --no-codesign --no-pub
+
+      - name: Run iOS RunnerTests XCTest (Simulator)
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          SIM_UDID="$(python3 - <<'PY'
+          import json, subprocess
+          raw = subprocess.check_output(
+              ["xcrun", "simctl", "list", "devices", "available", "-j"],
+              text=True,
+          )
+          data = json.loads(raw)
+          for runtime, devices in sorted(data.get("devices", {}).items(), reverse=True):
+              if "SimRuntime.iOS-" not in runtime:
+                  continue
+              for dev in devices:
+                  if dev.get("isAvailable") and "iPhone" in dev.get("name", ""):
+                      print(dev["udid"])
+                      raise SystemExit(0)
+          PY
+          )"
+          if [ -z "$SIM_UDID" ]; then
+            echo "ERROR: No available iPhone Simulator runtime found" >&2
+            exit 1
+          fi
+          xcodebuild \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$SIM_UDID" \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            DEVELOPMENT_TEAM="" \
+            test

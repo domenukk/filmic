@@ -1,0 +1,31 @@
+[package]
+name = "yuv-log"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "SIMD planar and semi-planar YUV (I420, NV12, NV21, 10-bit P010) and BGRA conversion, crop-scaling, and 10-bit cinema log transfer curves (ACEScct, HLG10, Apple Log, S-Log3, F-Log2, V-Log, LogC3)."
+readme = "README.md"
+keywords = ["yuv", "p010", "hlg", "aces", "simd"]
+categories = ["multimedia::video", "multimedia::images", "graphics"]
+
+[lints]
+workspace = true
+
+[features]
+default = ["rayon"]
+rayon = ["dep:rayon", "cube-lut/rayon"]
+
+[dependencies]
+cube-lut = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+wide = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rayon = { version = "1.12.0", optional = true }
+
+[dev-dependencies]
+image = { workspace = true }

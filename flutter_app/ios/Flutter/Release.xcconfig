@@ -1,0 +1,7 @@
+#include "Generated.xcconfig"
+
+// Canonical iOS bundle identifier. A machine-local, git-ignored
+// `Signing.local.xcconfig` may override it (for example with an App ID this
+// Mac already has a provisioning profile for) without touching the project.
+FILMIC_IOS_BUNDLE_ID = co.dmnk.filmic
+#include? "Signing.local.xcconfig"

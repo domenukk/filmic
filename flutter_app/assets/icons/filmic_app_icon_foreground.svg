@@ -1,0 +1,464 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-116.00 -122.00 744.00 744.00" width="1024" height="1024">
+  <!-- Android adaptive icon FOREGROUND layer (108dp canvas) -->
+  <defs>
+    <!-- Analog-Inspired Warm Sunlit Cream-Gold Base Backdrop (Leftmost Band) -->
+    <linearGradient id="amberGoldSky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE98A"/>
+      <stop offset="38%" stop-color="#FFD052"/>
+      <stop offset="78%" stop-color="#E89A16"/>
+      <stop offset="100%" stop-color="#AD5406"/>
+    </linearGradient>
+
+    <radialGradient id="warmSunGlow" cx="20%" cy="12%" r="72%">
+      <stop offset="0%" stop-color="#FFF7C7" stop-opacity="0.52"/>
+      <stop offset="45%" stop-color="#FFD052" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#8A3800" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Analog Heritage Diagonal Stripes (Continuous Top-Right to Bottom-Left) -->
+    <linearGradient id="cinemaGoldStripe" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F7B318"/>
+      <stop offset="50%" stop-color="#E58E0B"/>
+      <stop offset="100%" stop-color="#BA6304"/>
+    </linearGradient>
+
+    <linearGradient id="cinemaCrimsonStripe" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#DC261E"/>
+      <stop offset="50%" stop-color="#BD1B14"/>
+      <stop offset="100%" stop-color="#8A110C"/>
+    </linearGradient>
+
+    <linearGradient id="cinemaAmberStripe" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F57414"/>
+      <stop offset="50%" stop-color="#DC5309"/>
+      <stop offset="100%" stop-color="#B03A00"/>
+    </linearGradient>
+
+    <linearGradient id="cinemaRubyDeep" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8F140E"/>
+      <stop offset="100%" stop-color="#520A06"/>
+    </linearGradient>
+
+    <!-- Subtle Organic Edge Grounding Vignette on Backdrop (Mask-Agnostic) -->
+    <radialGradient id="backdropEdgeVignette" cx="50%" cy="50%" r="54%">
+      <stop offset="0%" stop-color="#1E0B02" stop-opacity="0"/>
+      <stop offset="70%" stop-color="#1E0B02" stop-opacity="0"/>
+      <stop offset="92%" stop-color="#1E0B02" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#140700" stop-opacity="0.26"/>
+    </radialGradient>
+
+    <!-- Warm Retro Analog Halation Glow Around Lens -->
+    <radialGradient id="analogHalo" cx="50%" cy="52%" r="48%">
+      <stop offset="0%" stop-color="#FFB319" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#FF6B00" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#FF6B00" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Matte Bead-Blasted Titanium Top Plate -->
+    <linearGradient id="topPlateGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ECEFF5"/>
+      <stop offset="22%" stop-color="#D8DEE9"/>
+      <stop offset="68%" stop-color="#A5AEBC"/>
+      <stop offset="100%" stop-color="#7C8594"/>
+    </linearGradient>
+
+    <linearGradient id="topPlateSatinLight" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.14"/>
+      <stop offset="18%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      <stop offset="82%" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.18"/>
+    </linearGradient>
+
+    <linearGradient id="topPlateBevelMatte" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.25"/>
+      <stop offset="25%" stop-color="#FFFFFF" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#FFF7D6" stop-opacity="0.45"/>
+      <stop offset="75%" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.20"/>
+    </linearGradient>
+
+    <!-- Analog Heritage Horizon Ribbon (Gold + Crimson) -->
+    <linearGradient id="horizonGoldBand" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#C9820A"/>
+      <stop offset="20%" stop-color="#F7B728"/>
+      <stop offset="50%" stop-color="#FFD24C"/>
+      <stop offset="80%" stop-color="#F7B728"/>
+      <stop offset="100%" stop-color="#B87306"/>
+    </linearGradient>
+
+    <linearGradient id="horizonCrimsonBand" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8F1610"/>
+      <stop offset="20%" stop-color="#D4261E"/>
+      <stop offset="50%" stop-color="#E63229"/>
+      <stop offset="80%" stop-color="#D4261E"/>
+      <stop offset="100%" stop-color="#82120D"/>
+    </linearGradient>
+
+    <!-- Matte Base Plate Gradient -->
+    <linearGradient id="basePlateGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#586070"/>
+      <stop offset="35%" stop-color="#6E778A"/>
+      <stop offset="75%" stop-color="#464D5B"/>
+      <stop offset="100%" stop-color="#252932"/>
+    </linearGradient>
+
+    <!-- Rich Vintage Leatherette Body (Warm Saddle Espresso Finish) -->
+    <linearGradient id="leatheretteGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4E2E1E"/>
+      <stop offset="30%" stop-color="#3A2014"/>
+      <stop offset="72%" stop-color="#26130B"/>
+      <stop offset="100%" stop-color="#170B05"/>
+    </linearGradient>
+
+    <!-- Cylindrical 3D Chassis Edge Shading -->
+    <linearGradient id="chassisSideContour" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.38"/>
+      <stop offset="12%" stop-color="#000000" stop-opacity="0.06"/>
+      <stop offset="22%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      <stop offset="78%" stop-color="#FFFFFF" stop-opacity="0.02"/>
+      <stop offset="88%" stop-color="#000000" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.42"/>
+    </linearGradient>
+
+    <!-- Micro-Grained Leatherette Texture Overlay -->
+    <pattern id="knurlPattern" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="4" fill="#2E190E"/>
+      <circle cx="2" cy="2" r="0.85" fill="#4A2918"/>
+    </pattern>
+
+    <!-- Matte Satin Anodized Dials (Cylindrical Machined Metal) -->
+    <linearGradient id="dialMatteGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#353A45"/>
+      <stop offset="22%" stop-color="#6E7788"/>
+      <stop offset="44%" stop-color="#96A0B2"/>
+      <stop offset="72%" stop-color="#586070"/>
+      <stop offset="100%" stop-color="#2E333D"/>
+    </linearGradient>
+
+    <!-- Brushed Machined Shutter Release Button (Flat-Top Satin Metal) -->
+    <linearGradient id="shutterButtonMetal" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#5C6473"/>
+      <stop offset="24%" stop-color="#B8C1D0"/>
+      <stop offset="48%" stop-color="#E4E9F2"/>
+      <stop offset="76%" stop-color="#8B94A6"/>
+      <stop offset="100%" stop-color="#484F5C"/>
+    </linearGradient>
+
+    <linearGradient id="dialTopBevel" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="38%" stop-color="#FFFFFF" stop-opacity="0.62"/>
+      <stop offset="70%" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+    </linearGradient>
+
+    <!-- Matte Baked-Enamel Emblem Badge -->
+    <radialGradient id="rubyBadgeMatte" cx="42%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#FF7A1A"/>
+      <stop offset="62%" stop-color="#E04809"/>
+      <stop offset="100%" stop-color="#961E00"/>
+    </radialGradient>
+
+    <!-- Matte Optical Viewfinder Glass -->
+    <linearGradient id="vfGlassMatte" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#102236"/>
+      <stop offset="50%" stop-color="#091422"/>
+      <stop offset="100%" stop-color="#040910"/>
+    </linearGradient>
+
+    <!-- Split-Image Rangefinder Patch -->
+    <linearGradient id="vfRangefinderPatch" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.92"/>
+      <stop offset="48%" stop-color="#D97706" stop-opacity="0.82"/>
+      <stop offset="52%" stop-color="#0EA5E9" stop-opacity="0.70"/>
+      <stop offset="100%" stop-color="#0369A1" stop-opacity="0.55"/>
+    </linearGradient>
+
+    <!-- Matte Outer Lens Barrel Flange -->
+    <linearGradient id="lensOuterFlange" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#343946"/>
+      <stop offset="50%" stop-color="#1B1E25"/>
+      <stop offset="100%" stop-color="#0E1014"/>
+    </linearGradient>
+
+    <!-- Satin Bead-Blasted Chamfer Ring -->
+    <linearGradient id="lensBevelSatin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C8CFD9"/>
+      <stop offset="35%" stop-color="#727987"/>
+      <stop offset="72%" stop-color="#B0B8C5"/>
+      <stop offset="100%" stop-color="#4A505C"/>
+    </linearGradient>
+
+    <!-- Deep Velvety Optical Glass Cavity -->
+    <radialGradient id="lensGlassDeep" cx="46%" cy="44%" r="62%">
+      <stop offset="0%" stop-color="#1B3452"/>
+      <stop offset="38%" stop-color="#0B192B"/>
+      <stop offset="76%" stop-color="#040A12"/>
+      <stop offset="100%" stop-color="#010306"/>
+    </radialGradient>
+
+    <!-- Multi-Coated Optical Reflections (Emerald, Cyan & Warm Amber Gold) -->
+    <radialGradient id="bloomEmeraldMatte" cx="31%" cy="28%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.54"/>
+      <stop offset="48%" stop-color="#059669" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#047857" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="bloomCyanMatte" cx="69%" cy="72%" r="48%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.50"/>
+      <stop offset="50%" stop-color="#0284C7" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#0369A1" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="bloomAmberMatte" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.42"/>
+      <stop offset="40%" stop-color="#D97706" stop-opacity="0.12"/>
+      <stop offset="70%" stop-color="#F59E0B" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#E11D48" stop-opacity="0.30"/>
+    </linearGradient>
+
+    <!-- Convex Front-Element Specular Meniscus Arc & Catchlight -->
+    <linearGradient id="lensSpecularArcTop" x1="12%" y1="82%" x2="86%" y2="14%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="22%" stop-color="#E0F2FE" stop-opacity="0.48"/>
+      <stop offset="52%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+      <stop offset="82%" stop-color="#BAE6FD" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="lensSpecularArcBottom" x1="15%" y1="88%" x2="88%" y2="18%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#7DD3FC" stop-opacity="0.46"/>
+      <stop offset="68%" stop-color="#A7F3D0" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <radialGradient id="lensCatchlightGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="38%" stop-color="#E0F2FE" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="internalGlassMatte" cx="44%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#274B74"/>
+      <stop offset="46%" stop-color="#0B192C"/>
+      <stop offset="100%" stop-color="#010306"/>
+    </radialGradient>
+
+    <filter id="shadowChassisVertical" x="-10%" y="-15%" width="120%" height="135%">
+      <feDropShadow dx="0" dy="9" stdDeviation="10" flood-color="#1A0800" flood-opacity="0.60"/>
+      <feDropShadow dx="0" dy="-3" stdDeviation="6" flood-color="#2A0E00" flood-opacity="0.28"/>
+    </filter>
+
+    <filter id="shadowLensMatte" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="11" stdDeviation="13" flood-color="#000000" flood-opacity="0.78"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+
+    <filter id="shadowDialMatte" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#000000" flood-opacity="0.42"/>
+    </filter>
+
+    <filter id="shadowPlateDrop" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#000000" flood-opacity="0.50"/>
+    </filter>
+  </defs>
+  <g>
+  <!-- ================= 3. TOP MECHANICAL DIALS (y = 50..67, flat precision silhouette) ================= -->
+  <!-- 3A. Left Machined Shutter Collar & Flat-Top Shutter Release -->
+  <g filter="url(#shadowDialMatte)">
+    <!-- Flush Flat-Top Machined Shutter Button -->
+    <rect x="137" y="50.5" width="25" height="6.8" rx="1.8" fill="url(#shutterButtonMetal)"/>
+    <line x1="138.5" y1="51.2" x2="160.5" y2="51.2" stroke="url(#dialTopBevel)" stroke-width="1.1"/>
+    <rect x="136" y="56.4" width="27" height="1.2" fill="#12151C" opacity="0.65"/>
+
+    <!-- Low-Profile Machined Shutter Collar -->
+    <rect x="124" y="57.2" width="51" height="9.8" rx="2.0" fill="url(#dialMatteGradient)"/>
+    <line x1="125.5" y1="57.9" x2="173.5" y2="57.9" stroke="url(#dialTopBevel)" stroke-width="1.0"/>
+    <!-- Subtle CNC Micro-Knurl Flutes (Paired Groove + Specular Ridge) -->
+    <g stroke="#141820" stroke-width="1.1" stroke-opacity="0.42">
+      <line x1="131" y1="58.6" x2="131" y2="66.2"/>
+      <line x1="137.5" y1="58.6" x2="137.5" y2="66.2"/>
+      <line x1="144" y1="58.6" x2="144" y2="66.2"/>
+      <line x1="150.5" y1="58.6" x2="150.5" y2="66.2"/>
+      <line x1="157" y1="58.6" x2="157" y2="66.2"/>
+      <line x1="163.5" y1="58.6" x2="163.5" y2="66.2"/>
+      <line x1="169.5" y1="58.6" x2="169.5" y2="66.2"/>
+    </g>
+    <g stroke="#FFFFFF" stroke-width="0.7" stroke-opacity="0.18">
+      <line x1="132.1" y1="58.6" x2="132.1" y2="66.2"/>
+      <line x1="138.6" y1="58.6" x2="138.6" y2="66.2"/>
+      <line x1="145.1" y1="58.6" x2="145.1" y2="66.2"/>
+      <line x1="151.6" y1="58.6" x2="151.6" y2="66.2"/>
+      <line x1="158.1" y1="58.6" x2="158.1" y2="66.2"/>
+      <line x1="164.6" y1="58.6" x2="164.6" y2="66.2"/>
+    </g>
+    <rect x="124" y="65.6" width="51" height="1.4" fill="#101319" opacity="0.55"/>
+  </g>
+
+  <!-- 3B. Center Low-Profile Precision Cold Shoe -->
+  <g filter="url(#shadowDialMatte)">
+    <rect x="228" y="58.5" width="56" height="8.5" rx="1.6" fill="url(#dialMatteGradient)"/>
+    <line x1="229.5" y1="59.2" x2="282.5" y2="59.2" stroke="url(#dialTopBevel)" stroke-width="0.9"/>
+    <rect x="236" y="60.8" width="40" height="3.6" rx="0.9" fill="#14171E"/>
+    <line x1="241" y1="64.6" x2="271" y2="64.6" stroke="#9AA3B3" stroke-width="1.0" stroke-opacity="0.65"/>
+  </g>
+
+  <!-- 3C. Right Low-Profile CNC Knurled Shutter / ISO Dial -->
+  <g filter="url(#shadowDialMatte)">
+    <rect x="319" y="52.5" width="62" height="14.5" rx="2.4" fill="url(#dialMatteGradient)"/>
+    <line x1="320.8" y1="53.3" x2="379.2" y2="53.3" stroke="url(#dialTopBevel)" stroke-width="1.1"/>
+    <!-- Subtle CNC Knurling (No Drawn Black Bars or Red Dots) -->
+    <g stroke="#141820" stroke-width="1.2" stroke-opacity="0.44">
+      <line x1="326" y1="54.2" x2="326" y2="66.0"/>
+      <line x1="333.5" y1="54.2" x2="333.5" y2="66.0"/>
+      <line x1="341" y1="54.2" x2="341" y2="66.0"/>
+      <line x1="348.5" y1="54.2" x2="348.5" y2="66.0"/>
+      <line x1="356" y1="54.2" x2="356" y2="66.0"/>
+      <line x1="363.5" y1="54.2" x2="363.5" y2="66.0"/>
+      <line x1="371" y1="54.2" x2="371" y2="66.0"/>
+      <line x1="377.5" y1="54.2" x2="377.5" y2="66.0"/>
+    </g>
+    <g stroke="#FFFFFF" stroke-width="0.75" stroke-opacity="0.20">
+      <line x1="327.2" y1="54.2" x2="327.2" y2="66.0"/>
+      <line x1="334.7" y1="54.2" x2="334.7" y2="66.0"/>
+      <line x1="342.2" y1="54.2" x2="342.2" y2="66.0"/>
+      <line x1="349.7" y1="54.2" x2="349.7" y2="66.0"/>
+      <line x1="357.2" y1="54.2" x2="357.2" y2="66.0"/>
+      <line x1="364.7" y1="54.2" x2="364.7" y2="66.0"/>
+      <line x1="372.2" y1="54.2" x2="372.2" y2="66.0"/>
+    </g>
+    <rect x="319" y="65.6" width="62" height="1.4" fill="#101319" opacity="0.55"/>
+  </g>
+
+  <!-- ================= 4. TOP PLATE EMBLEM & RANGEFINDER VIEWFINDER (y = 89..145) ================= -->
+  <!-- 4A. Left: Baked-Enamel 'F' Emblem Medallion -->
+  <g filter="url(#shadowDialMatte)">
+    <circle cx="110" cy="117" r="27" fill="#1A1D24" stroke="#646C7A" stroke-width="1.5"/>
+    <circle cx="110" cy="117" r="24.5" fill="#2F3542"/>
+    <circle cx="110" cy="117" r="22.5" fill="url(#rubyBadgeMatte)"/>
+    <circle cx="110" cy="117" r="22.5" fill="none" stroke="#FFD27D" stroke-width="0.8" stroke-opacity="0.45"/>
+    <!-- Iconic Cursive Sensitometric S-Curve 'ƒ' (Filmic + f-stop Mark, Pure SVG) -->
+    <path d="M 99.2 128.4 C 103.6 130.6 106.4 127.6 108.0 121.6 L 112.2 111.6 C 113.8 105.6 116.8 102.6 121.4 104.8"
+          fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="102.8" y1="116.2" x2="117.4" y2="116.2"
+          stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
+  </g>
+
+  <!-- 4B. Right: Illuminated Rangefinder Optical Viewfinder Window -->
+  <g filter="url(#shadowDialMatte)">
+    <rect x="320" y="89" width="106" height="56" rx="10" fill="#14171E" stroke="#5A6270" stroke-width="1.8"/>
+    <rect x="323" y="92" width="100" height="50" rx="8" fill="#07090D"/>
+    <rect x="325" y="94" width="96" height="46" rx="6.5" fill="url(#vfGlassMatte)"/>
+    <!-- Split-Image Coincidence Rangefinder Patch -->
+    <rect x="361" y="108" width="24" height="18" rx="3.5" fill="url(#vfRangefinderPatch)"/>
+    <line x1="361" y1="117" x2="385" y2="117" stroke="#FBBF24" stroke-width="1.3" stroke-opacity="0.9"/>
+    <!-- Bright-Line Frame Corners -->
+    <path d="M 338 108 L 338 101 L 345 101" fill="none" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/>
+    <path d="M 401 101 L 408 101 L 408 108" fill="none" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/>
+    <path d="M 338 126 L 338 133 L 345 133" fill="none" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/>
+    <path d="M 401 133 L 408 133 L 408 126" fill="none" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/>
+    <!-- Center Reticle Crosshair -->
+    <line x1="370.5" y1="117" x2="375.5" y2="117" stroke="#FFFFFF" stroke-width="1.2" stroke-opacity="0.85"/>
+    <line x1="373" y1="114.5" x2="373" y2="119.5" stroke="#FFFFFF" stroke-width="1.2" stroke-opacity="0.85"/>
+  </g>
+
+  <!-- ================= 5. FRONT-AND-CENTER OVERSIZED OPTICAL LENS (CENTERED AT cx=256, cy=266, r=176) ================= -->
+  <circle cx="256" cy="266" r="232" fill="url(#analogHalo)"/>
+
+  <g transform="translate(256, 266) scale(1.048) translate(-256, -292)" filter="url(#shadowLensMatte)">
+    <!-- Outer Anodized Barrel Flange -->
+    <circle cx="256" cy="292" r="168" fill="url(#lensOuterFlange)"/>
+    <circle cx="256" cy="292" r="168" fill="none" stroke="#2B303C" stroke-width="2"/>
+    <!-- Red Lens Mount Alignment Dot -->
+    <circle cx="350" cy="198" r="4.2" fill="#E61937"/>
+    <circle cx="350" cy="198" r="4.2" fill="none" stroke="#FF8A9A" stroke-width="0.6" stroke-opacity="0.6"/>
+
+    <!-- Brushed Titanium Chamfer Bevel Ring -->
+    <circle cx="256" cy="292" r="158" fill="#14161B"/>
+    <circle cx="256" cy="292" r="158" fill="none" stroke="url(#lensBevelSatin)" stroke-width="3.2"/>
+
+    <!-- 12 Radial Focus-Ring Knurl Ribs -->
+    <g stroke="#383E4C" stroke-width="2.8" stroke-linecap="round" opacity="0.88">
+      <line x1="256" y1="136" x2="256" y2="144"/>
+      <line x1="334" y1="157" x2="330" y2="164"/>
+      <line x1="391" y1="214" x2="384" y2="218"/>
+      <line x1="412" y1="292" x2="404" y2="292"/>
+      <line x1="391" y1="370" x2="384" y2="366"/>
+      <line x1="334" y1="427" x2="330" y2="420"/>
+      <line x1="256" y1="448" x2="256" y2="440"/>
+      <line x1="178" y1="427" x2="182" y2="420"/>
+      <line x1="121" y1="370" x2="128" y2="366"/>
+      <line x1="100" y1="292" x2="108" y2="292"/>
+      <line x1="121" y1="214" x2="128" y2="218"/>
+      <line x1="178" y1="157" x2="182" y2="164"/>
+    </g>
+
+    <!-- Aperture & Depth-of-Field Engraved Index Ring -->
+    <circle cx="256" cy="292" r="143" fill="#0E1014" stroke="#222731" stroke-width="1.5"/>
+    <polygon points="256,151 260,158 252,158" fill="#E61937"/>
+    <line x1="241" y1="153" x2="242" y2="160" stroke="#F59E0B" stroke-width="2"/>
+    <line x1="271" y1="153" x2="270" y2="160" stroke="#F59E0B" stroke-width="2"/>
+    <line x1="226" y1="155" x2="228" y2="162" stroke="#E2E8F0" stroke-width="1.8"/>
+    <line x1="286" y1="155" x2="284" y2="162" stroke="#E2E8F0" stroke-width="1.8"/>
+    <line x1="212" y1="159" x2="215" y2="165" stroke="#FF7A00" stroke-width="1.8"/>
+    <line x1="300" y1="159" x2="297" y2="165" stroke="#FF7A00" stroke-width="1.8"/>
+
+    <!-- Lateral Aperture Stop Index Dots -->
+    <circle cx="354" cy="220" r="2.4" fill="#F59E0B"/>
+    <circle cx="372" cy="251" r="2.4" fill="#E2E8F0"/>
+    <circle cx="379" cy="292" r="3.0" fill="#F59E0B"/>
+    <circle cx="372" cy="333" r="2.4" fill="#E2E8F0"/>
+    <circle cx="354" cy="364" r="2.4" fill="#F59E0B"/>
+    <circle cx="158" cy="220" r="2.4" fill="#E2E8F0"/>
+    <circle cx="140" cy="251" r="2.4" fill="#F59E0B"/>
+    <circle cx="133" cy="292" r="3.0" fill="#E2E8F0"/>
+    <circle cx="140" cy="333" r="2.4" fill="#F59E0B"/>
+    <circle cx="158" cy="364" r="2.4" fill="#E2E8F0"/>
+
+    <!-- Inner Baffle & Multi-Coated Convex Optical Glass -->
+    <circle cx="256" cy="292" r="129" fill="#08090C" stroke="#262C38" stroke-width="2"/>
+    <circle cx="256" cy="292" r="120" fill="#040507" stroke="#1E2532" stroke-width="1.2"/>
+    <circle cx="256" cy="292" r="116" fill="url(#lensGlassDeep)"/>
+    <circle cx="256" cy="292" r="116" fill="url(#bloomEmeraldMatte)"/>
+    <circle cx="256" cy="292" r="116" fill="url(#bloomCyanMatte)"/>
+    <circle cx="256" cy="292" r="104" fill="none" stroke="url(#bloomAmberMatte)" stroke-width="12"/>
+
+    <!-- Concentric Recessed Optical Element Steps -->
+    <circle cx="256" cy="292" r="114.5" fill="none" stroke="#CBD5E1" stroke-width="1.3" stroke-opacity="0.34"/>
+    <circle cx="256" cy="292" r="95" fill="none" stroke="#94A3B8" stroke-width="1.2" stroke-opacity="0.28"/>
+    <circle cx="256" cy="292" r="76" fill="#050B14" fill-opacity="0.48" stroke="#64748B" stroke-width="1.1" stroke-opacity="0.32"/>
+
+    <!-- Deep Inner Optical Doublet & Clean Concentric Aperture Diaphragm -->
+    <circle cx="256" cy="292" r="56" fill="#060A11" stroke="#334155" stroke-width="1.4" stroke-opacity="0.72"/>
+    <!-- Symmetric 8-Blade Beveled Aperture Diaphragm (subtle radial facets) -->
+    <g stroke="#475569" stroke-width="1.15" stroke-opacity="0.52" fill="none">
+      <line x1="256" y1="236" x2="281" y2="271"/>
+      <line x1="295.6" y1="252.4" x2="288.5" y2="295.5"/>
+      <line x1="312" y1="292" x2="277" y2="317"/>
+      <line x1="295.6" y1="331.6" x2="252.5" y2="324.5"/>
+      <line x1="256" y1="348" x2="231" y2="313"/>
+      <line x1="216.4" y1="331.6" x2="223.5" y2="288.5"/>
+      <line x1="200" y1="292" x2="235" y2="267"/>
+      <line x1="216.4" y1="252.4" x2="259.5" y2="259.5"/>
+    </g>
+
+    <!-- Central Rear Optical Element & Deep Pupil -->
+    <circle cx="256" cy="292" r="35" fill="url(#internalGlassMatte)" stroke="#475569" stroke-width="1.4"/>
+    <circle cx="256" cy="292" r="25" fill="none" stroke="#7DD3FC" stroke-width="1.1" stroke-opacity="0.48"/>
+    <circle cx="256" cy="292" r="15" fill="#02050A" stroke="#F59E0B" stroke-width="1.0" stroke-opacity="0.38"/>
+    <circle cx="256" cy="292" r="8.5" fill="#010204"/>
+
+    <!-- Curved Convex Front-Element Glass Specular Reflections & Catchlights -->
+    <path d="M 166 266 A 94 94 0 0 1 282 201" fill="none" stroke="url(#lensSpecularArcTop)" stroke-width="13" stroke-linecap="round"/>
+    <path d="M 176 261 A 84 84 0 0 1 273 210" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.58"/>
+    <path d="M 332 318 A 80 80 0 0 1 244 371" fill="none" stroke="url(#lensSpecularArcBottom)" stroke-width="8.5" stroke-linecap="round"/>
+    <!-- Studio Softbox Convex Glass Catchlight (Primary + Inner Refracted Pinpoint) -->
+    <circle cx="206" cy="238" r="18" fill="url(#lensCatchlightGlow)"/>
+    <ellipse cx="205" cy="237" rx="11" ry="6.2" transform="rotate(-38 205 237)" fill="#FFFFFF" fill-opacity="0.88"/>
+    <circle cx="238" cy="272" r="4.8" fill="#E0F2FE" fill-opacity="0.62"/>
+    <circle cx="286" cy="322" r="6.5" fill="#7DD3FC" fill-opacity="0.46"/>
+    <circle cx="286" cy="322" r="2.8" fill="#FFFFFF" fill-opacity="0.72"/>
+  </g>
+  </g>
+</svg>

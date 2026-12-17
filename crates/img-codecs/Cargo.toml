@@ -1,0 +1,85 @@
+[package]
+name = "img-codecs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Hardware-SIMD WebP, JPEG XL, and JPEG encoding, decoding, Display-P3/Rec.2020 ICC color management, ISO 21496-1 gain-map muxing, and zero-reencode EXIF/XMP re-stamping."
+readme = "README.md"
+keywords = ["webp", "jpeg-xl", "jpeg", "icc", "exif"]
+categories = ["multimedia::images", "encoding"]
+
+[lints]
+workspace = true
+
+[features]
+default = [
+  "icc",
+  "jpeg",
+  "webp",
+  "jxl",
+  "png",
+  "tiff",
+  "exr",
+  "gainmap",
+  "rayon",
+]
+rayon = ["dep:rayon", "gainmap-iso?/rayon"]
+icc = ["dep:flate2", "dep:moxcms", "dep:wide"]
+jpeg = ["dep:image", "dep:jpeg-encoder", "dep:md-5", "icc"]
+webp = ["dep:image", "dep:libwebp-sys", "icc"]
+jxl = ["dep:brotli-decompressor", "dep:bytemuck", "dep:jixel", "dep:jxl", "icc"]
+png = ["dep:png", "icc"]
+tiff = ["dep:tiff", "icc"]
+exr = ["dep:exr"]
+gainmap = ["dep:gainmap-iso", "jpeg", "jxl"]
+
+[dependencies]
+brotli-decompressor = { version = "6", optional = true }
+bytemuck = { workspace = true, features = ["derive"], optional = true }
+flate2 = { workspace = true, optional = true }
+gainmap-iso = { workspace = true, optional = true }
+image = { version = "0.25.10", default-features = false, features = [
+  "jpeg",
+  "webp",
+], optional = true }
+jixel = { workspace = true, optional = true }
+jpeg-encoder = { workspace = true, optional = true }
+jxl = { workspace = true, optional = true }
+md-5 = { workspace = true, optional = true }
+moxcms = { workspace = true, optional = true }
+png = { workspace = true, optional = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+tiff = { workspace = true, optional = true }
+wide = { workspace = true, optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+exr = { workspace = true, features = ["rayon"], optional = true }
+rayon = { version = "1.12.0", optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+exr = { workspace = true, optional = true }
+
+[target.'cfg(all(not(target_arch = "wasm32"), not(all(target_os = "windows", any(target_arch = "x86_64", target_arch = "x86")))))'.dependencies]
+libwebp-sys = { workspace = true, optional = true }
+
+# On x86/x86_64 Windows, libwebp's cpu.h unconditionally enables AVX2 intrinsics under `_MSC_VER`,
+# which clang-cl rejects unless `-mavx2` is enabled via the `avx2` feature.
+[target.'cfg(all(target_os = "windows", any(target_arch = "x86_64", target_arch = "x86")))'.dependencies]
+libwebp-sys = { workspace = true, features = ["avx2"], optional = true }
+
+[dev-dependencies]
+image = { workspace = true }
+img-meta = { workspace = true }
+kamadak-exif = "0.6.1"
+
+[[test]]
+name = "ab_img_codecs_oracle_test"
+required-features = ["icc", "jpeg", "webp", "jxl", "png", "tiff", "gainmap"]
+
+[[test]]
+name = "png_and_jxl_xmp_test"
+required-features = ["icc", "jxl", "png"]

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- Full-Canvas Warm Amber-Gold Film Backdrop (Visible Top & Bottom) -->
+    <path android:pathData="M0,0h512v512h-512z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="512"
+                android:endY="512"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FFFFD84D"/>
+                <item android:offset="0.38" android:color="#FFF5A618"/>
+                <item android:offset="0.78" android:color="#FFD97908"/>
+                <item android:offset="1.0" android:color="#FF9E4704"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Continuous Warm Heritage Diagonal Stripes (Top-Right to Bottom-Left) -->
+    <path
+        android:pathData="M318,0 L382,0 L88,512 L24,512 Z"
+        android:fillColor="#FFEE7711"
+        android:fillAlpha="0.92"/>
+    <path
+        android:pathData="M382,0 L456,0 L162,512 L88,512 Z"
+        android:fillColor="#FFD4261E"
+        android:fillAlpha="0.92"/>
+    <path
+        android:pathData="M456,0 L512,0 L512,512 L162,512 Z"
+        android:fillColor="#FF7A110C"
+        android:fillAlpha="0.65"/>
+
+    <!-- Subtle Contact Shadow Below Base Plate -->
+    <path
+        android:pathData="M0,398h512v10h-512z"
+        android:fillColor="#FF1A0800"
+        android:fillAlpha="0.38"/>
+
+    <!-- Espresso Leatherette Main Body (y = 196..373) -->
+    <path android:pathData="M0,196h512v177h-512z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="256"
+                android:startY="196"
+                android:endX="256"
+                android:endY="373"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FF4E2E1E"/>
+                <item android:offset="0.35" android:color="#FF3A2014"/>
+                <item android:offset="0.75" android:color="#FF26130B"/>
+                <item android:offset="1.0" android:color="#FF170B05"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Machined Gunmetal Base Plate (y = 373..398) -->
+    <path android:pathData="M0,373h512v25h-512z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="256"
+                android:startY="373"
+                android:endX="256"
+                android:endY="398"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FF586070"/>
+                <item android:offset="0.35" android:color="#FF6E778A"/>
+                <item android:offset="0.75" android:color="#FF464D5B"/>
+                <item android:offset="1.0" android:color="#FF252932"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M0,372h512v2h-512z"
+        android:fillColor="#FF0E1015"/>
+    <path
+        android:pathData="M0,385h512v1.8h-512z"
+        android:fillColor="#FF1B1E26"/>
+    <path
+        android:pathData="M0,397h512v1.8h-512z"
+        android:fillColor="#FF14171F"/>
+
+    <!-- Full-Bleed Bead-Blasted Titanium Top Plate (y = 123..196) -->
+    <path android:pathData="M-16,130 L118,130 C129,130 136,123 148,123 L364,123 C376,123 383,130 394,130 L528,130 L528,196 L-16,196 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="256"
+                android:startY="123"
+                android:endX="256"
+                android:endY="196"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FFECEFF5"/>
+                <item android:offset="0.25" android:color="#FFD8DEE9"/>
+                <item android:offset="0.70" android:color="#FFA5AEBC"/>
+                <item android:offset="1.0" android:color="#FF7C8594"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Warm Gold & Crimson Horizon Trim (y = 194..205) -->
+    <path
+        android:pathData="M0,194h512v1.8h-512z"
+        android:fillColor="#FF0B0C10"/>
+    <path
+        android:pathData="M0,195.8h512v4.0h-512z"
+        android:fillColor="#FFF7B728"/>
+    <path
+        android:pathData="M0,199.8h512v3.6h-512z"
+        android:fillColor="#FFD9281F"/>
+    <path
+        android:pathData="M0,203.4h512v1.6h-512z"
+        android:fillColor="#FF090A0D"/>
+</vector>

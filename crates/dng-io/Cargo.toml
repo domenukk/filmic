@@ -1,0 +1,48 @@
+[package]
+name = "dng-io"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Adobe DNG 1.4-1.7 RAW reader and writer, MIPI RAW10/RAW12/RAW16 unpacker, lossless Deflate Predictor-2 strip codec, SIMD OpcodeList1/2/3 engine, in-place XMP updater, and CIE CAT16 dual-illuminant calibration solver."
+readme = "README.md"
+keywords = ["dng", "raw", "tiff", "bayer", "camera"]
+categories = ["multimedia::images", "encoding", "parser-implementations"]
+
+[lints]
+workspace = true
+
+[features]
+default = ["jxl", "lossy-jpeg", "rayon"]
+rawloader = ["dep:rawloader"]
+jxl = ["dep:jixel", "dep:jxl"]
+lossy-jpeg = ["dep:zune-jpeg"]
+rayon = ["dep:rayon"]
+
+[dependencies]
+bytemuck = { workspace = true }
+flate2 = { workspace = true }
+half = "2.7.1"
+img-meta = { workspace = true }
+jixel = { workspace = true, optional = true }
+jxl = { workspace = true, optional = true }
+rawloader = { version = "0.37.1", optional = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+wide = { workspace = true }
+zune-jpeg = { version = "0.5.15", optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rayon = { version = "1.12.0", optional = true }
+
+[dev-dependencies]
+kamadak-exif = "0.6.1"
+rawloader = "0.37.1"
+tempfile = { workspace = true }
+tiff = "0.11.3"
+
+[[test]]
+name = "s63_dng_codecs_test"
+required-features = ["jxl"]

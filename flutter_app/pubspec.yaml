@@ -1,0 +1,81 @@
+name: filmic
+description: Cross-platform Rangefinder Camera & RAW Darkroom Studio powered by filmic_engine.
+version: 1.0.0+1
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+  flutter: '>=3.24.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_rust_bridge: 2.13.0
+  flutter_riverpod: ^2.6.1
+  collection: ^1.19.0
+  file_picker: '>=8.0.7 <14.0.0'
+  web: '>=0.5.1 <2.0.0'
+  url_launcher: '>=6.3.0 <7.0.0'
+  path_provider: ^2.1.5
+  video_player: ^2.14.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: '>=5.0.0 <7.0.0'
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/fonts/Roboto/LICENSE.txt
+    - assets/fonts/Roboto_Mono/LICENSE.txt
+  fonts:
+    - family: Roboto Mono
+      fonts:
+        - asset: assets/fonts/Roboto_Mono/RobotoMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Roboto_Mono/RobotoMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Roboto_Mono/RobotoMono-Bold.ttf
+          weight: 700
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto/Roboto-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Roboto/Roboto-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Roboto/Roboto-Bold.ttf
+          weight: 700
+
+# Regenerate with tool/app_icons/generate_app_icons.sh (not `dart run flutter_launcher_icons`
+# alone): it derives every PNG below from assets/icons/filmic_app_icon.svg and post-processes the
+# Android 12+ splash icon and web maskable icons.
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: true
+  remove_alpha_ios: true
+  # Full-bleed square: iOS applies its own mask.
+  image_path: "assets/icons/filmic_app_icon.png"
+  # Pre-shaped for pre-Oreo launchers that show the bitmap verbatim.
+  image_path_android: "assets/icons/filmic_app_icon_rounded.png"
+  adaptive_icon_background: "assets/icons/filmic_app_icon_background.png"
+  adaptive_icon_foreground: "assets/icons/filmic_app_icon_foreground.png"
+  adaptive_icon_foreground_inset: 0
+  min_sdk_android: 21
+  web:
+    generate: true
+    image_path: "assets/icons/filmic_app_icon_rounded.png"
+    background_color: "#0E0F13"
+    theme_color: "#0E0F13"
+  windows:
+    generate: true
+    image_path: "assets/icons/filmic_app_icon_rounded.png"
+    icon_size: 48
+  macos:
+    generate: true
+    image_path: "assets/icons/filmic_app_icon_macos.png"
+
+

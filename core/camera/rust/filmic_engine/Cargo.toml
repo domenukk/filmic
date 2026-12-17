@@ -1,0 +1,214 @@
+[package]
+name = "filmic_engine"
+description = "Cross-platform RAW camera, film simulation, and video grading engine for Filmic."
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+testing = []
+host-jni = ["dep:jni"]
+cli = ["dep:clap", "dep:clap_complete"]
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[[bin]]
+name = "filmic"
+path = "src/bin/filmic.rs"
+required-features = ["cli"]
+
+[dependencies]
+clap = { version = "4", features = ["derive"], optional = true }
+flutter_rust_bridge = { workspace = true }
+jni = { version = "0.22.4", optional = true }
+log = "0.4"
+thiserror = { workspace = true }
+gpu-compute-derive = { workspace = true }
+wgsl-tmpl = { workspace = true }
+blake3 = { workspace = true }
+image = { workspace = true }
+png = { workspace = true }
+qrcode = { workspace = true }
+rqrr = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tiff = { workspace = true }
+flate2 = { workspace = true }
+bytemuck = { workspace = true, features = ["derive"] }
+fast_image_resize = "6.2.0"
+wide = { workspace = true }
+camera-metering = { workspace = true }
+cube-lut = { workspace = true, default-features = true }
+dng-io = { workspace = true, default-features = true }
+gainmap-iso = { workspace = true, default-features = true }
+img-codecs = { workspace = true }
+img-meta = { workspace = true }
+lens-optics = { workspace = true }
+raw-develop = { workspace = true }
+tonband = { workspace = true }
+yuv-log = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ash = { workspace = true }
+clap_complete = { version = "4.6", optional = true }
+image = { workspace = true, features = ["rayon"] }
+rawler = "0.8.0"
+rayon = "1.12.0"
+
+[target.'cfg(any(target_os = "macos", target_os = "ios", target_os = "windows"))'.dependencies]
+gpu-compute = { workspace = true, default-features = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gpu-compute = { workspace = true, features = ["vulkan", "half"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+gpu-compute = { workspace = true, features = ["vulkan", "half"] }
+jni = "0.22.4"
+ndk-sys = "0.6.0"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+bayer = { version = "0.1.5", features = ["rayon"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+gpu-compute = { workspace = true, features = ["wgpu", "half"] }
+rawloader = "0.37.2"
+wgpu = { workspace = true }
+half = "2.7.1"
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4.78"
+js-sys = "0.3.105"
+web-sys = { version = "0.3.105", features = [
+  "CanvasRenderingContext2d",
+  "HtmlCanvasElement",
+  "HtmlVideoElement",
+  "ImageData",
+  "Navigator",
+  "Performance",
+  "Window",
+] }
+
+[build-dependencies]
+blake3 = { workspace = true }
+flate2 = { workspace = true }
+naga = { workspace = true, features = ["wgsl-in", "spv-out"] }
+wgsl-tmpl = { workspace = true }
+
+[dev-dependencies]
+futures = { workspace = true }
+jpeg-encoder = { workspace = true }
+naga = { workspace = true, features = ["wgsl-in", "spv-out"] }
+rawloader = "0.37.2"
+tempfile = { workspace = true }
+kamadak-exif = "0.6.2"
+
+[[test]]
+name = "overflow_stress_test"
+path = "tests/overflow_stress_test.rs"
+
+[[test]]
+name = "batch_pipeline_tests"
+path = "tests/batch_pipeline_tests.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "cli_edge_cases_test"
+path = "tests/cli_edge_cases_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "cli_test"
+path = "tests/cli_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s58_step4_remediation_test"
+path = "tests/s58_step4_remediation_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s62_preview_fast_path_parity_test"
+path = "tests/s62_preview_fast_path_parity_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s64_hdr_codecs_lut_cli_test"
+path = "tests/s64_hdr_codecs_lut_cli_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s66_dedup_and_cli_video_test"
+path = "tests/s66_dedup_and_cli_video_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s75_4a_spectral_cli_and_inspect_test"
+path = "tests/s75_4a_spectral_cli_and_inspect_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s77_vkdt_raw_formats_and_arena_test"
+path = "tests/s77_vkdt_raw_formats_and_arena_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s81_video_tilt_motion_and_parity_test"
+path = "tests/s81_video_tilt_motion_and_parity_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s79_1_privacy_video_grain_and_autoexp_test"
+path = "tests/s79_1_privacy_video_grain_and_autoexp_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s79_2_hlrecon_rawler_noise_and_stage3_test"
+path = "tests/s79_2_hlrecon_rawler_noise_and_stage3_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s79_4_gpu_mist_spectral_dir_and_negscan_test"
+path = "tests/s79_4_gpu_mist_spectral_dir_and_negscan_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s79_7b_cli_flags_hdr_io_and_frb_test"
+path = "tests/s79_7b_cli_flags_hdr_io_and_frb_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s79_7b_remediation_e2e_test"
+path = "tests/s79_7b_remediation_e2e_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s80_1_2_gpu_color_16bit_and_perf_test"
+path = "tests/s80_1_2_gpu_color_16bit_and_perf_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s80_4b_hlrecon_recipe_and_preview_test"
+path = "tests/s80_4b_hlrecon_recipe_and_preview_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "scene_referred_raw_s54_e2e_test"
+path = "tests/scene_referred_raw_s54_e2e_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s75_4b_xtrans_tiled_loupe_and_bayer_cal_test"
+path = "tests/s75_4b_xtrans_tiled_loupe_and_bayer_cal_test.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "s90_1_2_optimality_grain_dehaze_and_demosaic_test"
+path = "tests/s90_1_2_optimality_grain_dehaze_and_demosaic_test.rs"
+required-features = ["cli"]

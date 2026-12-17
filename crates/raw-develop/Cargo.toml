@@ -1,0 +1,58 @@
+[package]
+name = "raw-develop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "GPU (WGSL) and SIMD Bayer & Quad-Bayer RAW sensor development: highlight reconstruction, lateral CA correction, RCD/LMMSE/MHC demosaicing, Anscombe VST wavelet denoising, Richardson-Lucy deconvolution, and multi-frame HDR burst alignment/merging."
+readme = "README.md"
+keywords = ["raw", "bayer", "demosaic", "denoise", "hdr"]
+categories = ["multimedia::images", "computer-vision", "graphics"]
+
+[lints]
+workspace = true
+
+[features]
+default = ["gpu", "rayon"]
+gpu = [
+  "dep:bytemuck",
+  "dep:gpu-compute",
+  "dep:gpu-compute-derive",
+  "dep:wgsl-tmpl",
+]
+rayon = ["dep:rayon"]
+
+[dependencies]
+bytemuck = { workspace = true, features = ["derive"], optional = true }
+dng-io = { workspace = true }
+gpu-compute-derive = { workspace = true, optional = true }
+thiserror = { workspace = true }
+wgsl-tmpl = { workspace = true, optional = true }
+wide = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rayon = { version = "1.12.0", optional = true }
+
+[target.'cfg(any(target_os = "macos", target_os = "ios", target_os = "windows"))'.dependencies]
+gpu-compute = { workspace = true, default-features = true, optional = true }
+
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+gpu-compute = { workspace = true, features = [
+  "vulkan",
+  "half",
+], optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+gpu-compute = { workspace = true, features = [
+  "wgpu",
+  "half",
+  "wgsl",
+], optional = true }
+
+[build-dependencies]
+wgsl-tmpl = { workspace = true, optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+bayer = { version = "0.1.5", features = ["rayon"] }

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Filmic - Cinema RAW & Film Simulation Camera">
+
+  <!-- Mobile ergonomics & viewport configuration for dial controls -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0E0F13">
+  <meta name="format-detection" content="telephone=no">
+
+  <!-- iOS & Android standalone web app meta tags -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Filmic">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Content Security Policy for WebAssembly, CanvasKit, WebGPU, and Blob streams.
+       'unsafe-eval' is required: flutter_rust_bridge's web loader binds the
+       wasm-pack no-modules glue via `new Function("window.wasm_bindgen = ...")`. -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval';
+    style-src 'self' 'unsafe-inline';
+    img-src 'self' blob: data: https:;
+    media-src 'self' blob: data: mediastream:;
+    connect-src 'self' blob: data: https:;
+    worker-src 'self' blob:;
+    font-src 'self' data:;
+    object-src 'none';
+  ">
+
+  <!-- COOP / COEP isolation headers for WebAssembly multi-threading & WebGPU security -->
+  <meta http-equiv="Cross-Origin-Opener-Policy" content="same-origin">
+  <meta http-equiv="Cross-Origin-Embedder-Policy" content="credentialless">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Filmic</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body style="margin: 0; padding: 0; background-color: #0E0F13; font-family: 'Roboto Mono', 'Roboto', ui-monospace, monospace; overflow: hidden; touch-action: none;">
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

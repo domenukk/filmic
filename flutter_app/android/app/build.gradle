@@ -1,0 +1,559 @@
+plugins {
+    id "com.android.application"
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id "dev.flutter.flutter-gradle-plugin"
+}
+
+// ---- Rust engine (libfilmic_engine.so) -------------------------------------
+// The Dart side loads libfilmic_engine.so through flutter_rust_bridge; cargo-ndk
+// builds it for every packaged ABI into build/rustJniLibs (never src/main/jniLibs).
+
+/** Repository root holding the Cargo workspace (Cargo.toml + Cargo.lock). */
+def rustWorkspaceDir = file("../../..")
+def rustCrateName = "filmic_engine"
+def rustCrateDir = new File(rustWorkspaceDir, "core/camera/rust/filmic_engine")
+def rustJniLibsDir = layout.buildDirectory.dir("rustJniLibs")
+/** Parallel rustc jobs (host resource budget; respects CARGO_BUILD_JOBS, defaults to 2). */
+def rustBuildJobs = (System.getenv("CARGO_BUILD_JOBS")?.trim()) ?: "2"
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+
+def isWindowsHost = System.getProperty("os.name", "").toLowerCase().contains("win")
+def userHome = System.getProperty("user.home")
+
+/**
+ * Resolves the NDK version used by AGP and cargo-ndk across macOS, Linux, and Windows:
+ * 1. `ndk.version` in gitignored `local.properties` or `-PndkVersion` (if set),
+ * 2. Highest semantic-version NDK installed under `<sdk.dir>/ndk` across standard SDK locations,
+ * 3. `flutter.ndkVersion` fallback.
+ */
+def parseNdkVersionParts = { String ver ->
+    ver.tokenize(".-_").collect { token -> token.isInteger() ? token.toInteger() : 0 }
+}
+def compareNdkVersions = { String a, String b ->
+    def pa = parseNdkVersionParts(a)
+    def pb = parseNdkVersionParts(b)
+    def maxLen = Math.max(pa.size(), pb.size())
+    for (int i = 0; i < maxLen; i++) {
+        int va = i < pa.size() ? pa[i] : 0
+        int vb = i < pb.size() ? pb[i] : 0
+        if (va != vb) {
+            return va <=> vb
+        }
+    }
+    return a <=> b
+}
+def resolveAndroidNdkVersion = {
+    def explicitVersion = localProperties.getProperty("ndk.version") ?: project.findProperty("ndkVersion")
+    if (explicitVersion != null && !explicitVersion.toString().trim().isEmpty()) {
+        return explicitVersion.toString().trim()
+    }
+    def envNdk = System.getenv("ANDROID_NDK_HOME") ?: System.getenv("ANDROID_NDK_ROOT")
+    if (envNdk != null && !envNdk.trim().isEmpty()) {
+        def envNdkDir = new File(envNdk.trim())
+        if (envNdkDir.isDirectory() && envNdkDir.name ==~ /\d+\..*/) {
+            return envNdkDir.name
+        }
+    }
+    def localAppData = System.getenv("LOCALAPPDATA")
+    def candidateSdkDirs = [
+        localProperties.getProperty("sdk.dir"),
+        System.getenv("ANDROID_HOME"),
+        System.getenv("ANDROID_SDK_ROOT"),
+        localAppData != null ? "${localAppData}/Android/Sdk" : null,
+        "${userHome}/Library/Android/sdk",
+        "${userHome}/Android/Sdk",
+        "${userHome}/android-sdk",
+    ].findAll { it != null && !it.toString().trim().isEmpty() }
+    for (sdkDirPath in candidateSdkDirs) {
+        def ndkRoot = new File(sdkDirPath.toString(), "ndk")
+        if (ndkRoot.isDirectory()) {
+            def installed = ndkRoot.listFiles()
+                ?.findAll { it.isDirectory() && !it.name.startsWith(".") }
+                ?.collect { it.name }
+                ?.sort(compareNdkVersions)
+            if (installed != null && !installed.isEmpty()) {
+                return installed.last()
+            }
+        }
+    }
+    return flutter.ndkVersion
+}
+def androidNdkVersion = resolveAndroidNdkVersion()
+
+/** Android ABI -> Rust target triple for the ABIs the engine ships on. */
+def rustAbiTriples = [
+    "arm64-v8a": "aarch64-linux-android",
+    "x86_64"   : "x86_64-linux-android",
+]
+/** Flutter `-Ptarget-platform` names -> Android ABI. */
+def flutterPlatformAbis = [
+    "android-arm"  : "armeabi-v7a",
+    "android-arm64": "arm64-v8a",
+    "android-x64"  : "x86_64",
+    "android-x86"  : "x86",
+]
+def flutterTargetPlatformProperty = "target-platform"
+
+/**
+ * ABIs to build: Flutter's requested target platforms that the engine ships
+ * on, or every engine ABI when Gradle runs without `-Ptarget-platform`.
+ */
+def requestedRustAbis = {
+    def requested = project.findProperty(flutterTargetPlatformProperty)
+    if (requested == null) {
+        return rustAbiTriples.keySet().toList()
+    }
+    def abis = requested.toString().split(",").collect { platform ->
+        def abi = flutterPlatformAbis[platform.trim()]
+        if (abi == null) {
+            throw new GradleException("Unknown Flutter target platform '${platform}'")
+        }
+        abi
+    }.findAll { rustAbiTriples.containsKey(it) }
+    if (abis.isEmpty()) {
+        throw new GradleException(
+            "target-platform '${requested}' has no ABI with a Rust engine build; " +
+            "supported: ${rustAbiTriples.keySet()}")
+    }
+    return abis
+}
+
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+def hasReleaseKeystore = keystorePropertiesFile.exists() &&
+    keystoreProperties.getProperty("storeFile") != null &&
+    rootProject.file(keystoreProperties.getProperty("storeFile")).exists()
+
+android {
+    namespace = "co.dmnk.filmic"
+    compileSdk = flutter.compileSdkVersion
+    ndkVersion = androidNdkVersion
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        applicationId = "co.dmnk.filmic"
+        // You can update the following values to match your application needs.
+        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        minSdk = flutter.minSdkVersion
+        targetSdk = flutter.targetSdkVersion
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+        // Only ABIs with a Rust engine build for the requested target platform are packaged;
+        // any other ABI would either bloat the APK or crash at RustLib.init.
+        ndk {
+            abiFilters.addAll(requestedRustAbis())
+        }
+    }
+
+    sourceSets {
+        main {
+            jniLibs.srcDirs += rustJniLibsDir
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+            // Exclude stray 32-bit or non-requested plugin JNI libraries (e.g. libdartjni.so)
+            // so APKs and Play Store AABs contain strictly requestedRustAbis().
+            def activeAbis = requestedRustAbis().toSet()
+            for (abi in ["armeabi-v7a", "x86", "arm64-v8a", "x86_64"]) {
+                if (!activeAbis.contains(abi)) {
+                    excludes.add("**/lib/${abi}/**")
+                    excludes.add("lib/${abi}/**")
+                }
+            }
+            // Unstripped libflutter.so alone is ~165 MB (vs ~11 MB stripped); keep symbols only
+            // on request (`-PkeepNativeDebugSymbols=true`, e.g. for on-device native profiling).
+            if (project.findProperty("keepNativeDebugSymbols")?.toString() == "true") {
+                keepDebugSymbols.add("**/libflutter.so")
+                keepDebugSymbols.add("**/libfilmic_engine.so")
+            }
+        }
+    }
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            release {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
+    }
+
+    // JVM unit tests (src/test) cover the pure Kotlin helpers only; android.jar stubs return
+    // defaults instead of throwing so enum constants backed by Camera2 ints stay usable.
+    testOptions {
+        unitTests.returnDefaultValues = true
+        unitTests.all { test ->
+            def hostLibDir = new File(rustWorkspaceDir, "target/debug").absolutePath
+            def existing = test.systemProperties["java.library.path"]
+            test.systemProperty(
+                "java.library.path",
+                existing ? "${hostLibDir}${File.pathSeparator}${existing}" : hostLibDir,
+            )
+        }
+    }
+}
+
+// AGP 9.x disables non-debug host unit tests by default; keep release unit tests enabled so
+// `:app:testReleaseUnitTest` validates release Kotlin compilation against the JVM unit suite.
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variantBuilder ->
+        variantBuilder.hostTests.get(com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE)?.enable = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    implementation "androidx.media3:media3-muxer:1.9.2"
+    implementation "androidx.media3:media3-container:1.9.2"
+    testImplementation "junit:junit:4.13.2"
+}
+
+// `flutter pub get` writes dev_dependency plugins (such as `integration_test`) into
+// `src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java`, while Flutter's Gradle plugin
+// excludes dev_dependency modules from release runtime classpaths. Leaving that reference in release
+// bytecode throws `NoClassDefFoundError` inside `registerWith()` and aborts registration of later
+// production plugins (`JniPlugin`, `UrlLauncherPlugin`, `VideoPlayerPlugin`). Generate a release-only
+// `GeneratedPluginRegistrant.java` that omits all `dev_dependency: true` Android plugins while keeping
+// `src/main` untouched for debug and profile integration-test builds.
+def mainPluginRegistrantFile = file("src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java")
+def flutterPluginsDepsFile = file("../../.flutter-plugins-dependencies")
+
+abstract class GenerateReleasePluginRegistrantTask extends DefaultTask {
+    @InputFile
+    @Optional
+    abstract RegularFileProperty getMainRegistrant()
+
+    @InputFile
+    @Optional
+    abstract RegularFileProperty getPluginsDeps()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @TaskAction
+    void generate() {
+        def outDir = outputDir.get().asFile
+        if (outDir.exists()) {
+            outDir.deleteDir()
+        }
+        def srcFile = mainRegistrant.orNull?.asFile
+        if (srcFile == null || !srcFile.exists()) {
+            return
+        }
+        Set<String> devPluginNames = [] as Set<String>
+        def depsFile = pluginsDeps.orNull?.asFile
+        if (depsFile != null && depsFile.exists()) {
+            def parsed = new groovy.json.JsonSlurper().parse(depsFile)
+            def androidPlugins = parsed?.plugins?.android ?: []
+            androidPlugins.each { entry ->
+                if (entry?.dev_dependency == true && entry?.name) {
+                    devPluginNames.add(entry.name.toString())
+                }
+            }
+        }
+        def lines = srcFile.readLines("UTF-8")
+        def filtered = new ArrayList<String>(lines.size())
+        int idx = 0
+        while (idx < lines.size()) {
+            if (lines[idx].trim() == "try {" && idx + 4 < lines.size()) {
+                def catchLogLine = lines[idx + 3]
+                def isDevBlock = devPluginNames.any { devName ->
+                    catchLogLine.contains("Error registering plugin ${devName},")
+                }
+                if (isDevBlock && lines[idx + 4].trim() == "}") {
+                    idx += 5
+                    continue
+                }
+            }
+            filtered.add(lines[idx])
+            idx += 1
+        }
+        def targetFile = new File(outDir, "io/flutter/plugins/GeneratedPluginRegistrant.java")
+        targetFile.parentFile.mkdirs()
+        targetFile.setText(filtered.join("\n") + "\n", "UTF-8")
+    }
+}
+
+def generateReleasePluginRegistrant = tasks.register(
+    "generateReleasePluginRegistrant",
+    GenerateReleasePluginRegistrantTask,
+) {
+    description = "Generates a release GeneratedPluginRegistrant.java excluding dev_dependency plugins."
+    if (mainPluginRegistrantFile.exists()) {
+        mainRegistrant.set(mainPluginRegistrantFile)
+    }
+    if (flutterPluginsDepsFile.exists()) {
+        pluginsDeps.set(flutterPluginsDepsFile)
+    }
+    outputDir.set(layout.buildDirectory.dir("generated/release_plugin_registrant"))
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.sources.java?.addGeneratedSourceDirectory(
+            generateReleasePluginRegistrant,
+            GenerateReleasePluginRegistrantTask::getOutputDir,
+        )
+    }
+}
+
+tasks.matching { task ->
+    task.name == "compileReleaseJavaWithJavac" || task.name == "compileReleaseUnitTestJavaWithJavac"
+}.configureEach { JavaCompile compileTask ->
+    def mainPath = mainPluginRegistrantFile.canonicalPath
+    compileTask.exclude { details ->
+        details.file.canonicalPath == mainPath
+    }
+}
+
+def pathSep = File.pathSeparator
+def cargoBinDir = new File(userHome, ".cargo/bin").absolutePath
+def extraPaths = isWindowsHost
+    ? [cargoBinDir]
+    : [cargoBinDir, "/opt/homebrew/bin", "/usr/local/bin"]
+def existingPath = System.getenv("PATH") ?: ""
+def augmentedRustPath = (extraPaths + (existingPath ? [existingPath] : [])).join(pathSep)
+def resolveRustTool = { String toolName ->
+    def exeName = isWindowsHost ? "${toolName}.exe" : toolName
+    def candidate = new File(cargoBinDir, exeName)
+    return candidate.canExecute() ? candidate.absolutePath : exeName
+}
+def cargoExecutable = resolveRustTool("cargo")
+def rustupExecutable = resolveRustTool("rustup")
+def runWithRustPath = { List<String> cmd ->
+    def pb = new ProcessBuilder(cmd)
+    pb.environment().put("PATH", augmentedRustPath.toString())
+    def proc = pb.start()
+    proc.waitFor()
+    return proc
+}
+def resolvePythonExecutable = {
+    def candidates = isWindowsHost ? ["python.exe", "python3.exe", "py.exe"] : ["python3", "python"]
+    def pathDirs = augmentedRustPath.toString().split(java.util.regex.Pattern.quote(pathSep))
+    for (String name : candidates) {
+        for (String dir : pathDirs) {
+            if (!dir) {
+                continue
+            }
+            def candidate = new File(dir, name)
+            if (candidate.isFile() && candidate.canExecute()) {
+                return candidate.absolutePath
+            }
+        }
+    }
+    return isWindowsHost ? "python" : "python3"
+}
+def ensureFrbBindingsUpToDate = tasks.register("ensureFrbBindingsUpToDate") {
+    description = "Regenerates flutter_rust_bridge bindings if stale before native JNI builds."
+    doLast {
+        def frbScript = new File(rustWorkspaceDir, "scripts/generate_frb.py")
+        if (!frbScript.isFile()) {
+            return
+        }
+        def pythonExec = resolvePythonExecutable()
+        def pb = new ProcessBuilder([pythonExec, frbScript.absolutePath, "--if-stale"])
+        pb.directory(rustWorkspaceDir)
+        pb.environment().put("PATH", augmentedRustPath.toString())
+        pb.redirectErrorStream(true)
+        def proc = pb.start()
+        def output = proc.inputStream.text
+        int exitCode = proc.waitFor()
+        if (exitCode != 0) {
+            throw new GradleException(
+                "FRB regeneration check (`${pythonExec} scripts/generate_frb.py --if-stale`) " +
+                "failed with exit code ${exitCode}:\n${output}"
+            )
+        }
+    }
+}
+
+/** Fails with an actionable message when cargo-ndk or a Rust target is missing. */
+def checkRustToolchain = { List<String> abis ->
+    def cargoNdk = runWithRustPath([cargoExecutable, "ndk", "--version"])
+    if (cargoNdk.exitValue() != 0) {
+        throw new GradleException(
+            "cargo-ndk is required to package ${rustCrateName}: run `cargo install cargo-ndk`\n" +
+            cargoNdk.errorStream.text)
+    }
+    def rustup = runWithRustPath([rustupExecutable, "target", "list", "--installed"])
+    if (rustup.exitValue() != 0) {
+        throw new GradleException("`rustup target list --installed` failed:\n${rustup.errorStream.text}")
+    }
+    def installed = rustup.inputStream.text.readLines()*.trim()
+    def missing = abis.collect { rustAbiTriples[it] }.findAll { !installed.contains(it) }
+    if (!missing.isEmpty()) {
+        throw new GradleException(
+            "Missing Rust targets for ${rustCrateName}: run `rustup target add ${missing.join(' ')}`")
+    }
+}
+
+def buildRustJniLibs = tasks.register("buildRustJniLibs", Exec) {
+    description = "Builds lib${rustCrateName}.so with cargo-ndk for the packaged ABIs."
+    dependsOn(ensureFrbBindingsUpToDate)
+    def abis = requestedRustAbis()
+    inputs.dir(new File(rustCrateDir, "src"))
+    inputs.dir(new File(rustCrateDir, "luts"))
+    inputs.dir(new File(rustWorkspaceDir, "crates"))
+    inputs.files(
+        new File(rustCrateDir, "Cargo.toml"),
+        new File(rustCrateDir, "build.rs"),
+        new File(rustWorkspaceDir, "Cargo.toml"),
+        new File(rustWorkspaceDir, "Cargo.lock"),
+        new File(rustWorkspaceDir, "flutter_rust_bridge.yaml"),
+    )
+    inputs.property("abis", abis)
+    outputs.dir(rustJniLibsDir)
+    workingDir = rustWorkspaceDir
+    environment("ANDROID_NDK_HOME", android.ndkDirectory.absolutePath)
+    environment("PATH", augmentedRustPath.toString())
+    commandLine([cargoExecutable, "ndk"] +
+        abis.collectMany { ["-t", it] } +
+        ["--platform", flutter.minSdkVersion.toString(),
+         "-o", rustJniLibsDir.get().asFile.absolutePath,
+         "build", "--release", "--lib", "-p", rustCrateName, "-j", rustBuildJobs])
+    doFirst {
+        // Prevent host-sysroot include paths (e.g. Homebrew/Nix/custom Linux sysroots) from
+        // leaking glibc/macOS headers into Android Bionic clang cross-compilation.
+        environment.remove("C_INCLUDE_PATH")
+        environment.remove("CPLUS_INCLUDE_PATH")
+        environment.remove("OBJC_INCLUDE_PATH")
+        // Strip local builder directory prefixes from compiled Rust panic/caller metadata
+        // (dynamically derived from CARGO_HOME and workspace location, zero hardcoded paths).
+        def cargoHomePath = new File(System.getenv("CARGO_HOME") ?: new File(userHome, ".cargo").path).canonicalPath
+        def repoPath = rustWorkspaceDir.canonicalPath
+        def repoParentPath = rustWorkspaceDir.canonicalFile.parentFile?.canonicalPath
+        def remapFlags = []
+        def existingEncoded = System.getenv("CARGO_ENCODED_RUSTFLAGS") ?: ""
+        def existingPlain = System.getenv("RUSTFLAGS") ?: ""
+        if (!existingEncoded.isEmpty()) {
+            remapFlags.addAll(existingEncoded.split("\u001f").findAll { !it.isEmpty() })
+        } else if (!existingPlain.isEmpty()) {
+            remapFlags.addAll(existingPlain.trim().split(/\s+/).findAll { !it.isEmpty() })
+        }
+        [[cargoHomePath, "/cargo"], [repoPath, "."], [repoParentPath, ".."]].each { pair ->
+            def src = pair[0]
+            def dst = pair[1]
+            if (src != null && !src.isEmpty() && src != dst) {
+                def flag = "--remap-path-prefix=${src}=${dst}"
+                if (!remapFlags.contains(flag)) {
+                    remapFlags.add(flag)
+                }
+            }
+        }
+        environment.remove("RUSTFLAGS")
+        environment("CARGO_ENCODED_RUSTFLAGS", remapFlags.join("\u001f"))
+        checkRustToolchain(abis)
+        // Drop engine builds of ABIs this build does not request: every ABI directory under
+        // build/rustJniLibs is packaged, so a stale x86_64 build would ship in an arm64 APK.
+        def outDir = rustJniLibsDir.get().asFile
+        if (outDir.isDirectory()) {
+            outDir.listFiles()?.each { child ->
+                if (child.isDirectory() && !abis.contains(child.name)) {
+                    child.deleteDir()
+                }
+            }
+        }
+    }
+}
+
+def hostSharedLibFileName = {
+    def osName = System.getProperty("os.name", "").toLowerCase()
+    if (osName.contains("win")) return "filmic_engine.dll"
+    if (osName.contains("mac")) return "libfilmic_engine.dylib"
+    return "libfilmic_engine.so"
+}
+
+def hostRustJniLibFile = new File(rustWorkspaceDir, "target/debug/${hostSharedLibFileName()}")
+
+def buildHostRustJniLib = tasks.register("buildHostRustJniLib", Exec) {
+    description = "Builds host lib${rustCrateName} with --features host-jni so JVM unit tests execute real Rust SSoT."
+    inputs.dir(new File(rustCrateDir, "src"))
+    inputs.dir(new File(rustWorkspaceDir, "crates"))
+    inputs.files(
+        new File(rustCrateDir, "Cargo.toml"),
+        new File(rustCrateDir, "build.rs"),
+        new File(rustWorkspaceDir, "Cargo.toml"),
+        new File(rustWorkspaceDir, "Cargo.lock"),
+    )
+    outputs.file(hostRustJniLibFile)
+    workingDir = rustWorkspaceDir
+    environment("PATH", augmentedRustPath.toString())
+    commandLine([cargoExecutable, "build", "--lib", "-p", rustCrateName, "--features", "host-jni", "-j", rustBuildJobs])
+}
+
+tasks.configureEach { task ->
+    if (task.name ==~ /test\w*UnitTest/) {
+        task.dependsOn(buildHostRustJniLib)
+        task.inputs.file(hostRustJniLibFile).withPathSensitivity(PathSensitivity.NAME_ONLY)
+    }
+    if (task.name ==~ /merge\w*JniLibFolders/) {
+        task.dependsOn(buildRustJniLibs)
+    }
+    if (task.name == "compileReleaseJavaWithJavac") {
+        def releaseRegistrantProvider = layout.buildDirectory.file(
+            "generated/release_plugin_registrant/io/flutter/plugins/GeneratedPluginRegistrant.java"
+        )
+        task.doFirst {
+            def isPackagingRelease = gradle.startParameter.taskNames.any {
+                it.contains("assembleRelease") || it.contains("bundleRelease") || it.contains("packageRelease")
+            }
+            def registrant = releaseRegistrantProvider.get().asFile
+            if (isPackagingRelease && !registrant.isFile()) {
+                throw new GradleException(
+                    "Generated release GeneratedPluginRegistrant.java is missing at ${registrant.absolutePath}! " +
+                    "Ensure `generateReleasePluginRegistrant` runs after `flutter pub get`."
+                )
+            }
+            if (registrant.isFile() && registrant.text.contains("IntegrationTestPlugin")) {
+                throw new GradleException(
+                    "Generated release GeneratedPluginRegistrant.java at ${registrant.absolutePath} " +
+                    "still references dev-only IntegrationTestPlugin! " +
+                    "Verify `.flutter-plugins-dependencies` and `generateReleasePluginRegistrant`."
+                )
+            }
+        }
+    }
+    if (task.name.contains("AarMetadata")) {
+        task.enabled = false
+    }
+}
+
+tasks.register("compileStableDebugKotlin") {
+    description = "Alias for compileDebugKotlin for unified cross-platform CI/eval scripts."
+    dependsOn("compileDebugKotlin")
+}
+
+flutter {
+    source = "../.."
+}

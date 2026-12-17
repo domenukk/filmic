@@ -1,0 +1,26 @@
+[package]
+name = "lens-optics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "SIMD optical finishing kernels (axial LoCA defringe, Nyquist moire filter, glass diffusion, veiling-glare dehaze) and Brown-Conrady inscribed-crop solver matched to WGSL shaders."
+readme = "README.md"
+keywords = ["optics", "chromatic-aberration", "distortion", "simd", "wgsl"]
+categories = ["multimedia::images", "graphics"]
+
+[lints]
+workspace = true
+
+[features]
+default = ["rayon"]
+rayon = ["dep:rayon"]
+
+[dependencies]
+thiserror = { workspace = true }
+wide = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rayon = { version = "1.12.0", optional = true }

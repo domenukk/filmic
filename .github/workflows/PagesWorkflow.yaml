@@ -1,0 +1,128 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  CARGO_BUILD_JOBS: "4"
+
+jobs:
+  choose_runner:
+    name: Choose Runner
+    uses: ./.github/workflows/ChooseRunner.yaml
+
+  build:
+    name: Build Landing Page & Web Studio
+    needs: choose_runner
+    runs-on: ${{ needs.choose_runner.outputs.chosen_runner }}
+    timeout-minutes: 45
+    steps:
+      - name: Checkout Filmic
+        uses: actions/checkout@v4
+
+      - name: Install Rust Toolchain (wasm32)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo & Target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-pages-wasm-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-pages-wasm-
+
+      - name: Resolve wasm-bindgen version
+        id: wbg
+        run: |
+          set -euo pipefail
+          WBG_VERSION="$(python3 -c "import re, pathlib; t = pathlib.Path('Cargo.lock').read_text(encoding='utf-8'); m = re.search(r'name = \"wasm-bindgen\"\nversion = \"([^\"]+)\"', t); assert m, 'wasm-bindgen missing from Cargo.lock'; print(m.group(1))")"
+          echo "version=${WBG_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache wasm-bindgen-cli
+        id: cache_wbg
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: ${{ runner.os }}-${{ runner.arch }}-wasm-bindgen-${{ steps.wbg.outputs.version }}
+
+      - name: Install wasm-bindgen-cli & binaryen
+        run: |
+          set -euo pipefail
+          if ! command -v wasm-opt >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends binaryen
+          fi
+          WBG_BIN="$HOME/.cargo/bin/wasm-bindgen"
+          if [ ! -x "$WBG_BIN" ] || ! "$WBG_BIN" --version 2>/dev/null | grep -Fxq "wasm-bindgen ${{ steps.wbg.outputs.version }}"; then
+            cargo install wasm-bindgen-cli --version "=${{ steps.wbg.outputs.version }}" --locked --force -j 4
+          fi
+
+      - name: Build Rust WASM Engine
+        run: |
+          set -euo pipefail
+          CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
+          REPO_DIR="$(pwd -P)"
+          REPO_PARENT_DIR="$(dirname "$REPO_DIR")"
+          UNIT_SEP=$'\x1f'
+          CARGO_ENCODED_RUSTFLAGS="-C${UNIT_SEP}target-feature=+simd128${UNIT_SEP}--remap-path-prefix=${CARGO_HOME_DIR}=/cargo${UNIT_SEP}--remap-path-prefix=${REPO_DIR}=.${UNIT_SEP}--remap-path-prefix=${REPO_PARENT_DIR}=.." \
+            CARGO_PROFILE_RELEASE_STRIP=none cargo build --release --lib --target wasm32-unknown-unknown -p filmic_engine -j 4
+          wasm-bindgen --target no-modules --out-dir flutter_app/web/pkg --out-name filmic_engine target/wasm32-unknown-unknown/release/filmic_engine.wasm
+          wasm-opt -O3 --enable-simd --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --strip-debug --strip-producers \
+            flutter_app/web/pkg/filmic_engine_bg.wasm -o flutter_app/web/pkg/filmic_engine_bg.wasm
+          python3 scripts/dev_tasks.py check-wasm-time-stretch
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Build Flutter Web Studio
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter build web --release --no-pub --no-wasm-dry-run --base-href "${{ steps.pages.outputs.base_path }}/app/"
+
+      - name: Assemble GitHub Pages Bundle
+        run: |
+          set -euo pipefail
+          python3 scripts/assemble_pages.py --out _site --base-path "${{ steps.pages.outputs.base_path }}"
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

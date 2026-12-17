@@ -1,0 +1,13 @@
+# Enable native WebAssembly 128-bit SIMD across all wasm32 builds (supported in Chrome 91+,
+# Safari 16.4+, Firefox 89+, and Edge 91+), hardware-accelerating JPEG XL (`jixel` + `jxl`)
+# and `wide::f32x8` imaging kernels on Web.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]
+
+# Pin the macOS minimum for every host build so plain `cargo build --release` and the Xcode
+# `scripts/embed_apple_rust.py macos` native slice share identical rustc env-deps and reuse one
+# `target/release` tree instead of rebuilding (~4 min) whenever the two workflows alternate.
+# Must equal `DEFAULT_MIN_MACOS` in `scripts/embed_apple_rust.py` and the Xcode project.
+# Ignored by non-Apple targets.
+[env]
+MACOSX_DEPLOYMENT_TARGET = "12.0"

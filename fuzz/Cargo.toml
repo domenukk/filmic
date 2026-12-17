@@ -1,0 +1,44 @@
+[workspace]
+
+[package]
+name = "filmic-fuzz"
+version = "1.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Standalone LibAFL + Nautilus grammar and binary fuzzing suite for Filmic media, DNG, LUT, and HDR crates."
+
+[dependencies]
+cube-lut = { path = "../crates/cube-lut" }
+dng-io = { path = "../crates/dng-io", features = ["jxl"] }
+gainmap-iso = { path = "../crates/gainmap-iso", default-features = false }
+img-codecs = { path = "../crates/img-codecs" }
+img-meta = { path = "../crates/img-meta" }
+raw-develop = { path = "../crates/raw-develop", default-features = false }
+libafl = { version = "0.16.1", default-features = false, features = [
+  "std",
+  "nautilus",
+  "rand_trait",
+  "serdeany_autoreg",
+] }
+libafl_bolts = { version = "0.16.1", default-features = false, features = [
+  "std",
+  "rand_trait",
+] }
+tempfile = "3.27"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+dead_code = "deny"
+unused_variables = "deny"
+unused_imports = "deny"
+unused_must_use = "deny"
+let_underscore = { level = "deny", priority = -1 }
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "WebWorker"],
+    "strict": true,
+    "noImplicitAny": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "outDir": "../../web",
+    "rootDir": ".",
+    "removeComments": false,
+    "skipLibCheck": true
+  },
+  "include": ["filmic_wasm_worker_types.d.ts", "filmic_wasm_worker.ts"]
+}

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0E0F13">
+  <meta name="description" content="Filmic — Film camera, 16-bit RAW darkroom, video grader, and CLI built in Rust and Vulkan/WebGPU.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none';">
+  <title>Filmic — Film Camera &amp; RAW Darkroom</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">
+      <img src="icon.png" alt="Filmic icon" width="28" height="28">
+      <span>Filmic</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="#features">Features</a>
+      <a href="#stocks">Stocks</a>
+      <a href="#frames">Frames</a>
+      <a href="#cli">CLI</a>
+      <a class="nav-github" href="https://github.com/domenukk/filmic">GitHub</a>
+      <a class="btn btn-primary btn-sm" href="app/">Open Web Studio</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="hero-text">
+          <h1>Film camera, RAW darkroom, and video lab.</h1>
+          <p class="lead">
+            One scene-referred <code>Linear Rec.2020</code> pipeline in Rust and Vulkan/WebGPU —
+            running on Android, iOS, macOS, Linux, Windows, the browser, and CLI.
+          </p>
+        </div>
+        <div class="actions">
+          <a class="btn btn-primary" href="app/">Open Web Studio</a>
+          <a class="btn btn-secondary" href="https://github.com/domenukk/filmic">View on GitHub</a>
+        </div>
+      </div>
+
+      <figure class="hero-stage">
+        <img
+          id="stage-img"
+          src="screenshots/web_filmlab_stocks.webp"
+          alt="Filmic Film Lab grading a RAW photo in Chrome 64"
+          width="1440"
+          height="900"
+        >
+        <figcaption class="stage-controls" role="tablist" aria-label="Workspace previews">
+          <button
+            type="button"
+            class="tab is-active"
+            role="tab"
+            aria-selected="true"
+            data-src="screenshots/web_filmlab_stocks.webp"
+            data-alt="Filmic Film Lab grading a RAW photo in Chrome 64"
+          >Film Stocks</button>
+          <button
+            type="button"
+            class="tab"
+            role="tab"
+            aria-selected="false"
+            data-src="screenshots/web_video_editor.webp"
+            data-alt="Filmic video timeline with trim, speed controls, and tone curve"
+          >Video Timeline</button>
+          <button
+            type="button"
+            class="tab"
+            role="tab"
+            aria-selected="false"
+            data-src="screenshots/web_perspective_grid.webp"
+            data-alt="Filmic optics and perspective tilt grid"
+          >Optics &amp; Tilt</button>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="features" class="section">
+      <h2>One engine everywhere</h2>
+      <div class="grid-3">
+        <div class="feature">
+          <h3>Camera &amp; Live Scopes</h3>
+          <p>Zero-copy Vulkan and WebGPU viewfinders, manual exposure dials, bounded auto-exposure, AF tracking, histogram, waveform, and <code>OKab</code> vectorscope.</p>
+        </div>
+        <div class="feature">
+          <h3>16-Bit RAW &amp; Video</h3>
+          <p>Bayer, Quad-Bayer, X-Trans, and DNG 1.4–1.7 with highlight recovery, wavelet denoising, local masks, 10-bit Log, and pitch-preserving <code>tonband</code> audio speed (<code>0.25×–4×</code>).</p>
+        </div>
+        <div class="feature">
+          <h3>Local &amp; Private</h3>
+          <p>Runs offline with zero external requests and zero tracking. Strict-allowlist <code>img-meta</code> scrubbing strips metadata from photos and streaming MP4/MOV/WebM before sharing.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="stocks" class="section">
+      <div class="section-head">
+        <h2>12 built-in film stocks</h2>
+        <p>Brand-free emulsions backed by algorithmic <code>33³</code> <code>.cube</code> LUTs and parametric sensitometry.</p>
+      </div>
+      <div class="media-frame">
+        <img
+          src="screenshots/stocks_contact_sheet.jpg"
+          alt="Six-up contact sheet comparing Standard, Golden 200, Chrome 64, Street Neg, Tungsten 800T, and Iron and Silver"
+          loading="lazy"
+          width="1968"
+          height="956"
+        >
+      </div>
+      <ul class="stock-list">
+        <li><span class="dot dot-st-100"></span><strong>Standard</strong> <code>ST-100</code></li>
+        <li><span class="dot dot-ns-160"></span><strong>Nostalgic Sun</strong> <code>NS-160</code></li>
+        <li><span class="dot dot-gd-200"></span><strong>Golden 200</strong> <code>GD-200</code></li>
+        <li><span class="dot dot-sn-160"></span><strong>Street Neg</strong> <code>SN-160</code></li>
+        <li><span class="dot dot-vv-400"></span><strong>Vivid 400</strong> <code>VV-400</code></li>
+        <li><span class="dot dot-ch-64"></span><strong>Chrome 64</strong> <code>CH-64</code></li>
+        <li><span class="dot dot-sm-800"></span><strong>Sunday Morning</strong> <code>SM-800</code></li>
+        <li><span class="dot dot-tg-800t"></span><strong>Tungsten 800T</strong> <code>TG-800T</code></li>
+        <li><span class="dot dot-cd-200"></span><strong>Digicam '05</strong> <code>CD-200</code></li>
+        <li><span class="dot is-mono"></span><strong>Iron &amp; Silver</strong> <code>IS-400</code></li>
+        <li><span class="dot is-mono"></span><strong>Classic B&amp;W</strong> <code>BW-100</code></li>
+        <li><span class="dot is-mono"></span><strong>Faded Newsprint</strong> <code>FN-400</code></li>
+      </ul>
+    </section>
+
+    <section id="frames" class="section">
+      <div class="section-head">
+        <h2>Frames &amp; mobile darkroom</h2>
+        <p>Resolution-independent print borders and 35mm rebates with embedded <code>.filmic</code> XMP recipes.</p>
+      </div>
+      <div class="gallery-2">
+        <figure class="gallery-item">
+          <img src="screenshots/frame_gallery_white.jpg" alt="Gallery white border export with Street Neg" loading="lazy" width="1440" height="1046">
+          <figcaption>Gallery White · <code>street-neg</code></figcaption>
+        </figure>
+        <figure class="gallery-item">
+          <img src="screenshots/frame_film_rebate_35mm.jpg" alt="35mm sprocketed film rebate export with Chrome 64" loading="lazy" width="1440" height="1096">
+          <figcaption>35mm Film Rebate · <code>chrome-64</code></figcaption>
+        </figure>
+      </div>
+      <div class="mobile-showcase">
+        <img src="screenshots/mobile_darkroom.webp" alt="Mobile darkroom view with sprocket filmstrip" loading="lazy" width="540" height="1168">
+        <div class="mobile-copy">
+          <h3>Built for phones, tablets, and desktop</h3>
+          <p>The Flutter UI stays thin over the shared Rust engine, adapting from single-hand phone shooting and foldable split layouts to desktop and browser grading.</p>
+          <a class="btn btn-secondary" href="app/">Try it in your browser</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="cli" class="section">
+      <div class="section-head">
+        <h2>CLI &amp; platforms</h2>
+        <p>Batch-develop RAW rolls and grade video from the terminal using the same engine.</p>
+      </div>
+      <div class="code-panel">
+        <button type="button" class="copy-btn" id="copy-cli">Copy</button>
+        <pre id="cli-code"><code>filmic develop photo.dng -p chrome-64 --frame-style film-rebate-35mm --strip-metadata -o out.jxl
+filmic batch ./raw_roll -o ./developed -p golden-200 -j 4
+filmic video develop clip.mp4 -o clean.mp4 -p tungsten-800t --speed 0.5 --strip-metadata</code></pre>
+      </div>
+      <div class="platforms">
+        <span>Web (WebGPU / WASM)</span>
+        <span>Android</span>
+        <span>iOS</span>
+        <span>macOS</span>
+        <span>Linux</span>
+        <span>Windows</span>
+        <span>CLI</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-links">
+      <a href="app/">Web Studio</a>
+      <a href="https://github.com/domenukk/filmic">GitHub</a>
+      <a href="https://github.com/domenukk/filmic/blob/main/docs/cli.md">CLI Reference</a>
+      <a href="https://github.com/domenukk/filmic/blob/main/docs/privacy-scrubbing.md">Privacy Spec</a>
+      <a href="https://github.com/domenukk/filmic/blob/main/PROJECT.md">Architecture</a>
+    </div>
+    <p class="credit">
+      Dual-licensed MIT OR Apache-2.0. Screenshots use <a href="https://raw.pixls.us/">raw.pixls.us</a> <a href="https://raw.pixls.us/getfile.php/1955/nice/Ricoh%20-%20GR%20II%20-%2012bit%20%283%3A2%29.DNG">sample #1955</a> (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a> public domain); icons are original project artwork.
+    </p>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
