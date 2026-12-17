@@ -44,7 +44,9 @@ class DisplayPostureNotifier extends Notifier<DisplayPosture> {
     }
     var disposed = false;
     _displayPostureChannel.setMethodCallHandler((call) async {
-      if (disposed || call.method != _methodOnDisplayPostureChanged) {
+      if (disposed ||
+          !ref.mounted ||
+          call.method != _methodOnDisplayPostureChanged) {
         return null;
       }
       final args = call.arguments;
@@ -65,7 +67,7 @@ class DisplayPostureNotifier extends Notifier<DisplayPosture> {
     try {
       final raw = await _displayPostureChannel
           .invokeMethod<Map<Object?, Object?>>(_methodGetDisplayPosture);
-      if (!isDisposed() && raw != null) {
+      if (!isDisposed() && ref.mounted && raw != null) {
         state = DisplayPosture.fromChannelMap(raw);
       }
     } on MissingPluginException {

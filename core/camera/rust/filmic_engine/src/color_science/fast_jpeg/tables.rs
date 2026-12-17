@@ -113,7 +113,7 @@ impl QuantTablePair {
                 let q_val = f32::from(natural_q[row_v * BLOCK_DIM + col_u]);
                 1.0 / (q_val * AAN_SCALE_FACTORS[row_v] * col_scale * FDCT_2D_DIVISOR)
             });
-            f32x8::new(lanes)
+            f32x8::from_array(lanes)
         });
 
         Self {

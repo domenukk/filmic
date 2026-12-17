@@ -431,7 +431,7 @@ fn fast_cbrt_nonneg_f32x8(x: f32x8) -> f32x8 {
     let pos_mask = x.simd_gt(f32x8::splat(1e-30));
     let safe_x = pos_mask.select(x, f32x8::ONE);
     let arr = safe_x.to_array();
-    let seed = f32x8::new([
+    let seed = f32x8::from_array([
         f32::from_bits(arr[0].to_bits() / 3 + 0x2a51_7d47),
         f32::from_bits(arr[1].to_bits() / 3 + 0x2a51_7d47),
         f32::from_bits(arr[2].to_bits() / 3 + 0x2a51_7d47),
@@ -584,9 +584,9 @@ impl AdvancedColorContext {
                 lb[lane] = self.u8_to_lin[usize::from(chunk[off + 2])];
             }
 
-            let vr = f32x8::new(lr);
-            let vg = f32x8::new(lg);
-            let vb = f32x8::new(lb);
+            let vr = f32x8::from_array(lr);
+            let vg = f32x8::from_array(lg);
+            let vb = f32x8::from_array(lb);
             let l_cone = (vr * m[0][0] + vg * m[0][1] + vb * m[0][2]).max(f32x8::ZERO);
             let m_cone = (vr * m[1][0] + vg * m[1][1] + vb * m[1][2]).max(f32x8::ZERO);
             let s_cone = (vr * m[2][0] + vg * m[2][1] + vb * m[2][2]).max(f32x8::ZERO);
@@ -703,9 +703,9 @@ impl AdvancedColorContext {
                 lb[lane] = bb * inv;
             }
 
-            let vr = f32x8::new(lr);
-            let vg = f32x8::new(lg);
-            let vb = f32x8::new(lb);
+            let vr = f32x8::from_array(lr);
+            let vg = f32x8::from_array(lg);
+            let vb = f32x8::from_array(lb);
             let l_cone = (vr * m[0][0] + vg * m[0][1] + vb * m[0][2]).max(f32x8::ZERO);
             let m_cone = (vr * m[1][0] + vg * m[1][1] + vb * m[1][2]).max(f32x8::ZERO);
             let s_cone = (vr * m[2][0] + vg * m[2][1] + vb * m[2][2]).max(f32x8::ZERO);

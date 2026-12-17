@@ -249,9 +249,9 @@ impl SpectralRbfCalibration {
                 }
                 continue;
             }
-            let red = f32x8::new(std::array::from_fn(|i| block[i][0]));
-            let green = f32x8::new(std::array::from_fn(|i| block[i][1]));
-            let blue = f32x8::new(std::array::from_fn(|i| block[i][2]));
+            let red = f32x8::from_array(std::array::from_fn(|i| block[i][0]));
+            let green = f32x8::from_array(std::array::from_fn(|i| block[i][1]));
+            let blue = f32x8::from_array(std::array::from_fn(|i| block[i][2]));
             let mut out_r = m00 * red + m01 * green + m02 * blue;
             let mut out_g = m10 * red + m11 * green + m12 * blue;
             let mut out_b = m20 * red + m21 * green + m22 * blue;
@@ -693,9 +693,9 @@ pub fn guard_out_of_locus_rec2020_in_place_simd(plane: &mut [[f32; RGB_CHANNELS]
         {
             continue;
         }
-        let s_r = w_scale * f32x8::new(std::array::from_fn(|i| block[i][0]));
-        let s_g = w_scale * f32x8::new(std::array::from_fn(|i| block[i][1]));
-        let s_b = w_scale * f32x8::new(std::array::from_fn(|i| block[i][2]));
+        let s_r = w_scale * f32x8::from_array(std::array::from_fn(|i| block[i][0]));
+        let s_g = w_scale * f32x8::from_array(std::array::from_fn(|i| block[i][1]));
+        let s_b = w_scale * f32x8::from_array(std::array::from_fn(|i| block[i][2]));
         let s_min = s_r.min(s_g).min(s_b);
         let s_peak = s_r.max(s_g).max(s_b);
         let s_y_anchor = (lr * s_r + lg * s_g + lb * s_b).max(lb * s_peak);

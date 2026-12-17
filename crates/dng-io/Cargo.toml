@@ -28,18 +28,18 @@ half = "2.7.1"
 img-meta = { workspace = true }
 jixel = { workspace = true, optional = true }
 jxl = { workspace = true, optional = true }
-rawloader = { version = "0.37.1", optional = true }
+rawloader = { version = "0.37.2", optional = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
 wide = { workspace = true }
-zune-jpeg = { version = "0.5.15", optional = true }
+zune-jpeg = { version = "0.5.17", optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rayon = { version = "1.12.0", optional = true }
 
 [dev-dependencies]
-kamadak-exif = "0.6.1"
-rawloader = "0.37.1"
+kamadak-exif = "0.6.2"
+rawloader = "0.37.2"
 tempfile = { workspace = true }
 tiff = "0.11.3"
 

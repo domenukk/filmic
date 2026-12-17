@@ -796,10 +796,13 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
     FrbPhotoEditDocument? editDocumentOverride,
     bool clearEditDocument = false,
   }) {
+    final session = _session;
     final current = _currentState.capturedRoll
         .where((record) => record.id == captureId)
         .firstOrNull;
-    if (current == null) return SynchronousFuture<void>(null);
+    if (session == null || current == null) {
+      return SynchronousFuture<void>(null);
+    }
     final linearRecipe = _sanitizeStillPhotoRecipe(recipe);
     final recordForDevelop = (cropFactor != null || lensFocalMm != null)
         ? current.copyWith(cropFactor: cropFactor, lensFocalMm: lensFocalMm)
@@ -809,8 +812,12 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
         'FilmicStudioController: redevelop of $captureId failed: '
         '${err is CaptureError ? describeCaptureError(err) : err}',
       );
+      final activeState = _stateForSessionOrNull(session);
+      if (activeState == null) {
+        return;
+      }
       _setState(
-        _currentState.copyWith(
+        activeState.copyWith(
           captureStatus: CaptureStatusFailed(
             errorMessage: FilmicErrorSanitizer.sanitize(err.toString()),
           ),
@@ -837,6 +844,7 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
         )
             .then<void>(
               (redeveloped) => _commitRedevelopedCapture(
+                session: session,
                 captureId: captureId,
                 recipe: linearRecipe,
                 stock: stock,
@@ -868,6 +876,7 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
   }
 
   Future<void> _commitRedevelopedCapture({
+    required Object session,
     required String captureId,
     required FilmRecipe recipe,
     required FilmStockPreset stock,
@@ -883,10 +892,12 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
     FrbPhotoEditDocument? editDocumentOverride,
     bool clearEditDocument = false,
   }) {
-    final idx = _currentState.capturedRoll
-        .indexWhere((record) => record.id == captureId);
+    final activeState = _stateForSessionOrNull(session);
+    if (activeState == null) return SynchronousFuture<void>(null);
+    final idx =
+        activeState.capturedRoll.indexWhere((record) => record.id == captureId);
     if (idx < 0) return SynchronousFuture<void>(null);
-    final latest = _currentState.capturedRoll[idx];
+    final latest = activeState.capturedRoll[idx];
     final updatedRecord = latest.copyWith(
       stockPreset: stock,
       recipeSnapshot: recipe,
@@ -908,17 +919,17 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
         fallbackNegativeSizeBytes: latest.summary.negativeSizeBytes,
       ),
     );
-    final updatedRoll = List<CapturedFrameRecord>.of(_currentState.capturedRoll)
+    final updatedRoll = List<CapturedFrameRecord>.of(activeState.capturedRoll)
       ..[idx] = updatedRecord;
     final keepInProgressStatus = _isCapturingStill ||
-        _currentState.inFlightCaptureFrameId != null ||
-        _currentState.captureStatus is CaptureStatusInProgress;
+        activeState.inFlightCaptureFrameId != null ||
+        activeState.captureStatus is CaptureStatusInProgress;
     _clearFramedPreviewCache();
     _setState(
-      _currentState.copyWith(
+      activeState.copyWith(
         capturedRoll: updatedRoll,
         captureStatus: keepInProgressStatus
-            ? _currentState.captureStatus
+            ? activeState.captureStatus
             : CaptureStatusSucceeded(
                 summary:
                     'Re-developed $captureId (${hasNegative ? "16-bit DNG" : "RGB"}) with ${recipe.name} in ${redeveloped.processingTimeMs.toStringAsFixed(1)} ms',
@@ -933,7 +944,7 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
           redeveloped.dngBytes != null && redeveloped.dngBytes!.isNotEmpty,
       autoSaveToLibrary: false,
     ).then<void>((_) {
-      if (_session == null) return null;
+      if (_stateForSessionOrNull(session) == null) return null;
       final tracked = trackedFutureOf();
       if (tracked != null &&
           identical(_inFlightCaptureFlushes[captureId], tracked)) {

@@ -51,7 +51,7 @@ extension FilmicStudioControllerExportRemovalAndMediaX
       return false;
     }
 
-    final rollDir = ref.read(storageLocationsProvider).rollDir;
+    final rollDir = _ref.read(storageLocationsProvider).rollDir;
     final safeStem = AppConstants.safeFileStem(clip.effectiveExportBasename);
     final secondaryPhotosUri = _sessionPhotosLibraryUris[clipId];
     final savedUris = _collectFilteredExportUris(
@@ -135,7 +135,7 @@ extension FilmicStudioControllerExportRemovalAndMediaX
       return false;
     }
 
-    final rollDir = ref.read(storageLocationsProvider).rollDir;
+    final rollDir = _ref.read(storageLocationsProvider).rollDir;
     final safeStem = AppConstants.safeFileStem(frame.effectiveExportBasename);
     final activeBundle = current.lastExportedBundle;
     final matchingBundle = (activeBundle != null &&
@@ -242,7 +242,7 @@ extension FilmicStudioControllerExportRemovalAndMediaX
         return removeCaptureExportById(frame.id);
       }
     }
-    final rollDir = ref.read(storageLocationsProvider).rollDir;
+    final rollDir = _ref.read(storageLocationsProvider).rollDir;
     var deletedExportFiles = 0;
     if (stem.isNotEmpty) {
       deletedExportFiles = await _recipeIo.deleteExportedFilesForStem(stem);

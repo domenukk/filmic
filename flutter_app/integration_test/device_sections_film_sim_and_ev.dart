@@ -16,6 +16,7 @@ import 'package:filmic/src/features/film_lab/film_lab_workspace.dart'
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'device_harness.dart';

@@ -74,7 +74,7 @@ libwebp-sys = { workspace = true, features = ["avx2"], optional = true }
 [dev-dependencies]
 image = { workspace = true }
 img-meta = { workspace = true }
-kamadak-exif = "0.6.1"
+kamadak-exif = "0.6.2"
 
 [[test]]
 name = "ab_img_codecs_oracle_test"

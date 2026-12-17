@@ -21,3 +21,4 @@ target
 *.dill
 flutter_app/web/pkg/
 /_site
+/dist

@@ -41,7 +41,7 @@ extension FilmicStudioControllerStorageMaintenanceX on FilmicStudioController {
     if (session == null || current == null) {
       return;
     }
-    final locations = ref.read(storageLocationsProvider);
+    final locations = _ref.read(storageLocationsProvider);
     final breakdown = await StorageMaintenanceService.computeBreakdown(
       locations: locations,
       activePhotos: current.capturedRoll,
@@ -71,7 +71,7 @@ extension FilmicStudioControllerStorageMaintenanceX on FilmicStudioController {
     if (session == null || current == null) {
       return 0;
     }
-    final locations = ref.read(storageLocationsProvider);
+    final locations = _ref.read(storageLocationsProvider);
     final protectedPaths = _collectProtectedInFlightPaths(current);
     final clearedBytes =
         await StorageMaintenanceService.clearTemporaryAndExportCaches(

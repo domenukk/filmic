@@ -10,6 +10,7 @@ import 'package:filmic/src/services/capture_roll_store.dart';
 import 'package:filmic/src/services/gps_location_service.dart';
 import 'package:filmic/src/services/storage_locations_io.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_support.dart';

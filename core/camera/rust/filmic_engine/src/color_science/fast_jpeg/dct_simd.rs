@@ -91,9 +91,9 @@ fn load_8px_ycbcr(rgb_row: &[u8], x0: usize, width: usize) -> (f32x8, f32x8, f32
         (r, g, b)
     };
 
-    let r = f32x8::new(r_arr);
-    let g = f32x8::new(g_arr);
-    let b = f32x8::new(b_arr);
+    let r = f32x8::from_array(r_arr);
+    let g = f32x8::from_array(g_arr);
+    let b = f32x8::from_array(b_arr);
 
     let y = r
         .mul_add(f32x8::splat(BT601_Y_R), g * f32x8::splat(BT601_Y_G))
@@ -195,7 +195,7 @@ pub(super) fn fdct_and_quantize_zigzag(
 fn horizontal_pair_average_row(v_left: f32x8, v_right: f32x8, quarter: f32x8) -> f32x8 {
     let l = v_left.to_array();
     let r = v_right.to_array();
-    f32x8::new([
+    f32x8::from_array([
         l[0] + l[1],
         l[2] + l[3],
         l[4] + l[5],

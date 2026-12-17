@@ -222,7 +222,7 @@ extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
     if (!_hasDirtyStudioSettings || _session == null) {
       return;
     }
-    final current = _currentStateOrNull;
+    final current = _currentStateOrNull ?? _lastCommittedState;
     if (current == null || current.rollRestore is RollRestoring) {
       return;
     }

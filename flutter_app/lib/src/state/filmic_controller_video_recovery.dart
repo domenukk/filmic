@@ -66,7 +66,7 @@ extension FilmicStudioControllerVideoRecoveryX on FilmicStudioController {
     if (cur == null) {
       return;
     }
-    final rollDir = ref.read(storageLocationsProvider).rollDir;
+    final rollDir = _ref.read(storageLocationsProvider).rollDir;
     final shutterInstant = _snapshotShutterInstant();
     final activeLutId = cur.activeSavedCubeLutId;
     final lutMix = (activeLutId != null || cur.customLutSummary != null)
@@ -176,7 +176,7 @@ extension FilmicStudioControllerVideoRecoveryX on FilmicStudioController {
     if (entry == null || !identical(_session, session)) {
       return false;
     }
-    final rollDir = ref.read(storageLocationsProvider).rollDir;
+    final rollDir = _ref.read(storageLocationsProvider).rollDir;
     final rollVideosDir = joinPlatformStoragePath(
       rollDir,
       StorageConstants.videoNegativesSubdir,
@@ -418,7 +418,7 @@ extension FilmicStudioControllerVideoRecoveryX on FilmicStudioController {
   /// capture cache into the roll's video folder, so Log originals and their
   /// developed positives survive for grading in post (`S7b`).
   Future<void> adoptPurgeableVideoFiles() async {
-    final directory = ref.read(storageLocationsProvider).videoNegativesDir;
+    final directory = _ref.read(storageLocationsProvider).videoNegativesDir;
     for (final clip in _currentState.capturedVideoClips) {
       final video = await _adoptPurgeableFile(clip.videoFilePath, directory);
       final developed =

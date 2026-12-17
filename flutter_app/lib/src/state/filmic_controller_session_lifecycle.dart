@@ -181,6 +181,7 @@ extension FilmicStudioControllerSessionLifecycleX on FilmicStudioController {
     flushPersistedStudioSettings();
     unawaited(flushPersistedCameraSession());
     _session = null;
+    _lastCommittedState = null;
     _activeVideoDevelopClipIds.clear();
     _inFlightResumePendingVideos = null;
     _inFlightReconcileCompletedVideos = null;

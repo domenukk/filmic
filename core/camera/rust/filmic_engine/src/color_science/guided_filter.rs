@@ -443,8 +443,8 @@ fn accumulate_row_delta_f64x4(col_sum: &mut [f64], add_row: &[f32], rem_row: &[f
     let simd_end = width & !3;
     let mut x = 0;
     while x < simd_end {
-        let cur = f64x4::new([col_sum[x], col_sum[x + 1], col_sum[x + 2], col_sum[x + 3]]);
-        let delta = f64x4::new([
+        let cur = f64x4::from_array([col_sum[x], col_sum[x + 1], col_sum[x + 2], col_sum[x + 3]]);
+        let delta = f64x4::from_array([
             f64::from(add_row[x]) - f64::from(rem_row[x]),
             f64::from(add_row[x + 1]) - f64::from(rem_row[x + 1]),
             f64::from(add_row[x + 2]) - f64::from(rem_row[x + 2]),
@@ -492,7 +492,7 @@ fn box_mean_vertical_sliding(
         let out_row = &mut out[y * width..(y + 1) * width];
         let mut x = 0;
         while x < simd_end {
-            let s = f64x4::new([col_sum[x], col_sum[x + 1], col_sum[x + 2], col_sum[x + 3]]);
+            let s = f64x4::from_array([col_sum[x], col_sum[x + 1], col_sum[x + 2], col_sum[x + 3]]);
             let scaled = (s * inv_vec).to_array();
             #[expect(
                 clippy::cast_possible_truncation,

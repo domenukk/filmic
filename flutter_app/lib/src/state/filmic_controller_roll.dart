@@ -505,7 +505,7 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
     if (!_hasDirtyCameraSession || _session == null) {
       return SynchronousFuture<void>(null);
     }
-    final current = _currentStateOrNull;
+    final current = _currentStateOrNull ?? _lastCommittedState;
     if (current == null) {
       return SynchronousFuture<void>(null);
     }

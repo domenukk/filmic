@@ -269,7 +269,7 @@ pub fn blend_rgba_lut_toward_identity_cached(
 
 fn blend_rgba_lut_toward_identity_simd(src: &[f32], dim: usize, t: f32) -> Vec<f32> {
     let inv_max = 1.0 / f32::from(u16::try_from(dim.saturating_sub(1)).unwrap_or(1));
-    let t_vec = f32x4::new([t, t, t, 1.0]);
+    let t_vec = f32x4::from_array([t, t, t, 1.0]);
     let mut out = vec![0.0_f32; src.len()];
     let mut idx = 0_usize;
     for b in 0..dim {
@@ -278,8 +278,8 @@ fn blend_rgba_lut_toward_identity_simd(src: &[f32], dim: usize, t: f32) -> Vec<f
             let fg = f32::from(u16::try_from(g).unwrap_or(0)) * inv_max;
             for r in 0..dim {
                 let fr = f32::from(u16::try_from(r).unwrap_or(0)) * inv_max;
-                let id = f32x4::new([fr, fg, fb, 1.0]);
-                let sample = f32x4::new([src[idx], src[idx + 1], src[idx + 2], 1.0]);
+                let id = f32x4::from_array([fr, fg, fb, 1.0]);
+                let sample = f32x4::from_array([src[idx], src[idx + 1], src[idx + 2], 1.0]);
                 let mixed = (id + (sample - id) * t_vec).to_array();
                 out[idx] = mixed[0];
                 out[idx + 1] = mixed[1];

@@ -13,6 +13,7 @@ import 'package:filmic/src/services/storage_locations_io.dart'
 import 'package:filmic/src/services/system_photo_library.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_support.dart';
@@ -379,7 +380,7 @@ void main() {
 
         final container1 = ProviderContainer(
           overrides: <Override>[
-            ...testStorageOverrides(locations),
+            storageOverride(locations),
             crossPlatformCameraServiceProvider.overrideWithValue(cam1),
             systemPhotoLibraryServiceProvider.overrideWithValue(lib1),
             gpsLocationOverride(mockGps),
@@ -482,7 +483,7 @@ void main() {
         final lib2 = _SpyVideoLibraryService(exportsDir: locations.exportsDir);
         final container2 = ProviderContainer(
           overrides: <Override>[
-            ...testStorageOverrides(locations),
+            storageOverride(locations),
             crossPlatformCameraServiceProvider.overrideWithValue(cam2),
             systemPhotoLibraryServiceProvider.overrideWithValue(lib2),
             gpsLocationOverride(mockGps),
@@ -615,7 +616,7 @@ void main() {
         final lib = _SpyVideoLibraryService(exportsDir: locations.exportsDir);
         final container = ProviderContainer(
           overrides: <Override>[
-            ...testStorageOverrides(locations),
+            storageOverride(locations),
             crossPlatformCameraServiceProvider.overrideWithValue(cam),
             systemPhotoLibraryServiceProvider.overrideWithValue(lib),
           ],
@@ -673,7 +674,7 @@ void main() {
         final lib = _SpyVideoLibraryService(exportsDir: locations.exportsDir);
         final container = ProviderContainer(
           overrides: <Override>[
-            ...testStorageOverrides(locations),
+            storageOverride(locations),
             crossPlatformCameraServiceProvider.overrideWithValue(cam),
             systemPhotoLibraryServiceProvider.overrideWithValue(lib),
           ],
@@ -731,7 +732,7 @@ void main() {
         final lib = _SpyVideoLibraryService(exportsDir: locations.exportsDir);
         final container = ProviderContainer(
           overrides: <Override>[
-            ...testStorageOverrides(locations),
+            storageOverride(locations),
             crossPlatformCameraServiceProvider.overrideWithValue(cam),
             systemPhotoLibraryServiceProvider.overrideWithValue(lib),
           ],
@@ -786,7 +787,7 @@ void main() {
         final lib1 = _SpyVideoLibraryService(exportsDir: locations.exportsDir);
         final container1 = ProviderContainer(
           overrides: <Override>[
-            ...testStorageOverrides(locations),
+            storageOverride(locations),
             crossPlatformCameraServiceProvider.overrideWithValue(cam1),
             systemPhotoLibraryServiceProvider.overrideWithValue(lib1),
           ],
@@ -811,7 +812,7 @@ void main() {
         final lib2 = _SpyVideoLibraryService(exportsDir: locations.exportsDir);
         final container2 = ProviderContainer(
           overrides: <Override>[
-            ...testStorageOverrides(locations),
+            storageOverride(locations),
             crossPlatformCameraServiceProvider.overrideWithValue(cam2),
             systemPhotoLibraryServiceProvider.overrideWithValue(lib2),
           ],
@@ -861,7 +862,7 @@ void main() {
         final lib = _SpyVideoLibraryService(exportsDir: locations.exportsDir);
         final container = ProviderContainer(
           overrides: <Override>[
-            ...testStorageOverrides(locations),
+            storageOverride(locations),
             crossPlatformCameraServiceProvider.overrideWithValue(cam),
             systemPhotoLibraryServiceProvider.overrideWithValue(lib),
           ],
@@ -1051,7 +1052,7 @@ void main() {
         final lib1 = _SpyVideoLibraryService(exportsDir: locations.exportsDir);
         final container1 = ProviderContainer(
           overrides: <Override>[
-            ...testStorageOverrides(locations),
+            storageOverride(locations),
             crossPlatformCameraServiceProvider.overrideWithValue(cam1),
             systemPhotoLibraryServiceProvider.overrideWithValue(lib1),
           ],
@@ -1092,7 +1093,7 @@ void main() {
         final lib2 = _SpyVideoLibraryService(exportsDir: locations.exportsDir);
         final container2 = ProviderContainer(
           overrides: <Override>[
-            ...testStorageOverrides(locations),
+            storageOverride(locations),
             crossPlatformCameraServiceProvider.overrideWithValue(cam2),
             systemPhotoLibraryServiceProvider.overrideWithValue(lib2),
           ],
@@ -1124,7 +1125,7 @@ void main() {
         final lib1 = _SpyVideoLibraryService(exportsDir: locations.exportsDir);
         final container1 = ProviderContainer(
           overrides: <Override>[
-            ...testStorageOverrides(locations),
+            storageOverride(locations),
             crossPlatformCameraServiceProvider.overrideWithValue(cam1),
             systemPhotoLibraryServiceProvider.overrideWithValue(lib1),
           ],
@@ -1174,7 +1175,7 @@ void main() {
         final lib2 = _SpyVideoLibraryService(exportsDir: locations.exportsDir);
         final container2 = ProviderContainer(
           overrides: <Override>[
-            ...testStorageOverrides(locations),
+            storageOverride(locations),
             crossPlatformCameraServiceProvider.overrideWithValue(cam2),
             systemPhotoLibraryServiceProvider.overrideWithValue(lib2),
           ],

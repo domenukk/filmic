@@ -10,6 +10,7 @@ import 'package:filmic/src/services/cross_platform_camera_service.dart'
 import 'package:filmic/src/services/haptic_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_support.dart';

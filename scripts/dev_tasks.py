@@ -181,6 +181,185 @@ def with_release_path_remap(
     return env
 
 
+WASM_TARGET_TRIPLE: Final[str] = "wasm32-unknown-unknown"
+WASM_SIMD_RUSTFLAGS: Final[tuple[str, ...]] = ("-C", "target-feature=+simd128")
+WASM_OPT_FLAGS: Final[tuple[str, ...]] = (
+    "-O3",
+    "--enable-simd",
+    "--enable-bulk-memory",
+    "--enable-nontrapping-float-to-int",
+    "--enable-sign-ext",
+    "--enable-mutable-globals",
+    "--strip-debug",
+    "--strip-producers",
+)
+WASM_OUTPUT_BASENAME: Final[str] = "filmic_engine"
+WASM_BG_FILENAME: Final[str] = "filmic_engine_bg.wasm"
+ENGINE_CRATE_NAME: Final[str] = "filmic_engine"
+CLI_BINARY_NAME: Final[str] = "filmic"
+CLI_FEATURE_NAME: Final[str] = "cli"
+MIN_PATH_NEEDLE_LEN: Final[int] = 6
+
+
+def find_builder_path_leaks(
+    artifact_path: Path,
+    *,
+    env: dict[str, str] | None = None,
+    repo_root: Path = REPO_ROOT,
+) -> list[str]:
+    """Scans a compiled artifact for unremapped home, workspace, or CARGO_HOME path prefixes."""
+    source_env = env if env is not None else os.environ
+    cargo_home = Path(source_env.get("CARGO_HOME") or (Path.home() / ".cargo")).resolve()
+    resolved_repo = repo_root.resolve()
+    candidates = (
+        str(resolved_repo),
+        str(resolved_repo.parent),
+        str(cargo_home),
+        str(Path.home().resolve()),
+    )
+    needles: list[str] = []
+    for raw in candidates:
+        normalized = raw.rstrip("/\\")
+        if len(normalized) >= MIN_PATH_NEEDLE_LEN and normalized not in needles:
+            needles.append(normalized)
+        posix = normalized.replace("\\", "/")
+        if len(posix) >= MIN_PATH_NEEDLE_LEN and posix not in needles:
+            needles.append(posix)
+    blob = artifact_path.read_bytes()
+    return [needle for needle in needles if needle.encode("utf-8") in blob]
+
+
+def _host_shared_lib_filename() -> str:
+    if sys.platform == "win32":
+        return f"{ENGINE_CRATE_NAME}.dll"
+    if sys.platform == "darwin":
+        return f"lib{ENGINE_CRATE_NAME}.dylib"
+    return f"lib{ENGINE_CRATE_NAME}.so"
+
+
+def _host_cli_filename() -> str:
+    return f"{CLI_BINARY_NAME}.exe" if sys.platform == "win32" else CLI_BINARY_NAME
+
+
+def _verify_artifact_clean(artifact_path: Path, env: dict[str, str]) -> int:
+    if not artifact_path.is_file():
+        return 0
+    leaks = find_builder_path_leaks(artifact_path, env=env)
+    if leaks:
+        print(
+            f"Builder path leak(s) detected in `{_display_repo_path(artifact_path)}`: {leaks}",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
+def cmd_build_rust_release(jobs: int, locked: bool = False) -> int:
+    env = with_release_path_remap(dict(os.environ))
+    cmd = ["cargo", "build", "--release"]
+    if locked:
+        cmd.append("--locked")
+    cmd.extend(["--lib", "-p", ENGINE_CRATE_NAME, "-j", str(jobs)])
+    rc = subprocess.run(cmd, cwd=REPO_ROOT, env=env, check=False).returncode
+    if rc != 0:
+        return rc
+    return _verify_artifact_clean(
+        REPO_ROOT / "target" / "release" / _host_shared_lib_filename(), env
+    )
+
+
+def cmd_build_rust_cli(jobs: int, locked: bool = False) -> int:
+    env = with_release_path_remap(dict(os.environ))
+    cmd = ["cargo", "build", "--release"]
+    if locked:
+        cmd.append("--locked")
+    cmd.extend(
+        [
+            "-p",
+            ENGINE_CRATE_NAME,
+            "--bin",
+            CLI_BINARY_NAME,
+            "--features",
+            CLI_FEATURE_NAME,
+            "-j",
+            str(jobs),
+        ]
+    )
+    rc = subprocess.run(cmd, cwd=REPO_ROOT, env=env, check=False).returncode
+    if rc != 0:
+        return rc
+    return _verify_artifact_clean(
+        REPO_ROOT / "target" / "release" / _host_cli_filename(), env
+    )
+
+
+def cmd_build_rust_web(
+    jobs: int,
+    locked: bool = False,
+    verify_stretch: bool = True,
+) -> int:
+    env = with_release_path_remap(dict(os.environ), extra_flags=WASM_SIMD_RUSTFLAGS)
+    env["CARGO_PROFILE_RELEASE_STRIP"] = "none"
+    cmd = ["cargo", "build", "--release"]
+    if locked:
+        cmd.append("--locked")
+    cmd.extend(
+        [
+            "--lib",
+            "--target",
+            WASM_TARGET_TRIPLE,
+            "-p",
+            ENGINE_CRATE_NAME,
+            "-j",
+            str(jobs),
+        ]
+    )
+    rc = subprocess.run(cmd, cwd=REPO_ROOT, env=env, check=False).returncode
+    if rc != 0:
+        return rc
+    raw_wasm = (
+        REPO_ROOT
+        / "target"
+        / WASM_TARGET_TRIPLE
+        / "release"
+        / f"{ENGINE_CRATE_NAME}.wasm"
+    )
+    rc = subprocess.run(
+        [
+            "wasm-bindgen",
+            "--target",
+            "no-modules",
+            "--out-dir",
+            str(WASM_PKG_DIR),
+            "--out-name",
+            WASM_OUTPUT_BASENAME,
+            str(raw_wasm),
+        ],
+        cwd=REPO_ROOT,
+        check=False,
+    ).returncode
+    if rc != 0:
+        return rc
+    bg_wasm = WASM_PKG_DIR / WASM_BG_FILENAME
+    wasm_opt_bin = shutil.which("wasm-opt")
+    if wasm_opt_bin:
+        rc = subprocess.run(
+            [wasm_opt_bin, *WASM_OPT_FLAGS, str(bg_wasm), "-o", str(bg_wasm)],
+            cwd=REPO_ROOT,
+            check=False,
+        ).returncode
+        if rc != 0:
+            return rc
+    else:
+        print("wasm-opt not found; skipping post-link optimization.")
+    rc = _verify_artifact_clean(bg_wasm, env)
+    if rc != 0:
+        return rc
+    if verify_stretch and shutil.which("node") and _resolve_tsc_command() is not None:
+        return cmd_check_wasm_time_stretch()
+    return 0
+
+
 def cmd_build_rust_android(abi: str, jobs: int) -> int:
     env = with_release_path_remap(resolve_android_ndk_env())
     return subprocess.run(
@@ -715,6 +894,19 @@ def main(argv: list[str] | None = None) -> int:
     )
     sub = parser.add_subparsers(dest="command", required=False)
 
+    p_rel = sub.add_parser("build-rust-release")
+    p_rel.add_argument("--jobs", type=int, default=4)
+    p_rel.add_argument("--locked", action="store_true")
+
+    p_cli = sub.add_parser("build-rust-cli")
+    p_cli.add_argument("--jobs", type=int, default=4)
+    p_cli.add_argument("--locked", action="store_true")
+
+    p_web_wasm = sub.add_parser("build-rust-web")
+    p_web_wasm.add_argument("--jobs", type=int, default=4)
+    p_web_wasm.add_argument("--locked", action="store_true")
+    p_web_wasm.add_argument("--skip-stretch-check", action="store_true")
+
     p_ndk = sub.add_parser("build-rust-android")
     p_ndk.add_argument("--abi", default="arm64-v8a")
     p_ndk.add_argument("--jobs", type=int, default=4)
@@ -792,6 +984,16 @@ def main(argv: list[str] | None = None) -> int:
         return _load_self_tests_module().run_all_self_tests()
     if args.command is None:
         parser.error("the following arguments are required: command")
+    if args.command == "build-rust-release":
+        return cmd_build_rust_release(args.jobs, locked=args.locked)
+    if args.command == "build-rust-cli":
+        return cmd_build_rust_cli(args.jobs, locked=args.locked)
+    if args.command == "build-rust-web":
+        return cmd_build_rust_web(
+            args.jobs,
+            locked=args.locked,
+            verify_stretch=not args.skip_stretch_check,
+        )
     if args.command == "build-rust-android":
         return cmd_build_rust_android(args.abi, args.jobs)
     if args.command == "rust-clippy":

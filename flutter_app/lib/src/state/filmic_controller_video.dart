@@ -503,7 +503,8 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
             _currentState.effectiveLiveOrCaptureRecipe,
           ),
           gps: captureGps,
-          outputDirectory: ref.read(storageLocationsProvider).videoNegativesDir,
+          outputDirectory:
+              _ref.read(storageLocationsProvider).videoNegativesDir,
           flashMode: _currentState.effectiveFlashMode,
           exposureTimeNsOverride: exposureTimeNsOverride,
           lock180ShutterAngle: proAngle == ProVideoShutterAngle.deg180,
@@ -663,7 +664,7 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
     final clipId = 'VID-${clipNumber.toString().padLeft(4, '0')}';
     final recordLog = _currentState.canEnableLogRecording &&
         _currentState.logRecordingEnabled;
-    final rollDir = ref.read(storageLocationsProvider).rollDir;
+    final rollDir = _ref.read(storageLocationsProvider).rollDir;
 
     final trackerPosterBmp =
         tracker != null && tracker.recordedFrameBmps.isNotEmpty

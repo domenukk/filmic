@@ -206,9 +206,14 @@ lint-sh:
 build-rust:
     cargo build -p filmic_engine -j 4
 
-# Build the Rust camera engine shared library (host Release)
+# Build the Rust camera engine shared library (host Release, path-remapped)
+[windows]
 build-rust-release:
-    cargo build --release -p filmic_engine -j 4
+    python scripts/dev_tasks.py build-rust-release --jobs 4
+
+[unix]
+build-rust-release:
+    python3 scripts/dev_tasks.py build-rust-release --jobs 4
 
 # Cross-compile the Rust camera engine for Android (`arm64-v8a` or `x86_64`) via `cargo-ndk`
 [windows]
@@ -237,18 +242,14 @@ build-rust-windows:
 build-rust-linux:
     cargo build --release -p filmic_engine -j 4
 
-# Build the Rust camera engine for Web (`wasm32-unknown-unknown` + `wasm-bindgen` + optional `wasm-opt`)
+# Build the Rust camera engine for Web (`wasm32-unknown-unknown` + SIMD128 + path remap + `wasm-bindgen` + `wasm-opt`)
 [unix]
 build-rust-web:
-    CARGO_PROFILE_RELEASE_STRIP=none cargo build --release --lib --target wasm32-unknown-unknown -p filmic_engine -j 4
-    wasm-bindgen --target no-modules --out-dir flutter_app/web/pkg --out-name filmic_engine target/wasm32-unknown-unknown/release/filmic_engine.wasm
-    if command -v wasm-opt >/dev/null 2>&1; then wasm-opt -O3 --enable-simd --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --strip-debug --strip-producers flutter_app/web/pkg/filmic_engine_bg.wasm -o flutter_app/web/pkg/filmic_engine_bg.wasm; else echo "wasm-opt not found; skipping post-link optimization."; fi
+    python3 scripts/dev_tasks.py build-rust-web --jobs 4
 
 [windows]
 build-rust-web:
-    set CARGO_PROFILE_RELEASE_STRIP=none && cargo build --release --lib --target wasm32-unknown-unknown -p filmic_engine -j 4
-    wasm-bindgen --target no-modules --out-dir flutter_app/web/pkg --out-name filmic_engine target/wasm32-unknown-unknown/release/filmic_engine.wasm
-    @where wasm-opt >nul 2>nul & if errorlevel 1 (echo wasm-opt not found; skipping post-link optimization.) else (wasm-opt -O3 --enable-simd --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --strip-debug --strip-producers flutter_app/web/pkg/filmic_engine_bg.wasm -o flutter_app/web/pkg/filmic_engine_bg.wasm)
+    python scripts/dev_tasks.py build-rust-web --jobs 4
 
 # Build the Flutter camera app (Debug APK; auto-detects connected device ABI or defaults to android-arm64)
 [windows]
@@ -786,11 +787,16 @@ rust-test:
 
 # Run the `filmic` command-line darkroom tool
 cli *ARGS:
-    cargo run --release -p filmic_engine --bin filmic -- {{ ARGS }}
+    cargo run --release -p filmic_engine --bin filmic --features cli -- {{ ARGS }}
 
-# Build the standalone `filmic` CLI executable
+# Build the standalone `filmic` CLI executable (path-remapped)
+[windows]
 build-cli:
-    cargo build --release -p filmic_engine --bin filmic -j 4
+    python scripts/dev_tasks.py build-rust-cli --jobs 4
+
+[unix]
+build-cli:
+    python3 scripts/dev_tasks.py build-rust-cli --jobs 4
 
 # Run Android Kotlin Debug & Release unit tests
 [windows]
@@ -857,3 +863,70 @@ raw-corpus-sheet:
 # Run the opt-in real-world RAW corpus IQ & GPU/CPU parity test against `captures/raw_corpus`
 test-raw-corpus:
     FILMIC_REAL_RAW_CORPUS="{{ justfile_directory() }}/captures/raw_corpus" cargo test -p filmic_engine --release --test real_raw_corpus_test -j 4 -- --nocapture --test-threads=1
+
+# ---- Release Automation ----------------------------------------------------
+
+# Print the current workspace release version from `Cargo.toml`
+[group('release')]
+release-version:
+    @python3 -B scripts/release.py version
+
+# Verify installed `rustc` satisfies the workspace MSRV in `Cargo.toml`
+[group('release')]
+check-msrv:
+    python3 -B scripts/release.py check-msrv
+
+# Verify version parity, dual-license mirrors, FRB pins, zero `[patch]`, and crate metadata
+[group('release')]
+check-versions:
+    python3 -B scripts/release.py check-versions
+
+# Mirror root `LICENSE-MIT` and `LICENSE-APACHE` into all publishable `crates/*`
+[group('release')]
+sync-licenses:
+    python3 -B scripts/release.py sync-licenses
+
+# Print topological crates.io publish waves (pass `--check-crates-io` to query live registry status)
+[group('release')]
+release-plan *ARGS:
+    python3 -B scripts/release.py plan {{ ARGS }}
+
+# Bump version across Cargo manifests, `flutter_app/pubspec.yaml`, and lockfiles
+[group('release')]
+bump NEW_VERSION *ARGS:
+    python3 -B scripts/release.py bump "{{ NEW_VERSION }}" {{ ARGS }}
+
+# Package all publishable crates offline, audit tarballs, and verify unpacked compilation
+[group('release')]
+publish-dry-run *ARGS:
+    python3 -B scripts/release.py publish-dry-run {{ ARGS }}
+
+# Publish publishable workspace crates to crates.io in topological wave order (resumable, 429-safe)
+[group('release')]
+publish *ARGS:
+    python3 -B scripts/release.py publish {{ ARGS }}
+
+# Build path-remapped release binaries + WASM + APK (pass `--aab` for Play Store bundle) into `dist/` with SHA-256 sums
+[group('release')]
+release-artifacts *ARGS:
+    python3 -B scripts/release.py build-artifacts {{ ARGS }}
+
+# Full local pre-release verification gate (hygiene, fmt, clippy, doc, Rust/Kotlin/Flutter tests, unpacked crate check)
+[group('release')]
+release-check *ARGS:
+    python3 -B scripts/release.py check {{ ARGS }}
+
+# Create annotated git tag `v<version>` from a clean working tree (does not push)
+[group('release')]
+release-tag *ARGS:
+    python3 -B scripts/release.py tag {{ ARGS }}
+
+# Create annotated git tag `v<version>` (if absent) and push branch + tag to `origin`
+[group('release')]
+release-push *ARGS:
+    python3 -B scripts/release.py tag --push {{ ARGS }}
+
+# End-to-end release: verify (`release-check`), build `dist/` artifacts, publish crates in wave order, tag & push (pass `--dry-run`, `--skip-publish`, `--skip-push`, `--skip-artifacts`, or `--aab`)
+[group('release')]
+release *ARGS:
+    python3 -B scripts/release.py release {{ ARGS }}

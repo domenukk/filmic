@@ -5,6 +5,7 @@ import 'package:filmic/src/core/constants/s92_ui_simplification_constants.dart';
 import 'package:filmic/src/features/film_lab/film_recipe_shelves.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_support.dart';

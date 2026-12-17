@@ -424,8 +424,11 @@ extension FilmicStudioControllerOpticsActionsX on FilmicStudioController {
     _cameraControlsSyncQueued = true;
     scheduleMicrotask(() {
       _cameraControlsSyncQueued = false;
+      if (_session == null) {
+        return;
+      }
       final current = _currentStateOrNull;
-      if (_session == null || current == null) {
+      if (current == null) {
         return;
       }
       final config = _cameraControlsConfigFor(current);

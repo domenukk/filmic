@@ -150,8 +150,9 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         // Only ABIs with a Rust engine build for the requested target platform are packaged;
-        // any other ABI would either bloat the APK or crash at RustLib.init.
+        // clear any plugin-populated defaults first so single-ABI APKs stay exact.
         ndk {
+            abiFilters.clear()
             abiFilters.addAll(requestedRustAbis())
         }
     }

@@ -246,6 +246,7 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
   late SystemPhotoLibraryService _systemPhotoLibraryService;
   late GpsLocationService _gpsLocationService;
   int _captureCounter = 1;
+  FilmicStudioState? _lastCommittedState;
   Future<void>? _rollRestoreGate;
   int _preRestoreFrameOffset = 0;
   final Set<int> _unshiftedPreRestoreNumbers = <int>{};
@@ -828,6 +829,7 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
       unawaited(_connectLiveCameraOnBoot(session));
     });
 
+    _lastCommittedState = initialState;
     return initialState;
   }
 
@@ -899,6 +901,9 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
   }
 
   FilmicStudioState? get _currentStateOrNull {
+    if (!ref.mounted) {
+      return null;
+    }
     try {
       return state;
     } on StateError {
@@ -907,7 +912,7 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
   }
 
   FilmicStudioState? _stateForSessionOrNull(Object? session) =>
-      session != null && identical(_session, session)
+      session != null && identical(_session, session) && ref.mounted
           ? _currentStateOrNull
           : null;
 
@@ -934,6 +939,7 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
       }
     }
     super.state = effectiveNext;
+    _lastCommittedState = effectiveNext;
     _scheduleCameraControlsSyncIfNeeded(prev, effectiveNext);
     if (prev != null && prev.activeWorkspace != effectiveNext.activeWorkspace) {
       unawaited(
@@ -959,6 +965,8 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
     _syncErrorStatusResetTimer(effectiveNext.captureStatus);
     _syncBackgroundProcessingPauseState();
   }
+
+  Ref get _ref => ref;
 
   void _setState(FilmicStudioState next) {
     state = next;

@@ -21,6 +21,7 @@ import 'package:filmic/src/services/system_photo_library.dart';
 import 'package:filmic/src/state/filmic_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_support.dart';
@@ -589,7 +590,7 @@ void main() {
         );
         final container = ProviderContainer(
           overrides: <Override>[
-            ...testStorageOverrides(locations),
+            storageOverride(locations),
             crossPlatformCameraServiceProvider.overrideWithValue(cam),
             systemPhotoLibraryServiceProvider.overrideWithValue(lib),
           ],
@@ -674,7 +675,7 @@ void main() {
         );
         final container = ProviderContainer(
           overrides: <Override>[
-            ...testStorageOverrides(locations),
+            storageOverride(locations),
             crossPlatformCameraServiceProvider.overrideWithValue(cam),
             systemPhotoLibraryServiceProvider.overrideWithValue(lib),
           ],

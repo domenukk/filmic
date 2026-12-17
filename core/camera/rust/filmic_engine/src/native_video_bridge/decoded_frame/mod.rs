@@ -695,8 +695,8 @@ fn bilinear_channel_simd(
     let [tl, tr, bl, br] = corners;
     let [fx, rem_col] = col_weights;
     let [fy, rem_row] = row_weights;
-    let top = f32x8::new(tl).mul_add(rem_col, f32x8::new(tr) * fx);
-    let bot = f32x8::new(bl).mul_add(rem_col, f32x8::new(br) * fx);
+    let top = f32x8::from_array(tl).mul_add(rem_col, f32x8::from_array(tr) * fx);
+    let bot = f32x8::from_array(bl).mul_add(rem_col, f32x8::from_array(br) * fx);
     let val = top
         .mul_add(rem_row, bot * fy)
         .max(f32x8::ZERO)
@@ -726,7 +726,7 @@ fn sample_reframe_row_simd(
         let mut rem_col_arr = [0.0_f32; REFRAME_SIMD_LANES];
         fx_arr.copy_from_slice(&taps.fx[dx..dx + REFRAME_SIMD_LANES]);
         rem_col_arr.copy_from_slice(&taps.rem_col[dx..dx + REFRAME_SIMD_LANES]);
-        let col_weights = [f32x8::new(fx_arr), f32x8::new(rem_col_arr)];
+        let col_weights = [f32x8::from_array(fx_arr), f32x8::from_array(rem_col_arr)];
 
         let mut tl = [[0.0_f32; REFRAME_SIMD_LANES]; RGB_CHANNELS];
         let mut tr = [[0.0_f32; REFRAME_SIMD_LANES]; RGB_CHANNELS];

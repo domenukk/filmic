@@ -12,6 +12,7 @@ import 'package:filmic/src/services/storage_locations_io.dart';
 import 'package:filmic/src/services/system_photo_library_io.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Prefix of the per-test temporary storage root.
@@ -143,10 +144,15 @@ Override gpsLocationOverride(GpsLocationService service) =>
 
 /// A container backed by temporary storage (or [locations] when given, e.g.
 /// to simulate an app restart on the same storage). Disposed at test end.
+///
+/// Set [includeDefaultPhotoLibrary] to `false` when [extraOverrides] supplies a
+/// custom `systemPhotoLibraryServiceProvider` override (Riverpod 3 forbids
+/// duplicate provider overrides in the same container).
 ProviderContainer createTestContainer({
   StorageLocations? locations,
   List<Override> extraOverrides = const <Override>[],
   bool installCameraMock = true,
+  bool includeDefaultPhotoLibrary = true,
 }) {
   if (installCameraMock) {
     installDefaultMockCameraChannel(onlyIfUnset: true);
@@ -155,7 +161,8 @@ ProviderContainer createTestContainer({
   final container = ProviderContainer(
     overrides: <Override>[
       storageOverride(effectiveLocations),
-      systemPhotoLibraryOverride(effectiveLocations),
+      if (includeDefaultPhotoLibrary)
+        systemPhotoLibraryOverride(effectiveLocations),
       ...extraOverrides,
     ],
   );

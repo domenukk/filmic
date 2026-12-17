@@ -14,6 +14,7 @@ import 'package:filmic/src/services/system_photo_library_io.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_support.dart';
@@ -441,6 +442,7 @@ void main() {
         final androidLocations = createTestStorageLocations();
         final androidContainer = createTestContainer(
           locations: androidLocations,
+          includeDefaultPhotoLibrary: false,
           extraOverrides: <Override>[
             systemPhotoLibraryServiceProvider.overrideWithValue(
               SystemPhotoLibraryService(
@@ -522,6 +524,7 @@ void main() {
             .setMockMethodCallHandler(mobileChannel, null));
 
         final mobileContainer = createTestContainer(
+          includeDefaultPhotoLibrary: false,
           extraOverrides: <Override>[
             systemPhotoLibraryServiceProvider.overrideWithValue(
               SystemPhotoLibraryService(

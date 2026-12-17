@@ -11,7 +11,7 @@ members = [
   "crates/raw-develop",
   "crates/yuv-log",
 ]
-resolver = "2"
+resolver = "3"
 
 [workspace.package]
 version = "1.0.0"
@@ -52,7 +52,7 @@ wgpu = { version = "30.0.2", default-features = false, features = [
   "webgpu",
   "fragile-send-sync-non-atomic-wasm",
 ] }
-wide = "1.7.1"
+wide = "1.8.0"
 flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 image = { version = "0.25.10", default-features = false, features = [
   "bmp",
@@ -63,7 +63,7 @@ image = { version = "0.25.10", default-features = false, features = [
 ] }
 jpeg-encoder = { version = "0.7.1", features = ["simd"] }
 md-5 = "0.11.0"
-moxcms = "0.8.1"
+moxcms = "0.8.2"
 png = "0.18.1"
 qrcode = { version = "0.15.0", default-features = false }
 rqrr = { version = "0.11.0", default-features = false }
@@ -97,7 +97,7 @@ img-codecs = { version = "1.0.0", path = "crates/img-codecs" }
 img-meta = { version = "1.0.0", path = "crates/img-meta" }
 lens-optics = { version = "1.0.0", path = "crates/lens-optics" }
 raw-develop = { version = "1.0.0", path = "crates/raw-develop" }
-tonband = { version = "0.2.0", default-features = false, features = [
+tonband = { version = "0.2.1", default-features = false, features = [
   "time-stretch",
 ] }
 yuv-log = { version = "1.0.0", path = "crates/yuv-log" }

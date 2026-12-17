@@ -64,7 +64,7 @@ pub fn compute_pcm16_amplitude_le(pcm: &[u8]) -> Pcm16Amplitude {
     let mut peak_vec = i32x8::ZERO;
     let (simd_chunks, tail_bytes) = pcm.as_chunks::<SIMD_BYTES>();
     for block in simd_chunks {
-        let samples = i32x8::new([
+        let samples = i32x8::from_array([
             i32::from(i16::from_le_bytes([block[0], block[1]])),
             i32::from(i16::from_le_bytes([block[2], block[3]])),
             i32::from(i16::from_le_bytes([block[4], block[5]])),

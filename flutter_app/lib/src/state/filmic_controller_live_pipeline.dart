@@ -12,7 +12,7 @@ class CameraThermalPressureNotifier extends Notifier<CameraThermalPressure> {
   CameraThermalPressure build() => CameraThermalPressure.nominal;
 
   void setPressure(CameraThermalPressure next) {
-    if (state == next) {
+    if (!ref.mounted || state == next) {
       return;
     }
     state = next;
@@ -29,15 +29,16 @@ final Expando<StreamSubscription<CameraThermalPressure>>
 /// latest-wins frame development pipeline for [FilmicStudioController].
 extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
   /// Latest device thermal & camera system pressure state.
-  CameraThermalPressure get thermalPressure =>
-      ref.read(cameraThermalPressureProvider);
+  CameraThermalPressure get thermalPressure => _ref.mounted
+      ? _ref.read(cameraThermalPressureProvider)
+      : CameraThermalPressure.nominal;
 
   /// Updates the active thermal pressure state when this controller session is live.
   void updateThermalPressure(CameraThermalPressure pressure) {
-    if (_session == null) {
+    if (_session == null || !_ref.mounted) {
       return;
     }
-    ref.read(cameraThermalPressureProvider.notifier).setPressure(pressure);
+    _ref.read(cameraThermalPressureProvider.notifier).setPressure(pressure);
   }
 
   /// Returns `true` when the active live viewfinder or Film Lab requires an
@@ -179,8 +180,8 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
       return;
     }
     final latest = _cameraService.latestThermalPressure;
-    if (latest != ref.read(cameraThermalPressureProvider)) {
-      ref.read(cameraThermalPressureProvider.notifier).setPressure(latest);
+    if (latest != _ref.read(cameraThermalPressureProvider)) {
+      _ref.read(cameraThermalPressureProvider.notifier).setPressure(latest);
     }
     _thermalPressureSubscriptions[this] =
         _cameraService.thermalPressureStream.listen(

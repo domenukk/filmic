@@ -526,7 +526,7 @@ extension FilmicStudioControllerPhotoImportX on FilmicStudioController {
     final displayName = (fileName != null && fileName.trim().isNotEmpty)
         ? fileName.trim()
         : trimmed.replaceAll(r'\', '/').split('/').last;
-    final rollVideosDir = ref.read(storageLocationsProvider).videoNegativesDir;
+    final rollVideosDir = _ref.read(storageLocationsProvider).videoNegativesDir;
     final ext = _sanitizeImportedVideoExtension(displayName);
     final stagedName =
         'imported_video_${DateTime.now().toUtc().microsecondsSinceEpoch}$ext';
@@ -572,7 +572,7 @@ extension FilmicStudioControllerPhotoImportX on FilmicStudioController {
     if (bytes.isEmpty || _session == null) {
       return false;
     }
-    final rollVideosDir = ref.read(storageLocationsProvider).videoNegativesDir;
+    final rollVideosDir = _ref.read(storageLocationsProvider).videoNegativesDir;
     final ext = _sanitizeImportedVideoExtension(fileName);
     final stagedName =
         'imported_video_${DateTime.now().toUtc().microsecondsSinceEpoch}$ext';

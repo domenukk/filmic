@@ -26,6 +26,7 @@ use crate::{
 };
 
 const MILLIS_PER_SECOND_F64: f64 = 1_000.0;
+const MICROS_PER_MILLI_U64: u64 = 1_000;
 const MICROS_PER_SECOND_F64: f64 = 1_000_000.0;
 const DEFAULT_RETIMED_AUDIO_BITRATE: &str = "192k";
 const DEFAULT_AUDIO_SAMPLE_RATE_HZ: u32 = 48_000;
@@ -74,6 +75,7 @@ struct ProbedVideoStream {
     fps: f64,
     nb_frames: Option<u64>,
     duration_ms: Option<u64>,
+    video_stream_duration_ms: Option<u64>,
     pix_fmt: String,
     color_transfer: String,
     has_audio: bool,
@@ -228,36 +230,36 @@ fn probe_video_stream(input_path: &Path) -> Result<ProbedVideoStream, String> {
             Ok(count) if count > 0 => Some(count),
             Ok(_) | Err(_) => None,
         });
-    let duration_ms = video
+    let derived_video_duration_ms = nb_frames.and_then(|count| {
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "frame counts fit within f64 mantissa precision"
+        )]
+        let ms = ((count as f64) / fps * MILLIS_PER_SECOND_F64).round();
+        if ms.is_finite() && ms >= 1.0 {
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "positive finite derived video duration fits in u64"
+            )]
+            Some(ms as u64)
+        } else {
+            None
+        }
+    });
+    let video_stream_duration_ms = video
         .duration
         .as_deref()
         .and_then(parse_duration_ms)
-        .or(format_duration_ms)
-        .or_else(|| {
-            nb_frames.and_then(|count| {
-                #[expect(
-                    clippy::cast_precision_loss,
-                    reason = "frame counts fit within f64 mantissa precision"
-                )]
-                let ms = ((count as f64) / fps * MILLIS_PER_SECOND_F64).round();
-                if ms.is_finite() && ms >= 1.0 {
-                    #[expect(
-                        clippy::cast_possible_truncation,
-                        clippy::cast_sign_loss,
-                        reason = "positive finite derived video duration fits in u64"
-                    )]
-                    Some(ms as u64)
-                } else {
-                    None
-                }
-            })
-        });
+        .or(derived_video_duration_ms);
+    let duration_ms = video_stream_duration_ms.or(format_duration_ms);
     Ok(ProbedVideoStream {
         width,
         height,
         fps,
         nb_frames,
         duration_ms,
+        video_stream_duration_ms,
         pix_fmt: video.pix_fmt.unwrap_or_default(),
         color_transfer: video.color_transfer.unwrap_or_default(),
         has_audio,
@@ -277,16 +279,28 @@ fn write_f32le_samples(writer: &mut BufWriter<File>, samples: &[f32]) -> Result<
 
 fn resolve_audio_decode_duration_secs(
     trim_range: ParsedVideoTrimRangeUs,
+    video_stream_duration_ms: Option<u64>,
     max_frames: Option<u64>,
     source_fps: f64,
 ) -> Option<f64> {
+    let start_us = trim_range.start_us.max(0);
     let trim_secs = trim_range.end_us.map(|end_us| {
-        let span_us = end_us.saturating_sub(trim_range.start_us.max(0)).max(1);
+        let span_us = end_us.saturating_sub(start_us).max(1);
         #[expect(
             clippy::cast_precision_loss,
             reason = "trim span in microseconds fits cleanly within f64 precision"
         )]
         let secs = (span_us as f64) / MICROS_PER_SECOND_F64;
+        secs
+    });
+    let video_stream_secs = video_stream_duration_ms.map(|dur_ms| {
+        let dur_us = i64::try_from(dur_ms.saturating_mul(MICROS_PER_MILLI_U64)).unwrap_or(i64::MAX);
+        let remaining_us = dur_us.saturating_sub(start_us).max(1);
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "video stream span in microseconds fits cleanly within f64 precision"
+        )]
+        let secs = (remaining_us as f64) / MICROS_PER_SECOND_F64;
         secs
     });
     let frame_cap_secs = max_frames.and_then(|limit| {
@@ -301,12 +315,10 @@ fn resolve_audio_decode_duration_secs(
             None
         }
     });
-    match (trim_secs, frame_cap_secs) {
-        (Some(a), Some(b)) => Some(a.min(b)),
-        (Some(a), None) => Some(a),
-        (None, Some(b)) => Some(b),
-        (None, None) => None,
-    }
+    [trim_secs, video_stream_secs, frame_cap_secs]
+        .into_iter()
+        .flatten()
+        .reduce(f64::min)
 }
 
 fn spawn_audio_f32le_decoder(
@@ -372,7 +384,12 @@ fn retime_audio_with_tonband(
     )
     .map_err(|err| format!("failed initializing tonband audio stretch session: {err}"))?;
 
-    let max_decode_secs = resolve_audio_decode_duration_secs(trim_range, max_frames, probed.fps);
+    let max_decode_secs = resolve_audio_decode_duration_secs(
+        trim_range,
+        probed.video_stream_duration_ms,
+        max_frames,
+        probed.fps,
+    );
     let mut dec = spawn_audio_f32le_decoder(input_path, sr, ch, trim_range, max_decode_secs)?;
     let mut stdout = dec
         .stdout
@@ -901,4 +918,44 @@ pub(super) fn develop_with_ffmpeg(
         bytes_written,
         elapsed_ms: stopwatch.elapsed_ms(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn audio_decode_duration_caps_to_tightest_of_trim_video_stream_and_frame_limit() {
+        let untrimmed = ParsedVideoTrimRangeUs::default();
+        assert_eq!(
+            resolve_audio_decode_duration_secs(untrimmed, Some(2_000), None, 24.0),
+            Some(2.0)
+        );
+        assert_eq!(
+            resolve_audio_decode_duration_secs(untrimmed, Some(2_000), Some(12), 24.0),
+            Some(0.5)
+        );
+        let start_only = ParsedVideoTrimRangeUs {
+            start_us: 500_000,
+            end_us: None,
+            playback_speed: 2.0,
+        };
+        assert_eq!(
+            resolve_audio_decode_duration_secs(start_only, Some(2_000), None, 24.0),
+            Some(1.5)
+        );
+        let trimmed = ParsedVideoTrimRangeUs {
+            start_us: 500_000,
+            end_us: 1_250_000.into(),
+            playback_speed: 2.0,
+        };
+        assert_eq!(
+            resolve_audio_decode_duration_secs(trimmed, Some(2_000), None, 24.0),
+            Some(0.75)
+        );
+        assert_eq!(
+            resolve_audio_decode_duration_secs(untrimmed, None, None, 24.0),
+            None
+        );
+    }
 }

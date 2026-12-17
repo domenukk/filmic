@@ -151,7 +151,7 @@ fn downsample_linear_luma(
                             + 0.7152 * lut[usize::from(pixels[off + 1])]
                             + 0.0722 * lut[usize::from(pixels[off + 2])];
                     }
-                    let sq = f32x8::new(ys).sqrt().to_array();
+                    let sq = f32x8::from_array(ys).sqrt().to_array();
                     for v in sq {
                         sum += f64::from(v);
                     }

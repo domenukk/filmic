@@ -61,6 +61,8 @@ jobs:
           python3 scripts/dev_tasks.py check-wasm-time-stretch --typecheck-only
           python3 scripts/embed_apple_rust.py --self-test
           python3 scripts/generate_frb.py --self-test
+          python3 scripts/release.py --self-test
+          python3 scripts/release.py check-versions
           shellcheck hooks/pre-commit scripts/git-hooks/pre-push scripts/ios_bundle_id.sh \
             flutter_app/ios/Flutter/embed_rust_framework.sh \
             flutter_app/macos/Flutter/embed_rust_dylib.sh \

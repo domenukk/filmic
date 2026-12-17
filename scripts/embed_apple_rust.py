@@ -260,6 +260,12 @@ def prepare_cargo_env(
         }
         if "PATH" in cargo_env:
             cargo_env["PATH"] = without_xcode_toolchain_bins(cargo_env["PATH"])
+        is_release_archive = (
+            env.get("CONFIGURATION", "").strip() == "Release"
+            or env.get("FILMIC_RELEASE_PATH_REMAP", "").strip() == "1"
+        )
+        if is_release_archive and workspace_root is not None:
+            _apply_release_path_remap(cargo_env, workspace_root)
     else:
         cargo_env = {
             k: v for k, v in env.items() if not k.startswith(_CROSS_STRIP_ENV_PREFIXES)
@@ -836,12 +842,22 @@ class EmbedAppleRustTests(unittest.TestCase):
                 host_env = prepare_cargo_env(
                     base_env, "aarch64-apple-darwin", native_host=True, workspace_root=ws
                 )
+                release_host_env = prepare_cargo_env(
+                    {**base_env, "CONFIGURATION": "Release"},
+                    "aarch64-apple-darwin",
+                    native_host=True,
+                    workspace_root=ws,
+                )
             self.assertNotIn("RUSTFLAGS", cross_env)
             flags = cross_env["CARGO_ENCODED_RUSTFLAGS"].split("\x1f")
             self.assertIn(f"--remap-path-prefix={cargo_home}=/cargo", flags)
             self.assertIn(f"--remap-path-prefix={ws}=.", flags)
             self.assertIn(f"--remap-path-prefix={ws.parent}=..", flags)
             self.assertNotIn("CARGO_ENCODED_RUSTFLAGS", host_env)
+            rel_flags = release_host_env["CARGO_ENCODED_RUSTFLAGS"].split("\x1f")
+            self.assertIn(f"--remap-path-prefix={cargo_home}=/cargo", rel_flags)
+            self.assertIn(f"--remap-path-prefix={ws}=.", rel_flags)
+            self.assertIn(f"--remap-path-prefix={ws.parent}=..", rel_flags)
 
 
 def run_self_tests(verbose: bool = True) -> bool:

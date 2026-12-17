@@ -82,8 +82,8 @@ fn is_valid_domain_pair(min_vals: [f64; 3], max_vals: [f64; 3]) -> bool {
 
 #[inline]
 fn blend_rgb_simd(id: [f64; 3], rgb: [f64; 3], strength: f64x4) -> [f64; 3] {
-    let id_v = f64x4::new([id[0], id[1], id[2], 0.0]);
-    let rgb_v = f64x4::new([rgb[0], rgb[1], rgb[2], 0.0]);
+    let id_v = f64x4::from_array([id[0], id[1], id[2], 0.0]);
+    let rgb_v = f64x4::from_array([rgb[0], rgb[1], rgb[2], 0.0]);
     let blended = (id_v + (rgb_v - id_v) * strength).to_array();
     [blended[0], blended[1], blended[2]]
 }

@@ -83,7 +83,7 @@ fn aan_simd_fdct_matches_exact_cosine_definition_across_all_64_frequencies() {
             *slot = angle.sin() * 110.0 + ((r as f32) - 3.5) * 4.0;
         }
     }
-    let rows_simd: [f32x8; BLOCK_DIM] = std::array::from_fn(|r| f32x8::new(block[r]));
+    let rows_simd: [f32x8; BLOCK_DIM] = std::array::from_fn(|r| f32x8::from_array(block[r]));
     let got_zigzag = fdct_and_quantize_zigzag(rows_simd, &luma_q_100);
 
     let inv_sqrt2 = 0.5_f64.sqrt();

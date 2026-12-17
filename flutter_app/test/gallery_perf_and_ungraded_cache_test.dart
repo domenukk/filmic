@@ -9,7 +9,7 @@ import 'package:filmic/src/services/capture_roll_payload_io.dart';
 import 'package:filmic/src/services/capture_roll_store.dart';
 import 'package:filmic/src/services/filmic_capture_worker.dart';
 import 'package:flutter/foundation.dart' show SynchronousFuture, VoidCallback;
-import 'package:flutter_riverpod/flutter_riverpod.dart' show Override;
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_support.dart';

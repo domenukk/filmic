@@ -9,6 +9,7 @@ import 'package:filmic/src/services/filmic_recipe_io_service.dart';
 import 'package:filmic/src/services/filmic_web_worker_session_state.dart';
 import 'package:filmic/src/services/native_rust_offload.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_support.dart';

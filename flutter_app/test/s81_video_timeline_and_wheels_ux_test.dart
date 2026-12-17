@@ -15,7 +15,7 @@ import 'package:filmic/src/services/hardware_camera_channel.dart';
 import 'package:filmic/src/state/filmic_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 's81_video_tilt_and_motion_ux_test.dart' hide main;
