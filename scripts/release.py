@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+import contextlib
 import hashlib
 import os
 from pathlib import Path
@@ -29,8 +30,8 @@ if str(SCRIPTS_DIR) not in sys.path:
 import dev_tasks
 import release_audit as ra
 
-GIB_BYTES: Final[int] = 1024 * ra.MIB_BYTES
-DEFAULT_MIN_FREE_GIB: Final[float] = 4.0
+MIN_FREE_PACK_MIB: Final[int] = 64
+WARN_FREE_VERIFY_MIB: Final[int] = 1024
 DEFAULT_CARGO_JOBS: Final[int] = 4
 DEFAULT_INDEX_TIMEOUT_S: Final[float] = 180.0
 DEFAULT_INDEX_POLL_S: Final[float] = 5.0
@@ -72,12 +73,54 @@ def _git_is_clean(repo_root: Path = REPO_ROOT) -> bool:
     return not proc.stdout.strip()
 
 
-def _check_free_disk(path: Path, min_gib: float = DEFAULT_MIN_FREE_GIB) -> None:
-    free_bytes = shutil.disk_usage(path).free
-    if free_bytes < int(min_gib * GIB_BYTES):
+def _check_free_disk(path: Path, *, verifying: bool) -> None:
+    """Fails only when disk cannot hold packed tarballs; warns when verifying with tight space."""
+    probe = path if path.exists() else path.parent
+    free_mib = shutil.disk_usage(probe).free / ra.MIB_BYTES
+    if free_mib < MIN_FREE_PACK_MIB:
         raise RuntimeError(
-            f"Insufficient free disk space at {path}: {free_bytes / GIB_BYTES:.1f} GiB < {min_gib:.1f} GiB"
+            f"Insufficient free disk space at {probe}: "
+            f"{free_mib:.0f} MiB < {MIN_FREE_PACK_MIB} MiB required to pack .crate archives"
         )
+    if verifying and free_mib < WARN_FREE_VERIFY_MIB:
+        print(
+            f"warning: only {free_mib:.0f} MiB free disk at {probe}; if `cargo publish` "
+            "verification runs low on space, pass `--no-verify` (after `just release-check`) "
+            "or `--clean-per-crate`.",
+            file=sys.stderr,
+            flush=True,
+        )
+
+
+def _resolve_cargo_target_dir(explicit: str | None) -> Path:
+    if explicit:
+        return Path(explicit).expanduser().resolve()
+    env_dir = os.environ.get("CARGO_TARGET_DIR", "").strip()
+    if env_dir:
+        return Path(env_dir).expanduser().resolve()
+    return REPO_ROOT / "target"
+
+
+@contextlib.contextmanager
+def _publish_target_scope(explicit: str | None, *, ephemeral: bool) -> Iterator[Path]:
+    """Reuses the repo/env Cargo target dir to avoid duplicating deps, or isolates per crate."""
+    if ephemeral:
+        with tempfile.TemporaryDirectory(prefix=PUBLISH_TARGET_PREFIX) as tmp_str:
+            yield Path(tmp_str)
+        return
+    target_dir = _resolve_cargo_target_dir(explicit)
+    target_dir.mkdir(parents=True, exist_ok=True)
+    yield target_dir
+
+
+def _cleanup_packaged_crate(target_dir: Path, name: str, version: str) -> None:
+    pkg_dir = target_dir / "package"
+    crate_archive = pkg_dir / f"{name}-{version}.crate"
+    unpacked_dir = pkg_dir / f"{name}-{version}"
+    if crate_archive.is_file():
+        crate_archive.unlink()
+    if unpacked_dir.is_dir():
+        shutil.rmtree(unpacked_dir)
 
 
 def _run_step(
@@ -226,7 +269,9 @@ def cmd_bump(new_version: str, build_number: int | None, no_lock: bool) -> int:
     return cmd_check_versions()
 
 
-def cmd_publish_dry_run(jobs: int, check_unpacked: bool) -> int:
+def cmd_publish_dry_run(
+    jobs: int, check_unpacked: bool, target_dir_arg: str | None = None
+) -> int:
     if cmd_check_msrv() != 0 or cmd_check_versions() != 0:
         return 1
     graph = ra.load_publish_graph(REPO_ROOT)
@@ -236,10 +281,10 @@ def cmd_publish_dry_run(jobs: int, check_unpacked: bool) -> int:
 
     with (
         ra.packaging_workspace(REPO_ROOT) as pkg_root,
-        tempfile.TemporaryDirectory(prefix=PUBLISH_TARGET_PREFIX) as target_str,
+        _publish_target_scope(target_dir_arg, ephemeral=False) as target_dir,
         tempfile.TemporaryDirectory(prefix=UNPACKED_STAGE_PREFIX) as unpack_str,
     ):
-        target_dir = Path(target_str)
+        _check_free_disk(target_dir, verifying=check_unpacked)
         unpack_root = Path(unpack_str)
         env = _bounded_cargo_env(target_dir, jobs)
         unpacked_dirs: dict[str, Path] = {}
@@ -272,6 +317,7 @@ def cmd_publish_dry_run(jobs: int, check_unpacked: bool) -> int:
                     with tarfile.open(crate_file, "r:gz") as tf:
                         tf.extractall(unpack_root, filter="data")
                     unpacked_dirs[node.name] = unpack_root / f"{node.name}-{node.version}"
+                _cleanup_packaged_crate(target_dir, node.name, node.version)
 
         if errors:
             print("publish-dry-run: FAILED:", file=sys.stderr)
@@ -369,7 +415,11 @@ def _publish_single_crate(
 
 def cmd_publish(args: argparse.Namespace) -> int:
     if args.dry_run:
-        return cmd_publish_dry_run(jobs=args.jobs, check_unpacked=not args.no_verify)
+        return cmd_publish_dry_run(
+            jobs=args.jobs,
+            check_unpacked=not args.no_verify,
+            target_dir_arg=args.target_dir,
+        )
     if cmd_check_msrv() != 0 or cmd_check_versions() != 0:
         return 1
     if not args.allow_dirty and not _git_is_clean(REPO_ROOT):
@@ -385,25 +435,35 @@ def cmd_publish(args: argparse.Namespace) -> int:
             targets = [n for n in wave if args.crate is None or n.name == args.crate]
             if not targets:
                 continue
+            pending: list[ra.CrateNode] = []
+            for node in targets:
+                if ra.is_version_published(node.name, node.version):
+                    print(f"[wave {wave_idx}] SKIP {node.name}@{node.version} (already live)")
+                else:
+                    pending.append(node)
+            if not pending:
+                continue
             newly_published: list[tuple[str, str]] = []
-            with tempfile.TemporaryDirectory(prefix=PUBLISH_TARGET_PREFIX) as target_str:
-                target_dir = Path(target_str)
-                _check_free_disk(target_dir)
-                env = _bounded_cargo_env(target_dir, args.jobs)
-                for node in targets:
-                    if ra.is_version_published(node.name, node.version):
-                        print(f"[wave {wave_idx}] SKIP {node.name}@{node.version} (already live)")
-                        continue
+            for node in pending:
+                with _publish_target_scope(
+                    args.target_dir, ephemeral=args.clean_per_crate
+                ) as target_dir:
+                    _check_free_disk(target_dir, verifying=not args.no_verify)
+                    env = _bounded_cargo_env(target_dir, args.jobs)
                     print(f"[wave {wave_idx}] Publishing {node.name}@{node.version}...", flush=True)
-                    _publish_single_crate(
-                        node,
-                        pkg_root,
-                        env,
-                        jobs=args.jobs,
-                        no_verify=args.no_verify,
-                        allow_dirty=args.allow_dirty,
-                    )
-                    newly_published.append((node.name, node.version))
+                    try:
+                        _publish_single_crate(
+                            node,
+                            pkg_root,
+                            env,
+                            jobs=args.jobs,
+                            no_verify=args.no_verify,
+                            allow_dirty=args.allow_dirty,
+                        )
+                    finally:
+                        if not args.clean_per_crate:
+                            _cleanup_packaged_crate(target_dir, node.name, node.version)
+                newly_published.append((node.name, node.version))
             has_later = wave_idx + 1 < len(graph.waves) and args.wave is None and args.crate is None
             if newly_published and has_later:
                 _wait_for_crates_io(newly_published, args.index_timeout)
@@ -602,15 +662,18 @@ def cmd_release(args: argparse.Namespace) -> int:
     if not args.skip_artifacts and cmd_build_artifacts(args) != 0:
         return 1
     if not args.skip_publish and not (args.dry_run and not args.skip_check):
+        already_verified = not args.skip_check and not args.skip_unpacked
         pub_ns = argparse.Namespace(
             dry_run=args.dry_run,
             wave=None,
             from_wave=None,
             crate=None,
             jobs=args.jobs,
-            no_verify=args.skip_unpacked,
+            no_verify=args.skip_unpacked or already_verified,
             allow_dirty=args.allow_dirty,
             index_timeout=DEFAULT_INDEX_TIMEOUT_S,
+            target_dir=args.target_dir,
+            clean_per_crate=args.clean_per_crate,
         )
         if cmd_publish(pub_ns) != 0:
             return 1
@@ -642,6 +705,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_dry = sub.add_parser("publish-dry-run", help="Package and verify all crates offline.")
     p_dry.add_argument("--jobs", type=int, default=DEFAULT_CARGO_JOBS)
     p_dry.add_argument("--no-check-unpacked", action="store_true")
+    p_dry.add_argument("--target-dir", default=None)
 
     p_pub = sub.add_parser("publish", help="Publish crates to crates.io in wave order.")
     p_pub.add_argument("--dry-run", action="store_true")
@@ -652,6 +716,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_pub.add_argument("--no-verify", action="store_true")
     p_pub.add_argument("--allow-dirty", action="store_true")
     p_pub.add_argument("--index-timeout", type=float, default=DEFAULT_INDEX_TIMEOUT_S)
+    p_pub.add_argument("--target-dir", default=None)
+    p_pub.add_argument(
+        "--clean-per-crate",
+        action="store_true",
+        help="Use a fresh temporary CARGO_TARGET_DIR per crate and wipe it right after upload.",
+    )
 
     p_art = sub.add_parser("build-artifacts", help="Build path-remapped release artifacts + SHA256SUMS.")
     p_art.add_argument("--jobs", type=int, default=DEFAULT_CARGO_JOBS)
@@ -688,6 +758,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_rel.add_argument("--skip-push", action="store_true")
     p_rel.add_argument("--allow-dirty", action="store_true")
     p_rel.add_argument("--remote", default=DEFAULT_REMOTE)
+    p_rel.add_argument("--target-dir", default=None)
+    p_rel.add_argument("--clean-per-crate", action="store_true")
 
     return parser
 
@@ -705,7 +777,9 @@ def main(argv: list[str] | None = None) -> int:
         "plan": lambda: cmd_plan(check_crates_io=args.check_crates_io),
         "bump": lambda: cmd_bump(args.new_version, args.build_number, args.no_lock),
         "publish-dry-run": lambda: cmd_publish_dry_run(
-            jobs=args.jobs, check_unpacked=not args.no_check_unpacked
+            jobs=args.jobs,
+            check_unpacked=not args.no_check_unpacked,
+            target_dir_arg=args.target_dir,
         ),
         "publish": lambda: cmd_publish(args),
         "build-artifacts": lambda: cmd_build_artifacts(args),
