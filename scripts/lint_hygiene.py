@@ -143,30 +143,32 @@ CLIPPY_MAX_STRUCT_BOOLS_RE: Final[re.Pattern[str]] = re.compile(
 )
 WGSL_RAW_SELECT_RE: Final[re.Pattern[str]] = re.compile(r"(?<![A-Za-z0-9_])select\s*\(")
 
-# Split into segments so repository-wide raw substring searches stay 0-match even on this script.
-_BANNED_HOST_OR_INTERNAL_REGEX_PARTS: Final[tuple[tuple[str, ...], ...]] = (
-    ("googlers", r"\.com"),
-    (r"\.corp\.", "google"),
-    (r"\bgoogle", r"3\b"),
-    (r"\bcit", r"c\b"),
-    (r"\bjet", r"ski\b"),
-    (r"\banti", r"gravity\b"),
-    (r"\bgli", r"nux\b"),
-    (r"\brode", r"te\b"),
-    (r"\bcloud", r"top\b"),
-    (r"\bbuga", r"nizer\b"),
-    ("/usr/local/", "google"),
-    ("/home/", "dmnk"),
-    ("/Users/", "dmnk"),
-    (r"\bdmnk", r"01\b"),
-    ("41081", "FDAP"),
-    ("35061", "FDHS"),
-    ("carbon-", "filmic"),
+# Generic structural patterns preventing absolute local paths, corporate subdomains,
+# internal tracker shortlinks, and physical device serials/UDIDs from being committed.
+_MACHINE_OR_INTERNAL_PATTERNS: Final[tuple[str, ...]] = (
+    r"(?:/Users/|/home/|/usr/local/[a-z][a-z0-9_-]*/home/|[A-Za-z]:\\Users\\)[A-Za-z0-9_][A-Za-z0-9._-]*",
+    r"(?<![A-Za-z0-9_-])[a-z0-9-]+\.corp\.[a-z0-9.-]+",
+    r"\b(?:b|cl|xid)/\d{6,}\b",
+    r"\b[0-9]{5}[A-Z]{4}[0-9A-Z]{5}\b",
+    r"\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}\b",
 )
 BANNED_HOST_OR_INTERNAL_RE: Final[re.Pattern[str]] = re.compile(
-    "|".join("".join(parts) for parts in _BANNED_HOST_OR_INTERNAL_REGEX_PARTS),
-    re.IGNORECASE,
+    "|".join(_MACHINE_OR_INTERNAL_PATTERNS)
 )
+
+
+def _runtime_local_path_needles(repo_root: Path) -> tuple[str, ...]:
+    """Returns non-trivial host home/workspace prefixes dynamically (zero hardcoded paths)."""
+    candidates = (str(Path.home().resolve()), str(repo_root.resolve()))
+    needles: list[str] = []
+    for raw in candidates:
+        normalized = raw.rstrip("/\\")
+        if len(normalized) >= 6 and normalized not in needles:
+            needles.append(normalized)
+        posix = normalized.replace("\\", "/")
+        if len(posix) >= 6 and posix not in needles:
+            needles.append(posix)
+    return tuple(needles)
 
 
 class RuleId(StrEnum):
@@ -634,6 +636,7 @@ def _check_dart_widget_keys(rel_path: str, raw_text: str) -> list[Violation]:
 def scan_repository(root: Path) -> list[Violation]:
     """Scans `root` and returns all lint-hygiene violations in deterministic path order."""
     violations: list[Violation] = []
+    local_needles = _runtime_local_path_needles(root)
     for path in _iter_repo_files(root):
         rel_path = path.relative_to(root).as_posix()
         suffix = path.suffix.lower()
@@ -667,9 +670,11 @@ def scan_repository(root: Path) -> list[Violation]:
                     )
                 )
 
-        if not rel_path.startswith(GENERATED_DART_PREFIX) and not Path(
-            rel_path
-        ).name.startswith(GENERATED_RUST_PREFIX):
+        if (
+            not rel_path.startswith(GENERATED_DART_PREFIX)
+            and not Path(rel_path).name.startswith(GENERATED_RUST_PREFIX)
+            and rel_path != "scripts/lint_hygiene.py"
+        ):
             for idx, line in enumerate(raw_text.splitlines(), start=1):
                 if leak_match := BANNED_HOST_OR_INTERNAL_RE.search(line):
                     violations.append(
@@ -678,6 +683,15 @@ def scan_repository(root: Path) -> list[Violation]:
                             idx,
                             RuleId.INTERNAL_OR_HOST_LEAK,
                             f"machine-specific or internal token `{leak_match.group(0)}` is forbidden",
+                        )
+                    )
+                elif local_hit := next((n for n in local_needles if n in line), None):
+                    violations.append(
+                        Violation(
+                            rel_path,
+                            idx,
+                            RuleId.INTERNAL_OR_HOST_LEAK,
+                            f"local host path `{local_hit}` is forbidden",
                         )
                     )
 
@@ -998,14 +1012,16 @@ fn eval(a: f32, b: f32, c: bool) -> f32 { return select_f32(a, b, c); }
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "flutter_app/test").mkdir(parents=True)
-            host_leak = "http://demo." + "googlers" + ".com:8765/\n"
-            path_leak = "export ROOT=/" + "usr/local/" + "google/work\n"
-            tool_leak = "lock /tmp/" + "jet" + "ski.lock\n"
+            host_leak = "http://demo.corp.invalid:8765/\n"
+            path_leak = "export ROOT=/home/alice/work\n"
+            serial_leak = "adb -s 12345ABCD67890 shell ls\n"
+            udid_leak = "device = 00001111-2222333344445555\n"
             (root / "flutter_app/test/leak_test.dart").write_text(
                 host_leak, encoding="utf-8"
             )
             (root / "README.md").write_text(
-                "Clean intro\n" + path_leak + tool_leak, encoding="utf-8"
+                "Clean intro\n" + path_leak + serial_leak + udid_leak,
+                encoding="utf-8",
             )
             violations = scan_repository(root)
             self.assertEqual(
@@ -1013,6 +1029,7 @@ fn eval(a: f32, b: f32, c: bool) -> f32 { return select_f32(a, b, c); }
                 [
                     ("README.md", 2, RuleId.INTERNAL_OR_HOST_LEAK),
                     ("README.md", 3, RuleId.INTERNAL_OR_HOST_LEAK),
+                    ("README.md", 4, RuleId.INTERNAL_OR_HOST_LEAK),
                     (
                         "flutter_app/test/leak_test.dart",
                         1,

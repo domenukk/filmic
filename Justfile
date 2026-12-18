@@ -7,6 +7,7 @@ export PATH := if os() == "windows" { env_var_or_default('USERPROFILE', '') + "\
 
 APP_ID := "co.dmnk.filmic"
 IOS_APP_ID := "co.dmnk.filmic"
+PYTHON := if os() == "windows" { "python" } else { "python3" }
 MAIN_ACTIVITY := "co.dmnk.filmic.MainActivity"
 APK_PATH := "flutter_app/build/app/outputs/flutter-apk/app-debug.apk"
 RELEASE_APK_PATH := "flutter_app/build/app/outputs/flutter-apk/app-release.apk"
@@ -869,64 +870,64 @@ test-raw-corpus:
 # Print the current workspace release version from `Cargo.toml`
 [group('release')]
 release-version:
-    @python3 -B scripts/release.py version
+    @{{ PYTHON }} -B scripts/release.py version
 
 # Verify installed `rustc` satisfies the workspace MSRV in `Cargo.toml`
 [group('release')]
 check-msrv:
-    python3 -B scripts/release.py check-msrv
+    {{ PYTHON }} -B scripts/release.py check-msrv
 
 # Verify version parity, dual-license mirrors, FRB pins, zero `[patch]`, and crate metadata
 [group('release')]
 check-versions:
-    python3 -B scripts/release.py check-versions
+    {{ PYTHON }} -B scripts/release.py check-versions
 
 # Mirror root `LICENSE-MIT` and `LICENSE-APACHE` into all publishable `crates/*`
 [group('release')]
 sync-licenses:
-    python3 -B scripts/release.py sync-licenses
+    {{ PYTHON }} -B scripts/release.py sync-licenses
 
 # Print topological crates.io publish waves (pass `--check-crates-io` to query live registry status)
 [group('release')]
 release-plan *ARGS:
-    python3 -B scripts/release.py plan {{ ARGS }}
+    {{ PYTHON }} -B scripts/release.py plan {{ ARGS }}
 
 # Bump version across Cargo manifests, `flutter_app/pubspec.yaml`, and lockfiles
 [group('release')]
 bump NEW_VERSION *ARGS:
-    python3 -B scripts/release.py bump "{{ NEW_VERSION }}" {{ ARGS }}
+    {{ PYTHON }} -B scripts/release.py bump "{{ NEW_VERSION }}" {{ ARGS }}
 
 # Package all publishable crates offline, audit tarballs, and verify unpacked compilation
 [group('release')]
 publish-dry-run *ARGS:
-    python3 -B scripts/release.py publish-dry-run {{ ARGS }}
+    {{ PYTHON }} -B scripts/release.py publish-dry-run {{ ARGS }}
 
 # Publish publishable workspace crates to crates.io in topological wave order (resumable, 429-safe)
 [group('release')]
 publish *ARGS:
-    python3 -B scripts/release.py publish {{ ARGS }}
+    {{ PYTHON }} -B scripts/release.py publish {{ ARGS }}
 
 # Build path-remapped release binaries + WASM + APK (pass `--aab` for Play Store bundle) into `dist/` with SHA-256 sums
 [group('release')]
 release-artifacts *ARGS:
-    python3 -B scripts/release.py build-artifacts {{ ARGS }}
+    {{ PYTHON }} -B scripts/release.py build-artifacts {{ ARGS }}
 
 # Full local pre-release verification gate (hygiene, fmt, clippy, doc, Rust/Kotlin/Flutter tests, unpacked crate check)
 [group('release')]
 release-check *ARGS:
-    python3 -B scripts/release.py check {{ ARGS }}
+    {{ PYTHON }} -B scripts/release.py check {{ ARGS }}
 
 # Create annotated git tag `v<version>` from a clean working tree (does not push)
 [group('release')]
 release-tag *ARGS:
-    python3 -B scripts/release.py tag {{ ARGS }}
+    {{ PYTHON }} -B scripts/release.py tag {{ ARGS }}
 
 # Create annotated git tag `v<version>` (if absent) and push branch + tag to `origin`
 [group('release')]
 release-push *ARGS:
-    python3 -B scripts/release.py tag --push {{ ARGS }}
+    {{ PYTHON }} -B scripts/release.py tag --push {{ ARGS }}
 
 # End-to-end release: verify (`release-check`), build `dist/` artifacts, publish crates in wave order, tag & push (pass `--dry-run`, `--skip-publish`, `--skip-push`, `--skip-artifacts`, or `--aab`)
 [group('release')]
 release *ARGS:
-    python3 -B scripts/release.py release {{ ARGS }}
+    {{ PYTHON }} -B scripts/release.py release {{ ARGS }}

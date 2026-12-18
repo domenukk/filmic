@@ -122,7 +122,7 @@ fn test_cross_process_mode_enum_and_cpu_transforms() {
     let out_gr = red_out[1] / red_out[0];
     assert!(
         (out_gr - orig_gr).abs() < 1e-3,
-        "LumaSkinPro shifted vivid red g/r ratio from {orig_gr} to {out_gr}"
+        "LumaSkinPro shifted vivid red green-to-red ratio from {orig_gr} to {out_gr}"
     );
 }
 

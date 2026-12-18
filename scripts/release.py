@@ -7,6 +7,7 @@ import argparse
 from collections.abc import Iterator, Sequence
 import contextlib
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -138,13 +139,63 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _find_zip_member_path_leaks(
-    archive_path: Path, member_name: str, env: dict[str, str]
-) -> list[str]:
+@contextlib.contextmanager
+def _portable_dart_plugin_registrant_uri(flutter_app_dir: Path) -> Iterator[None]:
+    """Maps `.dart_tool/flutter_build` to a `package:` URI so Flutter AOT never embeds host paths."""
+    pkg_cfg_path = flutter_app_dir / ".dart_tool" / "package_config.json"
+    if not pkg_cfg_path.is_file():
+        yield
+        return
+    original = pkg_cfg_path.read_bytes()
+    data = json.loads(original.decode("utf-8"))
+    packages = data.get("packages")
+    if not isinstance(packages, list):
+        yield
+        return
+    synth_name = "_filmic_flutter_build"
+    if not any(isinstance(p, dict) and p.get("name") == synth_name for p in packages):
+        packages.append(
+            {
+                "name": synth_name,
+                "rootUri": "flutter_build",
+                "packageUri": ".",
+                "languageVersion": "3.5",
+            }
+        )
+        pkg_cfg_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        # Clear cached kernel snapshots that may have recorded an unmapped file:// URI.
+        build_cache = flutter_app_dir / ".dart_tool" / "flutter_build"
+        if build_cache.is_dir():
+            for stamp in build_cache.glob("*/kernel_snapshot_program.stamp"):
+                stamp.unlink()
+            for dill in build_cache.glob("*/app.dill"):
+                dill.unlink()
+    try:
+        yield
+    finally:
+        pkg_cfg_path.write_bytes(original)
+
+
+def _find_archive_path_leaks(
+    archive_path: Path, env: dict[str, str]
+) -> dict[str, list[str]]:
+    """Scans native libs, DEX, and Flutter assets inside an APK/AAB for builder-path leaks."""
+    leaks_by_member: dict[str, list[str]] = {}
     with zipfile.ZipFile(archive_path) as zf, tempfile.TemporaryDirectory() as tmp_str:
-        extracted = Path(tmp_str) / Path(member_name).name
-        extracted.write_bytes(zf.read(member_name))
-        return dev_tasks.find_builder_path_leaks(extracted, env=env)
+        tmp_dir = Path(tmp_str)
+        for info in zf.infolist():
+            name = info.filename
+            if info.is_dir():
+                continue
+            is_flutter_asset = "/flutter_assets/" in f"/{name}" and not name.endswith("NOTICES")
+            if not (name.endswith((".so", ".dex")) or is_flutter_asset):
+                continue
+            extracted = tmp_dir / "member.bin"
+            extracted.write_bytes(zf.read(name))
+            leaks = dev_tasks.find_builder_path_leaks(extracted, env=env)
+            if leaks:
+                leaks_by_member[name] = leaks
+    return leaks_by_member
 
 
 def cmd_version() -> int:
@@ -513,6 +564,9 @@ def cmd_build_artifacts(args: argparse.Namespace) -> int:
             ],
             cwd=REPO_ROOT / "flutter_app",
         )
+        web_js = REPO_ROOT / "flutter_app" / "build" / "web" / "main.dart.js"
+        if web_js.is_file() and dev_tasks._verify_artifact_clean(web_js, dict(os.environ)) != 0:
+            return 1
         wasm_dst = out_dir / f"filmic-{ver}-wasm-engine.wasm"
         shutil.copy2(dev_tasks.WASM_PKG_DIR / dev_tasks.WASM_BG_FILENAME, wasm_dst)
         staged.append(wasm_dst)
@@ -520,28 +574,42 @@ def cmd_build_artifacts(args: argparse.Namespace) -> int:
     if not args.skip_android:
         android_env = dev_tasks.resolve_android_ndk_env()
         android_env["CARGO_BUILD_JOBS"] = str(args.jobs)
-        _run_step(
-            ["flutter", "build", "apk", "--release", "--no-pub", "--target-platform", "android-arm64"],
-            cwd=REPO_ROOT / "flutter_app",
-            env=android_env,
-        )
+        symbols_dir = "build/app/outputs/symbols/android-arm64"
+        flutter_dir = REPO_ROOT / "flutter_app"
+        with _portable_dart_plugin_registrant_uri(flutter_dir):
+            _run_step(
+                [
+                    "flutter", "build", "apk", "--release", "--no-pub",
+                    "--target-platform", "android-arm64",
+                    f"--split-debug-info={symbols_dir}",
+                ],
+                cwd=flutter_dir,
+                env=android_env,
+            )
         apk_src = REPO_ROOT / "flutter_app/build/app/outputs/flutter-apk/app-release.apk"
-        apk_leaks = _find_zip_member_path_leaks(
-            apk_src, "lib/arm64-v8a/libfilmic_engine.so", android_env
-        )
+        apk_leaks = _find_archive_path_leaks(apk_src, android_env)
         if apk_leaks:
-            print(f"Builder path leak(s) in APK native library: {apk_leaks}", file=sys.stderr)
+            print(f"Builder path leak(s) in APK: {apk_leaks}", file=sys.stderr)
             return 1
         apk_dst = out_dir / f"filmic-{ver}-android-arm64.apk"
         shutil.copy2(apk_src, apk_dst)
         staged.append(apk_dst)
         if args.aab:
-            _run_step(
-                ["flutter", "build", "appbundle", "--release", "--no-pub", "--target-platform", "android-arm64"],
-                cwd=REPO_ROOT / "flutter_app",
-                env=android_env,
-            )
+            with _portable_dart_plugin_registrant_uri(flutter_dir):
+                _run_step(
+                    [
+                        "flutter", "build", "appbundle", "--release", "--no-pub",
+                        "--target-platform", "android-arm64",
+                        f"--split-debug-info={symbols_dir}",
+                    ],
+                    cwd=flutter_dir,
+                    env=android_env,
+                )
             aab_src = REPO_ROOT / "flutter_app/build/app/outputs/bundle/release/app-release.aab"
+            aab_leaks = _find_archive_path_leaks(aab_src, android_env)
+            if aab_leaks:
+                print(f"Builder path leak(s) in AAB: {aab_leaks}", file=sys.stderr)
+                return 1
             aab_dst = out_dir / f"filmic-{ver}-android-arm64.aab"
             shutil.copy2(aab_src, aab_dst)
             staged.append(aab_dst)

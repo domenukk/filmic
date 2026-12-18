@@ -242,7 +242,7 @@ fn export_aces_cct_uses_true_scene_linear_rec2020_without_pre_reinhard_or_srgb_c
     let parsed = CubeLut3D::parse(&cube).expect("parse ACEScct .cube");
 
     // 1. Mid-gray (0.18), diffuse white (1.0), super-white (+4.5 stops = 4.0), and wide-gamut AP1
-    //    red (whose linear sRGB G/B are negative and used to be hard-clipped to 0.0).
+    //    red (whose linear sRGB G and B channels are negative and used to be hard-clipped to 0.0).
     let ap1_probes: [[f32; 3]; 4] = [
         [0.18, 0.18, 0.18],
         [1.0, 1.0, 1.0],

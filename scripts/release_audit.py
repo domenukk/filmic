@@ -38,6 +38,12 @@ CARGO_TOML_NAME: Final[str] = "Cargo.toml"
 CARGO_LOCK_NAME: Final[str] = "Cargo.lock"
 FUZZ_MANIFEST_REL: Final[Path] = Path("fuzz") / CARGO_TOML_NAME
 PUBSPEC_REL: Final[Path] = Path("flutter_app") / "pubspec.yaml"
+PUBSPEC_LOCK_REL: Final[Path] = Path("flutter_app") / "pubspec.lock"
+FUZZ_LOCK_REL: Final[Path] = Path("fuzz") / CARGO_LOCK_NAME
+ALLOWED_CARGO_REGISTRY: Final[str] = "registry+https://github.com/rust-lang/crates.io-index"
+ALLOWED_PUB_HOST: Final[str] = "https://pub.dev"
+CRATES_IO_KEYWORD_RE: Final[re.Pattern[str]] = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,19}$")
+PUBSPEC_LOCK_URL_RE: Final[re.Pattern[str]] = re.compile(r'^\s*url:\s*"([^"]+)"\s*$', re.MULTILINE)
 WORKFLOW_FRB_FILES: Final[tuple[Path, ...]] = (
     Path(".github/workflows/PullRequestWorkflow.yaml"),
     Path(".github/workflows/MergeToMainWorkflow.yaml"),
@@ -336,6 +342,12 @@ def _audit_member(
                 errors.append(
                     f"{rel}/Cargo.toml: `{tax}` must have 1..={MAX_TAXONOMY_ITEMS} items (got {len(val)})"
                 )
+            if tax == "keywords" and isinstance(val, list):
+                for kw in val:
+                    if not isinstance(kw, str) or not CRATES_IO_KEYWORD_RE.match(kw):
+                        errors.append(
+                            f"{rel}/Cargo.toml: invalid crates.io keyword {kw!r}"
+                        )
         repo_url = _resolve_field(pkg, ws_pkg, "repository")
         homepage = _resolve_field(pkg, ws_pkg, "homepage")
         if homepage and repo_url and str(homepage).rstrip("/") == str(repo_url).rstrip("/"):
@@ -349,6 +361,31 @@ def _audit_member(
             elif mirror.read_bytes() != expected:
                 errors.append(f"{rel}: `{lic}` drifted from root (run `just sync-licenses`)")
     return (name, errors)
+
+
+def audit_lockfile_registries(repo_root: Path = REPO_ROOT) -> list[str]:
+    """Ensures Cargo and Pub lockfiles reference only canonical public registries."""
+    errors: list[str] = []
+    for lock_rel in (Path(CARGO_LOCK_NAME), FUZZ_LOCK_REL):
+        lock_path = repo_root / lock_rel
+        if not lock_path.is_file():
+            continue
+        doc = tomllib.loads(lock_path.read_text(encoding="utf-8"))
+        for pkg in doc.get("package", ()):
+            src = pkg.get("source")
+            if src is not None and src != ALLOWED_CARGO_REGISTRY:
+                errors.append(
+                    f"{lock_rel}: package `{pkg.get('name')}` uses non-crates.io source {src!r}"
+                )
+    pub_lock = repo_root / PUBSPEC_LOCK_REL
+    if pub_lock.is_file():
+        for match in PUBSPEC_LOCK_URL_RE.finditer(pub_lock.read_text(encoding="utf-8")):
+            url = match.group(1)
+            if url != ALLOWED_PUB_HOST:
+                errors.append(
+                    f"{PUBSPEC_LOCK_REL}: hosted package uses non-pub.dev URL {url!r}"
+                )
+    return errors
 
 
 def audit_repository(repo_root: Path = REPO_ROOT) -> list[str]:
@@ -438,6 +475,7 @@ def audit_repository(repo_root: Path = REPO_ROOT) -> list[str]:
                         f"{wf_rel}: FRB_CODEGEN_VERSION {m_wf.group(1)!r} != Cargo.toml {frb_ver!r}"
                     )
 
+    errors.extend(audit_lockfile_registries(repo_root))
     return errors
 
 
@@ -621,6 +659,27 @@ class ReleaseHelperTests(unittest.TestCase):
             with mock.patch("pathlib.Path.home", return_value=Path(tmp) / "home"):
                 self.assertEqual(dev_tasks.find_builder_path_leaks(clean, env={}, repo_root=root), [])
                 self.assertTrue(dev_tasks.find_builder_path_leaks(dirty, env={}, repo_root=root))
+
+    def test_audit_lockfile_registries_rejects_proxy_and_git_sources(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "flutter_app").mkdir()
+            (root / CARGO_LOCK_NAME).write_text(
+                '[[package]]\nname = "ok"\nversion = "1.0.0"\n'
+                f'source = "{ALLOWED_CARGO_REGISTRY}"\n'
+                '[[package]]\nname = "bad"\nversion = "0.1.0"\n'
+                'source = "git+https://example.invalid/bad.git"\n',
+                encoding="utf-8",
+            )
+            (root / PUBSPEC_LOCK_REL).write_text(
+                'packages:\n  a:\n    description:\n      url: "https://pub.dev"\n'
+                '  b:\n    description:\n      url: "http://proxy.example.invalid/pub"\n',
+                encoding="utf-8",
+            )
+            errs = audit_lockfile_registries(root)
+            self.assertEqual(len(errs), 2)
+            self.assertTrue(any("non-crates.io" in e for e in errs))
+            self.assertTrue(any("non-pub.dev" in e for e in errs))
 
 
 def run_self_tests() -> int:

@@ -843,7 +843,7 @@ def _render_entry_card(
         f'<details class="tbl-box"><summary>Metrics table ({entry_warns} warn, {entry_errs} err)</summary>'
         f"<table><thead><tr><th>Stock</th><th>Luma</th><th>Mean RGB</th><th>Shadow&le;2</th>"
         f"<th>Hi&ge;253</th><th>R-only Clip</th><th>Magenta</th>"
-        f"<th>Skin R/G / G/B</th><th>Status</th></tr></thead>"
+        f"<th>Skin R:G / G:B</th><th>Status</th></tr></thead>"
         f"<tbody>{''.join(rows_html)}</tbody></table></details></section>"
     )
     src_cell = (

@@ -193,7 +193,7 @@ void _testNormalizeBasename() {
     test('strips directory path components and known image extensions', () {
       expect(normalizeCaptureBasename('/var/tmp/FILMIC_ROLL_001.jpg'),
           equals('FILMIC_ROLL_001'));
-      expect(normalizeCaptureBasename(r'C:\Users\Photo\neg_042.DNG'),
+      expect(normalizeCaptureBasename(r'C:\Media\Photo\neg_042.DNG'),
           equals('neg_042'));
       expect(normalizeCaptureBasename('frame_123.developed.jpeg'),
           equals('frame_123.developed'));

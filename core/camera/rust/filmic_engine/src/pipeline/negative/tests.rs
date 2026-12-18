@@ -205,7 +205,7 @@ fn d65_camera_matrix_and_unclipped_wb_preserve_warm_highlights_and_baseline_expo
     // Warm sunlit skin/wall highlight in RGGB: R_raw = 39321 (0.60), G_raw = 32768 (0.50),
     // B_raw = 18350 (0.28) with daylight wb_coeffs = [2.1, 1.0, 1.5, NaN].
     // Previously, normalize_raw_mosaic clamped R * 2.1 = 1.26 to u16::MAX (1.0) before
-    // cam_to_srgb, causing the negative G/B cross-terms to pull Red down.
+    // cam_to_srgb, causing the negative G and B cross-terms to pull Red down.
     let raw_bytes = dng_bytes(
         BayerCfa::Rggb,
         PixelSize {

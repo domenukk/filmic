@@ -40,7 +40,7 @@ One deterministic `Linear Rec.2020` engine shared across mobile, desktop, browse
 
 ```bash
 # CLI
-cargo build --release -j 4 -p filmic_engine --bin filmic --features cli
+just build-cli
 ./target/release/filmic develop photo.dng -p chrome-64 --strip-metadata -o out.jxl
 ./target/release/filmic batch ./raw_roll -o ./developed -p golden-200 -j 4
 ./target/release/filmic video develop clip.mp4 -o out.mp4 -p tungsten-800t --speed 0.5 --strip-metadata
@@ -78,5 +78,6 @@ Built on [`filmic_engine`](core/camera/rust/filmic_engine/README.md) (core engin
 
 ## Docs & License
 
-- [`PROJECT.md`](PROJECT.md) · [`docs/cli.md`](docs/cli.md) · [`docs/privacy-scrubbing.md`](docs/privacy-scrubbing.md) · [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) · [`docs/code-of-conduct.md`](docs/code-of-conduct.md) · [Pages workflow](.github/workflows/PagesWorkflow.yaml)
-- Dual-licensed under `MIT OR Apache-2.0`. Bundled `.cube` LUTs and `Roboto` / `Roboto Mono` fonts are `Apache-2.0`. App icons are original project artwork; all screenshots under `docs/screenshots/` use the public-domain [raw.pixls.us](https://raw.pixls.us/) [sample #1955](https://raw.pixls.us/getfile.php/1955/nice/Ricoh%20-%20GR%20II%20-%2012bit%20%283%3A2%29.DNG) ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)).
+- [`PROJECT.md`](PROJECT.md) · [`docs/cli.md`](docs/cli.md) · [`docs/privacy-scrubbing.md`](docs/privacy-scrubbing.md) · [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) · [`docs/code-of-conduct.md`](docs/code-of-conduct.md) · [Pages workflow](.github/workflows/PagesWorkflow.yaml) · [Release workflow](.github/workflows/ReleaseWorkflow.yaml)
+- Release automation: `just release-check`, `just publish-dry-run`, `just publish`, `just release-artifacts`, and `just release`.
+- Dual-licensed under [`MIT`](LICENSE-MIT) OR [`Apache-2.0`](LICENSE-APACHE). Bundled `.cube` LUTs and `Roboto` / `Roboto Mono` fonts are `Apache-2.0`. App icons are original project artwork; all screenshots under `docs/screenshots/` use the public-domain [raw.pixls.us](https://raw.pixls.us/) [sample #1955](https://raw.pixls.us/getfile.php/1955/nice/Ricoh%20-%20GR%20II%20-%2012bit%20%283%3A2%29.DNG) ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)).
