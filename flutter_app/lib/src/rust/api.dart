@@ -289,7 +289,7 @@ RawMetadataInfo inspectRawDngBytes({required List<int> dngBytes}) =>
     RustLib.instance.api.crateApiInspectRawDngBytes(dngBytes: dngBytes);
 
 /// Generates a 16-bit synthetic Bayer RAW frame from `scene` and exports it as a standards-compliant
-/// DNG file with embedded CFA, DNGVersion, and WhiteLevel tags.
+/// DNG file with embedded CFA, `DNGVersion`, and `WhiteLevel` tags.
 ///
 /// # Errors
 ///

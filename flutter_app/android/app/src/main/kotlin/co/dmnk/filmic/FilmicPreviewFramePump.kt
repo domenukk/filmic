@@ -1,5 +1,6 @@
 package co.dmnk.filmic
 
+import android.graphics.ImageFormat
 import android.hardware.HardwareBuffer
 import android.media.Image
 import android.media.ImageReader
@@ -83,6 +84,7 @@ internal class FilmicPreviewFramePump(
         qrScannerEnabled = false
         latestQrDetectionJson.set(null)
         qrScanExecutor.shutdownNow()
+        qrYPlaneScratch = null
     }
 
     fun markSessionOpening() {
@@ -394,7 +396,8 @@ internal class FilmicPreviewFramePump(
         cropFactor: Double,
         nowMs: Long,
     ) {
-        if (!qrScannerEnabled ||
+        if (image.format == ImageFormat.YCBCR_P010 ||
+            !qrScannerEnabled ||
             qrScanExecutor.isShutdown ||
             nowMs - lastQrScanElapsedMs < MIN_QR_SCAN_INTERVAL_MS ||
             !qrScanInFlight.compareAndSet(false, true)

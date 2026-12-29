@@ -6,6 +6,7 @@ import 'filmic_colors.dart';
 /// Builds the calm, understated phone camera ThemeData.
 abstract final class FilmicTheme {
   static const double _subtleSplashAlpha = 0.08;
+  static const double _subtleFocusAlpha = 0.12;
   static const String monospaceFontFamily = 'Roboto Mono';
   static const String proportionalFontFamily = 'Roboto';
   static const List<String> monospaceFallbacks = <String>[
@@ -94,7 +95,9 @@ abstract final class FilmicTheme {
       scaffoldBackgroundColor: FilmicColors.obsidianChassis,
       canvasColor: FilmicColors.vulcaniteSurface,
       dividerColor: FilmicColors.hairlineDivider,
-      focusColor: Colors.transparent,
+      focusColor: FilmicColors.silverHalidePrimary.withValues(
+        alpha: _subtleFocusAlpha,
+      ),
       highlightColor: Colors.transparent,
       hoverColor: Colors.transparent,
       splashFactory: InkRipple.splashFactory,

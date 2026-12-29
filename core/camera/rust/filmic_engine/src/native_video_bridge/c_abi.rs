@@ -3,26 +3,36 @@
 
 use std::{any::Any, panic};
 
+use super::{MAX_CUBE_DIM, MIN_CUBE_DIM};
+#[cfg(not(target_os = "android"))]
 use super::{
-    MAX_CUBE_DIM, MIN_CUBE_DIM, NativeVideoGradeParams,
+    NativeVideoGradeParams,
     develop_session::{MAX_RAW_SLICE_BYTES, byte_ranges_overlap, checked_slice, checked_slice_mut},
     fill_synthetic_scene_rgb, grade_rgb_frame_in_place, grade_rgb_frame_with_recipe_in_place,
     unpack_rgba_bytes_to_rgb,
 };
+#[cfg(not(target_os = "android"))]
+use crate::constants::RGB_CHANNELS;
+#[cfg(not(target_os = "android"))]
+use crate::recipe::sanitize_recipe;
 use crate::{
     color_science::aces_cct::{
         LutExportConfig, LutHeaderProfile, LutInputSpace, export_recipe_cube_lut,
     },
-    constants::RGB_CHANNELS,
     presets::FilmStockId,
-    recipe::{FilmRecipe, sanitize_recipe},
+    recipe::FilmRecipe,
 };
 
 const DEFAULT_SRGB_LUT_TITLE: &str = "Filmic Recipe";
+#[cfg(not(target_os = "android"))]
 const SYNTHETIC_MP4_HEADER_FIELDS: usize = 5;
+#[cfg(not(target_os = "android"))]
 const FORMAT_TUPLE_WORDS: usize = 3;
+#[cfg(not(target_os = "android"))]
 const FALLBACK_PHYSICAL_FOCAL_MM: f64 = 0.0;
+#[cfg(not(target_os = "android"))]
 const EMPTY_JSON_OBJECT: &str = "{}";
+#[cfg(not(target_os = "android"))]
 const NONE_LOG_SOURCE: &str = "none";
 const NON_STRING_PANIC_MSG: &str = "non-string panic payload";
 
@@ -53,6 +63,7 @@ pub fn ffi_catch_unwind<T, F: FnOnce() -> T>(fn_name: &'static str, fallback: T,
     }
 }
 
+#[cfg(not(target_os = "android"))]
 #[inline]
 fn checked_rgb8_len(width: u32, height: u32) -> Option<usize> {
     (width > 0 && height > 0)
@@ -62,6 +73,7 @@ fn checked_rgb8_len(width: u32, height: u32) -> Option<usize> {
         .filter(|&bytes| bytes <= MAX_RAW_SLICE_BYTES)
 }
 
+#[cfg(not(target_os = "android"))]
 unsafe fn slice_rgb8_or_none<'a>(
     ptr: *const u8,
     len: usize,
@@ -73,6 +85,7 @@ unsafe fn slice_rgb8_or_none<'a>(
     unsafe { checked_slice(ptr, required) }
 }
 
+#[cfg(not(target_os = "android"))]
 unsafe fn slice_rgb8_mut_or_none<'a>(
     ptr: *mut u8,
     len: usize,
@@ -84,6 +97,7 @@ unsafe fn slice_rgb8_mut_or_none<'a>(
     unsafe { checked_slice_mut(ptr, required) }
 }
 
+#[cfg(not(target_os = "android"))]
 unsafe fn non_empty_in_out_slices<'a>(
     src_ptr: *const u8,
     src_len: usize,
@@ -110,6 +124,7 @@ unsafe fn non_empty_in_out_slices<'a>(
     })
 }
 
+#[cfg(not(target_os = "android"))]
 unsafe fn c_utf8_str_or(ptr: *const u8, len: usize, default: &str) -> &str {
     if ptr.is_null() || len == 0 {
         return default;
@@ -121,6 +136,7 @@ unsafe fn c_utf8_str_or(ptr: *const u8, len: usize, default: &str) -> &str {
     std::str::from_utf8(bytes).unwrap_or(default)
 }
 
+#[cfg(not(target_os = "android"))]
 unsafe fn copy_bytes_to_c_buffer(bytes: &[u8], out_ptr: *mut u8, out_cap: usize) -> usize {
     if out_ptr.is_null() || bytes.is_empty() || out_cap < bytes.len() {
         return 0;
@@ -177,6 +193,7 @@ pub fn export_srgb_recipe_cube_lut(
 /// # Safety
 /// `rgba_ptr` must be valid for reads of `rgba_len` bytes, and `out_rgb_ptr` must be valid and
 /// non-overlapping for writes of `out_rgb_len` bytes.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_unpack_rgba_to_rgb(
     rgba_ptr: *const u8,
@@ -199,6 +216,7 @@ pub unsafe extern "C" fn filmic_unpack_rgba_to_rgb(
 ///
 /// # Safety
 /// `out_rgb_ptr` must be valid for writes of `out_rgb_len` bytes.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_fill_synthetic_scene_rgb(
     out_rgb_ptr: *mut u8,
@@ -224,6 +242,7 @@ pub unsafe extern "C" fn filmic_fill_synthetic_scene_rgb(
 /// # Safety
 /// `rgb_ptr` must be valid for reads of `rgb_len` bytes, and `out_bmp_ptr` must be valid for
 /// writes of `out_bmp_cap` bytes.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_encode_rgb_to_bmp(
     rgb_ptr: *const u8,
@@ -255,6 +274,7 @@ pub unsafe extern "C" fn filmic_encode_rgb_to_bmp(
 /// # Safety
 /// `src_ptr` must be valid for reads of `src_len` bytes, and if `dst_rgb_ptr` is non-null it
 /// must be valid and non-overlapping for writes of `dst_rgb_len` bytes.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_bgra_to_rgb_and_publish(
     src_ptr: *const u8,
@@ -341,6 +361,7 @@ pub unsafe extern "C" fn filmic_bgra_to_rgb_and_publish(
 /// # Safety
 /// `src_ptr` must be valid for reads of `src_len` bytes, and `dst_ptr` must be valid and
 /// non-overlapping for writes of `dst_len` bytes.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_crop_scale_bgra(
     src_ptr: *const u8,
@@ -386,6 +407,7 @@ pub unsafe extern "C" fn filmic_crop_scale_bgra(
 /// # Safety
 /// `recipe_json_ptr` (`recipe_json_len`), `log_source_ptr` (`log_source_len`), and `out_ptr`
 /// (`out_cap`) must be valid for their respective byte lengths.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_build_video_xmp_sidecar(
     recipe_json_ptr: *const u8,
@@ -419,6 +441,7 @@ pub unsafe extern "C" fn filmic_build_video_xmp_sidecar(
 /// # Safety
 /// `rgb_ptr` (`rgb_len`) and `recipe_json_ptr` (`recipe_json_len`) must be valid and
 /// non-overlapping for their respective byte lengths.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_grade_rgb_with_recipe_json(
     rgb_ptr: *mut u8,
@@ -485,6 +508,7 @@ pub unsafe extern "C" fn filmic_grade_rgb_with_recipe_json(
 /// # Safety
 /// `bytes_ptr` must be valid for `bytes_len` bytes, and `out_fields_ptr` must be valid, properly
 /// aligned, and non-overlapping for `5` `i32`s.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_parse_synthetic_mp4_header(
     bytes_ptr: *const u8,
@@ -527,6 +551,7 @@ pub unsafe extern "C" fn filmic_parse_synthetic_mp4_header(
 /// # Safety
 /// `formats_u32_ptr` (when non-null) must be aligned and valid for `format_count * 3` `u32`s, and
 /// `out_entries_ptr` must be aligned and valid for `out_entries_len` `f64`s.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_plan_and_benchmark_video_modes(
     formats_u32_ptr: *const u32,
@@ -580,6 +605,7 @@ pub unsafe extern "C" fn filmic_plan_and_benchmark_video_modes(
 ///
 /// # Safety
 /// `out_width_ptr` and `out_height_ptr` must be valid, distinct, aligned, non-null pointers to `u32`.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_fit_dimensions_within(
     src_width: u32,
@@ -617,6 +643,7 @@ pub unsafe extern "C" fn filmic_fit_dimensions_within(
 
 /// Computes the physical focal length (`mm`) from a 35 mm-equivalent focal length and sensor
 /// dimensions (`sensor_width_mm × sensor_height_mm`).
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn filmic_focal_length_from_equivalent_mm(
     equivalent_focal_mm: f64,
@@ -638,6 +665,7 @@ pub extern "C" fn filmic_focal_length_from_equivalent_mm(
 
 /// Marks foreground video recording active or inactive in the shared Rust workload priority
 /// coordinator (`workload_priority`), pausing or resuming background photo and video development.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn filmic_set_video_recording_active(active: bool) {
     ffi_catch_unwind("filmic_set_video_recording_active", (), || {
@@ -647,6 +675,7 @@ pub extern "C" fn filmic_set_video_recording_active(active: bool) {
 
 /// Marks foreground still capture active or inactive in the shared Rust workload priority
 /// coordinator (`workload_priority`), pausing or resuming background photo and video development.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn filmic_set_still_capture_active(active: bool) {
     ffi_catch_unwind("filmic_set_still_capture_active", (), || {
@@ -656,6 +685,7 @@ pub extern "C" fn filmic_set_still_capture_active(active: bool) {
 
 /// Updates the shared Rust live-viewfinder thermal throttling hint from native platform thermal /
 /// camera system pressure monitors (never alters still photo capture or video recording).
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn filmic_set_live_preview_thermal_throttled(throttled: bool) {
     ffi_catch_unwind("filmic_set_live_preview_thermal_throttled", (), || {
@@ -665,6 +695,7 @@ pub extern "C" fn filmic_set_live_preview_thermal_throttled(throttled: bool) {
 
 /// Returns the active closed-loop adaptive live viewfinder resolution scale (`[0.5, 1.0]`) driven
 /// by measured Rust live-preview frame times (never alters captured stills or recorded video).
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn filmic_live_preview_adaptive_scale() -> f32 {
     ffi_catch_unwind("filmic_live_preview_adaptive_scale", 1.0, || {
@@ -674,6 +705,7 @@ pub extern "C" fn filmic_live_preview_adaptive_scale() -> f32 {
 
 /// Resets the closed-loop adaptive live viewfinder resolution controller back to full (`1.0`)
 /// scale when a preview stream is reconfigured or stopped.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn filmic_reset_live_preview_adaptive_scale() {
     ffi_catch_unwind("filmic_reset_live_preview_adaptive_scale", (), || {
@@ -683,6 +715,7 @@ pub extern "C" fn filmic_reset_live_preview_adaptive_scale() {
 
 /// Returns `true` when background video clip development should pause so foreground recording,
 /// foreground still capture, or queued photo development can use all CPU/GPU/codec resources.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn filmic_should_pause_video_development() -> bool {
     ffi_catch_unwind("filmic_should_pause_video_development", false, || {
@@ -693,6 +726,7 @@ pub extern "C" fn filmic_should_pause_video_development() -> bool {
 /// Blocks the calling background video-development thread on the Rust `Condvar` until video
 /// development is allowed or `timeout_ms` elapses. Returns `true` when video development may
 /// proceed, or `false` if still paused after `timeout_ms` or if an internal error occurred.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn filmic_wait_until_video_development_allowed(timeout_ms: u32) -> bool {
     ffi_catch_unwind("filmic_wait_until_video_development_allowed", false, || {
@@ -705,6 +739,7 @@ pub extern "C" fn filmic_wait_until_video_development_allowed(timeout_ms: u32) -
 /// # Safety
 ///
 /// `out_ptr` and `out_len` must be non-null, properly aligned, and writable.
+#[cfg(not(target_os = "android"))]
 unsafe fn write_pcm16_out_box(samples: Vec<i16>, out_ptr: *mut *mut i16, out_len: *mut usize) {
     if samples.is_empty() {
         // SAFETY: caller guarantees `out_ptr` and `out_len` are valid writable pointers.
@@ -726,6 +761,7 @@ unsafe fn write_pcm16_out_box(samples: Vec<i16>, out_ptr: *mut *mut i16, out_len
 
 /// Creates a stateful zero-seam `tonband` PCM16 audio time-stretch session (`0.25..=4.0`).
 /// Returns an opaque non-zero handle on success, or `0` when arguments are invalid.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn filmic_audio_stretch_session_create(
     sample_rate_hz: u32,
@@ -757,6 +793,7 @@ pub extern "C" fn filmic_audio_stretch_session_create(
 ///
 /// `out_ptr` and `out_len` must be valid, writable, non-null pointers. When `in_len > 0`,
 /// `in_ptr` must reference at least `in_len` readable, aligned `i16` values.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_audio_stretch_session_push_pcm16(
     handle: u64,
@@ -807,6 +844,7 @@ pub unsafe extern "C" fn filmic_audio_stretch_session_push_pcm16(
 /// # Safety
 ///
 /// `out_ptr` and `out_len` must be valid, writable, non-null pointers.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_audio_stretch_session_flush_pcm16(
     handle: u64,
@@ -837,6 +875,7 @@ pub unsafe extern "C" fn filmic_audio_stretch_session_flush_pcm16(
 }
 
 /// Dynamically updates playback speed (`0.25..=4.0`) on an active `tonband` stretch session.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn filmic_audio_stretch_session_set_speed(handle: u64, speed: f64) -> bool {
     ffi_catch_unwind("filmic_audio_stretch_session_set_speed", false, || {
@@ -851,6 +890,7 @@ pub extern "C" fn filmic_audio_stretch_session_set_speed(handle: u64, speed: f64
 }
 
 /// Destroys a `tonband` audio time-stretch session handle and releases its internal buffers.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn filmic_audio_stretch_session_destroy(handle: u64) {
     ffi_catch_unwind("filmic_audio_stretch_session_destroy", (), || {
@@ -867,6 +907,7 @@ pub extern "C" fn filmic_audio_stretch_session_destroy(handle: u64) {
 ///
 /// When `ptr` is non-null and `len > 0`, `(ptr, len)` must be the exact pair returned by a single
 /// successful push/flush call and must not be freed more than once.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_audio_stretch_pcm16_free(ptr: *mut i16, len: usize) {
     ffi_catch_unwind("filmic_audio_stretch_pcm16_free", (), || {

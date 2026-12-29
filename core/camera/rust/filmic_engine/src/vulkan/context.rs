@@ -4,7 +4,7 @@
 use ash::vk;
 
 #[cfg(target_os = "android")]
-use crate::vulkan::engine::VulkanEngine;
+use crate::vulkan::engine::{API_VERSION as MIN_VULKAN_API_VERSION, VulkanEngine};
 #[cfg(target_os = "android")]
 use crate::vulkan::preview::{PreviewFrameTransform, PreviewPipeline};
 
@@ -164,7 +164,11 @@ impl VulkanContext {
         let mut init = VulkanContextInitGuard::new(engine, window_guard);
         init.surface = Self::create_android_surface(init.engine_ref()?, window_ptr)?;
         let (physical_device, _) = init.engine_ref()?.pick_physical_device()?;
-        let device = Self::create_logical_device(init.engine_ref()?, physical_device)?;
+        Self::validate_preview_physical_device(init.engine_ref()?, physical_device)?;
+        let queue_family_index =
+            find_compute_graphics_queue_family(init.engine_ref()?, physical_device, init.surface)?;
+        let device =
+            Self::create_logical_device(init.engine_ref()?, physical_device, queue_family_index)?;
         init.device = Some(device);
 
         let preview_pipeline = {
@@ -179,6 +183,7 @@ impl VulkanContext {
                 device_ref,
                 physical_device,
                 init.surface,
+                queue_family_index,
             )
             .map_or_else(
                 |e| {
@@ -221,25 +226,72 @@ impl VulkanContext {
         unsafe { surface_loader.destroy_surface(surface, None) };
     }
 
+    fn validate_preview_physical_device(
+        engine: &VulkanEngine,
+        physical_device: vk::PhysicalDevice,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        // SAFETY: `engine.instance` and `physical_device` are valid Vulkan handles.
+        let props = unsafe {
+            engine
+                .instance
+                .get_physical_device_properties(physical_device)
+        };
+        if props.api_version < MIN_VULKAN_API_VERSION {
+            return Err(format!(
+                "Vulkan physical device API version {}.{}.{} is below required 1.1.0",
+                vk::api_version_major(props.api_version),
+                vk::api_version_minor(props.api_version),
+                vk::api_version_patch(props.api_version),
+            )
+            .into());
+        }
+        // SAFETY: `engine.instance` and `physical_device` are valid Vulkan handles.
+        let ext_props = unsafe {
+            engine
+                .instance
+                .enumerate_device_extension_properties(physical_device)?
+        };
+        for required in REQUIRED_PREVIEW_DEVICE_EXTENSIONS {
+            let supported = ext_props.iter().any(|prop| {
+                // SAFETY: `extension_name` is a NUL-terminated ASCII C string populated by Vulkan.
+                let name = unsafe { std::ffi::CStr::from_ptr(prop.extension_name.as_ptr()) };
+                name == required
+            });
+            if !supported {
+                return Err(format!(
+                    "Vulkan physical device lacks required preview extension {}",
+                    required.to_string_lossy()
+                )
+                .into());
+            }
+        }
+        let mut ycbcr_features = vk::PhysicalDeviceSamplerYcbcrConversionFeatures::default();
+        let mut features2 = vk::PhysicalDeviceFeatures2::default().push_next(&mut ycbcr_features);
+        // SAFETY: Physical device is verified Vulkan 1.1+ and `ycbcr_features` outlives the call.
+        unsafe {
+            engine
+                .instance
+                .get_physical_device_features2(physical_device, &mut features2);
+        }
+        if ycbcr_features.sampler_ycbcr_conversion != vk::TRUE {
+            return Err(
+                "Vulkan physical device does not support samplerYcbcrConversion feature".into(),
+            );
+        }
+        Ok(())
+    }
+
     fn create_logical_device(
         engine: &VulkanEngine,
         physical_device: vk::PhysicalDevice,
+        queue_family_index: u32,
     ) -> Result<ash::Device, Box<dyn std::error::Error>> {
-        let queue_family_index =
-            find_compute_graphics_queue_family(&engine.instance, physical_device)?;
         let queue_priorities = [1.0];
         let queue_create_info = vk::DeviceQueueCreateInfo::default()
             .queue_family_index(queue_family_index)
             .queue_priorities(&queue_priorities);
 
-        let device_extension_names = [
-            ash::khr::swapchain::NAME.as_ptr(),
-            ash::android::external_memory_android_hardware_buffer::NAME.as_ptr(),
-            c"VK_EXT_queue_family_foreign".as_ptr(),
-            c"VK_KHR_external_memory".as_ptr(),
-            c"VK_KHR_dedicated_allocation".as_ptr(),
-            c"VK_KHR_sampler_ycbcr_conversion".as_ptr(),
-        ];
+        let device_extension_names = REQUIRED_PREVIEW_DEVICE_EXTENSIONS.map(std::ffi::CStr::as_ptr);
 
         let mut ycbcr_features = vk::PhysicalDeviceSamplerYcbcrConversionFeatures::default()
             .sampler_ycbcr_conversion(true);
@@ -357,23 +409,52 @@ impl Drop for VulkanContext {
     }
 }
 
-/// Finds a queue family index that supports both COMPUTE and GRAPHICS operations.
+#[cfg(target_os = "android")]
+const REQUIRED_PREVIEW_DEVICE_EXTENSIONS: [&std::ffi::CStr; 6] = [
+    ash::khr::swapchain::NAME,
+    ash::android::external_memory_android_hardware_buffer::NAME,
+    c"VK_EXT_queue_family_foreign",
+    c"VK_KHR_external_memory",
+    c"VK_KHR_dedicated_allocation",
+    c"VK_KHR_sampler_ycbcr_conversion",
+];
+
+/// Finds a queue family index supporting `COMPUTE`, `GRAPHICS`, and presentation to `surface`.
 ///
 /// # Errors
 ///
 /// Returns an error if no suitable queue family is found on the physical device.
 #[cfg(target_os = "android")]
 fn find_compute_graphics_queue_family(
-    instance: &ash::Instance,
+    engine: &VulkanEngine,
     pdevice: vk::PhysicalDevice,
+    surface: vk::SurfaceKHR,
 ) -> Result<u32, Box<dyn std::error::Error>> {
     let required = vk::QueueFlags::COMPUTE | vk::QueueFlags::GRAPHICS;
+    let surface_loader = ash::khr::surface::Instance::new(&engine.entry, &engine.instance);
     // SAFETY: The physical device handle is valid.
-    let families = unsafe { instance.get_physical_device_queue_family_properties(pdevice) };
+    let families = unsafe {
+        engine
+            .instance
+            .get_physical_device_queue_family_properties(pdevice)
+    };
     for (index, props) in families.iter().enumerate() {
-        if props.queue_flags.contains(required) {
-            return Ok(u32::try_from(index)?);
+        if !props.queue_flags.contains(required) {
+            continue;
+        }
+        let family_index = u32::try_from(index)?;
+        // SAFETY: `pdevice`, `family_index`, and `surface` belong to `engine.instance`.
+        match unsafe {
+            surface_loader.get_physical_device_surface_support(pdevice, family_index, surface)
+        } {
+            Ok(true) => return Ok(family_index),
+            Ok(false) => {}
+            Err(err) => {
+                log::warn!(
+                    "get_physical_device_surface_support failed for queue family {family_index}: {err:?}"
+                );
+            }
         }
     }
-    Err("No queue family with COMPUTE + GRAPHICS support found".into())
+    Err("No queue family with COMPUTE + GRAPHICS + surface present support found".into())
 }

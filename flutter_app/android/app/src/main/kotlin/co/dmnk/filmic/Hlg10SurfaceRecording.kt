@@ -743,31 +743,40 @@ internal object Hlg10SurfaceRecording {
             setInteger(MediaFormat.KEY_COLOR_TRANSFER, spec.colorTransfer)
             setInteger(MediaFormat.KEY_COLOR_RANGE, spec.colorRange)
         }
-        val codec = MediaCodec.createEncoderByType(spec.mime)
+        val preferredCodecName = VideoArtifactBuilder.findHardwareSurfaceEncoderName(
+            mime = spec.mime,
+            width = spec.width,
+            height = spec.height,
+            fps = spec.fps,
+            is10BitLog = spec.recorded10BitLog,
+        )
+        val codec = if (preferredCodecName != null) {
+            MediaCodec.createByCodecName(preferredCodecName)
+        } else {
+            MediaCodec.createEncoderByType(spec.mime)
+        }
         var surface: Surface? = null
         return try {
-            if (!spec.recorded10BitLog) {
-                val caps = runCatching { codec.codecInfo.getCapabilitiesForType(spec.mime) }
-                    .onFailure { err ->
-                        Log.w(TAG, "getCapabilitiesForType(${spec.mime}) failed: ${err.message}", err)
-                    }
-                    .getOrNull()
-                val videoCaps = caps?.videoCapabilities
-                if (videoCaps != null) {
-                    val clampedBitrate = videoCaps.bitrateRange.clamp(spec.bitrateBps)
-                    if (clampedBitrate != spec.bitrateBps) {
-                        format.setInteger(MediaFormat.KEY_BIT_RATE, clampedBitrate)
-                    }
+            val caps = runCatching { codec.codecInfo.getCapabilitiesForType(spec.mime) }
+                .onFailure { err ->
+                    Log.w(TAG, "getCapabilitiesForType(${spec.mime}) failed: ${err.message}", err)
                 }
-                if (caps != null) {
-                    val matchingLevel = caps.profileLevels
-                        .filter { it.profile == spec.profile }
-                        .maxByOrNull { it.level }
-                    if (matchingLevel != null) {
-                        format.setInteger(MediaFormat.KEY_LEVEL, matchingLevel.level)
-                    } else {
-                        format.removeKey(MediaFormat.KEY_PROFILE)
-                    }
+                .getOrNull()
+            val videoCaps = caps?.videoCapabilities
+            if (videoCaps != null) {
+                val clampedBitrate = videoCaps.bitrateRange.clamp(spec.bitrateBps)
+                if (clampedBitrate != spec.bitrateBps) {
+                    format.setInteger(MediaFormat.KEY_BIT_RATE, clampedBitrate)
+                }
+            }
+            if (caps != null) {
+                val matchingLevel = caps.profileLevels
+                    .filter { it.profile == spec.profile }
+                    .maxByOrNull { it.level }
+                if (matchingLevel != null) {
+                    format.setInteger(MediaFormat.KEY_LEVEL, matchingLevel.level)
+                } else if (!spec.recorded10BitLog) {
+                    format.removeKey(MediaFormat.KEY_PROFILE)
                 }
             }
             val persistentSurface = MediaCodec.createPersistentInputSurface()

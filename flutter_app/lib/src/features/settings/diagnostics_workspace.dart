@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/filmic_widget_keys.dart';
 import '../../core/constants/layout_constants.dart';
@@ -14,6 +15,7 @@ import '../../core/models/recipe_extensions.dart';
 import '../../core/theme/filmic_colors.dart';
 import '../../core/theme/filmic_theme.dart';
 import '../../core/utils/dial_readout_format.dart';
+import '../../core/utils/error_sanitizer.dart';
 import '../../core/widgets/filmic_edge_fade_mask.dart';
 import '../../core/widgets/filmic_vector_icons.dart';
 import '../../rust/api.dart';
@@ -247,6 +249,37 @@ class _DiagnosticsWorkspaceState extends ConsumerState<DiagnosticsWorkspace> {
     );
   }
 
+  Future<void> _openExternalLink(BuildContext context, String rawUrl) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    var launched = false;
+    try {
+      launched = await launchUrl(
+        Uri.parse(rawUrl),
+        mode: LaunchMode.externalApplication,
+      );
+    } on Object catch (err) {
+      debugPrint('DiagnosticsWorkspace: failed to launch $rawUrl: $err');
+    }
+    if (!launched && mounted) {
+      messenger?.showSnackBar(
+        SnackBar(
+          backgroundColor: FilmicColors.safelightRedAccent,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(
+            seconds: LayoutConstants.errorSnackBarDurationSeconds,
+          ),
+          content: Text(
+            StringConstants.couldNotOpenLinkMessage,
+            style: FilmicTheme.captionMonoStyle.copyWith(
+              color: FilmicColors.silverHalidePrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
   Widget _buildLicensesFooterRow(BuildContext context) {
     Widget buildFooterAction({
       required Key buttonKey,
@@ -316,6 +349,20 @@ class _DiagnosticsWorkspaceState extends ConsumerState<DiagnosticsWorkspace> {
               applicationVersion: StringConstants.appReleaseVersionLabel,
             ),
           ),
+          buildFooterAction(
+            buttonKey: FilmicSettingsKeys.settingsPrivacyPolicyButton,
+            label: StringConstants.privacyPolicyLabel,
+            onTap: () => unawaited(
+              _openExternalLink(context, StringConstants.privacyPolicyUrl),
+            ),
+          ),
+          buildFooterAction(
+            buttonKey: FilmicSettingsKeys.settingsSupportButton,
+            label: StringConstants.supportLabel,
+            onTap: () => unawaited(
+              _openExternalLink(context, StringConstants.sourceAndSupportUrl),
+            ),
+          ),
         ],
       ),
     );
@@ -354,7 +401,7 @@ class _DiagnosticsWorkspaceState extends ConsumerState<DiagnosticsWorkspace> {
           DiagnosticsSummaryRow(
             key: FilmicSettingsKeys.diagnosticsLastCaptureErrorRow,
             label: StringConstants.settingsLastCaptureErrorLabel,
-            value: failure,
+            value: FilmicErrorSanitizer.sanitize(failure),
             valueColor: FilmicColors.safelightRedAccent,
             onDismiss: controller.clearLastCaptureFailure,
             dismissKey: FilmicSettingsKeys.diagnosticsDismissLastCaptureError,

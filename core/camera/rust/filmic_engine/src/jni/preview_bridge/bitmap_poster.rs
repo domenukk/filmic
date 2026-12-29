@@ -15,7 +15,11 @@ const ANDROID_BITMAP_RESULT_SUCCESS: i32 = 0;
 const ANDROID_BITMAP_FORMAT_RGBA_8888: i32 = 1;
 const RGBA_BYTES_PER_PIXEL: usize = 4;
 const RGB_BYTES_PER_PIXEL: usize = 3;
-const RTLD_NOW_LOCAL: i32 = 2;
+/// Android Bionic `RTLD_NOW | RTLD_LOCAL` (`<dlfcn.h>` differs between LP64 and LP32).
+#[cfg(target_pointer_width = "64")]
+const RTLD_NOW_LOCAL: core::ffi::c_int = 0x0002;
+#[cfg(not(target_pointer_width = "64"))]
+const RTLD_NOW_LOCAL: core::ffi::c_int = 0x0000;
 
 #[repr(C)]
 #[derive(Default)]

@@ -329,10 +329,14 @@ object CameraSelector {
             ?.let { return it }
         val ids = manager.cameraIdList
         val matchingIds = ids.filter { id ->
-            manager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING) == facing.camera2
+            runCatching { manager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING) }
+                .onFailure { err -> Log.w(TAG, "Skipping camera $id during facing scan: ${err.message}") }
+                .getOrNull() == facing.camera2
         }
         val cameraId = matchingIds.firstOrNull { id ->
-            isLogicalMultiCamera(manager.getCameraCharacteristics(id))
+            runCatching { isLogicalMultiCamera(manager.getCameraCharacteristics(id)) }
+                .onFailure { err -> Log.w(TAG, "Skipping camera $id during logical scan: ${err.message}") }
+                .getOrDefault(false)
         } ?: matchingIds.firstOrNull() ?: throw CameraPluginException.NoCamera(
             "No ${facing.wire} camera among ${ids.size} camera(s) on ${Build.MANUFACTURER} ${Build.MODEL}",
         )
@@ -376,9 +380,9 @@ object CameraSelector {
         val openableId = resolveOpenableCameraId(manager, cameraId)
         val logicalChars = try {
             manager.getCameraCharacteristics(openableId)
-        } catch (err: IllegalArgumentException) {
-            Log.w(TAG, "Unknown cameraId '$cameraId' (openableId '$openableId')", err)
-            throw CameraPluginException.NoCamera("Unknown cameraId '$cameraId'", err)
+        } catch (err: Exception) {
+            Log.w(TAG, "Unavailable cameraId '$cameraId' (openableId '$openableId')", err)
+            throw CameraPluginException.NoCamera("Unavailable cameraId '$cameraId'", err)
         }
         val logicalStreamMap = logicalChars.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
             ?: throw CameraPluginException.NoCamera("Camera $openableId has no stream configuration map")
@@ -556,6 +560,7 @@ object CameraSelector {
         rawFocusCalibration: Int?,
         isPhysicalSubCamera: Boolean,
         aeLockSupportedByApiDefault: Boolean = false,
+        hasManualSensorCapability: Boolean = true,
     ): ControlCapabilities {
         val cleanMinDiopters = rawMinFocusDiopters
             ?.takeIf { it.isFinite() && it > 0.0f }
@@ -585,8 +590,15 @@ object CameraSelector {
             physicalAeLockAvailable == true || logicalAeLockAvailable == true
         }
         val supportsAfLock = !fixedFocus && hasActiveAf
-        val supportsManualFocus = !fixedFocus && cleanMinDiopters > CameraAutofocusCoordinator.FIXED_FOCUS_MAX_DIOPTERS
-        val maxFaceDetectMode = faceDetectModes?.maxOrNull() ?: CameraMetadata.STATISTICS_FACE_DETECT_MODE_OFF
+        val supportsAfOff = afModes == null || afModes.isEmpty() || afModes.contains(CameraMetadata.CONTROL_AF_MODE_OFF)
+        val supportsManualFocus = !fixedFocus &&
+            cleanMinDiopters > CameraAutofocusCoordinator.FIXED_FOCUS_MAX_DIOPTERS &&
+            hasManualSensorCapability &&
+            supportsAfOff
+        val maxFaceDetectMode = faceDetectModes
+            ?.filter { it <= CameraMetadata.STATISTICS_FACE_DETECT_MODE_FULL }
+            ?.maxOrNull()
+            ?: CameraMetadata.STATISTICS_FACE_DETECT_MODE_OFF
         val supportsFaceDetection = maxFaceDetectMode > CameraMetadata.STATISTICS_FACE_DETECT_MODE_OFF
         val focusCalibration = if (fixedFocus) {
             FocusCalibrationWire.UNCALIBRATED
@@ -631,6 +643,13 @@ object CameraSelector {
         rawFocusCalibration = chars.get(CameraCharacteristics.LENS_INFO_FOCUS_DISTANCE_CALIBRATION),
         isPhysicalSubCamera = isPhysicalSubCamera || chars !== logicalChars,
         aeLockSupportedByApiDefault = Build.VERSION.SDK_INT < Build.VERSION_CODES.M,
+        hasManualSensorCapability = StillRequests.supportsCapability(
+            chars,
+            CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR,
+        ) || StillRequests.supportsCapability(
+            logicalChars,
+            CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR,
+        ),
     )
 
     private fun resolveExposureRanges(
@@ -803,7 +822,9 @@ object CameraSelector {
 
         val candidateIds = linkedSetOf<String>()
         manager.cameraIdList.forEach { id ->
-            val idChars = manager.getCameraCharacteristics(id)
+            val idChars = runCatching { manager.getCameraCharacteristics(id) }
+                .onFailure { err -> Log.w(TAG, "Skipping camera $id during physical enumeration: ${err.message}") }
+                .getOrNull() ?: return@forEach
             val capabilities = idChars.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES) ?: IntArray(0)
             if (idChars.get(CameraCharacteristics.LENS_FACING) == facing.camera2 &&
                 capabilities.contains(CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_BACKWARD_COMPATIBLE)

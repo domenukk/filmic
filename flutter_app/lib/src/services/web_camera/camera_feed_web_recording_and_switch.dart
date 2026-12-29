@@ -206,6 +206,11 @@ extension PlatformWebCameraRecordingAndSwitchX on PlatformWebCameraController {
   void recordDroppedVideoFrame([int count = 1]) =>
       _videoRecorderService.recordDroppedFrame(count);
 
+  /// Clears any stale active video recording state without finalizing a clip.
+  void cancelActiveVideoRecording() {
+    _videoRecorderService.cancelActiveRecording();
+  }
+
   /// Stops `MediaRecorder` recording, creates a playable `blob:` URL, and restores continuous AE (`S7`).
   Future<RecordedVideoClip> stopVideoRecording() async {
     final video = _videoElement;

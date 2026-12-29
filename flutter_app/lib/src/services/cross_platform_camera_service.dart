@@ -328,6 +328,10 @@ class CrossPlatformCameraService {
   Future<RecordedVideoClip> stopVideoRecording() =>
       _controller.stopVideoRecording();
 
+  /// Clears any stale active video recording state without finalizing a clip.
+  void cancelActiveVideoRecording() =>
+      _controller.cancelActiveVideoRecording();
+
   /// Benchmarks candidate `(resolution, fps)` modes on-device and filters to sustainable modes (`S7`).
   Future<List<VideoModeOption>> benchmarkVideoModes({
     List<VideoModeOption>? candidates,

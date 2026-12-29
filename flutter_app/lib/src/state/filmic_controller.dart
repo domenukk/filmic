@@ -549,6 +549,21 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
   /// True while a full still photo capture and background development are in progress.
   bool _isCapturingStill = false;
 
+  /// Monotonically incremented whenever an active self-timer countdown is
+  /// cancelled (backgrounding, back press, shutter re-tap, or session reset).
+  int _selfTimerEpoch = 0;
+
+  /// True while a [SelfTimerDuration] countdown is awaiting ticks before capture.
+  bool _isSelfTimerCountdownActive = false;
+
+  /// Active 1-second tick timer and completer for the running self-timer countdown.
+  Timer? _selfTimerTickTimer;
+  Completer<void>? _selfTimerTickCompleter;
+
+  /// True while [handleAppLifecycleStateChanged] is awaiting `stopVideoCapture`
+  /// before disabling the live camera on backgrounding.
+  bool _isStoppingVideoForBackground = false;
+
   /// Set when the app was hidden/paused and the live camera was released; on
   /// resume only then (or when the camera is not streaming) is it reconnected.
   /// Transient `inactive` states (permission alerts, Control Center) keep the

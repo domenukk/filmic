@@ -189,6 +189,24 @@ class _DarkroomLocationMapCardState extends State<DarkroomLocationMapCard> {
         );
       }
     }
+    if (mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          backgroundColor: _FC.safelightRedAccent,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(
+            seconds: _LC.errorSnackBarDurationSeconds,
+          ),
+          content: Text(
+            _SC.couldNotOpenLinkMessage,
+            style: _FT.captionMonoStyle.copyWith(
+              color: _FC.silverHalidePrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      );
+    }
   }
 
   void _onTapCanvas(Offset pos, Size s) {

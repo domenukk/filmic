@@ -33,6 +33,20 @@ class CameraReleaseReadinessTest {
             FilmicPermissionCoordinator.AUDIO_PERMISSION_REQUEST_CODE,
             FilmicGpsLocationTracker.LOCATION_PERMISSION_REQUEST_CODE,
         )
+        assertNotEquals(
+            FilmicPermissionCoordinator.NOTIFICATION_PERMISSION_REQUEST_CODE,
+            FilmicPermissionCoordinator.CAMERA_PERMISSION_REQUEST_CODE,
+        )
+        assertNotEquals(
+            FilmicPermissionCoordinator.NOTIFICATION_PERMISSION_REQUEST_CODE,
+            FilmicPermissionCoordinator.AUDIO_PERMISSION_REQUEST_CODE,
+        )
+        assertNotEquals(
+            FilmicPermissionCoordinator.NOTIFICATION_PERMISSION_REQUEST_CODE,
+            FilmicGpsLocationTracker.LOCATION_PERMISSION_REQUEST_CODE,
+        )
+        assertEquals("openAppSettings", CameraMethod.OPEN_APP_SETTINGS)
+        assertFalse(FilmicPermissionCoordinator.openAppSettings(null))
         val coordinator = FilmicPermissionCoordinator(
             checkGranted = { false },
             requestOnUiThread = { _, _ -> },

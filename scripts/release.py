@@ -42,8 +42,31 @@ PUBLISH_TARGET_PREFIX: Final[str] = "filmic_publish_target_"
 RUSTC_VERSION_RE: Final[re.Pattern[str]] = re.compile(r"rustc\s+(\d+)\.(\d+)\.(\d+)")
 RATE_LIMIT_MARKER: Final[str] = "429 Too Many Requests"
 DEFAULT_DIST_DIR: Final[Path] = REPO_ROOT / "dist"
+DEFAULT_SYMBOLS_DIR: Final[Path] = REPO_ROOT / "dist-symbols"
 DEFAULT_REMOTE: Final[str] = "origin"
 GRADLE_JVM_ARGS: Final[str] = "-Dorg.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m"
+KEY_PROPERTIES_REL: Final[Path] = Path("flutter_app/android/key.properties")
+REQUIRED_KEYSTORE_KEYS: Final[tuple[str, ...]] = (
+    "storeFile",
+    "keyAlias",
+    "keyPassword",
+    "storePassword",
+)
+DEBUG_SIGNING_ENV_VAR: Final[str] = "ORG_GRADLE_PROJECT_allowDebugSigningForRelease"
+DEBUG_CERT_SUBJECT_MARKER: Final[str] = "CN=Android Debug"
+FORBIDDEN_ANDROID_PERMISSIONS: Final[frozenset[str]] = frozenset(
+    {
+        "android.permission.INTERNET",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+    }
+)
+AAPT_PERMISSION_NAME_RE: Final[re.Pattern[str]] = re.compile(
+    r"uses-permission:\s+name=['\"]([^'\"]+)['\"]"
+)
+verify_apk_or_aab_16kb_alignment = ra.verify_apk_or_aab_16kb_alignment
 SHELLCHECK_FILES: Final[tuple[str, ...]] = (
     "hooks/pre-commit",
     "scripts/git-hooks/pre-push",
@@ -174,6 +197,143 @@ def _portable_dart_plugin_registrant_uri(flutter_app_dir: Path) -> Iterator[None
         yield
     finally:
         pkg_cfg_path.write_bytes(original)
+
+
+def _has_valid_key_properties(repo_root: Path = REPO_ROOT) -> bool:
+    """Returns True when `flutter_app/android/key.properties` defines a complete, existing keystore."""
+    props_path = repo_root / KEY_PROPERTIES_REL
+    if not props_path.is_file():
+        return False
+    values: dict[str, str] = {}
+    for raw_line in props_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith(("#", "!")) or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        values[key.strip()] = val.strip()
+    if any(not values.get(req) for req in REQUIRED_KEYSTORE_KEYS):
+        return False
+    store_path = Path(values["storeFile"])
+    if not store_path.is_absolute():
+        store_path = props_path.parent / store_path
+    return store_path.is_file()
+
+
+def _find_android_build_tool(tool_name: str, env: dict[str, str] | None = None) -> str | None:
+    """Locates an Android SDK build-tool binary on PATH or under SDK `build-tools/`."""
+    found = shutil.which(tool_name)
+    if found:
+        return found
+    source_env = env if env is not None else os.environ
+    for env_key in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+        sdk_root = source_env.get(env_key, "").strip()
+        if not sdk_root:
+            continue
+        bt_root = Path(sdk_root) / "build-tools"
+        if not bt_root.is_dir():
+            continue
+        for version_dir in sorted(bt_root.iterdir(), reverse=True):
+            candidate = version_dir / tool_name
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                return str(candidate)
+    return None
+
+
+def verify_android_signing(
+    archive_path: Path, *, allow_debug: bool, env: dict[str, str] | None = None
+) -> list[str]:
+    """Verifies APK/AAB signature validity and rejects `CN=Android Debug` unless allowed."""
+    errors: list[str] = []
+    cmd: list[str] | None = None
+    if archive_path.suffix == ".apk":
+        apksigner = _find_android_build_tool("apksigner", env)
+        if apksigner:
+            cmd = [apksigner, "verify", "--print-certs", "--verbose", str(archive_path)]
+    if cmd is None:
+        jarsigner = shutil.which("jarsigner")
+        if jarsigner:
+            cmd = [jarsigner, "-verify", "-verbose", "-certs", str(archive_path)]
+    if cmd is None:
+        print(
+            f"warning: neither `apksigner` nor `jarsigner` found; skipping signature check on {archive_path.name}",
+            file=sys.stderr,
+        )
+        return errors
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    combined = f"{proc.stdout}\n{proc.stderr}"
+    if proc.returncode != 0:
+        errors.append(f"{archive_path.name}: signature verification failed:\n{combined.strip()}")
+    elif not allow_debug and DEBUG_CERT_SUBJECT_MARKER in combined:
+        errors.append(
+            f"{archive_path.name}: signed with debug certificate (`{DEBUG_CERT_SUBJECT_MARKER}`); "
+            "configure `key.properties` or pass `--allow-debug-signing`"
+        )
+    return errors
+
+
+def verify_android_manifest_permissions(
+    archive_path: Path, *, env: dict[str, str] | None = None
+) -> list[str]:
+    """Rejects forbidden Android permissions inside a built APK or AAB."""
+    found: set[str] = set()
+    if archive_path.suffix == ".apk":
+        aapt2 = _find_android_build_tool("aapt2", env)
+        if aapt2 is None:
+            print(
+                f"warning: `aapt2` not found; skipping permission dump on {archive_path.name}",
+                file=sys.stderr,
+            )
+            return []
+        proc = subprocess.run(
+            [aapt2, "dump", "permissions", str(archive_path)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            return [f"{archive_path.name}: `aapt2 dump permissions` failed: {proc.stderr.strip()}"]
+        for match in AAPT_PERMISSION_NAME_RE.finditer(proc.stdout):
+            found.add(match.group(1))
+    else:
+        with zipfile.ZipFile(archive_path) as zf:
+            manifest_member = "base/manifest/AndroidManifest.xml"
+            if manifest_member not in zf.namelist():
+                return [f"{archive_path.name}: missing `{manifest_member}`"]
+            blob = zf.read(manifest_member)
+            for perm in FORBIDDEN_ANDROID_PERMISSIONS:
+                if perm.encode("utf-8") in blob:
+                    found.add(perm)
+    blocked = sorted(found & FORBIDDEN_ANDROID_PERMISSIONS)
+    if blocked:
+        return [f"{archive_path.name}: forbidden permission(s) declared: {', '.join(blocked)}"]
+    return []
+
+
+def _archive_android_symbols(flutter_dir: Path, symbols_out_dir: Path, version: str) -> list[Path]:
+    """Copies native debug symbols, ProGuard/R8 mapping, and Dart symbols outside `dist/`."""
+    outputs_dir = flutter_dir / "build" / "app" / "outputs"
+    symbols_out_dir.mkdir(parents=True, exist_ok=True)
+    archived: list[Path] = []
+    file_pairs = (
+        (
+            outputs_dir / "native-debug-symbols" / "release" / "native-debug-symbols.zip",
+            symbols_out_dir / f"filmic-{version}-android-native-debug-symbols.zip",
+        ),
+        (
+            outputs_dir / "mapping" / "release" / "mapping.txt",
+            symbols_out_dir / f"filmic-{version}-android-mapping.txt",
+        ),
+    )
+    for src, dst in file_pairs:
+        if src.is_file():
+            shutil.copy2(src, dst)
+            archived.append(dst)
+    dart_symbols_src = outputs_dir / "symbols"
+    if dart_symbols_src.is_dir():
+        dart_symbols_dst = symbols_out_dir / "symbols"
+        shutil.copytree(dart_symbols_src, dart_symbols_dst, dirs_exist_ok=True)
+        archived.extend(sorted(p for p in dart_symbols_dst.rglob("*") if p.is_file()))
+    return archived
 
 
 def _find_archive_path_leaks(
@@ -310,6 +470,23 @@ def cmd_bump(new_version: str, build_number: int | None, no_lock: bool) -> int:
             encoding="utf-8",
         )
         print(f"bump: flutter_app/pubspec.yaml -> {new_version}+{next_build}")
+
+    strings_path = REPO_ROOT / ra.STRING_CONSTANTS_REL
+    if strings_path.is_file():
+        strings_text = strings_path.read_text(encoding="utf-8")
+        if not ra.APP_RELEASE_VERSION_LABEL_RE.search(strings_text):
+            print(
+                f"bump: missing `appReleaseVersionLabel` in {ra.STRING_CONSTANTS_REL.as_posix()}",
+                file=sys.stderr,
+            )
+            return 1
+        strings_path.write_text(
+            ra.APP_RELEASE_VERSION_LABEL_RE.sub(
+                rf"\g<1>{new_version}\g<3>", strings_text, count=1
+            ),
+            encoding="utf-8",
+        )
+        print(f"bump: {ra.STRING_CONSTANTS_REL.as_posix()} -> {new_version}")
 
     if not no_lock:
         _run_step(["cargo", "update", "--workspace"])
@@ -525,8 +702,26 @@ def cmd_publish(args: argparse.Namespace) -> int:
 def cmd_build_artifacts(args: argparse.Namespace) -> int:
     ver = str(ra.read_workspace_package()["version"])
     out_dir = Path(args.out_dir).resolve()
+    symbols_out_dir = (
+        Path(args.symbols_dir).resolve()
+        if args.symbols_dir
+        else (out_dir.parent / DEFAULT_SYMBOLS_DIR.name)
+    )
+    if symbols_out_dir == out_dir or out_dir in symbols_out_dir.parents:
+        print(
+            f"build-artifacts: --symbols-dir ({symbols_out_dir}) must sit outside --out-dir ({out_dir})",
+            file=sys.stderr,
+        )
+        return 1
     out_dir.mkdir(parents=True, exist_ok=True)
     staged: list[Path] = []
+    if not args.skip_android and not args.allow_debug_signing and not _has_valid_key_properties(REPO_ROOT):
+        print(
+            f"build-artifacts: missing valid `{KEY_PROPERTIES_REL.as_posix()}` for signed Android release "
+            "(pass `--allow-debug-signing` for unsigned/local test builds).",
+            file=sys.stderr,
+        )
+        return 1
 
     if dev_tasks.cmd_build_rust_cli(args.jobs, locked=True) != 0:
         return 1
@@ -574,14 +769,19 @@ def cmd_build_artifacts(args: argparse.Namespace) -> int:
     if not args.skip_android:
         android_env = dev_tasks.resolve_android_ndk_env()
         android_env["CARGO_BUILD_JOBS"] = str(args.jobs)
-        symbols_dir = "build/app/outputs/symbols/android-arm64"
+        if args.allow_debug_signing:
+            android_env[DEBUG_SIGNING_ENV_VAR] = "true"
+        else:
+            android_env.pop(DEBUG_SIGNING_ENV_VAR, None)
+        apk_symbols_dir = "build/app/outputs/symbols/android-arm64"
+        aab_symbols_dir = "build/app/outputs/symbols/android-aab"
         flutter_dir = REPO_ROOT / "flutter_app"
         with _portable_dart_plugin_registrant_uri(flutter_dir):
             _run_step(
                 [
                     "flutter", "build", "apk", "--release", "--no-pub",
                     "--target-platform", "android-arm64",
-                    f"--split-debug-info={symbols_dir}",
+                    f"--split-debug-info={apk_symbols_dir}",
                 ],
                 cwd=flutter_dir,
                 env=android_env,
@@ -591,6 +791,14 @@ def cmd_build_artifacts(args: argparse.Namespace) -> int:
         if apk_leaks:
             print(f"Builder path leak(s) in APK: {apk_leaks}", file=sys.stderr)
             return 1
+        apk_errs = [
+            *verify_apk_or_aab_16kb_alignment(apk_src),
+            *verify_android_signing(apk_src, allow_debug=args.allow_debug_signing, env=android_env),
+            *verify_android_manifest_permissions(apk_src, env=android_env),
+        ]
+        if apk_errs:
+            print("APK verification failed:\n  - " + "\n  - ".join(apk_errs), file=sys.stderr)
+            return 1
         apk_dst = out_dir / f"filmic-{ver}-android-arm64.apk"
         shutil.copy2(apk_src, apk_dst)
         staged.append(apk_dst)
@@ -599,8 +807,8 @@ def cmd_build_artifacts(args: argparse.Namespace) -> int:
                 _run_step(
                     [
                         "flutter", "build", "appbundle", "--release", "--no-pub",
-                        "--target-platform", "android-arm64",
-                        f"--split-debug-info={symbols_dir}",
+                        "--target-platform", "android-arm64,android-x64",
+                        f"--split-debug-info={aab_symbols_dir}",
                     ],
                     cwd=flutter_dir,
                     env=android_env,
@@ -610,9 +818,23 @@ def cmd_build_artifacts(args: argparse.Namespace) -> int:
             if aab_leaks:
                 print(f"Builder path leak(s) in AAB: {aab_leaks}", file=sys.stderr)
                 return 1
-            aab_dst = out_dir / f"filmic-{ver}-android-arm64.aab"
+            aab_errs = [
+                *verify_apk_or_aab_16kb_alignment(aab_src),
+                *verify_android_signing(
+                    aab_src, allow_debug=args.allow_debug_signing, env=android_env
+                ),
+                *verify_android_manifest_permissions(aab_src, env=android_env),
+            ]
+            if aab_errs:
+                print("AAB verification failed:\n  - " + "\n  - ".join(aab_errs), file=sys.stderr)
+                return 1
+            aab_dst = out_dir / f"filmic-{ver}-android.aab"
             shutil.copy2(aab_src, aab_dst)
             staged.append(aab_dst)
+        archived_symbols = _archive_android_symbols(flutter_dir, symbols_out_dir, ver)
+        print(
+            f"build-artifacts: archived {len(archived_symbols)} debug symbol file(s) to {symbols_out_dir}"
+        )
 
     checksum_lines = [f"{_sha256_file(p)}  {p.name}" for p in staged]
     (out_dir / "SHA256SUMS.txt").write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
@@ -794,8 +1016,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_art = sub.add_parser("build-artifacts", help="Build path-remapped release artifacts + SHA256SUMS.")
     p_art.add_argument("--jobs", type=int, default=DEFAULT_CARGO_JOBS)
     p_art.add_argument("--out-dir", default=str(DEFAULT_DIST_DIR))
+    p_art.add_argument("--symbols-dir", default=None)
     p_art.add_argument("--skip-web", action="store_true")
     p_art.add_argument("--skip-android", action="store_true")
+    p_art.add_argument("--allow-debug-signing", action="store_true")
     p_art.add_argument("--aab", action="store_true")
 
     p_tag = sub.add_parser("tag", help="Create annotated v<version> git tag (optionally push).")
@@ -813,10 +1037,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_rel.add_argument("--dry-run", action="store_true")
     p_rel.add_argument("--jobs", type=int, default=DEFAULT_CARGO_JOBS)
     p_rel.add_argument("--out-dir", default=str(DEFAULT_DIST_DIR))
+    p_rel.add_argument("--symbols-dir", default=None)
     p_rel.add_argument("--skip-check", action="store_true")
     p_rel.add_argument("--skip-artifacts", action="store_true")
     p_rel.add_argument("--skip-web", action="store_true")
     p_rel.add_argument("--skip-android", action="store_true")
+    p_rel.add_argument("--allow-debug-signing", action="store_true")
     p_rel.add_argument("--aab", action="store_true")
     p_rel.add_argument("--skip-flutter", action="store_true")
     p_rel.add_argument("--skip-kotlin", action="store_true")

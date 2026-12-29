@@ -159,6 +159,26 @@ fn fill_decimated_cfa_buffers(
 /// `None` for mosaics smaller than one `2×2` CFA cell.
 #[must_use]
 pub fn decimated_proxy(mosaic: &RawMosaic, long_edge_px: usize) -> Option<RawMosaic> {
+    decimated_proxy_inner(mosaic, long_edge_px, false)
+}
+
+/// Decimated proxy tailored for [`super::solve_preview_tone_match`]: skips redundant 16-bit
+/// `samples` box-averaging when `scene_linear` `cfa_f32` already covers the sensor frame and
+/// the proxy is large enough (`>= 4×4`) for direct scene-linear RCD demosaic.
+#[must_use]
+pub(super) fn decimated_proxy_for_tone_match(
+    mosaic: &RawMosaic,
+    long_edge_px: usize,
+) -> Option<RawMosaic> {
+    decimated_proxy_inner(mosaic, long_edge_px, true)
+}
+
+fn decimated_proxy_inner(
+    mosaic: &RawMosaic,
+    long_edge_px: usize,
+    prefer_scene_linear_only: bool,
+) -> Option<RawMosaic> {
+    const MIN_SCENE_LINEAR_DEMOSAIC_DIM: u32 = 4;
     let (Ok(width), Ok(height)) = (
         usize::try_from(mosaic.size.width),
         usize::try_from(mosaic.size.height),
@@ -166,12 +186,12 @@ pub fn decimated_proxy(mosaic: &RawMosaic, long_edge_px: usize) -> Option<RawMos
         return None;
     };
     let total_px = width.checked_mul(height)?;
-    let has_u16 = mosaic.samples.len() >= total_px;
+    let raw_has_u16 = mosaic.samples.len() >= total_px;
     let has_lin = mosaic
         .scene_linear
         .as_ref()
         .is_some_and(|sl| sl.cfa_f32.len() >= total_px);
-    if !has_u16 && !has_lin {
+    if !raw_has_u16 && !has_lin {
         return None;
     }
     let (cells_w, cells_h) = (width / CFA_CELL, height / CFA_CELL);
@@ -198,6 +218,11 @@ pub fn decimated_proxy(mosaic: &RawMosaic, long_edge_px: usize) -> Option<RawMos
     let (Ok(out_width), Ok(out_height)) = (u32::try_from(out_w), u32::try_from(out_h)) else {
         return None;
     };
+    let skip_u16 = prefer_scene_linear_only
+        && has_lin
+        && out_width >= MIN_SCENE_LINEAR_DEMOSAIC_DIM
+        && out_height >= MIN_SCENE_LINEAR_DEMOSAIC_DIM;
+    let has_u16 = raw_has_u16 && !skip_u16;
     let mut samples = if has_u16 {
         vec![0_u16; out_w * out_h]
     } else {

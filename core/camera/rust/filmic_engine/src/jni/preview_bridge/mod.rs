@@ -254,6 +254,9 @@ pub extern "system" fn java_encode_rgb_to_bmp_bottom_up<'local>(
     height: jni::sys::jint,
 ) -> jni::sys::jbyteArray {
     jni_boundary!(env, std::ptr::null_mut(), {
+        if env.exception_check() {
+            return std::ptr::null_mut();
+        }
         let rgb = if rgb_bytes.is_null() {
             Vec::new()
         } else {
@@ -263,6 +266,9 @@ pub extern "system" fn java_encode_rgb_to_bmp_bottom_up<'local>(
                     log::warn!(
                         "FilmicNativePreview: failed to convert rgb_bytes JByteArray: {err}"
                     );
+                    if env.exception_check() {
+                        return std::ptr::null_mut();
+                    }
                     Vec::new()
                 }
             }
@@ -270,6 +276,9 @@ pub extern "system" fn java_encode_rgb_to_bmp_bottom_up<'local>(
         let w = width.max(0).cast_unsigned();
         let h = height.max(0).cast_unsigned();
         let bmp = crate::native_video_bridge::encode_rgb_to_bmp_bottom_up(&rgb, w, h);
+        if env.exception_check() {
+            return std::ptr::null_mut();
+        }
         bytes_to_jbyte_array_or_null(env, &bmp)
     })
 }
@@ -314,14 +323,21 @@ pub extern "system" fn java_encode_rgb_to_yuv_planes<'local>(
         let Some((u_ptr, u_len)) = direct_buffer_raw_mut(env, &u_buf) else {
             return jni::sys::JNI_FALSE;
         };
-        let v_plane = direct_buffer_raw_mut(env, &v_buf).map(|(v_ptr, v_len)| {
-            crate::native_video_bridge::RawYuvPlane {
-                ptr: v_ptr,
-                len: v_len,
-                row_stride: v_row_stride.max(1).cast_unsigned() as usize,
-                pixel_stride: v_pixel_stride.max(1).cast_unsigned() as usize,
+        let v_plane = if v_buf.is_null() {
+            None
+        } else {
+            if v_row_stride <= 0 || v_pixel_stride <= 0 {
+                return jni::sys::JNI_FALSE;
             }
-        });
+            direct_buffer_raw_mut(env, &v_buf).map(|(v_ptr, v_len)| {
+                crate::native_video_bridge::RawYuvPlane {
+                    ptr: v_ptr,
+                    len: v_len,
+                    row_stride: v_row_stride.cast_unsigned() as usize,
+                    pixel_stride: v_pixel_stride.cast_unsigned() as usize,
+                }
+            })
+        };
         let y_plane = crate::native_video_bridge::RawYuvPlane {
             ptr: y_ptr,
             len: y_len,

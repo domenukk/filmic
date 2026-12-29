@@ -19,12 +19,16 @@ import java.nio.ByteBuffer
 internal object VideoClipRetrieverFallback {
     private const val TAG = "FilmicVideoDeveloper"
     private const val AUDIO_MAX_INPUT_BYTES = 64 * 1024
+    internal const val MAX_AUDIO_INPUT_BUFFER_BYTES = 4 * 1024 * 1024
     private const val AUDIO_MIME_PREFIX = "audio/"
     private const val MAX_DEVELOP_FRAMES = 108_000
     private const val RGB_CHANNELS = 3
     private const val VIDEO_MIME_PREFIX = "video/"
     private const val MILLIS_PER_SECOND_DOUBLE = 1000.0
     private const val DEVELOP_FRAME_BATCH_SIZE = 8
+    private const val DEVELOP_FRAME_BATCH_SIZE_4K = 2
+    private const val UHD_4K_LONG_EDGE_PX = 3840
+    private const val UHD_4K_PIXEL_THRESHOLD = 3840L * 2160L
     private const val ARGB_RED_SHIFT = 16
     private const val ARGB_GREEN_SHIFT = 8
     private const val BYTE_MASK = 0xFF
@@ -47,7 +51,7 @@ internal object VideoClipRetrieverFallback {
         private val trimEndUs: Long? = null,
     ) : VideoAudioMuxFeed {
         private var sampleBuffer: ByteBuffer = ByteBuffer.allocateDirect(
-            initialMaxInputBytes.coerceAtLeast(AUDIO_MAX_INPUT_BYTES),
+            initialMaxInputBytes.coerceIn(AUDIO_MAX_INPUT_BYTES, MAX_AUDIO_INPUT_BUFFER_BYTES),
         )
         private val bufferInfo = MediaCodec.BufferInfo()
         private var originPtsUs: Long = if (trimStartUs > 0L) trimStartUs else UNSET_ORIGIN_PTS_US
@@ -343,7 +347,14 @@ internal object VideoClipRetrieverFallback {
                         throw java.util.concurrent.CancellationException("Video clip decode interrupted")
                     }
                     VideoClipDeveloper.yieldToLiveRecording(session)
-                    val batchCount = minOf(DEVELOP_FRAME_BATCH_SIZE, totalFrames - frameIdx)
+                    val maxBatch = if (maxOf(state.encodeWidth, state.encodeHeight) >= UHD_4K_LONG_EDGE_PX ||
+                        state.encodeWidth.toLong() * state.encodeHeight.toLong() >= UHD_4K_PIXEL_THRESHOLD
+                    ) {
+                        DEVELOP_FRAME_BATCH_SIZE_4K
+                    } else {
+                        DEVELOP_FRAME_BATCH_SIZE
+                    }
+                    val batchCount = minOf(maxBatch, totalFrames - frameIdx)
                     val decodeStartNs = System.nanoTime()
                     val batchBitmaps = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && batchCount > 1) {
                         runCatching { retriever.getFramesAtIndex(frameIdx, batchCount) }
@@ -354,11 +365,19 @@ internal object VideoClipRetrieverFallback {
                     }
                     times.decodeNs += System.nanoTime() - decodeStartNs
                     if (!batchBitmaps.isNullOrEmpty()) {
-                        for (offset in batchBitmaps.indices) {
-                            VideoClipDeveloper.yieldToLiveRecording(session)
-                            if (!gradeFrameAndReport(batchBitmaps[offset], frameIdx + offset)) {
-                                reachedTrimEnd = true
-                                break
+                        try {
+                            for (offset in batchBitmaps.indices) {
+                                VideoClipDeveloper.yieldToLiveRecording(session)
+                                if (!gradeFrameAndReport(batchBitmaps[offset], frameIdx + offset)) {
+                                    reachedTrimEnd = true
+                                    break
+                                }
+                            }
+                        } finally {
+                            for (bm in batchBitmaps) {
+                                if (!bm.isRecycled) {
+                                    bm.recycle()
+                                }
                             }
                         }
                         frameIdx += batchBitmaps.size
@@ -377,7 +396,14 @@ internal object VideoClipRetrieverFallback {
                         frameIdx += 1
                         continue
                     }
-                    if (!gradeFrameAndReport(bmp, frameIdx)) {
+                    val keepGoing = try {
+                        gradeFrameAndReport(bmp, frameIdx)
+                    } finally {
+                        if (!bmp.isRecycled) {
+                            bmp.recycle()
+                        }
+                    }
+                    if (!keepGoing) {
                         break
                     }
                     frameIdx += 1
@@ -464,21 +490,47 @@ internal object VideoClipRetrieverFallback {
         times: VideoClipDeveloper.DevelopStageTimes,
     ) {
         val unpackStartNs = System.nanoTime()
-        val oriented = if (extraRotationDegrees != 0) {
-            val matrix = Matrix().apply { postRotate(extraRotationDegrees.toFloat()) }
-            Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matrix, true)
-        } else {
-            bmp
+        var readable: Bitmap? = null
+        var oriented: Bitmap? = null
+        var scaled: Bitmap? = null
+        try {
+            val srcBitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                bmp.config == Bitmap.Config.HARDWARE
+            ) {
+                bmp.copy(Bitmap.Config.ARGB_8888, false)
+                    ?: throw IllegalStateException("Failed copying HARDWARE bitmap to ARGB_8888")
+            } else {
+                bmp
+            }
+            readable = srcBitmap
+            val rotBitmap = if (extraRotationDegrees != 0) {
+                val matrix = Matrix().apply { postRotate(extraRotationDegrees.toFloat()) }
+                Bitmap.createBitmap(srcBitmap, 0, 0, srcBitmap.width, srcBitmap.height, matrix, true)
+            } else {
+                srcBitmap
+            }
+            oriented = rotBitmap
+            val dstBitmap = if (rotBitmap.width != state.encodeWidth || rotBitmap.height != state.encodeHeight) {
+                Bitmap.createScaledBitmap(rotBitmap, state.encodeWidth, state.encodeHeight, true)
+            } else {
+                rotBitmap
+            }
+            scaled = dstBitmap
+            dstBitmap.getPixels(argbBuf, 0, state.encodeWidth, 0, 0, state.encodeWidth, state.encodeHeight)
+        } finally {
+            if (scaled != null && scaled !== oriented && scaled !== readable && scaled !== bmp && !scaled.isRecycled) {
+                scaled.recycle()
+            }
+            if (oriented != null && oriented !== readable && oriented !== bmp && !oriented.isRecycled) {
+                oriented.recycle()
+            }
+            if (readable != null && readable !== bmp && !readable.isRecycled) {
+                readable.recycle()
+            }
+            if (!bmp.isRecycled) {
+                bmp.recycle()
+            }
         }
-        val scaled = if (oriented.width != state.encodeWidth || oriented.height != state.encodeHeight) {
-            Bitmap.createScaledBitmap(oriented, state.encodeWidth, state.encodeHeight, true)
-        } else {
-            oriented
-        }
-        scaled.getPixels(argbBuf, 0, state.encodeWidth, 0, 0, state.encodeWidth, state.encodeHeight)
-        if (scaled !== oriented) scaled.recycle()
-        if (oriented !== bmp) oriented.recycle()
-        bmp.recycle()
         val pixelCount = state.encodeWidth * state.encodeHeight
         if (rgbBuf.size < pixelCount * RGB_CHANNELS) {
             Log.w(TAG, "ARGB unpack buffer too small for frame $frameIdx; frame skipped")

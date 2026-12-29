@@ -280,7 +280,7 @@ internal class HardwareCameraLensAndHlgSwitchCoordinator(
             CameraSelector.selectById(manager, cameraId)
         } catch (err: Throwable) {
             Log.w(tag, "Camera $cameraId unavailable, falling back to default", err)
-            CameraSelector.select(manager, LensFacingWire.BACK)
+            selectDefaultCamera(manager)
         }
         selectedCameraIdOverride = selection.cameraId
         pendingZoomFactor = MIN_ZOOM_FACTOR
@@ -582,11 +582,11 @@ internal class HardwareCameraLensAndHlgSwitchCoordinator(
                 .onFailure { selectErr ->
                     Log.w(
                         tag,
-                        "CameraSelector.select(${selection.lensFacing}) failed; falling back to BACK: ${selectErr.message}",
+                        "CameraSelector.select(${selection.lensFacing}) failed; falling back to default: ${selectErr.message}",
                         selectErr,
                     )
                 }
-                .getOrElse { CameraSelector.select(manager, LensFacingWire.BACK) }
+                .getOrElse { selectDefaultCamera(manager) }
             selectedCameraIdOverride = defaultSelection.cameraId
             preparePreservedVulkanTexture(defaultSelection, previewTarget)
             openSessionWithSelection(manager, defaultSelection, previewTarget, null, null)
@@ -628,6 +628,11 @@ internal class HardwareCameraLensAndHlgSwitchCoordinator(
         closeActiveSession(false)
         reopenWithPreservedVulkanTexture(manager, target, previewTarget)
     }
+
+    private fun selectDefaultCamera(manager: CameraManager): CameraSelection =
+        runCatching { CameraSelector.select(manager, LensFacingWire.BACK) }
+            .onFailure { err -> Log.w(tag, "BACK camera unavailable; falling back to FRONT: ${err.message}") }
+            .getOrElse { CameraSelector.select(manager, LensFacingWire.FRONT) }
 
     fun resolveSelection(manager: CameraManager, facing: LensFacingWire): CameraSelection {
         val overrideId = selectedCameraIdOverride

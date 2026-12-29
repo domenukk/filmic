@@ -1,4 +1,4 @@
-//! Shared RAW negative decode layer: `fast_filmic_dng` / `rawloader` decode -> `ActiveArea` crop
+//! Shared RAW negative decode layer: `fast_filmic_dng` / `dng_io` / `flashraw` decode -> `ActiveArea` crop
 //! -> `OpcodeList1` -> 3-pass `bayer_prepare_and_hlrecon` (`SceneLinearRawPayload`) -> burst merge
 //! -> RGGB alignment. Every DNG/RAW development path goes through here.
 
@@ -12,10 +12,9 @@ mod linear_raw_dng;
 mod quad_bayer;
 pub mod raf_xtrans;
 mod raw_mosaic_ops;
-#[cfg(not(target_arch = "wasm32"))]
-pub mod rawler_decode;
 pub mod scene_linear;
 mod uncalibrated_wb;
+pub mod vendor_raw_decode;
 
 use std::sync::Arc;
 
@@ -221,100 +220,6 @@ fn validate_root_tiff_ifd0_bounds(bytes: &[u8]) -> Result<(), CaptureError> {
     Ok(())
 }
 
-/// Repairs `rawloader`'s unpopulated fourth black-level slot (`RGBE` order) when computing
-/// masked optical-black averages for 3-color Bayer mosaics. `rawloader::RawImage::new` maps pixels
-/// with `cfa.color_at(r, c) -> 0..=2`, leaving `avg[3]/count[3] = NaN as u16 = 0` (`[bR, bG, bB, 0]`)
-/// on cameras with optical-black borders (e.g. Canon `.CR2`).
-#[cfg(any(target_arch = "wasm32", test))]
-fn normalize_rawloader_bayer_blacklevels(image: &mut RawImage) {
-    if image.cpp == BAYER_COMPONENTS_PER_PIXEL
-        && image.blacklevels[3] == 0
-        && image.blacklevels[0] > 0
-        && image.blacklevels[1] > 0
-        && image.blacklevels[2] > 0
-        && super::cfa::bayer_cfa_from_rawloader(&image.cfa).is_ok()
-    {
-        image.blacklevels[3] = image.blacklevels[1];
-    }
-}
-
-#[cfg(any(target_arch = "wasm32", test))]
-fn rawloader_image_to_dng_io(img: rawloader::RawImage) -> RawImage {
-    let orientation = match img.orientation {
-        rawloader::Orientation::Normal => dng_io::RawOrientation::Normal,
-        rawloader::Orientation::HorizontalFlip => dng_io::RawOrientation::HorizontalFlip,
-        rawloader::Orientation::Rotate180 => dng_io::RawOrientation::Rotate180,
-        rawloader::Orientation::VerticalFlip => dng_io::RawOrientation::VerticalFlip,
-        rawloader::Orientation::Transpose => dng_io::RawOrientation::Transpose,
-        rawloader::Orientation::Rotate90 => dng_io::RawOrientation::Rotate90,
-        rawloader::Orientation::Transverse => dng_io::RawOrientation::Transverse,
-        rawloader::Orientation::Rotate270 => dng_io::RawOrientation::Rotate270,
-        rawloader::Orientation::Unknown => dng_io::RawOrientation::Unknown,
-    };
-    let data = match img.data {
-        rawloader::RawImageData::Integer(v) => RawImageData::Integer(v),
-        rawloader::RawImageData::Float(v) => RawImageData::Float(v),
-    };
-    RawImage {
-        make: img.make,
-        model: img.model,
-        clean_make: img.clean_make,
-        clean_model: img.clean_model,
-        width: img.width,
-        height: img.height,
-        cpp: img.cpp,
-        wb_coeffs: img.wb_coeffs,
-        whitelevels: img.whitelevels,
-        blacklevels: img.blacklevels,
-        xyz_to_cam: img.xyz_to_cam,
-        cfa: dng_io::RawCfa::new(&img.cfa.name),
-        crops: img.crops,
-        blackareas: img.blackareas,
-        orientation,
-        data,
-    }
-}
-
-#[cfg(any(target_arch = "wasm32", test))]
-fn decode_rawloader_catch_unwind(bytes: &[u8]) -> Result<RawImage, CaptureError> {
-    if let Some(unsupported_msg) = describe_unsupported_raw_container(bytes) {
-        return Err(CaptureError::new(
-            CaptureErrorKind::UnsupportedFormat,
-            unsupported_msg,
-        ));
-    }
-    let normalized = deflate_dng::normalize_deflate_dng_for_rawloader(bytes)?;
-    validate_root_tiff_ifd0_bounds(normalized.as_ref())?;
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let mut cursor = std::io::Cursor::new(normalized.as_ref());
-        rawloader::decode(&mut cursor)
-    }));
-    match result {
-        Ok(Ok(raw_img)) => {
-            let mut image = rawloader_image_to_dng_io(raw_img);
-            normalize_rawloader_bayer_blacklevels(&mut image);
-            Ok(image)
-        }
-        Ok(Err(err)) => Err(CaptureError::new(
-            CaptureErrorKind::Decode,
-            format!("rawloader decode failed: {err}"),
-        )),
-        Err(payload) => {
-            let msg = if let Some(s) = payload.downcast_ref::<&str>() {
-                (*s).to_string()
-            } else if let Some(s) = payload.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "unknown panic".to_string()
-            };
-            Err(CaptureError::new(
-                CaptureErrorKind::Decode,
-                format!("rawloader decode panicked ({msg})"),
-            ))
-        }
-    }
-}
-
 fn try_decode_dng_io_raw_image(bytes: &[u8]) -> Option<Result<RawImage, dng_io::DngError>> {
     let is_tiff = bytes.starts_with(TIFF_LE_HEADER) || bytes.starts_with(TIFF_BE_HEADER);
     if !is_tiff || validate_root_tiff_ifd0_bounds(bytes).is_err() {
@@ -332,10 +237,12 @@ fn try_decode_dng_io_raw_image(bytes: &[u8]) -> Option<Result<RawImage, dng_io::
 }
 
 #[cfg(test)]
-fn decode_raw_image_and_gain_maps_via_rawloader(
+fn decode_raw_image_and_gain_maps_via_flashraw(
     bytes: &[u8],
 ) -> Result<(RawImage, Vec<DngGainMapOpcode>), CaptureError> {
-    let mut image = decode_rawloader_catch_unwind(bytes)?;
+    let normalized = deflate_dng::normalize_deflate_dng_for_rawloader(bytes)?;
+    validate_root_tiff_ifd0_bounds(normalized.as_ref())?;
+    let mut image = vendor_raw_decode::decode_with_flashraw(normalized.as_ref())?.image;
     let gain_maps = enrich_dng_calibration_extracting_gain_maps(bytes, &mut image);
     Ok((image, gain_maps))
 }
@@ -347,14 +254,21 @@ pub(crate) fn decode_raw_image_and_gain_maps(
     if let Some(fast_result) =
         fast_filmic_dng::try_decode_fast_filmic_dng_image_and_gain_maps(bytes)
     {
-        fast_result
-    } else {
-        decode_raw_image_and_gain_maps_via_rawloader(bytes)
+        return fast_result;
     }
+    if dng_io::is_true_adobe_dng(bytes)
+        && validate_root_tiff_ifd0_bounds(bytes).is_ok()
+        && let Ok(decoded) = decode_dng_io_mosaic(bytes)
+    {
+        let mut spec = spec_from_decoded_dng_io(decoded);
+        run_stage1_integer_opcodes(&mut spec);
+        return Ok((spec.image, spec.opcodes.opcode_list_2));
+    }
+    decode_raw_image_and_gain_maps_via_flashraw(bytes)
 }
 
 /// Decodes a DNG or camera RAW file using `fast_filmic_dng` when eligible, `dng_io` for Adobe DNGs
-/// and TIFF/CFA fallbacks, and native `rawler` (`rawloader` on `wasm32`) for vendor camera RAWs.
+/// and TIFF/CFA fallbacks, and `flashraw` for vendor camera RAWs across native and `wasm32`.
 ///
 /// # Errors
 ///
@@ -371,99 +285,49 @@ pub fn decode_raw_image(bytes: &[u8]) -> Result<RawImage, CaptureError> {
         remosaic_quad_bayer_raw_image_if_needed(&mut img);
         return Ok(img);
     }
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        validate_root_tiff_ifd0_bounds(bytes)?;
-        let is_dng = dng_io::is_true_adobe_dng(bytes);
-        if is_dng && let Some(dng_res) = try_decode_dng_io_raw_image(bytes) {
-            match dng_res {
-                Ok(img) => return Ok(img),
-                Err(err) => {
-                    log::debug!("decode_raw_image dng_io falling back to rawler: {err}");
-                }
-            }
-        }
-        match rawler_decode::decode_with_rawler(bytes) {
-            Ok(mut decoded) => {
-                enrich_dng_calibration_from_bytes(bytes, &mut decoded.image);
-                remosaic_quad_bayer_raw_image_if_needed(&mut decoded.image);
-                Ok(decoded.image)
-            }
-            Err(rawler_err) => {
-                if is_canon_cr3_container(bytes) {
-                    return Err(rawler_err);
-                }
-                if !is_dng && let Some(dng_res) = try_decode_dng_io_raw_image(bytes) {
-                    match dng_res {
-                        Ok(img) => return Ok(img),
-                        Err(dng_err) => {
-                            if rawler_err.kind == CaptureErrorKind::UnsupportedFormat
-                                || is_unsupported_camera_or_codec_fallback(
-                                    &rawler_err.detail,
-                                    &dng_err,
-                                )
-                            {
-                                return Err(CaptureError::new(
-                                    CaptureErrorKind::UnsupportedFormat,
-                                    format_unsupported_tiff_cfa_diagnostic(
-                                        bytes,
-                                        &rawler_err.detail,
-                                        &dng_err,
-                                    ),
-                                ));
-                            }
-                            log::debug!(
-                                "decode_raw_image dng_io fallback skipped after rawler error: {dng_err}"
-                            );
-                        }
-                    }
-                }
-                Err(rawler_err)
+    validate_root_tiff_ifd0_bounds(bytes)?;
+    let is_dng = dng_io::is_true_adobe_dng(bytes);
+    if is_dng && let Some(dng_res) = try_decode_dng_io_raw_image(bytes) {
+        match dng_res {
+            Ok(img) => return Ok(img),
+            Err(err) => {
+                log::debug!("decode_raw_image dng_io falling back to flashraw: {err}");
             }
         }
     }
-    #[cfg(target_arch = "wasm32")]
-    decode_raw_image_wasm(bytes)
-}
-
-#[cfg(target_arch = "wasm32")]
-fn decode_raw_image_wasm(bytes: &[u8]) -> Result<RawImage, CaptureError> {
-    if is_canon_cr3_container(bytes) {
-        return Err(CaptureError::new(
-            CaptureErrorKind::UnsupportedFormat,
-            "Canon CR3 RAW files are not yet supported in the browser (open in the native Filmic app on Android, iOS, macOS, Linux, or Windows, or convert to DNG).",
-        ));
-    }
-    match decode_rawloader_catch_unwind(bytes) {
-        Ok(mut img) => {
-            enrich_dng_calibration_from_bytes(bytes, &mut img);
-            remosaic_quad_bayer_raw_image_if_needed(&mut img);
-            Ok(img)
+    match vendor_raw_decode::decode_with_flashraw(bytes) {
+        Ok(mut decoded) => {
+            enrich_dng_calibration_from_bytes(bytes, &mut decoded.image);
+            remosaic_quad_bayer_raw_image_if_needed(&mut decoded.image);
+            Ok(decoded.image)
         }
-        Err(raw_err) => {
-            if raw_err.kind != CaptureErrorKind::UnsupportedFormat
-                && let Some(dng_res) = try_decode_dng_io_raw_image(bytes)
-            {
+        Err(vendor_err) => {
+            if is_canon_cr3_container(bytes) {
+                return Err(vendor_err);
+            }
+            if !is_dng && let Some(dng_res) = try_decode_dng_io_raw_image(bytes) {
                 match dng_res {
                     Ok(img) => return Ok(img),
                     Err(dng_err) => {
-                        if is_unsupported_camera_or_codec_fallback(&raw_err.detail, &dng_err) {
+                        if vendor_err.kind == CaptureErrorKind::UnsupportedFormat
+                            || is_unsupported_camera_or_codec_fallback(&vendor_err.detail, &dng_err)
+                        {
                             return Err(CaptureError::new(
                                 CaptureErrorKind::UnsupportedFormat,
                                 format_unsupported_tiff_cfa_diagnostic(
                                     bytes,
-                                    &raw_err.detail,
+                                    &vendor_err.detail,
                                     &dng_err,
                                 ),
                             ));
                         }
                         log::debug!(
-                            "decode_raw_image dng_io fallback skipped after rawloader error: {dng_err}"
+                            "decode_raw_image dng_io fallback skipped after flashraw error: {dng_err}"
                         );
                     }
                 }
             }
-            Err(raw_err)
+            Err(vendor_err)
         }
     }
 }

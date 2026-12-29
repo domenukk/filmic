@@ -136,7 +136,7 @@ class _FilmRecipeImportShelfState extends ConsumerState<FilmRecipeImportShelf> {
       return Padding(
         padding: const EdgeInsets.only(top: LayoutConstants.space2),
         child: Text(
-          err.errorMessage,
+          FilmicErrorSanitizer.sanitize(err.errorMessage),
           key: FilmicFilmLabKeys.filmicIoStatusBanner,
           maxLines: _statusMaxLines,
           overflow: TextOverflow.ellipsis,

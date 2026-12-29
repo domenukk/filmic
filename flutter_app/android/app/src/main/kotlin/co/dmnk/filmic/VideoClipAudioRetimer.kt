@@ -9,6 +9,7 @@ import android.util.Log
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.CancellationException
 
 /**
  * Unified muxer feed for both lossless `1.0×` AAC remuxing ([VideoClipRetrieverFallback.StreamingAudioRemuxer])
@@ -34,8 +35,11 @@ internal object VideoClipAudioRetimer {
     private const val TAG = "FilmicAudioRetimer"
     private const val AUDIO_MIME_PREFIX = "audio/"
     private const val DEFAULT_SAMPLE_RATE_HZ = 48_000
+    private const val MIN_SAMPLE_RATE_HZ = 8_000
     private const val DEFAULT_CHANNEL_COUNT = 2
+    private const val MAX_CHANNEL_COUNT = 8
     private const val AAC_BITRATE_BPS = 192_000
+    private const val AAC_MAX_INPUT_DIVISOR = 4
     private const val CODEC_DEQUEUE_TIMEOUT_US = 10_000L
     private const val MAX_IDLE_POLL_ITERATIONS = 500
     private const val CHUNK_DURATION_SECONDS = 4
@@ -245,12 +249,12 @@ internal object VideoClipAudioRetimer {
             val inputFormat = extractor.getTrackFormat(audioTrackIdx)
             val inputMime = inputFormat.getString(MediaFormat.KEY_MIME) ?: return null
             val sampleRateHz = if (inputFormat.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
-                inputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE).coerceAtLeast(8_000)
+                inputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE).coerceAtLeast(MIN_SAMPLE_RATE_HZ)
             } else {
                 DEFAULT_SAMPLE_RATE_HZ
             }
             val channels = if (inputFormat.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
-                inputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceIn(1, 8)
+                inputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceIn(1, MAX_CHANNEL_COUNT)
             } else {
                 DEFAULT_CHANNEL_COUNT
             }
@@ -263,19 +267,6 @@ internal object VideoClipAudioRetimer {
                 configure(inputFormat, null, null, 0)
                 start()
             }
-            val aacFormat = MediaFormat.createAudioFormat(
-                MediaFormat.MIMETYPE_AUDIO_AAC,
-                sampleRateHz,
-                channels,
-            ).apply {
-                setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
-                setInteger(MediaFormat.KEY_BIT_RATE, AAC_BITRATE_BPS)
-                setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, sampleRateHz * channels * BYTES_PER_PCM16_SAMPLE / 4)
-            }
-            encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC).apply {
-                configure(aacFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-                start()
-            }
 
             val packets = ArrayList<EncodedAudioPacket>()
             var resolvedOutputFormat: MediaFormat? = null
@@ -284,11 +275,42 @@ internal object VideoClipAudioRetimer {
             var activeSampleRate = sampleRateHz
             var activeChannels = channels
 
+            fun ensureEncoder(): MediaCodec {
+                val existing = encoder
+                if (existing != null) return existing
+                val aacFormat = MediaFormat.createAudioFormat(
+                    MediaFormat.MIMETYPE_AUDIO_AAC,
+                    activeSampleRate,
+                    activeChannels,
+                ).apply {
+                    setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
+                    setInteger(MediaFormat.KEY_BIT_RATE, AAC_BITRATE_BPS)
+                    setInteger(
+                        MediaFormat.KEY_MAX_INPUT_SIZE,
+                        (activeSampleRate * activeChannels * BYTES_PER_PCM16_SAMPLE / AAC_MAX_INPUT_DIVISOR)
+                            .coerceAtLeast(MIN_STREAM_CHUNK_FRAMES * activeChannels * BYTES_PER_PCM16_SAMPLE),
+                    )
+                }
+                return MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC).apply {
+                    try {
+                        configure(aacFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                        start()
+                    } catch (err: Exception) {
+                        runCatching { release() }
+                            .onFailure { relErr -> Log.d(TAG, "Audio encoder release ignored: ${relErr.message}") }
+                        throw err
+                    }
+                }.also { encoder = it }
+            }
+
             fun drainEncoder(endOfStream: Boolean) {
-                val enc = encoder
+                val enc = encoder ?: return
                 val encInfo = MediaCodec.BufferInfo()
                 var idlePolls = 0
                 while (idlePolls < MAX_IDLE_POLL_ITERATIONS) {
+                    if (Thread.currentThread().isInterrupted) {
+                        throw CancellationException("Audio retimer interrupted")
+                    }
                     val outIdx = enc.dequeueOutputBuffer(encInfo, if (endOfStream) CODEC_DEQUEUE_TIMEOUT_US else 0L)
                     when {
                         outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
@@ -320,15 +342,32 @@ internal object VideoClipAudioRetimer {
             }
 
             fun feedStretchedPcmToEncoder(stretched: ShortArray) {
-                val enc = encoder
+                val enc = ensureEncoder()
                 var sampleOffset = 0
+                var idleRetries = 0
                 while (sampleOffset < stretched.size) {
+                    if (Thread.currentThread().isInterrupted) {
+                        throw CancellationException("Audio retimer interrupted")
+                    }
                     val inIdx = enc.dequeueInputBuffer(CODEC_DEQUEUE_TIMEOUT_US)
                     if (inIdx < 0) {
+                        idleRetries += 1
+                        check(idleRetries < MAX_IDLE_POLL_ITERATIONS) {
+                            "Audio encoder input buffer stalled while feeding retimed PCM"
+                        }
                         drainEncoder(endOfStream = false)
                         continue
                     }
-                    val inBuf = enc.getInputBuffer(inIdx) ?: continue
+                    val inBuf = enc.getInputBuffer(inIdx)
+                    if (inBuf == null) {
+                        enc.queueInputBuffer(inIdx, 0, 0, computeAudioPtsUs(totalOutputPcmFrames, activeSampleRate), 0)
+                        idleRetries += 1
+                        check(idleRetries < MAX_IDLE_POLL_ITERATIONS) {
+                            "Audio encoder returned null input buffer repeatedly"
+                        }
+                        continue
+                    }
+                    idleRetries = 0
                     inBuf.clear()
                     val maxSamples = (inBuf.capacity() / BYTES_PER_PCM16_SAMPLE)
                         .let { it - (it % activeChannels) }
@@ -365,6 +404,9 @@ internal object VideoClipAudioRetimer {
             var decodeDone = false
             var idleDecPolls = 0
             while (!decodeDone && idleDecPolls < MAX_IDLE_POLL_ITERATIONS) {
+                if (Thread.currentThread().isInterrupted) {
+                    throw CancellationException("Audio retimer interrupted")
+                }
                 if (!inputDone) {
                     val inIdx = decoder.dequeueInputBuffer(CODEC_DEQUEUE_TIMEOUT_US)
                     if (inIdx >= 0) {
@@ -408,11 +450,34 @@ internal object VideoClipAudioRetimer {
                 when {
                     outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                         val fmt = decoder.outputFormat
-                        if (fmt.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
-                            activeSampleRate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE).coerceAtLeast(8_000)
+                        val nextRate = if (fmt.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
+                            fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE).coerceAtLeast(MIN_SAMPLE_RATE_HZ)
+                        } else {
+                            activeSampleRate
                         }
-                        if (fmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
-                            activeChannels = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceIn(1, 8)
+                        val nextChannels = if (fmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
+                            fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceIn(1, MAX_CHANNEL_COUNT)
+                        } else {
+                            activeChannels
+                        }
+                        if (nextRate != activeSampleRate || nextChannels != activeChannels) {
+                            if (totalOutputPcmFrames > 0L || chunkStretcher != null) {
+                                Log.w(
+                                    TAG,
+                                    "Mid-stream audio format change (${activeSampleRate}Hz/${activeChannels}ch -> " +
+                                        "${nextRate}Hz/${nextChannels}ch) unsupported for retiming: ${sourceFile.name}",
+                                )
+                                return null
+                            }
+                            activeSampleRate = nextRate
+                            activeChannels = nextChannels
+                            encoder?.let { oldEnc ->
+                                runCatching { oldEnc.stop() }
+                                    .onFailure { Log.d(TAG, "Old audio encoder stop ignored: ${it.message}") }
+                                runCatching { oldEnc.release() }
+                                    .onFailure { Log.d(TAG, "Old audio encoder release ignored: ${it.message}") }
+                                encoder = null
+                            }
                         }
                         idleDecPolls = 0
                     }
@@ -435,20 +500,26 @@ internal object VideoClipAudioRetimer {
             }
 
             chunkStretcher?.finish()
-            var eosQueued = false
-            var eosPolls = 0
-            while (!eosQueued && eosPolls < MAX_IDLE_POLL_ITERATIONS) {
-                val inIdx = encoder.dequeueInputBuffer(CODEC_DEQUEUE_TIMEOUT_US)
-                if (inIdx >= 0) {
-                    val eosPts = computeAudioPtsUs(totalOutputPcmFrames, activeSampleRate)
-                    encoder.queueInputBuffer(inIdx, 0, 0, eosPts, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                    eosQueued = true
-                } else {
-                    drainEncoder(endOfStream = false)
-                    eosPolls += 1
+            val activeEncoder = encoder
+            if (activeEncoder != null) {
+                var eosQueued = false
+                var eosPolls = 0
+                while (!eosQueued && eosPolls < MAX_IDLE_POLL_ITERATIONS) {
+                    if (Thread.currentThread().isInterrupted) {
+                        throw CancellationException("Audio retimer interrupted")
+                    }
+                    val inIdx = activeEncoder.dequeueInputBuffer(CODEC_DEQUEUE_TIMEOUT_US)
+                    if (inIdx >= 0) {
+                        val eosPts = computeAudioPtsUs(totalOutputPcmFrames, activeSampleRate)
+                        activeEncoder.queueInputBuffer(inIdx, 0, 0, eosPts, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                        eosQueued = true
+                    } else {
+                        drainEncoder(endOfStream = false)
+                        eosPolls += 1
+                    }
                 }
+                drainEncoder(endOfStream = true)
             }
-            drainEncoder(endOfStream = true)
 
             val finalFormat = resolvedOutputFormat ?: return null
             if (packets.isEmpty()) return null
@@ -457,6 +528,8 @@ internal object VideoClipAudioRetimer {
                 "Retimed ${sourceFile.name}: $inputMime -> AAC ${activeSampleRate}Hz/${activeChannels}ch speed=$playbackSpeed outFrames=$totalOutputPcmFrames packets=${packets.size}",
             )
             return BufferedRetimedAudioFeed(finalFormat, packets)
+        } catch (err: CancellationException) {
+            throw err
         } catch (err: Exception) {
             Log.w(TAG, "Custom-speed audio retiming skipped for ${sourceFile.name}: ${err.message}", err)
             return null

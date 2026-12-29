@@ -42,7 +42,9 @@ pub const TIFF_PREDICTOR_HORIZONTAL: u32 = 2;
 /// TIFF Technical Note 3 `Predictor = 3` (floating-point byte-plane shuffle + horizontal delta).
 pub const TIFF_PREDICTOR_FLOATING_POINT: u32 = 3;
 
-#[cfg(feature = "jxl")]
+#[cfg(all(feature = "jxl", target_os = "android"))]
+const MAX_JXL_TILE_SAMPLES: usize = 64 * 1024 * 1024;
+#[cfg(all(feature = "jxl", not(target_os = "android")))]
 const MAX_JXL_TILE_SAMPLES: usize = 256 * 1024 * 1024;
 
 /// Decodes TIFF Technical Note 3 floating-point horizontal `Predictor = 3` rows in place.
@@ -427,6 +429,53 @@ fn step_jxl_decoder(
     res.map_err(|e| DngError::new(DngErrorKind::Decode, format!("DNG JXL decode failed: {e}")))
 }
 
+#[cfg(feature = "jxl")]
+fn allocate_dng_jxl_planes(
+    w: usize,
+    h: usize,
+    main_ch: usize,
+    extras: usize,
+) -> Result<(Vec<f32>, Vec<Vec<f32>>), DngError> {
+    let dec_err = |m: String| DngError::new(DngErrorKind::Decode, m);
+    let px = w
+        .checked_mul(h)
+        .ok_or_else(|| dec_err("DNG JXL pixel count overflow".to_owned()))?;
+    let total_ch = main_ch
+        .checked_add(extras)
+        .ok_or_else(|| dec_err("DNG JXL channel count overflow".to_owned()))?;
+    let total_samples = px
+        .checked_mul(total_ch)
+        .ok_or_else(|| dec_err("DNG JXL sample count overflow".to_owned()))?;
+    if total_samples > MAX_JXL_TILE_SAMPLES {
+        return Err(dec_err(format!(
+            "DNG JXL sample count {total_samples} exceeds limit {MAX_JXL_TILE_SAMPLES}"
+        )));
+    }
+    let main_len = px
+        .checked_mul(main_ch)
+        .ok_or_else(|| dec_err("DNG JXL main plane length overflow".to_owned()))?;
+    let mut main_f32 = Vec::new();
+    main_f32
+        .try_reserve_exact(main_len)
+        .map_err(|err| dec_err(format!("DNG JXL main plane allocation failed: {err}")))?;
+    main_f32.resize(main_len, 0.0_f32);
+    let mut extra_f32 = Vec::new();
+    extra_f32.try_reserve_exact(extras).map_err(|err| {
+        dec_err(format!(
+            "DNG JXL extra buffer list allocation failed: {err}"
+        ))
+    })?;
+    for _ in 0..extras {
+        let mut plane = Vec::new();
+        plane
+            .try_reserve_exact(px)
+            .map_err(|err| dec_err(format!("DNG JXL extra plane allocation failed: {err}")))?;
+        plane.resize(px, 0.0_f32);
+        extra_f32.push(plane);
+    }
+    Ok((main_f32, extra_f32))
+}
+
 /// Decodes a DNG 1.7 JPEG XL (`Compression = 52546`) tile or strip codestream/container without
 /// applying display color conversions or orientation transforms.
 ///
@@ -512,12 +561,7 @@ pub fn decode_dng_jxl_frame(jxl_bytes: &[u8]) -> Result<DecodedDngJxlFrame, DngE
                     .map_err(|e| dec_err(format!("DNG JXL pixel format error: {e}")))?;
             }
             Event::FrameHeader => {
-                let px = w
-                    .checked_mul(h)
-                    .filter(|&n| n <= MAX_JXL_TILE_SAMPLES)
-                    .ok_or_else(|| dec_err("DNG JXL pixel count overflow".to_owned()))?;
-                main_f32 = vec![0.0_f32; px * main_ch];
-                extra_f32 = (0..extras).map(|_| vec![0.0_f32; px]).collect();
+                (main_f32, extra_f32) = allocate_dng_jxl_planes(w, h, main_ch, extras)?;
                 want_px = true;
             }
             Event::FrameComplete { .. } => {

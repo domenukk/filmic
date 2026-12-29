@@ -1,5 +1,5 @@
 //! Differential A/B oracle tests for `dng-io`, cross-validating encoded and decoded DNG files
-//! against independent Rust crates (`rawloader`, `tiff`, `kamadak-exif`, and `img-meta`), plus
+//! against independent Rust crates (`flashraw`, `tiff`, `kamadak-exif`, and `img-meta`), plus
 //! `f64` reference oracles for CIE `CAT16` dual-illuminant calibration and all 12 DNG 1.7 opcodes.
 
 use std::io::Cursor;
@@ -57,15 +57,19 @@ fn verify_against_all_oracles(
     assert!(extract_optional_dng_noise_model(dng).is_some());
 
     let norm = normalize_deflate_dng_for_rawloader(dng).expect("normalize deflate");
-    let raw_img = rawloader::decode(&mut Cursor::new(norm.as_ref())).expect("rawloader decode");
+    let raw_handle = flashraw::FlashRaw::open(norm.as_ref()).expect("flashraw open");
+    let mut fr_opts = flashraw::DecodeOptions::new(flashraw::OutputFormat::RawU16);
+    fr_opts.apply_opcodes = false;
+    fr_opts.corruption_policy = flashraw::CorruptionPolicy::Strict;
+    let raw_img = raw_handle.decode(fr_opts).expect("flashraw decode");
     assert_eq!((raw_img.width, raw_img.height), (32, 24));
-    assert_eq!(raw_img.whitelevels[0], u16::try_from(max_wl).unwrap());
-    #[cfg(feature = "rawloader")]
-    assert_eq!(BayerCfa::from_rawloader(&raw_img.cfa).unwrap(), cfa);
-    let rawloader::RawImageData::Integer(ref rl_samples) = raw_img.data else {
-        panic!("expected u16 Bayer samples from rawloader");
+    assert_eq!(raw_img.white_level.max(), max_wl);
+    let fr_cfa = raw_img.cfa.expect("flashraw Bayer CFA").to_string();
+    assert_eq!(fr_cfa, cfa.name());
+    let flashraw::RawPixelData::U16(ref fr_samples) = raw_img.data else {
+        panic!("expected u16 Bayer samples from flashraw");
     };
-    assert_eq!(rl_samples.as_slice(), expected);
+    assert_eq!(fr_samples.as_slice(), expected);
 
     // Let the independent `tiff` crate directly decompress our Compression=8 + Predictor=2 DNG
     // by mapping DNG CFA PhotometricInterpretation (32803) -> TIFF BlackIsZero (1).
@@ -108,7 +112,7 @@ fn verify_against_all_oracles(
 }
 
 #[test]
-fn ab_mipi_raw10_raw12_raw16_and_all_cfas_match_rawloader_tiff_and_kamadak_exif() {
+fn ab_mipi_raw10_raw12_raw16_and_all_cfas_match_flashraw_tiff_and_kamadak_exif() {
     let size = DngSize {
         width: 32,
         height: 24,

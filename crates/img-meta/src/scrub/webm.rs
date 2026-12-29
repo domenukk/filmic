@@ -26,6 +26,9 @@ const ID_TRACKS: u32 = 0x1654_AE6B;
 const ID_TRACK_ENTRY: u32 = 0xAE;
 const ID_CLUSTER: u32 = 0x1F43_B675;
 const ID_CUES: u32 = 0x1C53_BB6B;
+const ID_CHAPTERS: u32 = 0x1043_A770;
+const ID_ATTACHMENTS: u32 = 0x1941_A469;
+const ID_TAGS: u32 = 0x1254_C367;
 
 // Info child allowlist: only playback timing scale & duration (drops DateUTC, Title,
 // SegmentUID, PrevUID, NextUID, SegmentFamily, *Filename, ChapterTranslate).
@@ -378,6 +381,74 @@ fn scrub_tracks_master<S: Read + Write + Seek>(
     Ok(())
 }
 
+const fn is_segment_level_child(id: u32) -> bool {
+    matches!(
+        id,
+        ID_SEEK_HEAD
+            | ID_INFO
+            | ID_TRACKS
+            | ID_CLUSTER
+            | ID_CUES
+            | ID_CHAPTERS
+            | ID_ATTACHMENTS
+            | ID_TAGS
+    )
+}
+
+const fn is_cluster_child(id: u32) -> bool {
+    matches!(
+        id,
+        0xE7        // Timestamp
+            | 0x5854 // SilentTracks
+            | 0xA7   // Position
+            | 0xAB   // PrevSize
+            | 0xA3   // SimpleBlock
+            | 0xA0   // BlockGroup
+            | 0xAF   // EncryptedBlock
+            | ID_CRC32
+            | ID_VOID
+    )
+}
+
+/// Walks an unknown-size `Cluster` by stepping over known-size direct child elements until either
+/// `end` or the next level-1 `Segment` child element is reached (zeroing any `Void` slack along
+/// the way). Fails closed on unknown-size or unrecognized children so trailing metadata can never
+/// hide behind an unbounded `Cluster`.
+fn advance_past_unknown_size_cluster<S: Read + Write + Seek>(
+    stream: &mut S,
+    start: u64,
+    end: u64,
+) -> Result<u64, ImgMetaError> {
+    let mut cur = start;
+    while cur < end {
+        let child = read_element(stream, cur, end)?;
+        if is_segment_level_child(child.id) {
+            return Ok(cur);
+        }
+        if !is_cluster_child(child.id) {
+            return Err(ImgMetaError::MalformedContainer(format!(
+                "unrecognized EBML element 0x{:X} inside unknown-size Cluster at {cur}",
+                child.id
+            )));
+        }
+        let Some(payload) = child.data_len else {
+            return Err(ImgMetaError::MalformedContainer(format!(
+                "unsupported unknown-size Cluster child 0x{:X} at {cur}",
+                child.id
+            )));
+        };
+        let child_end = child.end_offset(end)?;
+        if child.id == ID_VOID {
+            stream
+                .seek(SeekFrom::Start(child.payload_offset()))
+                .map_err(|e| ImgMetaError::Io(e.to_string()))?;
+            write_zeroes_chunked(stream, payload)?;
+        }
+        cur = child_end;
+    }
+    Ok(end)
+}
+
 fn scrub_segment_children<S: Read + Write + Seek>(
     stream: &mut S,
     start: u64,
@@ -388,8 +459,8 @@ fn scrub_segment_children<S: Read + Write + Seek>(
         let elem = read_element(stream, cursor, end)?;
         if elem.data_len.is_none() {
             if elem.id == ID_CLUSTER {
-                // Unknown-size streaming Cluster runs to EOF (only media blocks follow).
-                return Ok(());
+                cursor = advance_past_unknown_size_cluster(stream, elem.payload_offset(), end)?;
+                continue;
             }
             return Err(ImgMetaError::MalformedContainer(format!(
                 "unsupported unknown-size EBML element 0x{:X} at {}",

@@ -86,17 +86,20 @@ internal data class DetectedFaceInput(
     val score: Int,
 )
 
-/** Result of configuring the base capture session, recording whether `physicalCameraId` was stripped. */
+/** Result of configuring the base capture session, recording fallback degradations. */
 internal data class ConfiguredBaseSession(
     val session: CameraCaptureSession,
     val maxRawReader: ImageReader?,
     val strippedPhysicalCameraId: Boolean,
+    val previewReader: ImageReader? = null,
+    val rawReaderDropped: Boolean = false,
 )
 
-/** Result of configuring a session with physical-to-logical fallback. */
+/** Result of configuring a session with physical-to-logical and optional RAW fallback. */
 internal data class PhysicalFallbackSession(
     val session: CameraCaptureSession,
     val strippedPhysicalCameraId: Boolean,
+    val rawReaderDropped: Boolean = false,
 )
 
 /**
@@ -406,6 +409,8 @@ internal object CameraSessionConfigurer {
     }
 
     private const val PREVIEW_IMAGE_BUFFER_COUNT = 8
+    internal const val FALLBACK_PREVIEW_MAX_LONG_SIDE = 1920
+    internal const val FALLBACK_PREVIEW_MAX_SHORT_SIDE = 1080
     private const val ASPECT_RATIO_TOLERANCE = 0.05
     private const val MIN_FACE_NORM_SPAN = 0.05
     private const val MAX_FACE_SCORE = 100
@@ -592,18 +597,58 @@ internal object CameraSessionConfigurer {
             null
         }
 
+    internal fun isLegacyHardwareLevel(hardwareLevel: Int?): Boolean =
+        hardwareLevel == CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_LEGACY
+
+    internal fun filterSizesWithinBounds(
+        sizes: List<EncodeSize>,
+        maxLongSide: Int,
+        maxShortSide: Int,
+    ): List<EncodeSize> = sizes.filter { size ->
+        maxOf(size.width, size.height) <= maxLongSide &&
+            minOf(size.width, size.height) <= maxShortSide
+    }
+
     fun newPreviewReader(
         chars: CameraCharacteristics,
         target: Size,
         negativeSize: Size,
+        maxLongSide: Int? = null,
+        maxShortSide: Int? = null,
     ): ImageReader {
         val sizes = chars.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
             ?.getOutputSizes(ImageFormat.YUV_420_888)
+        val isLegacy = isLegacyHardwareLevel(chars.get(CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL))
+        val capLong = if (isLegacy) {
+            minOf(maxLongSide ?: FALLBACK_PREVIEW_MAX_LONG_SIDE, FALLBACK_PREVIEW_MAX_LONG_SIDE)
+        } else {
+            maxLongSide
+        }
+        val capShort = if (isLegacy) {
+            minOf(maxShortSide ?: FALLBACK_PREVIEW_MAX_SHORT_SIDE, FALLBACK_PREVIEW_MAX_SHORT_SIDE)
+        } else {
+            maxShortSide
+        }
         val chosen = sizes?.let { list ->
+            val allEncoded = list.map { EncodeSize(it.width, it.height) }
+            val candidates = if (capLong != null && capShort != null) {
+                filterSizesWithinBounds(allEncoded, capLong, capShort).ifEmpty { allEncoded }
+            } else {
+                allEncoded
+            }
+            val rawLong = maxOf(target.width, target.height)
+            val rawShort = minOf(target.width, target.height)
+            val boundedLong = if (capLong != null) minOf(rawLong, capLong) else rawLong
+            val boundedShort = if (capShort != null) minOf(rawShort, capShort) else rawShort
+            val (effTargetW, effTargetH) = if (target.width >= target.height) {
+                boundedLong to boundedShort
+            } else {
+                boundedShort to boundedLong
+            }
             VideoFrameGeometry.selectPreviewYuvSize(
-                availableSizes = list.map { EncodeSize(it.width, it.height) },
-                targetWidth = target.width,
-                targetHeight = target.height,
+                availableSizes = candidates,
+                targetWidth = effTargetW,
+                targetHeight = effTargetH,
                 negativeWidth = negativeSize.width,
                 negativeHeight = negativeSize.height,
                 aspectTolerance = ASPECT_RATIO_TOLERANCE,
@@ -640,9 +685,13 @@ internal object CameraSessionConfigurer {
         jpegReader: ImageReader,
         handler: Handler,
         timeoutSeconds: Long,
+        previewListener: ImageReader.OnImageAvailableListener? = null,
     ): ConfiguredBaseSession {
         var maxRawReader = initialMaxRawReader
         var strippedPhysicalCameraId = false
+        var replacementPreviewReader: ImageReader? = null
+        var activePreviewReader = previewReader
+        var droppedRaw = false
         val physId = selection.physicalCameraId
         val rawOutput = selection.raw?.let { spec ->
             rawReader?.let { reader -> SessionOutput(reader.surface, spec.readout, physId) }
@@ -653,34 +702,104 @@ internal object CameraSessionConfigurer {
         val textureOutput = previewSurface?.takeIf { it.isValid }?.let { surface ->
             SessionOutput(surface, SensorReadout.STANDARD, physId)
         }
-        val baseOutputs = listOfNotNull(
-            SessionOutput(previewReader.surface, SensorReadout.STANDARD, physId),
-            textureOutput,
-            rawOutput,
-            SessionOutput(jpegReader.surface, selection.jpeg.readout, physId),
+        fun buildOutputs(
+            currentPreview: ImageReader,
+            outputPhysId: String?,
+            includeRaw: Boolean,
+            includeMaxRaw: Boolean,
+        ): List<SessionOutput> = listOfNotNull(
+            SessionOutput(currentPreview.surface, SensorReadout.STANDARD, outputPhysId),
+            textureOutput?.copy(physicalCameraId = outputPhysId),
+            if (includeRaw) rawOutput?.copy(physicalCameraId = outputPhysId) else null,
+            SessionOutput(jpegReader.surface, selection.jpeg.readout, outputPhysId),
+            if (includeMaxRaw) maxRawOutput?.copy(physicalCameraId = outputPhysId) else null,
         )
-        val outputsWithMax = if (maxRawOutput != null) baseOutputs + maxRawOutput else baseOutputs
-        val createdSession = try {
-            createSession(device, outputsWithMax, handler, timeoutSeconds)
-        } catch (err: CameraPluginException.SessionConfigureFailed) {
-            if (maxRawOutput != null) {
-                Log.i(TAG, "HAL rejected simultaneous standard + maxRaw (${err.message}); using on-demand maxRaw")
+        var lastError: CameraPluginException.SessionConfigureFailed? = null
+        fun tryTier(outputs: List<SessionOutput>): CameraCaptureSession? =
+            try {
+                createSession(device, outputs, handler, timeoutSeconds)
+            } catch (err: CameraPluginException.SessionConfigureFailed) {
+                lastError = err
+                null
+            }
+        try {
+            // Tier 0: full configuration.
+            var created = tryTier(buildOutputs(activePreviewReader, physId, includeRaw = true, includeMaxRaw = true))
+            // Tier 1: drop simultaneous maxRaw.
+            if (created == null && maxRawOutput != null) {
+                Log.i(TAG, "HAL rejected simultaneous standard + maxRaw (${lastError?.message}); dropping maxRaw")
                 closeReaders(maxRawReader)
                 maxRawReader = null
+                created = tryTier(buildOutputs(activePreviewReader, physId, includeRaw = true, includeMaxRaw = false))
             }
-            try {
-                createSession(device, baseOutputs, handler, timeoutSeconds)
-            } catch (baseErr: CameraPluginException.SessionConfigureFailed) {
-                if (physId != null) {
-                    Log.w(TAG, "Session config with physicalCameraId=$physId rejected; retrying logical")
-                    strippedPhysicalCameraId = true
-                    createSession(device, baseOutputs.map { it.copy(physicalCameraId = null) }, handler, timeoutSeconds)
-                } else {
-                    throw baseErr
+            // Tier 2: strip physicalCameraId (logical routing).
+            var effectivePhysId = physId
+            if (created == null && physId != null) {
+                Log.w(TAG, "Session config with physicalCameraId=$physId rejected; retrying logical")
+                strippedPhysicalCameraId = true
+                effectivePhysId = null
+                created = tryTier(buildOutputs(activePreviewReader, null, includeRaw = true, includeMaxRaw = false))
+            }
+            // Tier 3: downgrade YUV preview size to <= 1920x1080.
+            val previewExceedsFallback =
+                maxOf(activePreviewReader.width, activePreviewReader.height) > FALLBACK_PREVIEW_MAX_LONG_SIDE ||
+                    minOf(activePreviewReader.width, activePreviewReader.height) > FALLBACK_PREVIEW_MAX_SHORT_SIDE
+            if (created == null && previewExceedsFallback) {
+                val downgraded = runCatching {
+                    newPreviewReader(
+                        chars = selection.characteristics,
+                        target = Size(FALLBACK_PREVIEW_MAX_LONG_SIDE, FALLBACK_PREVIEW_MAX_SHORT_SIDE),
+                        negativeSize = selection.negativeSize,
+                        maxLongSide = FALLBACK_PREVIEW_MAX_LONG_SIDE,
+                        maxShortSide = FALLBACK_PREVIEW_MAX_SHORT_SIDE,
+                    )
+                }.onFailure { err ->
+                    Log.w(TAG, "Fallback 1080p preview reader creation failed: ${err.message}")
+                }.getOrNull()
+                if (downgraded != null) {
+                    if (downgraded.width != activePreviewReader.width ||
+                        downgraded.height != activePreviewReader.height
+                    ) {
+                        if (previewListener != null) {
+                            downgraded.setOnImageAvailableListener(previewListener, handler)
+                        }
+                        replacementPreviewReader = downgraded
+                        activePreviewReader = downgraded
+                        Log.w(
+                            TAG,
+                            "Session config rejected; retrying with YUV preview ${downgraded.width}x${downgraded.height}",
+                        )
+                        created = tryTier(
+                            buildOutputs(activePreviewReader, effectivePhysId, includeRaw = true, includeMaxRaw = false),
+                        )
+                    } else {
+                        closeReaders(downgraded)
+                    }
                 }
             }
+            // Tier 4: drop rawOutput so preview + JPEG still start cleanly.
+            if (created == null && rawOutput != null) {
+                Log.w(TAG, "Session config with RAW output rejected; dropping RAW stream for preview + JPEG")
+                droppedRaw = true
+                created = tryTier(
+                    buildOutputs(activePreviewReader, effectivePhysId, includeRaw = false, includeMaxRaw = false),
+                )
+            }
+            val finalSession = created ?: throw (lastError
+                ?: CameraPluginException.SessionConfigureFailed("Unable to configure capture session"))
+            val rawDropped = (rawReader != null && droppedRaw) ||
+                (rawReader == null && initialMaxRawReader != null && maxRawReader == null)
+            return ConfiguredBaseSession(
+                session = finalSession,
+                maxRawReader = maxRawReader,
+                strippedPhysicalCameraId = strippedPhysicalCameraId,
+                previewReader = replacementPreviewReader,
+                rawReaderDropped = rawDropped,
+            )
+        } catch (err: Throwable) {
+            closeReaders(replacementPreviewReader)
+            throw err
         }
-        return ConfiguredBaseSession(createdSession, maxRawReader, strippedPhysicalCameraId)
     }
 
     fun openDevice(

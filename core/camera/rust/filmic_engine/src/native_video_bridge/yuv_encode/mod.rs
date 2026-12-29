@@ -297,17 +297,20 @@ unsafe fn with_raw_yuv_targets(
     planes: RawYuvPlanes,
     encode: impl FnOnce(&mut YuvPlaneMut<'_>, &mut ChromaTargetMut<'_>) -> Result<(), YuvLogError>,
 ) -> bool {
-    if !planes.y.is_writable() || !planes.u.is_writable() {
+    if !planes.y.is_writable() || !planes.u.is_writable() || planes.y.overlaps(&planes.u) {
         return false;
     }
-    // SAFETY: Caller guarantees `planes.y` is writable and disjoint from the chroma planes.
+    let v_plane = planes.v.filter(RawYuvPlane::is_writable);
+    if v_plane.is_some_and(|vp| planes.y.overlaps(&vp)) {
+        return false;
+    }
+    // SAFETY: Caller guarantees `planes.y` is writable and disjoint from the chroma planes (checked above).
     let y_data = unsafe { planes.y.as_mut_slice() };
     let mut y_target = YuvPlaneMut {
         data: y_data,
         row_stride: planes.y.row_stride,
         pixel_stride: planes.y.pixel_stride,
     };
-    let v_plane = planes.v.filter(RawYuvPlane::is_writable);
     let result = if let Some(v_disjoint) = v_plane.filter(|vp| !planes.u.overlaps(vp)) {
         // SAFETY: Caller guarantees both planes are writable and disjoint, so slices never alias.
         let (u_data, v_data) = unsafe { (planes.u.as_mut_slice(), v_disjoint.as_mut_slice()) };
@@ -325,6 +328,9 @@ unsafe fn with_raw_yuv_targets(
         };
         encode(&mut y_target, &mut chroma)
     } else {
+        if v_plane.is_some_and(|vp| vp.row_stride != planes.u.row_stride) {
+            return false;
+        }
         let span = InterleavedChromaSpan::resolve(format, planes.u, v_plane);
         // SAFETY: One mutable slice covers both interleaved planes, avoiding aliasing `&mut`.
         let uv_data = unsafe { std::slice::from_raw_parts_mut(span.base, span.len) };

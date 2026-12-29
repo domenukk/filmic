@@ -409,5 +409,19 @@ class Hlg10SurfaceRecordingTest {
     @Test
     fun p010PreviewBufferCountProvidesFullPipelineHeadroom() {
         assertEquals(8, ActiveCameraSessionLifecycle.P010_PREVIEW_IMAGE_BUFFER_COUNT)
+        assertEquals(8, ActiveCameraSessionLifecycle.computeRawImageBufferCount(4000, 3000, android.graphics.ImageFormat.RAW_SENSOR))
+        assertEquals(2, ActiveCameraSessionLifecycle.computeRawImageBufferCount(8000, 6000, android.graphics.ImageFormat.RAW_SENSOR))
+        assertEquals(2, ActiveCameraSessionLifecycle.computeRawImageBufferCount(16000, 12000, android.graphics.ImageFormat.RAW_SENSOR))
+        assertEquals(2, ActiveCameraSessionLifecycle.computeRawImageBufferCount(0, 0, android.graphics.ImageFormat.RAW_SENSOR))
+        assertEquals(
+            listOf(EncodeSize(FHD_W, FHD_H), EncodeSize(HD_W, HD_H)),
+            CameraSessionConfigurer.filterSizesWithinBounds(
+                listOf(EncodeSize(UHD_W, UHD_H), EncodeSize(FOUR_THREE_W, FOUR_THREE_H), EncodeSize(FHD_W, FHD_H), EncodeSize(HD_W, HD_H)),
+                CameraSessionConfigurer.FALLBACK_PREVIEW_MAX_LONG_SIDE,
+                CameraSessionConfigurer.FALLBACK_PREVIEW_MAX_SHORT_SIDE,
+            ),
+        )
+        assertTrue(CameraSessionConfigurer.isLegacyHardwareLevel(android.hardware.camera2.CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_LEGACY))
+        assertFalse(CameraSessionConfigurer.isLegacyHardwareLevel(android.hardware.camera2.CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_FULL))
     }
 }

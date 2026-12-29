@@ -223,14 +223,28 @@ class GravityStreamHandler(
         put(CameraKey.DISPLAY_ROTATION_DEGREES, displayRotationDegrees)
     }
 
-    private fun deliverOnMainThread(events: EventChannel.EventSink, payload: HashMap<String, Any>) {
-        val mainLooper = runCatching { Looper.getMainLooper() }
+    private val mainLooper: Looper? by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        runCatching { Looper.getMainLooper() }
             .onFailure { err -> Log.d(TAG, "Main looper lookup unavailable: ${err.message}", err) }
             .getOrNull()
-        if (mainLooper == null || Looper.myLooper() == mainLooper) {
+    }
+
+    private val mainHandler: Handler? by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        mainLooper?.let(::Handler)
+    }
+
+    private fun deliverOnMainThread(events: EventChannel.EventSink, payload: HashMap<String, Any>) {
+        val looper = mainLooper
+        val handler = mainHandler
+        if (looper == null || handler == null || Looper.myLooper() === looper) {
             events.success(payload)
         } else {
-            Handler(mainLooper).post { events.success(payload) }
+            handler.post {
+                val stillAttached = synchronized(payloadLock) { sink === events }
+                if (stillAttached) {
+                    events.success(payload)
+                }
+            }
         }
     }
 

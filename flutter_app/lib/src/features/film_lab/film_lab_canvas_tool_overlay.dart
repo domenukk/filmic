@@ -8,6 +8,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/grading_tools_constants.dart';
 import '../../core/constants/layout_constants.dart';
 import '../../core/models/recipe_extensions.dart';
+import '../../core/utils/error_sanitizer.dart';
 import '../../rust/recipe.dart';
 import '../../services/filmic_bridge_grading_tools.dart';
 import '../../services/filmic_bridge_service.dart';
@@ -138,7 +139,8 @@ class _FilmLabCanvasToolOverlayState extends State<FilmLabCanvasToolOverlay> {
   ValueNotifier<FilmLabCanvasToolState> get _notifier =>
       widget.toolNotifier ?? filmLabCanvasToolNotifier;
 
-  void _setBannerError(String message) {
+  void _setBannerError(Object error) {
+    final message = FilmicErrorSanitizer.sanitize(error);
     if (_notifier.value.errorMessage != message) {
       _notifier.value = _notifier.value.copyWith(errorMessage: message);
     }
@@ -211,7 +213,8 @@ class _FilmLabCanvasToolOverlayState extends State<FilmLabCanvasToolOverlay> {
         normY: norm.dy,
       );
     } on Object catch (err) {
-      _setBannerError(err.toString());
+      debugPrint('FilmLabCanvasToolOverlay: color sample failed: $err');
+      _setBannerError(err);
       return null;
     }
   }
@@ -259,8 +262,11 @@ class _FilmLabCanvasToolOverlayState extends State<FilmLabCanvasToolOverlay> {
             setState(() => _sampledPreview = sampled);
           }
         } on Object catch (err) {
+          debugPrint(
+            'FilmLabCanvasToolOverlay: async color sample failed: $err',
+          );
           if (mounted) {
-            _setBannerError(err.toString());
+            _setBannerError(err);
           }
         }
       }
@@ -645,7 +651,10 @@ class _FilmLabCanvasToolOverlayState extends State<FilmLabCanvasToolOverlay> {
               radius: toolState.spotRadius,
             );
           } on Object catch (err) {
-            _setBannerError(err.toString());
+            debugPrint(
+              'FilmLabCanvasToolOverlay: spot source suggestion failed: $err',
+            );
+            _setBannerError(err);
           }
         } else {
           suggestAsync = true;
@@ -697,8 +706,11 @@ class _FilmLabCanvasToolOverlayState extends State<FilmLabCanvasToolOverlay> {
               cur.copyWith(sourceDx: s.sourceDx, sourceDy: s.sourceDy);
           widget.onUpdateRecipe(widget.recipe.copyWith(spotHeals: next));
         }).catchError((Object err) {
+          debugPrint(
+            'FilmLabCanvasToolOverlay: async spot source suggestion failed: $err',
+          );
           if (mounted) {
-            _setBannerError(err.toString());
+            _setBannerError(err);
           }
         }),
       );

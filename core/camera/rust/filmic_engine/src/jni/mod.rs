@@ -68,6 +68,9 @@ mod android_runtime {
     }
 
     pub(crate) fn throw_exception(env: &mut Env<'_>, class: &JNIStr, msg: impl AsRef<str>) {
+        if env.exception_check() {
+            return;
+        }
         let jni_msg = JNIString::from(msg.as_ref());
         if let Err(_err) = env.throw_new(class, &jni_msg) {
             log_jni_error_fallback(THROW_EXCEPTION_FAILURE_MSG);

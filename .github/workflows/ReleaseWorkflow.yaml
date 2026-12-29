@@ -20,6 +20,8 @@ concurrency:
 
 env:
   CARGO_BUILD_JOBS: "4"
+  CARGO_NDK_VERSION: "4.1.2"
+  TYPESCRIPT_VERSION: "6.0.3"
 
 jobs:
   choose_runner:
@@ -39,13 +41,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Rust Toolchain (Stable + wasm32 + android arm64)
+      - name: Install Rust Toolchain (Stable + wasm32 + Android arm64/x86_64)
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: wasm32-unknown-unknown, aarch64-linux-android
+          targets: wasm32-unknown-unknown, aarch64-linux-android, x86_64-linux-android
 
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -68,8 +70,18 @@ jobs:
           if [ ! -x "$WBG_BIN" ] || ! "$WBG_BIN" --version 2>/dev/null | grep -Fxq "wasm-bindgen ${WBG_VERSION}"; then
             cargo install wasm-bindgen-cli --version "=${WBG_VERSION}" --locked --force -j 4
           fi
-          if ! cargo ndk --version >/dev/null 2>&1; then
-            cargo install cargo-ndk --locked -j 4
+          CARGO_NDK_BIN="$HOME/.cargo/bin/cargo-ndk"
+          if [ ! -x "$CARGO_NDK_BIN" ] || ! "$CARGO_NDK_BIN" --version 2>/dev/null | grep -Fxq "cargo-ndk ${CARGO_NDK_VERSION}"; then
+            cargo install cargo-ndk --version "=${CARGO_NDK_VERSION}" --locked --force -j 4
+          fi
+
+      - name: Ensure TypeScript Compiler (tsc)
+        run: |
+          set -euo pipefail
+          if ! command -v tsc >/dev/null 2>&1; then
+            TS_DIR="${RUNNER_TEMP}/typescript"
+            npm install --no-audit --no-fund --prefix "$TS_DIR" "typescript@${TYPESCRIPT_VERSION}"
+            echo "${TS_DIR}/node_modules/.bin" >> "$GITHUB_PATH"
           fi
 
       - name: Run Release Pre-Flight Audits & Unpacked Crate Check
@@ -92,9 +104,42 @@ jobs:
         working-directory: flutter_app
         run: flutter pub get
 
-      - name: Build Path-Remapped Release Artifacts & Verify Zero Path Leaks
+      - name: Provision Android Release Keystore
+        id: keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
         run: |
           set -euo pipefail
+          if [[ -z "${ANDROID_KEYSTORE_BASE64}" ]]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ -z "${ANDROID_KEY_ALIAS}" || -z "${ANDROID_KEY_PASSWORD}" || -z "${ANDROID_STORE_PASSWORD}" ]]; then
+            echo "ANDROID_KEYSTORE_BASE64 is set, but ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, or ANDROID_STORE_PASSWORD is missing." >&2
+            exit 1
+          fi
+          umask 077
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 --decode > flutter_app/android/upload-keystore.jks
+          {
+            printf 'storeFile=upload-keystore.jks\n'
+            printf 'keyAlias=%s\n' "${ANDROID_KEY_ALIAS}"
+            printf 'keyPassword=%s\n' "${ANDROID_KEY_PASSWORD}"
+            printf 'storePassword=%s\n' "${ANDROID_STORE_PASSWORD}"
+          } > flutter_app/android/key.properties
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build Path-Remapped Release Artifacts & Verify Zero Path Leaks
+        env:
+          KEYSTORE_CONFIGURED: ${{ steps.keystore.outputs.configured }}
+        run: |
+          set -euo pipefail
+          IS_TAG="0"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            IS_TAG="1"
+          fi
           HAS_NDK="$(python3 - <<'PY'
           import sys
           sys.path.insert(0, "scripts")
@@ -103,10 +148,31 @@ jobs:
           PY
           )"
           EXTRA_ARGS=()
-          if [[ "$HAS_NDK" != "1" ]]; then
-            EXTRA_ARGS+=(--skip-android)
+          if [[ "$IS_TAG" == "1" ]]; then
+            if [[ "$HAS_NDK" != "1" ]]; then
+              echo "Tag release requires ANDROID_NDK_HOME (Android NDK r28+)." >&2
+              exit 1
+            fi
+            if [[ "${KEYSTORE_CONFIGURED}" != "true" ]]; then
+              echo "Tag release requires ANDROID_KEYSTORE_BASE64 and Android signing secrets." >&2
+              exit 1
+            fi
+            EXTRA_ARGS+=(--aab)
+          else
+            if [[ "$HAS_NDK" != "1" ]]; then
+              EXTRA_ARGS+=(--skip-android)
+            else
+              EXTRA_ARGS+=(--aab)
+              if [[ "${KEYSTORE_CONFIGURED}" != "true" ]]; then
+                EXTRA_ARGS+=(--allow-debug-signing)
+              fi
+            fi
           fi
-          python3 -B scripts/release.py build-artifacts --jobs 4 --out-dir dist "${EXTRA_ARGS[@]}"
+          python3 -B scripts/release.py build-artifacts --jobs 4 --out-dir dist --symbols-dir dist-symbols "${EXTRA_ARGS[@]}"
+
+      - name: Clean Up Android Release Keystore
+        if: always()
+        run: rm -f flutter_app/android/upload-keystore.jks flutter_app/android/key.properties
 
       - name: Upload Release Artifact Bundle
         uses: actions/upload-artifact@v4
@@ -114,6 +180,14 @@ jobs:
           name: filmic-release-dist
           path: dist/
           retention-days: 30
+
+      - name: Upload Release Debug Symbols (Private)
+        uses: actions/upload-artifact@v4
+        with:
+          name: filmic-release-symbols
+          path: dist-symbols/
+          retention-days: 90
+          if-no-files-found: ignore
 
       - name: Publish GitHub Release (Tags Only)
         if: startsWith(github.ref, 'refs/tags/v')

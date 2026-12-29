@@ -12,6 +12,10 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
   /// first and automatically falls back to the hardware JPEG / RGB pipeline when
   /// the phone or selected lens does not support `RAW_SENSOR`.
   Future<void> triggerShutterCapture() async {
+    if (_isSelfTimerCountdownActive) {
+      cancelSelfTimer();
+      return;
+    }
     if (_activeCameraSwitchFuture == null &&
         _activeHardwareGrabCompleter == null) {
       if (_isCapturingStill) {
@@ -39,10 +43,37 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
     return _cameraService.cancelShutterHalfPress();
   }
 
+  /// Cancels an active self-timer countdown promptly. Returns `true` when a
+  /// countdown was running.
+  bool cancelSelfTimer() {
+    _selfTimerEpoch += 1;
+    final timer = _selfTimerTickTimer;
+    _selfTimerTickTimer = null;
+    timer?.cancel();
+    final completer = _selfTimerTickCompleter;
+    _selfTimerTickCompleter = null;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete();
+    }
+    if (!_isSelfTimerCountdownActive) {
+      return false;
+    }
+    _isSelfTimerCountdownActive = false;
+    final cur = _currentStateOrNull;
+    if (cur != null && cur.captureStatus is CaptureStatusInProgress) {
+      _setState(cur.copyWith(captureStatus: const CaptureStatusIdle()));
+    }
+    return true;
+  }
+
   /// Captures a still photo directly, including while in [CaptureMode.video]
   /// or during an active video recording when [FilmicStudioState.canShootStillWhileRecording]
   /// is `true` (e.g. a still extracted from a live 10-bit Log video frame).
   Future<void> triggerStillCapture() async {
+    if (_isSelfTimerCountdownActive) {
+      cancelSelfTimer();
+      return;
+    }
     if (_activeCameraSwitchFuture == null &&
         _activeHardwareGrabCompleter == null) {
       if (_isCapturingStill) {
@@ -227,9 +258,25 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
           (kIsWeb ||
               !_captureWorker.runsSynchronouslyInTests ||
               _debugRunSelfTimerInTests)) {
-        await _runSelfTimerCountdownOrYield(cur, session: session);
+        final timerEpoch = ++_selfTimerEpoch;
+        _isSelfTimerCountdownActive = true;
+        final bool completed;
+        try {
+          completed = await _runSelfTimerCountdownOrYield(
+            cur,
+            session: session,
+            timerEpoch: timerEpoch,
+          );
+        } finally {
+          if (_selfTimerEpoch == timerEpoch) {
+            _isSelfTimerCountdownActive = false;
+          }
+        }
         final postCountdownCur = _stateForSessionOrNull(session);
-        if (postCountdownCur == null || !postCountdownCur.canReleaseShutter) {
+        if (!completed ||
+            _selfTimerEpoch != timerEpoch ||
+            postCountdownCur == null ||
+            !postCountdownCur.canReleaseShutter) {
           _abortStillCaptureAfterCountdown(
             session: session,
             preallocatedFrameNumber: preallocatedFrameNumber,
@@ -334,14 +381,20 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
       _rollbackReservedExposureForFrame(preallocatedFrameNumber);
     }
     final latest = _stateForSessionOrNull(session);
-    if (latest != null && latest.captureStatus is CaptureStatusInProgress) {
-      _setState(
-        latest.copyWith(
-          clearInFlightCaptureFrameId:
-              abortedId == null || latest.inFlightCaptureFrameId == abortedId,
-          captureStatus: const CaptureStatusIdle(),
-        ),
-      );
+    if (latest != null) {
+      final shouldClearInFlight =
+          abortedId == null || latest.inFlightCaptureFrameId == abortedId;
+      if (latest.captureStatus is CaptureStatusInProgress ||
+          (shouldClearInFlight && latest.inFlightCaptureFrameId != null)) {
+        _setState(
+          latest.copyWith(
+            clearInFlightCaptureFrameId: shouldClearInFlight,
+            captureStatus: latest.captureStatus is CaptureStatusInProgress
+                ? const CaptureStatusIdle()
+                : latest.captureStatus,
+          ),
+        );
+      }
     }
   }
 
@@ -477,15 +530,19 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
     );
   }
 
-  Future<void> _runSelfTimerCountdownOrYield(
+  Future<bool> _runSelfTimerCountdownOrYield(
     FilmicStudioState cur, {
     required Object session,
+    required int timerEpoch,
   }) async {
     if (cur.selfTimer != SelfTimerDuration.off) {
       for (var remaining = cur.selfTimer.seconds; remaining > 0; remaining--) {
+        if (!identical(_session, session) || _selfTimerEpoch != timerEpoch) {
+          return false;
+        }
         final liveState = _stateForSessionOrNull(session);
         if (liveState == null) {
-          return;
+          return false;
         }
         _setState(
           liveState.copyWith(
@@ -497,14 +554,27 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
         unawaited(
           FilmicHapticService.instance.trigger(HapticPattern.dialDetent),
         );
-        await Future<void>.delayed(const Duration(seconds: 1));
-        if (!identical(_session, session)) {
-          return;
+        final tickCompleter = Completer<void>();
+        _selfTimerTickCompleter = tickCompleter;
+        _selfTimerTickTimer?.cancel();
+        _selfTimerTickTimer = Timer(const Duration(seconds: 1), () {
+          _selfTimerTickTimer = null;
+          if (identical(_selfTimerTickCompleter, tickCompleter)) {
+            _selfTimerTickCompleter = null;
+          }
+          if (!tickCompleter.isCompleted) {
+            tickCompleter.complete();
+          }
+        });
+        await tickCompleter.future;
+        if (!identical(_session, session) || _selfTimerEpoch != timerEpoch) {
+          return false;
         }
       }
-    } else {
-      await Future<void>.delayed(Duration.zero);
+      return true;
     }
+    await Future<void>.delayed(Duration.zero);
+    return identical(_session, session) && _selfTimerEpoch == timerEpoch;
   }
 
   void _restoreGpuViewfinderAfterCapture() {

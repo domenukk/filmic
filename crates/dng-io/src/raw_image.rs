@@ -1,6 +1,5 @@
 //! First-party decoded RAW image carrier types (`RawImage`, `RawImageData`, `RawCfa`,
-//! `RawOrientation`) decoupled from `rawloader`, with optional `#[cfg(feature = "rawloader")]`
-//! `From` adapters so native targets can omit `rawloader` entirely.
+//! `RawOrientation`) shared across DNG and vendor RAW decoders.
 
 use std::fmt;
 
@@ -294,63 +293,5 @@ impl RawImage {
     #[must_use]
     pub const fn is_monochrome(&self) -> bool {
         self.cpp == 1 && !self.cfa.is_valid()
-    }
-}
-
-#[cfg(feature = "rawloader")]
-impl From<rawloader::CFA> for RawCfa {
-    fn from(cfa: rawloader::CFA) -> Self {
-        Self::new(&cfa.name)
-    }
-}
-
-#[cfg(feature = "rawloader")]
-impl From<rawloader::Orientation> for RawOrientation {
-    fn from(orient: rawloader::Orientation) -> Self {
-        match orient {
-            rawloader::Orientation::Normal => Self::Normal,
-            rawloader::Orientation::HorizontalFlip => Self::HorizontalFlip,
-            rawloader::Orientation::Rotate180 => Self::Rotate180,
-            rawloader::Orientation::VerticalFlip => Self::VerticalFlip,
-            rawloader::Orientation::Transpose => Self::Transpose,
-            rawloader::Orientation::Rotate90 => Self::Rotate90,
-            rawloader::Orientation::Transverse => Self::Transverse,
-            rawloader::Orientation::Rotate270 => Self::Rotate270,
-            rawloader::Orientation::Unknown => Self::Unknown,
-        }
-    }
-}
-
-#[cfg(feature = "rawloader")]
-impl From<rawloader::RawImageData> for RawImageData {
-    fn from(data: rawloader::RawImageData) -> Self {
-        match data {
-            rawloader::RawImageData::Integer(v) => Self::Integer(v),
-            rawloader::RawImageData::Float(v) => Self::Float(v),
-        }
-    }
-}
-
-#[cfg(feature = "rawloader")]
-impl From<rawloader::RawImage> for RawImage {
-    fn from(img: rawloader::RawImage) -> Self {
-        Self {
-            make: img.make,
-            model: img.model,
-            clean_make: img.clean_make,
-            clean_model: img.clean_model,
-            width: img.width,
-            height: img.height,
-            cpp: img.cpp,
-            wb_coeffs: img.wb_coeffs,
-            whitelevels: img.whitelevels,
-            blacklevels: img.blacklevels,
-            xyz_to_cam: img.xyz_to_cam,
-            cfa: RawCfa::from(img.cfa),
-            crops: img.crops,
-            blackareas: img.blackareas,
-            orientation: RawOrientation::from(img.orientation),
-            data: RawImageData::from(img.data),
-        }
     }
 }

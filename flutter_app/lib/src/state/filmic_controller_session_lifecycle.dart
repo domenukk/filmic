@@ -67,6 +67,16 @@ extension FilmicStudioControllerSessionLifecycleX on FilmicStudioController {
     }
     _hardwareActivePhysicalCameraId = null;
     _debugRunSelfTimerInTests = false;
+    _selfTimerEpoch += 1;
+    _isSelfTimerCountdownActive = false;
+    _selfTimerTickTimer?.cancel();
+    _selfTimerTickTimer = null;
+    final prevSelfTimerCompleter = _selfTimerTickCompleter;
+    _selfTimerTickCompleter = null;
+    if (prevSelfTimerCompleter != null && !prevSelfTimerCompleter.isCompleted) {
+      prevSelfTimerCompleter.complete();
+    }
+    _isStoppingVideoForBackground = false;
     _lensRouteCallEpoch = 0;
     _hasUserSelectedLens = false;
     _hasUserConfiguredGpsTagging = false;
@@ -227,6 +237,16 @@ extension FilmicStudioControllerSessionLifecycleX on FilmicStudioController {
     MediaMetadataScrubber.sweepExpiredStagedShareFiles();
     _videoRecordingTracker[this]?.cancelTimer();
     _videoRecordingTracker[this] = null;
+    _isStoppingVideoForBackground = false;
+    _selfTimerEpoch += 1;
+    _isSelfTimerCountdownActive = false;
+    _selfTimerTickTimer?.cancel();
+    _selfTimerTickTimer = null;
+    final selfTimerCompleter = _selfTimerTickCompleter;
+    _selfTimerTickCompleter = null;
+    if (selfTimerCompleter != null && !selfTimerCompleter.isCompleted) {
+      selfTimerCompleter.complete();
+    }
     _activeCameraSwitchFuture = null;
     _isRoutingLens = false;
     _pendingLensTarget = null;

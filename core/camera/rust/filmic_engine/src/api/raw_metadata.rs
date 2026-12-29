@@ -352,8 +352,11 @@ pub(crate) fn inspect_tiff_metadata(bytes: &[u8]) -> Result<RawMetadataInfo, Str
         }
     }
 
-    let img = image::load_from_memory_with_format(bytes, image::ImageFormat::Tiff)
-        .map_err(|e| format!("TIFF decode error: {e}"))?;
+    let img = crate::capture::image_ops::load_image_from_memory_with_format_bounded(
+        bytes,
+        image::ImageFormat::Tiff,
+    )
+    .map_err(|e| format!("TIFF decode error: {e}"))?;
     Ok(default_tiff_metadata(
         "Generic".to_string(),
         "Linear / ProRAW DNG".to_string(),

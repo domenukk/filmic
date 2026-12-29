@@ -444,6 +444,23 @@ class ThermalSdrSurfaceAndPipelinedCodecTest {
                 startCpuFallback = { true },
             )
         }
+
+        // 6. Closed session throws NotActive instead of running CPU fallback after surface rejection.
+        val cpuCallsBeforeClosed = cpuCalls
+        assertThrows(CameraPluginException.NotActive::class.java) {
+            HardwareCameraVideoAndLibraryHandler.startRecordingWithSurfaceFallback<String>(
+                tag = "TestTag",
+                prepareSurface = { "prepared-sdr-surface" },
+                attachAndActivateSurface = { throw CameraPluginException.SessionConfigureFailed("closed") },
+                abortPreparedSurface = {},
+                startCpuFallback = {
+                    cpuCalls += 1
+                    true
+                },
+                isSessionClosed = { true },
+            )
+        }
+        assertEquals(cpuCallsBeforeClosed, cpuCalls)
     }
 
     @Test

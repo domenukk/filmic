@@ -71,6 +71,32 @@ const CICP_TRANSFER_HLG: u8 = 18;
 const HLG_REF_GAMMA: f32 = 1.2;
 const HLG_WHITE_NORM_INV: f32 = 4.926_108_4;
 
+#[cfg(all(feature = "png", target_os = "android"))]
+const MAX_PNG_DIMENSION: u32 = 16_384;
+#[cfg(all(feature = "png", not(target_os = "android")))]
+const MAX_PNG_DIMENSION: u32 = 32_768;
+#[cfg(all(feature = "png", target_os = "android"))]
+const MAX_PNG_PIXELS: usize = 48 * 1024 * 1024;
+#[cfg(all(feature = "png", not(target_os = "android")))]
+const MAX_PNG_PIXELS: usize = 128 * 1024 * 1024;
+#[cfg(all(feature = "png", target_os = "android"))]
+const MAX_PNG_DECODED_BYTES: usize = 192 * 1024 * 1024;
+#[cfg(all(feature = "png", not(target_os = "android")))]
+const MAX_PNG_DECODED_BYTES: usize = 512 * 1024 * 1024;
+
+#[cfg(all(feature = "tiff", target_os = "android"))]
+const MAX_TIFF_DIMENSION: u32 = 16_384;
+#[cfg(all(feature = "tiff", not(target_os = "android")))]
+const MAX_TIFF_DIMENSION: u32 = 32_768;
+#[cfg(all(feature = "tiff", target_os = "android"))]
+const MAX_TIFF_PIXELS: usize = 48 * 1024 * 1024;
+#[cfg(all(feature = "tiff", not(target_os = "android")))]
+const MAX_TIFF_PIXELS: usize = 128 * 1024 * 1024;
+#[cfg(all(feature = "tiff", target_os = "android"))]
+const MAX_TIFF_DECODED_BYTES: usize = 256 * 1024 * 1024;
+#[cfg(all(feature = "tiff", not(target_os = "android")))]
+const MAX_TIFF_DECODED_BYTES: usize = 512 * 1024 * 1024;
+
 /// Borrowed non-empty packed 16-bit `RGB16` image (`width * height * 3` native-endian `u16`s).
 #[derive(Debug, Clone, Copy)]
 pub struct Rgb16Image<'a> {
@@ -591,6 +617,45 @@ fn decode_srgb_rgb16_to_linear_rec2020_simd(rgb16: &[u16]) -> Vec<[f32; 3]> {
     out
 }
 
+#[cfg(feature = "png")]
+fn validate_and_alloc_png_output(
+    hdr_w: u32,
+    hdr_h: u32,
+    output_buffer_size: Option<usize>,
+) -> Result<Vec<u8>, PhotoEncodeError> {
+    if hdr_w == 0 || hdr_h == 0 {
+        return Err(PhotoEncodeError::Png(
+            "PNG image has zero dimensions".to_owned(),
+        ));
+    }
+    if hdr_w > MAX_PNG_DIMENSION || hdr_h > MAX_PNG_DIMENSION {
+        return Err(PhotoEncodeError::DimensionsTooLarge {
+            width: hdr_w,
+            height: hdr_h,
+        });
+    }
+    let hdr_pixels = (hdr_w as usize)
+        .checked_mul(hdr_h as usize)
+        .filter(|&px| px <= MAX_PNG_PIXELS)
+        .ok_or(PhotoEncodeError::DimensionsTooLarge {
+            width: hdr_w,
+            height: hdr_h,
+        })?;
+    let buf_len = output_buffer_size
+        .ok_or_else(|| PhotoEncodeError::Png("PNG output buffer size overflow".to_owned()))?;
+    if buf_len > MAX_PNG_DECODED_BYTES {
+        return Err(PhotoEncodeError::Png(format!(
+            "PNG decoded buffer size {buf_len} exceeds limit {MAX_PNG_DECODED_BYTES} ({hdr_pixels} px)"
+        )));
+    }
+    let mut buf = Vec::new();
+    buf.try_reserve_exact(buf_len).map_err(|err| {
+        PhotoEncodeError::Png(format!("PNG output allocation failed ({buf_len} B): {err}"))
+    })?;
+    buf.resize(buf_len, 0);
+    Ok(buf)
+}
+
 /// Decodes an 8-bit or 16-bit PNG directly into full-precision `Linear Rec.2020 (D65)`, honoring
 /// `PNGv3` `cICP` (`PQ`/`HLG`/`BT.2020`/`Display P3`), `iCCP` ICC v2/v4 profiles (`moxcms`), and
 /// strictly linear-light straight-alpha premultiplication.
@@ -610,17 +675,19 @@ pub fn decode_png_to_linear_rec2020(
     let mut reader = decoder
         .read_info()
         .map_err(|e| PhotoEncodeError::Png(format!("PNG header decode failed: {e}")))?;
-    let buf_len = reader
-        .output_buffer_size()
-        .ok_or_else(|| PhotoEncodeError::Png("PNG output buffer size overflow".to_owned()))?;
-    let mut buf = vec![0_u8; buf_len];
+    let (hdr_w, hdr_h) = (reader.info().width, reader.info().height);
+    let mut buf = validate_and_alloc_png_output(hdr_w, hdr_h, reader.output_buffer_size())?;
     let info = reader
         .next_frame(&mut buf)
         .map_err(|e| PhotoEncodeError::Png(format!("PNG frame decode failed: {e}")))?;
     let (width, height) = (info.width, info.height);
+    if width > MAX_PNG_DIMENSION || height > MAX_PNG_DIMENSION {
+        return Err(PhotoEncodeError::DimensionsTooLarge { width, height });
+    }
     let px_count = (width as usize)
         .checked_mul(height as usize)
-        .ok_or_else(|| PhotoEncodeError::Png("PNG pixel count overflow".to_owned()))?;
+        .filter(|&px| px <= MAX_PNG_PIXELS)
+        .ok_or(PhotoEncodeError::DimensionsTooLarge { width, height })?;
     let bit_depth = if info.bit_depth == png::BitDepth::Sixteen {
         16
     } else {
@@ -632,6 +699,7 @@ pub fn decode_png_to_linear_rec2020(
         info.bit_depth,
         px_count,
     )?;
+    drop(buf);
 
     if let Some(cicp) = extract_png_cicp(png_bytes) {
         let rgba_norm: Vec<[f32; 4]> = rgb16
@@ -649,7 +717,9 @@ pub fn decode_png_to_linear_rec2020(
                 ]
             })
             .collect();
+        drop(rgb16);
         let (pixels, is_wide_gamut, is_hdr) = apply_cicp_rgba_to_rec2020(&rgba_norm, cicp);
+        drop(rgba_norm);
         return Ok(DecodedLinearImage {
             width,
             height,
@@ -666,6 +736,7 @@ pub fn decode_png_to_linear_rec2020(
     } else {
         (decode_srgb_rgb16_to_linear_rec2020_simd(&rgb16), false)
     };
+    drop(rgb16);
 
     // Premultiply straight alpha strictly in linear Rec.2020 after inverse EOTF + ICC CMM.
     if has_alpha {
@@ -1028,19 +1099,33 @@ fn decode_unprofiled_tiff_rgb_f32_to_rec2020_simd(
 pub fn decode_tiff_to_linear_rec2020(
     tiff_bytes: &[u8],
 ) -> Result<DecodedLinearImage, PhotoEncodeError> {
-    use tiff::decoder::Decoder;
+    use tiff::decoder::{Decoder, Limits};
 
+    let mut limits = Limits::default();
+    limits.decoding_buffer_size = MAX_TIFF_DECODED_BYTES;
+    limits.intermediate_buffer_size = MAX_TIFF_DECODED_BYTES;
+    limits.ifd_value_size = MAX_TIFF_DECODED_BYTES;
     let mut decoder = Decoder::new(Cursor::new(tiff_bytes))
-        .map_err(|e| PhotoEncodeError::Tiff(format!("TIFF open failed: {e}")))?;
+        .map_err(|e| PhotoEncodeError::Tiff(format!("TIFF open failed: {e}")))?
+        .with_limits(limits);
     let (width, height) = decoder
         .dimensions()
         .map_err(|e| PhotoEncodeError::Tiff(format!("TIFF dimensions failed: {e}")))?;
+    if width == 0 || height == 0 {
+        return Err(PhotoEncodeError::Tiff(
+            "TIFF image has zero dimensions".to_owned(),
+        ));
+    }
+    if width > MAX_TIFF_DIMENSION || height > MAX_TIFF_DIMENSION {
+        return Err(PhotoEncodeError::DimensionsTooLarge { width, height });
+    }
     let color_type = decoder
         .colortype()
         .map_err(|e| PhotoEncodeError::Tiff(format!("TIFF colortype failed: {e}")))?;
     let px_count = (width as usize)
         .checked_mul(height as usize)
-        .ok_or_else(|| PhotoEncodeError::Tiff("TIFF pixel count overflow".to_owned()))?;
+        .filter(|&px| px <= MAX_TIFF_PIXELS)
+        .ok_or(PhotoEncodeError::DimensionsTooLarge { width, height })?;
     let image_data = decoder
         .read_image()
         .map_err(|e| PhotoEncodeError::Tiff(format!("TIFF decode failed: {e}")))?;
@@ -1062,6 +1147,7 @@ pub fn decode_tiff_to_linear_rec2020(
             false,
         )
     };
+    drop(rgb_f32);
 
     if has_alpha {
         for (px, &a) in pixels.iter_mut().zip(&alphas) {

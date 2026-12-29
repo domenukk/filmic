@@ -401,7 +401,45 @@ pub fn decode_bmp_to_rgb8(bmp: &[u8]) -> Result<(Vec<u8>, u32, u32), PhotoEncode
         .checked_mul(h)
         .filter(|&n| n > 0 && n <= BMP_MAX_PIXEL_COUNT)
         .ok_or_else(|| PhotoEncodeError::Bmp("BMP pixel count exceeds limit".to_owned()))?;
-    let mut rgb = vec![0_u8; pixel_count * RGB_CHANNELS];
+    let dst_row_bytes = w
+        .checked_mul(RGB_CHANNELS)
+        .ok_or_else(|| PhotoEncodeError::Bmp("BMP RGB stride overflow".to_owned()))?;
+    let src_stride = match (bpp, compression) {
+        (BMP_BPP_24, BMP_COMPRESSION_BI_RGB) => dst_row_bytes
+            .checked_add(3)
+            .map(|n| n & !3)
+            .ok_or_else(|| PhotoEncodeError::Bmp("BMP 24-bit stride overflow".to_owned()))?,
+        (
+            BMP_BPP_32,
+            BMP_COMPRESSION_BI_RGB
+            | BMP_COMPRESSION_BI_BITFIELDS
+            | BMP_COMPRESSION_BI_ALPHA_BITFIELDS,
+        ) => w
+            .checked_mul(RGBA_CHANNELS)
+            .ok_or_else(|| PhotoEncodeError::Bmp("BMP 32-bit stride overflow".to_owned()))?,
+        _ => {
+            return Err(PhotoEncodeError::Bmp(format!(
+                "unsupported BMP format: {width}x{height} bpp={bpp} compression={compression}"
+            )));
+        }
+    };
+    let required_end = src_stride
+        .checked_mul(h)
+        .and_then(|n| pixel_offset.checked_add(n))
+        .ok_or_else(|| PhotoEncodeError::Bmp("BMP payload size overflow".to_owned()))?;
+    if required_end > bmp.len() {
+        return Err(PhotoEncodeError::Bmp(format!(
+            "truncated BMP payload: need {required_end}, got {}",
+            bmp.len()
+        )));
+    }
+    let rgb_len = pixel_count
+        .checked_mul(RGB_CHANNELS)
+        .ok_or_else(|| PhotoEncodeError::Bmp("BMP output byte count overflow".to_owned()))?;
+    let mut rgb = Vec::new();
+    rgb.try_reserve_exact(rgb_len)
+        .map_err(|err| PhotoEncodeError::Bmp(format!("BMP output allocation failed: {err}")))?;
+    rgb.resize(rgb_len, 0);
 
     match (bpp, compression) {
         (BMP_BPP_24, BMP_COMPRESSION_BI_RGB) => {

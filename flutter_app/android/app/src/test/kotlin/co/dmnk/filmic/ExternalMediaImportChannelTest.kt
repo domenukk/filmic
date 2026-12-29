@@ -272,6 +272,46 @@ class ExternalMediaImportChannelTest {
             assertEquals(httpsLink, java.io.File(stagedHttpsPath).readText(Charsets.UTF_8))
 
             assertNull(ExternalMediaImportChannel.stageDeepLinkPayload(deepLinkDir, "https://example.com/recipe"))
+            assertTrue(ExternalMediaImportChannel.isRecipeDeepLinkUri("https://dmnk.co/filmic/app?recipe=1"))
+            assertFalse(ExternalMediaImportChannel.isRecipeDeepLinkUri("http://dmnk.co/filmic/app?recipe=1"))
+            assertFalse(ExternalMediaImportChannel.isRecipeDeepLinkUri("https://evil.com/filmic/app?recipe=1"))
+            assertFalse(ExternalMediaImportChannel.isRecipeDeepLinkUri("https://dmnk.co/filmic/app2?recipe=1"))
+            assertFalse(ExternalMediaImportChannel.isRecipeDeepLinkUri("https://dmnk.co/other?recipe=1"))
+
+            assertTrue(ExternalMediaImportChannel.isDisallowedImportUri("file", null, "co.dmnk.filmic.fileprovider"))
+            assertTrue(
+                ExternalMediaImportChannel.isDisallowedImportUri(
+                    "content",
+                    "co.dmnk.filmic.fileprovider",
+                    "co.dmnk.filmic.fileprovider",
+                ),
+            )
+            assertFalse(
+                ExternalMediaImportChannel.isDisallowedImportUri(
+                    "content",
+                    "media",
+                    "co.dmnk.filmic.fileprovider",
+                ),
+            )
+
+            val longMultibyte = "\uD83D\uDCF7".repeat(100) + ".dng"
+            val truncated = ExternalMediaImportChannel.truncateDisplayName(longMultibyte)
+            assertTrue(truncated.endsWith(".dng"))
+            assertTrue(
+                truncated.removeSuffix(".dng").toByteArray(Charsets.UTF_8).size <=
+                    ExternalMediaImportChannel.MAX_DISPLAY_NAME_STEM_UTF8_BYTES,
+            )
+
+            val exactBytes = ByteArray(16) { it.toByte() }
+            val out = java.io.ByteArrayOutputStream()
+            assertEquals(16L, ExternalMediaImportChannel.copyBounded(exactBytes.inputStream(), out, 16L))
+            var threwOverflow = false
+            try {
+                ExternalMediaImportChannel.copyBounded(exactBytes.inputStream(), java.io.ByteArrayOutputStream(), 15L)
+            } catch (_: java.io.IOException) {
+                threwOverflow = true
+            }
+            assertTrue(threwOverflow)
         } finally {
             deepLinkDir.deleteRecursively()
         }

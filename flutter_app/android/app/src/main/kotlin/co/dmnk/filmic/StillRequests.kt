@@ -126,24 +126,76 @@ object StillRequests {
         if (preferHighQuality) HIGH_QUALITY_ABERRATION_MODE_ORDER else PREVIEW_ABERRATION_MODE_ORDER,
     )
 
+    internal fun supportsCapability(chars: CameraCharacteristics?, capability: Int): Boolean =
+        chars?.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)?.contains(capability) == true
+
+    internal fun supportsManualSensor(
+        chars: CameraCharacteristics?,
+        logicalChars: CameraCharacteristics? = null,
+    ): Boolean {
+        val hasCap = supportsCapability(chars, CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) ||
+            supportsCapability(logicalChars, CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR)
+        if (!hasCap) {
+            return false
+        }
+        val aeModes = chars?.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_MODES)
+            ?: logicalChars?.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_MODES)
+        return aeModes?.contains(CameraMetadata.CONTROL_AE_MODE_OFF) == true
+    }
+
+    internal fun supportsAwbLock(
+        chars: CameraCharacteristics?,
+        logicalChars: CameraCharacteristics? = null,
+    ): Boolean = chars?.get(CameraCharacteristics.CONTROL_AWB_LOCK_AVAILABLE) == true ||
+        logicalChars?.get(CameraCharacteristics.CONTROL_AWB_LOCK_AVAILABLE) == true
+
+    internal fun supportsLensShadingMap(chars: CameraCharacteristics?): Boolean =
+        chars?.get(CameraCharacteristics.STATISTICS_INFO_AVAILABLE_LENS_SHADING_MAP_MODES)
+            ?.contains(CameraMetadata.STATISTICS_LENS_SHADING_MAP_MODE_ON) == true
+
     /** Turns off ISP processing that would alter sensor data (NR, sharpening, CA, distortion). */
-    fun applyRawPurity(builder: CaptureRequest.Builder) {
-        builder.set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_OFF)
-        builder.set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_OFF)
-        builder.set(
-            CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE,
-            CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_OFF,
-        )
-        builder.set(CaptureRequest.SHADING_MODE, CaptureRequest.SHADING_MODE_HIGH_QUALITY)
-        builder.set(
-            CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE,
-            CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE_ON,
-        )
-        builder.set(
-            CaptureRequest.STATISTICS_HOT_PIXEL_MAP_MODE,
-            true,
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+    fun applyRawPurity(builder: CaptureRequest.Builder, chars: CameraCharacteristics? = null) {
+        if (chars == null || chars.get(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES)
+                ?.contains(CaptureRequest.NOISE_REDUCTION_MODE_OFF) == true
+        ) {
+            builder.set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_OFF)
+        }
+        if (chars == null || chars.get(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES)
+                ?.contains(CaptureRequest.EDGE_MODE_OFF) == true
+        ) {
+            builder.set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_OFF)
+        }
+        if (chars == null || chars.get(CameraCharacteristics.COLOR_CORRECTION_AVAILABLE_ABERRATION_MODES)
+                ?.contains(CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_OFF) == true
+        ) {
+            builder.set(
+                CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE,
+                CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_OFF,
+            )
+        }
+        if (chars == null || chars.get(CameraCharacteristics.SHADING_AVAILABLE_MODES)
+                ?.contains(CaptureRequest.SHADING_MODE_HIGH_QUALITY) == true
+        ) {
+            builder.set(CaptureRequest.SHADING_MODE, CaptureRequest.SHADING_MODE_HIGH_QUALITY)
+        }
+        if (chars == null || supportsLensShadingMap(chars)) {
+            builder.set(
+                CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE,
+                CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE_ON,
+            )
+        }
+        if (chars == null || chars.get(CameraCharacteristics.STATISTICS_INFO_AVAILABLE_HOT_PIXEL_MAP_MODES)
+                ?.contains(true) == true
+        ) {
+            builder.set(
+                CaptureRequest.STATISTICS_HOT_PIXEL_MAP_MODE,
+                true,
+            )
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            (chars == null || chars.get(CameraCharacteristics.DISTORTION_CORRECTION_AVAILABLE_MODES)
+                ?.contains(CaptureRequest.DISTORTION_CORRECTION_MODE_OFF) == true)
+        ) {
             builder.set(
                 CaptureRequest.DISTORTION_CORRECTION_MODE,
                 CaptureRequest.DISTORTION_CORRECTION_MODE_OFF,
@@ -204,10 +256,12 @@ object StillRequests {
                 builder.set(CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE, aberrationMode)
             }
         }
-        builder.set(
-            CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE,
-            CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE_ON,
-        )
+        if (chars == null || supportsLensShadingMap(chars)) {
+            builder.set(
+                CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE,
+                CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE_ON,
+            )
+        }
         if (chars != null && !preserveHdrTonemap) {
             selectPreferredTonemapMode(
                 chars.get(CameraCharacteristics.TONEMAP_AVAILABLE_TONE_MAP_MODES),
@@ -289,9 +343,10 @@ object StillRequests {
     ) {
         val isoRange = chars.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
         val exposureRange = chars.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
-        if (isoRange == null || exposureRange == null) {
-            return
-        }
+        val logicalChars = active.selection.logicalCharacteristics
+        val canUseManualAe = isoRange != null &&
+            exposureRange != null &&
+            supportsManualSensor(chars, logicalChars)
         val isRawCapture = request.mode.wantsRaw && active.rawReader != null && active.selection.raw != null
         val baseExposureNs: Long?
         val baseIso: Int?
@@ -333,7 +388,7 @@ object StillRequests {
             referenceLumaY = active.currentReferenceLumaY,
             latestPreviewIso = active.latestPreviewIso,
         )
-        if (baseExposureNs != null && baseIso != null) {
+        if (baseExposureNs != null && baseIso != null && canUseManualAe && isoRange != null && exposureRange != null) {
             val boostFactor = postRawBoost.toDouble() / NEUTRAL_POST_RAW_BOOST_DOUBLE
             val desiredIso = (baseIso.toDouble() * boostFactor).toInt()
             val clampedIso = desiredIso.coerceIn(isoRange.lower, isoRange.upper)
@@ -377,16 +432,20 @@ object StillRequests {
             builder.set(CaptureRequest.CONTROL_AE_MODE, aeMode)
             builder.set(CaptureRequest.FLASH_MODE, flashMode)
             builder.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, active.activeExposureCompensationIndex)
-            builder.set(
-                CaptureRequest.CONTROL_AE_LOCK,
-                active.activeAeLocked && aeMode == CameraMetadata.CONTROL_AE_MODE_ON,
-            )
+            if (active.selection.supportsAeLock) {
+                builder.set(
+                    CaptureRequest.CONTROL_AE_LOCK,
+                    active.activeAeLocked && aeMode == CameraMetadata.CONTROL_AE_MODE_ON,
+                )
+            }
         }
         builder.set(CaptureRequest.CONTROL_AWB_MODE, CameraMetadata.CONTROL_AWB_MODE_AUTO)
-        builder.set(
-            CaptureRequest.CONTROL_AWB_LOCK,
-            active.activeAwbLocked || !effectiveFlashMode.wantsStillStrobe || request.mode.isBurst || request.duringVideoRecording,
-        )
+        if (supportsAwbLock(chars, logicalChars)) {
+            builder.set(
+                CaptureRequest.CONTROL_AWB_LOCK,
+                active.activeAwbLocked || !effectiveFlashMode.wantsStillStrobe || request.mode.isBurst || request.duringVideoRecording,
+            )
+        }
     }
 
     internal fun selectPreferredContinuousAfMode(

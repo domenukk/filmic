@@ -3,6 +3,7 @@
 use jni::objects::JObject;
 
 const MAX_JNI_BUFFER_BYTES: usize = isize::MAX as usize;
+const MAX_JNI_RGB_POOL_BYTES: usize = 16 * 1024 * 1024;
 
 static JNI_RGB_POOL: std::sync::Mutex<Vec<u8>> = std::sync::Mutex::new(Vec::new());
 
@@ -80,6 +81,9 @@ pub(super) fn i32_slice_to_jint_array_or_null(
 }
 
 fn return_rgb_pool_buf(buf: Vec<u8>) {
+    if buf.capacity() > MAX_JNI_RGB_POOL_BYTES {
+        return;
+    }
     let mut guard = JNI_RGB_POOL
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);

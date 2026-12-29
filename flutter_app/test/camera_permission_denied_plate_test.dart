@@ -11,6 +11,7 @@ import 'package:filmic/src/services/hardware_camera_channel.dart';
 import 'package:filmic/src/services/io_camera/io_video_recorder_service.dart';
 import 'package:filmic/src/services/system_settings_launcher.dart';
 import 'package:filmic/src/state/filmic_controller.dart';
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -126,6 +127,55 @@ void main() {
         ),
         isNull,
       );
+    });
+
+    test('opens Android app settings via the camera MethodChannel', () async {
+      final calls = <String>[];
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        expect(SystemSettingsLauncher.canOpenCameraPermissionSettings, isTrue);
+        expect(
+          SystemSettingsLauncher.canOpenLocationPermissionSettings,
+          isTrue,
+        );
+
+        messenger.setMockMethodCallHandler(_methods, (call) async {
+          calls.add(call.method);
+          return call.method == HardwareCameraMethod.openAppSettings.wire;
+        });
+        expect(
+          await SystemSettingsLauncher.openCameraPermissionSettings(),
+          isTrue,
+        );
+        expect(
+          await SystemSettingsLauncher.openLocationPermissionSettings(),
+          isTrue,
+        );
+        expect(
+          calls,
+          <String>[
+            HardwareCameraMethod.openAppSettings.wire,
+            HardwareCameraMethod.openAppSettings.wire,
+          ],
+        );
+
+        messenger.setMockMethodCallHandler(_methods, (call) async {
+          throw PlatformException(code: 'UNAVAILABLE');
+        });
+        expect(
+          await SystemSettingsLauncher.openCameraPermissionSettings(),
+          isFalse,
+        );
+
+        messenger.setMockMethodCallHandler(_methods, null);
+        expect(
+          await SystemSettingsLauncher.openLocationPermissionSettings(),
+          isFalse,
+        );
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+        messenger.setMockMethodCallHandler(_methods, null);
+      }
     });
   });
 

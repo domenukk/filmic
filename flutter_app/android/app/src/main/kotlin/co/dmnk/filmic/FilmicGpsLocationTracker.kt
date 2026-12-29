@@ -48,6 +48,7 @@ internal data class LocationFixSample(
 internal interface GpsLocationHost {
     fun sdkInt(): Int
     fun isPermissionGranted(): Boolean
+    fun isFinePermissionGranted(): Boolean = isPermissionGranted()
     fun isMediaLocationPermissionGranted(): Boolean
     fun hasPromptedLocationPermissionOnce(): Boolean
     fun markLocationPermissionPrompted()
@@ -78,6 +79,12 @@ private class AndroidGpsLocationHost(
         ) == PackageManager.PERMISSION_GRANTED
         return fineGranted || coarseGranted
     }
+
+    override fun isFinePermissionGranted(): Boolean =
+        ContextCompat.checkSelfPermission(
+            activity,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
 
     override fun isMediaLocationPermissionGranted(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
@@ -153,8 +160,8 @@ private class AndroidGpsLocationHost(
     override fun registerLocationListener(listener: LocationListener): Boolean {
         val locationManager = activity.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
             ?: return false
-        return try {
-            val providers = FilmicGpsLocationTracker.selectTrackingProviders(
+        val providers = try {
+            FilmicGpsLocationTracker.selectTrackingProviders(
                 sdkInt = Build.VERSION.SDK_INT,
                 isProviderEnabled = { provider ->
                     runCatching { locationManager.isProviderEnabled(provider) }
@@ -164,10 +171,16 @@ private class AndroidGpsLocationHost(
                         .getOrDefault(false)
                 },
             )
-            if (providers.isEmpty()) {
-                return false
-            }
-            for (provider in providers) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to enumerate location providers", e)
+            return false
+        }
+        if (providers.isEmpty()) {
+            return false
+        }
+        var registeredCount = 0
+        for (provider in providers) {
+            try {
                 locationManager.requestLocationUpdates(
                     provider,
                     LOCATION_UPDATE_INTERVAL_MS,
@@ -175,15 +188,19 @@ private class AndroidGpsLocationHost(
                     listener,
                     Looper.getMainLooper(),
                 )
+                registeredCount += 1
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Location updates denied for provider $provider: ${e.message}")
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to register location updates for provider $provider: ${e.message}")
             }
-            true
-        } catch (e: SecurityException) {
-            Log.w(TAG, "Failed to request location updates due to SecurityException", e)
-            false
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to start location updates", e)
-            false
         }
+        if (registeredCount == 0) {
+            runCatching { locationManager.removeUpdates(listener) }
+                .onFailure { err -> Log.d(TAG, "Location removeUpdates cleanup ignored: ${err.message}") }
+            return false
+        }
+        return true
     }
 
     override fun unregisterLocationListener(listener: LocationListener) {
@@ -226,7 +243,7 @@ private class AndroidGpsLocationHost(
         const val KEY_LOCATION_PERMISSION_PROMPTED_ONCE = "location_permission_prompted_once"
         const val KEY_MEDIA_LOCATION_PERMISSION_PROMPTED_ONCE = "media_location_permission_prompted_once"
         const val LOCATION_UPDATE_INTERVAL_MS = 2000L
-        const val LOCATION_UPDATE_MIN_DISTANCE_M = 0.0f
+        const val LOCATION_UPDATE_MIN_DISTANCE_M = 5.0f
     }
 }
 
@@ -287,10 +304,14 @@ internal class FilmicGpsLocationTracker internal constructor(
         override fun onProviderDisabled(provider: String) = Unit
     }
 
+    private fun effectiveMaxAccuracyMeters(): Float =
+        if (host.isFinePermissionGranted()) MAX_LOCATION_ACCURACY_M else MAX_COARSE_LOCATION_ACCURACY_M
+
     internal fun onLocationFixReceived(candidate: LocationFixSample) {
         val nowElapsedNs = host.elapsedRealtimeNanos()
+        val maxAccuracyM = effectiveMaxAccuracyMeters()
         synchronized(listenerLock) {
-            if (isBetterFreshLocation(candidate.metrics, latestFix?.metrics, nowElapsedNs)) {
+            if (isBetterFreshLocation(candidate.metrics, latestFix?.metrics, nowElapsedNs, maxAccuracyM = maxAccuracyM)) {
                 latestFix = candidate
             }
         }
@@ -368,14 +389,18 @@ internal class FilmicGpsLocationTracker internal constructor(
                 result.success(false)
                 return
             }
+            if (isOtherPermissionDialogActive() &&
+                !isLocationPermissionDialogInFlight &&
+                pendingLocationPermissionResults.isEmpty()
+            ) {
+                result.success(false)
+                return
+            }
             shouldRequestDialog = pendingLocationPermissionResults.isEmpty() && !isLocationPermissionDialogInFlight
             pendingLocationPermissionResults.add(result)
             markLocationPermissionPrompted()
             if (shouldRequestDialog) {
                 isLocationPermissionDialogInFlight = true
-                if (host.sdkInt() >= Build.VERSION_CODES.Q) {
-                    markMediaLocationPermissionPrompted()
-                }
             }
         }
         if (shouldRequestDialog) {
@@ -455,9 +480,6 @@ internal class FilmicGpsLocationTracker internal constructor(
                     ) {
                         isLocationPermissionDialogInFlight = true
                         markLocationPermissionPrompted()
-                        if (host.sdkInt() >= Build.VERSION_CODES.Q) {
-                            markMediaLocationPermissionPrompted()
-                        }
                         true
                     } else {
                         false
@@ -562,13 +584,14 @@ internal class FilmicGpsLocationTracker internal constructor(
         }
 
         val nowElapsedNs = host.elapsedRealtimeNanos()
+        val maxAccuracyM = effectiveMaxAccuracyMeters()
         var bestFix: LocationFixSample? = null
         val cached = synchronized(listenerLock) { latestFix }
-        if (cached != null && isBetterFreshLocation(cached.metrics, null, nowElapsedNs)) {
+        if (cached != null && isBetterFreshLocation(cached.metrics, null, nowElapsedNs, maxAccuracyM = maxAccuracyM)) {
             bestFix = cached
         }
         for (candidate in host.queryLastKnownFixes()) {
-            if (isBetterFreshLocation(candidate.metrics, bestFix?.metrics, nowElapsedNs)) {
+            if (isBetterFreshLocation(candidate.metrics, bestFix?.metrics, nowElapsedNs, maxAccuracyM = maxAccuracyM)) {
                 bestFix = candidate
             }
         }
@@ -613,23 +636,15 @@ internal class FilmicGpsLocationTracker internal constructor(
         private const val CORE_LOCATION_PERMISSION_COUNT = 2
         internal const val MAX_LOCATION_AGE_MS = 120_000L
         internal const val MAX_LOCATION_ACCURACY_M = 250.0f
+        internal const val MAX_COARSE_LOCATION_ACCURACY_M = 5000.0f
         internal const val SIGNIFICANTLY_NEWER_THRESHOLD_MS = 30_000L
         private const val MILLIS_PER_SECOND = 1000L
         private const val NANOS_PER_MILLISECOND = 1_000_000L
 
-        internal fun locationPermissionsForSdk(sdkInt: Int): Array<String> =
-            if (sdkInt >= Build.VERSION_CODES.Q) {
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                    Manifest.permission.ACCESS_MEDIA_LOCATION,
-                )
-            } else {
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                )
-            }
+        internal fun locationPermissionsForSdk(sdkInt: Int): Array<String> = arrayOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+        )
 
         internal fun isLocationGrantInResult(
             permissions: Array<out String>,

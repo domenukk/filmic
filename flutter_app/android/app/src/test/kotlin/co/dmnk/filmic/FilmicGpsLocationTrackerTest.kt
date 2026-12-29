@@ -26,6 +26,7 @@ class FilmicGpsLocationTrackerTest {
 
     private class FakeGpsLocationHost(
         var permissionGranted: Boolean = true,
+        var finePermissionGranted: Boolean? = null,
         var mediaLocationPermissionGranted: Boolean = true,
         var sdkIntValue: Int = Build.VERSION_CODES.Q,
         var deferUiThread: Boolean = false,
@@ -43,6 +44,7 @@ class FilmicGpsLocationTrackerTest {
 
         override fun sdkInt(): Int = sdkIntValue
         override fun isPermissionGranted(): Boolean = permissionGranted
+        override fun isFinePermissionGranted(): Boolean = finePermissionGranted ?: permissionGranted
         override fun isMediaLocationPermissionGranted(): Boolean = mediaLocationPermissionGranted
         override fun hasPromptedLocationPermissionOnce(): Boolean = promptedOnce
         override fun markLocationPermissionPrompted() {
@@ -351,7 +353,7 @@ class FilmicGpsLocationTrackerTest {
     }
 
     @Test
-    fun api29IncludesMediaLocationApi28OmitsItAndDenyingMediaLocationKeepsGpsWorking() {
+    fun locationPermissionsOmitMediaLocationAndDenyingMediaLocationKeepsGpsWorking() {
         assertArrayEquals(
             arrayOf(
                 Manifest.permission.ACCESS_FINE_LOCATION,
@@ -363,15 +365,18 @@ class FilmicGpsLocationTrackerTest {
             arrayOf(
                 Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION,
-                Manifest.permission.ACCESS_MEDIA_LOCATION,
             ),
             FilmicGpsLocationTracker.locationPermissionsForSdk(Build.VERSION_CODES.Q),
         )
 
-        val api29Perms = FilmicGpsLocationTracker.locationPermissionsForSdk(Build.VERSION_CODES.Q)
+        val api29PermsWithMedia = arrayOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.ACCESS_MEDIA_LOCATION,
+        )
         assertTrue(
             FilmicGpsLocationTracker.isLocationGrantInResult(
-                permissions = api29Perms,
+                permissions = api29PermsWithMedia,
                 grantResults = intArrayOf(
                     PackageManager.PERMISSION_GRANTED,
                     PackageManager.PERMISSION_DENIED,
@@ -381,7 +386,7 @@ class FilmicGpsLocationTrackerTest {
         )
         assertFalse(
             FilmicGpsLocationTracker.isLocationGrantInResult(
-                permissions = api29Perms,
+                permissions = api29PermsWithMedia,
                 grantResults = intArrayOf(
                     PackageManager.PERMISSION_DENIED,
                     PackageManager.PERMISSION_DENIED,
@@ -435,6 +440,45 @@ class FilmicGpsLocationTrackerTest {
         assertFalse(api29Tracker.requestMediaLocationPermissionIfNeeded())
         assertEquals(1, api29Host.mediaLocationDialogRequests)
         assertTrue(api29Tracker.isLocationPermissionGranted())
+    }
+
+    @Test
+    fun requestLocationPermissionOnceDefersWhenOtherDialogActiveAndCoarseRaisesAccuracyCap() {
+        val blockedHost = FakeGpsLocationHost(permissionGranted = false)
+        var otherActive = true
+        val blockedTracker = FilmicGpsLocationTracker(
+            host = blockedHost,
+            isOtherPermissionDialogActive = { otherActive },
+        )
+        var blockedOutcome: Any? = null
+        blockedTracker.requestLocationPermissionOnce(recordingResult { blockedOutcome = it })
+        assertEquals(false, blockedOutcome)
+        assertEquals(0, blockedHost.dialogRequests)
+        assertFalse(blockedHost.promptedOnce)
+
+        otherActive = false
+        blockedTracker.requestLocationPermissionOnce(recordingResult {})
+        assertEquals(1, blockedHost.dialogRequests)
+
+        // Coarse-only grant accepts a 2000m fix (within 5000m cap), unlike fine grant (250m cap).
+        val coarseFix = LocationFixSample(
+            latitude = ZURICH_LAT,
+            longitude = ZURICH_LON,
+            altitude = null,
+            timeMs = SAMPLE_EPOCH_MS,
+            metrics = LocationFixMetrics(
+                elapsedRealtimeNanos = BASE_ELAPSED_NS - ONE_SECOND_NS,
+                hasAccuracy = true,
+                accuracyMeters = COARSE_NETWORK_ACCURACY_M,
+            ),
+        )
+        val coarseHost = FakeGpsLocationHost(
+            permissionGranted = true,
+            finePermissionGranted = false,
+            lastKnownFixes = listOf(coarseFix),
+        )
+        val coarseTracker = FilmicGpsLocationTracker(coarseHost)
+        assertEquals(CameraGpsStatus.LOCKED, coarseTracker.queryGpsLocation()[CameraKey.STATUS])
     }
 
     private companion object {

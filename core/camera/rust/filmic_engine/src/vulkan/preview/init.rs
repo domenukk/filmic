@@ -68,6 +68,7 @@ struct PreviewPipelineInitGuard {
     pipeline_handles: (vk::DescriptorSetLayout, vk::PipelineLayout, vk::Pipeline),
     film_grade_descriptor_sets: [vk::DescriptorSet; MAX_FRAMES_IN_FLIGHT],
     command_pool: vk::CommandPool,
+    queue_family_index: u32,
     image_available_semaphores: Vec<vk::Semaphore>,
     render_finished_semaphores: Vec<vk::Semaphore>,
     in_flight_fences: Vec<vk::Fence>,
@@ -90,6 +91,7 @@ impl PreviewPipelineInitGuard {
             ),
             film_grade_descriptor_sets: [vk::DescriptorSet::null(); MAX_FRAMES_IN_FLIGHT],
             command_pool: vk::CommandPool::null(),
+            queue_family_index: 0,
             image_available_semaphores: Vec::with_capacity(MAX_FRAMES_IN_FLIGHT),
             render_finished_semaphores: Vec::with_capacity(MAX_FRAMES_IN_FLIGHT),
             in_flight_fences: Vec::with_capacity(MAX_FRAMES_IN_FLIGHT),
@@ -111,6 +113,7 @@ impl PreviewPipelineInitGuard {
         queue_family_index: u32,
         swapchain_image_count: usize,
     ) -> Result<Vec<vk::CommandBuffer>, String> {
+        self.queue_family_index = queue_family_index;
         let device = self.common_ref()?.device.clone();
         let pool_info = vk::CommandPoolCreateInfo::default()
             .queue_family_index(queue_family_index)
@@ -233,6 +236,7 @@ impl PreviewPipelineInitGuard {
             images_in_flight,
             current_frame: 0,
             queue,
+            queue_family_index: self.queue_family_index,
             ahb_fn,
             intermediate_images,
             ycbcr_rgba_images,
@@ -391,9 +395,39 @@ impl PreviewPipeline {
         let surface_format = swapchain_support
             .formats
             .iter()
-            .find(|f| f.format == vk::Format::R8G8B8A8_UNORM)
+            .find(|f| {
+                f.format == vk::Format::R8G8B8A8_UNORM
+                    && f.color_space == vk::ColorSpaceKHR::SRGB_NONLINEAR
+            })
+            .or_else(|| {
+                swapchain_support
+                    .formats
+                    .iter()
+                    .find(|f| f.format == vk::Format::R8G8B8A8_UNORM)
+            })
             .copied()
             .unwrap_or(first_format);
+        if !swapchain_support
+            .capabilities
+            .supported_usage_flags
+            .contains(vk::ImageUsageFlags::TRANSFER_DST)
+        {
+            return Err("Swapchain surface does not support TRANSFER_DST image usage".to_string());
+        }
+        let composite_alpha = [
+            vk::CompositeAlphaFlagsKHR::OPAQUE,
+            vk::CompositeAlphaFlagsKHR::INHERIT,
+            vk::CompositeAlphaFlagsKHR::PRE_MULTIPLIED,
+            vk::CompositeAlphaFlagsKHR::POST_MULTIPLIED,
+        ]
+        .into_iter()
+        .find(|&flag| {
+            swapchain_support
+                .capabilities
+                .supported_composite_alpha
+                .contains(flag)
+        })
+        .ok_or_else(|| "Swapchain supports no recognized composite_alpha mode".to_string())?;
         let extent = swapchain_support.capabilities.current_extent;
         if extent.width == 0
             || extent.height == 0
@@ -420,7 +454,7 @@ impl PreviewPipeline {
             .image_array_layers(1)
             .image_usage(vk::ImageUsageFlags::TRANSFER_DST)
             .pre_transform(swapchain_support.capabilities.current_transform)
-            .composite_alpha(vk::CompositeAlphaFlagsKHR::OPAQUE)
+            .composite_alpha(composite_alpha)
             .present_mode(vk::PresentModeKHR::FIFO)
             .clipped(true);
 
@@ -497,6 +531,7 @@ impl PreviewPipeline {
         device: &Device,
         pdevice: vk::PhysicalDevice,
         surface: vk::SurfaceKHR,
+        queue_family_index: u32,
     ) -> Result<Self, String> {
         let mut init = PreviewPipelineInitGuard::new(crate::vulkan::common::VulkanCommon::new(
             instance, pdevice, device,
@@ -549,10 +584,7 @@ impl PreviewPipeline {
             )?
         };
 
-        let queue_family_index =
-            crate::vulkan::engine::find_compute_queue_family(instance, pdevice)
-                .map_err(|e| format!("Failed to find Vulkan queue family: {e}"))?;
-        // SAFETY: Queue family and index are within valid ranges.
+        // SAFETY: Queue family was verified with compute, graphics, and present support on `device`.
         let queue = unsafe { device.get_device_queue(queue_family_index, 0) };
         let command_buffers = init.init_frame_sync_objects(
             instance,

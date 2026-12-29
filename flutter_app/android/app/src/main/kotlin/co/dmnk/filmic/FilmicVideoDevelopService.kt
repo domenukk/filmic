@@ -54,10 +54,10 @@ class FilmicVideoDevelopService : Service() {
             if (pendingStartCommands > 0) {
                 pendingStartCommands -= 1
             }
-            if (shouldStopServiceLocked()) {
-                stopForegroundAndSelfLocked(startId)
+            if (shouldStopServiceLocked() || !promoted) {
+                stopForegroundAndSelfLocked(if (!promoted) NO_START_ID else startId)
             } else {
-                isInForeground = promoted
+                isInForeground = true
                 acquireWakeLockLocked()
             }
         }
@@ -67,10 +67,31 @@ class FilmicVideoDevelopService : Service() {
     override fun onTimeout(startId: Int, fgsType: Int) {
         Log.w(
             TAG,
-            "Media processing foreground service timed out (startId=$startId, fgsType=$fgsType); demoting cleanly",
+            "Media processing foreground service timed out (startId=$startId, fgsType=$fgsType); cancelling jobs and stopping",
         )
-        synchronized(serviceStateLock) {
-            stopForegroundAndSelfLocked(startId)
+        val cancelledJobs = synchronized(serviceStateLock) {
+            val snapshot = activeJobs.values.toList()
+            activeJobs.clear()
+            videoDevelopProgress.clear()
+            val drained = snapshot.map { handle ->
+                handle.cancelled = true
+                jobCheckpointFiles.remove(handle.jobId)
+                val listeners = handle.onErrorListeners.toList()
+                handle.onErrorListeners.clear()
+                handle.onSuccessListeners.clear()
+                handle to listeners
+            }
+            stopForegroundAndSelfLocked(NO_START_ID)
+            drained
+        }
+        val timeoutErr = java.util.concurrent.CancellationException(
+            "Foreground media processing timed out (fgsType=$fgsType)",
+        )
+        for ((handle, listeners) in cancelledJobs) {
+            handle.future?.cancel(true)
+            for (listener in listeners) {
+                listener(timeoutErr)
+            }
         }
     }
 
@@ -108,7 +129,7 @@ class FilmicVideoDevelopService : Service() {
         return NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
             .setContentTitle(NOTIFICATION_TITLE)
             .setContentText("$NOTIFICATION_TEXT_PREFIX $clamped%")
-            .setSmallIcon(android.R.drawable.ic_menu_camera)
+            .setSmallIcon(R.drawable.ic_stat_filmic)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setProgress(MAX_PROGRESS_PERCENT, clamped, clamped == 0)
@@ -117,6 +138,7 @@ class FilmicVideoDevelopService : Service() {
 
     @Volatile private var lastNotifiedPercent = -1
     @Volatile private var lastNotifiedAtMs = 0L
+    @Volatile private var lastWakeLockRefreshAtMs = 0L
 
     internal fun updateForegroundProgress(progressFraction: Double) {
         val percent = (progressFraction.coerceIn(0.0, 1.0) * MAX_PROGRESS_PERCENT).roundToInt()
@@ -136,6 +158,9 @@ class FilmicVideoDevelopService : Service() {
             if (activeServiceInstance !== this || !isInForeground) return
             lastNotifiedPercent = percent
             lastNotifiedAtMs = now
+            if (now - lastWakeLockRefreshAtMs >= WAKE_LOCK_REFRESH_INTERVAL_MS) {
+                acquireWakeLockLocked()
+            }
             runCatching { manager?.notify(NOTIFICATION_ID, notification) }
                 .onFailure { Log.d(TAG, "Progress notification update ignored: ${it.message}") }
         }
@@ -154,16 +179,7 @@ class FilmicVideoDevelopService : Service() {
             return true
         } catch (err: Throwable) {
             Log.w(TAG, "Foreground promotion ($promotion) deferred or restricted by OS: ${err.message}", err)
-            if (promotion == ForegroundPromotionMode.ANDROID_15_MEDIA_PROCESSING &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-            ) {
-                return runCatching {
-                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-                    true
-                }.onFailure { fallbackErr ->
-                    Log.w(TAG, "Fallback dataSync startForeground failed: ${fallbackErr.message}", fallbackErr)
-                }.getOrDefault(false)
-            } else if (promotion == ForegroundPromotionMode.LEGACY_UNTYPED) {
+            if (promotion == ForegroundPromotionMode.LEGACY_UNTYPED) {
                 return runCatching {
                     startForeground(NOTIFICATION_ID, notification)
                     true
@@ -225,6 +241,7 @@ class FilmicVideoDevelopService : Service() {
         val existing = wakeLock
         if (existing != null) {
             runCatching { existing.acquire(WAKE_LOCK_TIMEOUT_MS) }
+                .onSuccess { lastWakeLockRefreshAtMs = SystemClock.elapsedRealtime() }
                 .onFailure { Log.w(TAG, "WakeLock refresh failed: ${it.message}") }
             return
         }
@@ -233,6 +250,7 @@ class FilmicVideoDevelopService : Service() {
             setReferenceCounted(false)
         }
         runCatching { lock.acquire(WAKE_LOCK_TIMEOUT_MS) }
+            .onSuccess { lastWakeLockRefreshAtMs = SystemClock.elapsedRealtime() }
             .onFailure { Log.w(TAG, "WakeLock acquire failed: ${it.message}") }
         wakeLock = lock
     }
@@ -298,6 +316,7 @@ class FilmicVideoDevelopService : Service() {
         private const val COMPLETED_RECONCILE_ELAPSED_MS = 1
         private const val WAKE_LOCK_TAG = "Filmic:VideoDevelopWakeLock"
         private const val WAKE_LOCK_TIMEOUT_MS = 10L * 60L * 1000L
+        private const val WAKE_LOCK_REFRESH_INTERVAL_MS = 60_000L
         private const val MAX_PROGRESS_PERCENT = 100
         private const val NOTIFICATION_MIN_INTERVAL_MS = 500L
         private const val INITIAL_PROGRESS = 0.05
@@ -542,36 +561,12 @@ class FilmicVideoDevelopService : Service() {
             onSuccess: ((Map<String, Any?>) -> Unit)? = null,
             onError: ((Exception) -> Unit)? = null,
         ) {
+            val appContext = context.applicationContext ?: context
             if (tryAttachToActiveJob(jobId, onSuccess, onError)) {
-                startAndroidServiceSafely(context)
+                startAndroidServiceSafely(appContext)
                 return
             }
             val ckptFile = checkpointFileForOutput(outputClipPath)
-            if (isOutputAlreadyCompletedOnDisk(outputClipPath, ckptFile)) {
-                Log.i(TAG, "Reusing already-completed developed video output for job $jobId: $outputClipPath")
-                cleanupJobScratchArtifacts(jobId, outputClipPath, ckptFile)
-                if (onSuccess != null) {
-                    developExecutor.execute {
-                        val poster = runCatching {
-                            VideoArtifactBuilder.extractPosterBmpFromClip(File(outputClipPath))
-                        }.onFailure { err ->
-                            Log.d(TAG, "Poster extract for completed video $outputClipPath skipped: ${err.message}")
-                        }.getOrNull()
-                        onSuccess(
-                            VideoChannelMaps.developedClip(
-                                videoFilePath = outputClipPath,
-                                posterBmpBytes = poster,
-                                developedFrames = FALLBACK_DEVELOPED_FRAMES,
-                                developElapsedMs = COMPLETED_RECONCILE_ELAPSED_MS,
-                            ),
-                        )
-                    }
-                }
-                return
-            }
-            val priorProgress = readProgressFromCheckpoint(ckptFile, jobId) ?: 0.0
-            val initialProgress = max(priorProgress, INITIAL_PROGRESS).coerceIn(0.0, MAX_IN_FLIGHT_PROGRESS)
-
             val handle = RunningJobHandle(
                 jobId = jobId,
                 sourceClipPath = sourceClipPath,
@@ -581,38 +576,44 @@ class FilmicVideoDevelopService : Service() {
                 logSource = logSource,
                 checkpointFile = ckptFile,
             )
-            if (!registerOrAttachJobHandle(handle, initialProgress, onSuccess, onError)) {
-                startAndroidServiceSafely(context)
+            if (!registerOrAttachJobHandle(handle, INITIAL_PROGRESS, onSuccess, onError)) {
+                startAndroidServiceSafely(appContext)
                 return
             }
-
             val stillActive = synchronized(serviceStateLock) {
                 !handle.cancelled && activeJobs[jobId] === handle
             }
             if (!stillActive) {
                 return
             }
-            if (!handle.cancelled) {
-                writeCheckpointJournal(
-                    handle = handle,
-                    status = STATUS_RUNNING,
-                    progress = initialProgress,
-                )
-            }
-            startAndroidServiceSafely(context)
-
-            val future = developExecutor.submit {
-                executeJob(session, handle, initialProgress)
+            startAndroidServiceSafely(appContext)
+            val future = try {
+                developExecutor.submit {
+                    executeJob(session, handle)
+                }
+            } catch (err: Throwable) {
+                val reported = (err as? Exception)
+                    ?: RuntimeException("Video develop submit failed (${err.javaClass.simpleName}): ${err.message}", err)
+                failHandleAndDrainErrorListeners(handle, reported)
+                stopAndroidServiceSafely()
+                return
             }
             handle.future = future
             if (handle.cancelled) {
                 future.cancel(true)
-                val shouldCleanupScratch = synchronized(serviceStateLock) {
-                    val current = activeJobs[jobId]
-                    current == null || current === handle
-                }
-                if (shouldCleanupScratch) {
-                    cleanupJobScratchArtifacts(jobId, outputClipPath, ckptFile)
+                runCatching {
+                    developExecutor.execute {
+                        val shouldCleanupScratch = synchronized(serviceStateLock) {
+                            val current = activeJobs[jobId]
+                            current == null || current === handle
+                        }
+                        if (shouldCleanupScratch) {
+                            cleanupJobScratchArtifacts(jobId, outputClipPath, ckptFile)
+                        }
+                        stopAndroidServiceSafely()
+                    }
+                }.onFailure { err ->
+                    Log.d(TAG, "Cancelled job cleanup enqueue ignored: ${err.message}")
                 }
             }
         }
@@ -667,11 +668,45 @@ class FilmicVideoDevelopService : Service() {
         private fun executeJob(
             session: VideoRecordingSession,
             handle: RunningJobHandle,
-            initialProgress: Double,
         ) {
             val started = SystemClock.elapsedRealtime()
-            var lastCheckpointedProgress = initialProgress
+            var lastCheckpointedProgress = INITIAL_PROGRESS
             try {
+                throwIfCancelled(handle)
+                if (isOutputAlreadyCompletedOnDisk(handle.outputClipPath, handle.checkpointFile)) {
+                    Log.i(TAG, "Reusing already-completed developed video output for job ${handle.jobId}: ${handle.outputClipPath}")
+                    cleanupJobScratchArtifacts(handle.jobId, handle.outputClipPath, handle.checkpointFile)
+                    val poster = runCatching {
+                        VideoArtifactBuilder.extractPosterBmpFromClip(File(handle.outputClipPath))
+                    }.onFailure { err ->
+                        Log.d(TAG, "Poster extract for completed video ${handle.outputClipPath} skipped: ${err.message}")
+                    }.getOrNull()
+                    completeHandleAndDrainSuccessListeners(
+                        handle,
+                        VideoChannelMaps.developedClip(
+                            videoFilePath = handle.outputClipPath,
+                            posterBmpBytes = poster,
+                            developedFrames = FALLBACK_DEVELOPED_FRAMES,
+                            developElapsedMs = COMPLETED_RECONCILE_ELAPSED_MS,
+                        ),
+                    )
+                    return
+                }
+                val priorProgress = readProgressFromCheckpoint(handle.checkpointFile, handle.jobId) ?: 0.0
+                val initialProgress = max(priorProgress, INITIAL_PROGRESS).coerceIn(0.0, MAX_IN_FLIGHT_PROGRESS)
+                lastCheckpointedProgress = initialProgress
+                synchronized(serviceStateLock) {
+                    if (!handle.cancelled && activeJobs[handle.jobId] === handle) {
+                        videoDevelopProgress[handle.jobId] = initialProgress
+                    }
+                }
+                if (!handle.cancelled) {
+                    writeCheckpointJournal(
+                        handle = handle,
+                        status = STATUS_RUNNING,
+                        progress = initialProgress,
+                    )
+                }
                 throwIfCancelled(handle)
                 VideoClipDeveloper.yieldToLiveRecording(session)
                 throwIfCancelled(handle)
@@ -715,8 +750,10 @@ class FilmicVideoDevelopService : Service() {
                 )
                 cleanupJobScratchArtifacts(handle.jobId, handle.outputClipPath, handle.checkpointFile)
                 completeHandleAndDrainSuccessListeners(handle, outMap)
-            } catch (err: Exception) {
-                handleJobFailure(handle, err)
+            } catch (err: Throwable) {
+                val reported = (err as? Exception)
+                    ?: RuntimeException("Video develop failed (${err.javaClass.simpleName}): ${err.message}", err)
+                handleJobFailure(handle, reported)
             } finally {
                 val shouldCleanupScratch = synchronized(serviceStateLock) {
                     val current = activeJobs[handle.jobId]

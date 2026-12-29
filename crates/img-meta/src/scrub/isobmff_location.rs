@@ -16,9 +16,10 @@ use std::{
 
 use super::{
     isobmff::{
-        BoxHeader, ByteRange, FULL_BOX_HEADER, MAX_BOX_DEPTH, MIN_BOX_HEADER,
-        collect_top_level_mdat_and_protected_tracks, collect_track_sample_ranges,
-        convert_box_to_free, is_valid_top_level_anchor, read_box_header, read_track_handler_type,
+        BoxHeader, ByteRange, FULL_BOX_HEADER, MAX_BOX_DEPTH, MAX_STSD_ENTRIES, MIN_BOX_HEADER,
+        STSD_HEADER_LEN, collect_top_level_mdat_and_protected_tracks, collect_track_sample_ranges,
+        convert_box_to_free, find_child_box, is_valid_top_level_anchor, ranges_overlap_sorted,
+        read_box_header, read_track_handler_type,
     },
     read_exact_at, write_zeroes_chunked,
 };
@@ -30,8 +31,13 @@ const FOURCC_XYZ_SPACE: [u8; 4] = *b"xyz ";
 const FOURCC_GPS_UPPER: [u8; 4] = *b"GPS ";
 const FOURCC_GPS_LOWER: [u8; 4] = *b"gps ";
 const FOURCC_MDTA: [u8; 4] = *b"mdta";
+const FOURCC_META: [u8; 4] = *b"meta";
 const FOURCC_UDTA: [u8; 4] = *b"udta";
 const FOURCC_FREEFORM_ITUNES: [u8; 4] = *b"----";
+/// Standard Adobe XMP `uuid` box user-type identifier (`BE7ACFCB-97A9-42E8-9C71-999491E3AFAC`).
+const ADOBE_XMP_UUID: [u8; 16] = [
+    0xBE, 0x7A, 0xCF, 0xCB, 0x97, 0xA9, 0x42, 0xE8, 0x9C, 0x71, 0x99, 0x94, 0x91, 0xE3, 0xAF, 0xAC,
+];
 const KEYS_HEADER_LEN: u64 = 8; // version/flags(4) + entry_count(4)
 const KEY_ENTRY_HEADER_LEN: u64 = 8; // key_size(4) + key_namespace(4)
 const UDTA_TRAILING_NUL_LEN: u64 = 4;
@@ -49,6 +55,66 @@ const fn is_location_fourcc(fourcc: [u8; 4]) -> bool {
 
 const fn is_timed_gps_handler(subtype: [u8; 4]) -> bool {
     matches!(&subtype, b"gpmd" | b"rtmd" | b"camm" | b"nmea")
+}
+
+const fn is_timed_gps_sample_entry(fourcc: [u8; 4]) -> bool {
+    matches!(&fourcc, b"gpmd" | b"camm" | b"mebx" | b"rtmd" | b"nmea")
+}
+
+fn track_has_timed_gps_stsd_entry<S: Read + Seek>(
+    stream: &mut S,
+    trak: BoxHeader,
+) -> Result<bool, ImgMetaError> {
+    let Some(mdia) = find_child_box(stream, trak.payload_offset(), trak.end_offset(), *b"mdia")?
+    else {
+        return Ok(false);
+    };
+    let Some(minf) = find_child_box(stream, mdia.payload_offset(), mdia.end_offset(), *b"minf")?
+    else {
+        return Ok(false);
+    };
+    let Some(stbl) = find_child_box(stream, minf.payload_offset(), minf.end_offset(), *b"stbl")?
+    else {
+        return Ok(false);
+    };
+    let Some(stsd) = find_child_box(stream, stbl.payload_offset(), stbl.end_offset(), *b"stsd")?
+    else {
+        return Ok(false);
+    };
+    if stsd.payload_len() < STSD_HEADER_LEN {
+        return Ok(false);
+    }
+    let mut count_bytes = [0_u8; 4];
+    read_exact_at(
+        stream,
+        stsd.payload_offset() + FULL_BOX_HEADER,
+        &mut count_bytes,
+    )?;
+    let count = u32::from_be_bytes(count_bytes).min(MAX_STSD_ENTRIES);
+    let mut cur = stsd.payload_offset() + STSD_HEADER_LEN;
+    for _ in 0..count {
+        if cur >= stsd.end_offset() {
+            break;
+        }
+        let entry = read_box_header(stream, cur, stsd.end_offset())?;
+        if is_timed_gps_sample_entry(entry.fourcc) {
+            return Ok(true);
+        }
+        cur = entry.end_offset();
+    }
+    Ok(false)
+}
+
+fn is_adobe_xmp_uuid_box<S: Read + Seek>(
+    stream: &mut S,
+    hdr: BoxHeader,
+) -> Result<bool, ImgMetaError> {
+    if hdr.payload_len() < ADOBE_XMP_UUID.len() as u64 {
+        return Ok(false);
+    }
+    let mut uuid = [0_u8; 16];
+    read_exact_at(stream, hdr.payload_offset(), &mut uuid)?;
+    Ok(uuid == ADOBE_XMP_UUID)
 }
 
 const fn is_location_recurse_container(fourcc: [u8; 4]) -> bool {
@@ -327,6 +393,10 @@ fn scrub_meta_location_box<S: Read + Write + Seek>(
             b"meta" => {
                 scrub_meta_location_box(stream, child, depth + 1, mdat_ranges, protected_media)?;
             }
+            b"xml " | b"bxml" => convert_box_to_free(stream, child)?,
+            b"uuid" if is_adobe_xmp_uuid_box(stream, child)? => {
+                convert_box_to_free(stream, child)?;
+            }
             _ if is_location_fourcc(child.fourcc) => convert_box_to_free(stream, child)?,
             _ => {}
         }
@@ -392,13 +462,16 @@ fn scrub_location_box_range<S: Read + Write + Seek>(
         let hdr = read_box_header(stream, cur, end)?;
         match &hdr.fourcc {
             b"trak" => {
-                let is_gps_track =
-                    read_track_handler_type(stream, hdr)?.is_some_and(is_timed_gps_handler);
+                let is_gps_track = match read_track_handler_type(stream, hdr)? {
+                    Some(subtype) if is_timed_gps_handler(subtype) => true,
+                    Some(FOURCC_META) => track_has_timed_gps_stsd_entry(stream, hdr)?,
+                    _ => false,
+                };
                 if is_gps_track {
                     let mut gps_samples = Vec::new();
                     collect_track_sample_ranges(stream, hdr, mdat_ranges, &mut gps_samples)?;
                     for range in gps_samples {
-                        if !protected_media.iter().any(|p| p.overlaps(range)) {
+                        if !ranges_overlap_sorted(protected_media, range) {
                             stream
                                 .seek(SeekFrom::Start(range.start))
                                 .map_err(|e| ImgMetaError::Io(e.to_string()))?;

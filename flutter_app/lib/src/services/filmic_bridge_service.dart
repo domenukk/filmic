@@ -110,9 +110,14 @@ class FilmicBridgeService {
       return Future<void>.value();
     }
     return _initFuture ??= () async {
-      final externalLibrary = resolveNativeExternalLibrary();
-      await RustLib.init(externalLibrary: externalLibrary);
-      _isInitialized = true;
+      try {
+        final externalLibrary = resolveNativeExternalLibrary();
+        await RustLib.init(externalLibrary: externalLibrary);
+        _isInitialized = true;
+      } on Object {
+        _initFuture = null;
+        rethrow;
+      }
     }();
   }
 

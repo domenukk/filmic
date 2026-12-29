@@ -48,7 +48,6 @@ internal object VideoClipCodecPipeline {
     private const val DRAIN_WAIT_MS = 10L
     private const val WORKER_JOIN_TIMEOUT_MS = 3_000L
     private const val MAX_ENCODER_INPUT_ATTEMPTS = 40
-    private const val HEVC_PROFILE_MAIN10 = 2
     private const val P010_BYTES_PER_SAMPLE = 2
     private const val CHROMA_SUBSAMPLE_FACTOR = 2
     private const val FULL_TURN_DEGREES = 360
@@ -550,7 +549,11 @@ internal object VideoClipCodecPipeline {
     private fun isTenBitTrack(format: MediaFormat): Boolean {
         val mime = format.getString(MediaFormat.KEY_MIME)
         val profile = if (format.containsKey(MediaFormat.KEY_PROFILE)) format.getInteger(MediaFormat.KEY_PROFILE) else -1
-        return mime == MediaFormat.MIMETYPE_VIDEO_HEVC && profile == HEVC_PROFILE_MAIN10
+        return mime == MediaFormat.MIMETYPE_VIDEO_HEVC && (
+            profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10 ||
+                profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10 ||
+                profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10Plus
+            )
     }
 
     /** Computes the next strictly monotonic rebased presentation timestamp (µs) for trim + speed. */
@@ -747,6 +750,10 @@ internal object VideoClipCodecPipeline {
                         codec.queueInputBuffer(inIdx, 0, 0, 0L, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                         inputDone = true
                     } else {
+                        val sampleFlags = extractor.sampleFlags
+                        if ((sampleFlags and MediaExtractor.SAMPLE_FLAG_ENCRYPTED) != 0) {
+                            throw IllegalStateException("Encrypted video track is not supported for development")
+                        }
                         codec.queueInputBuffer(inIdx, 0, size, extractor.sampleTime.coerceAtLeast(0L), 0)
                         extractor.advance()
                     }

@@ -733,8 +733,8 @@ fn build_parity_test_filmic_dng(
 }
 
 #[test]
-fn fast_filmic_dng_matches_rawloader_bit_for_bit_across_uncompressed_deflate_matrices_and_gain_maps()
- {
+fn fast_filmic_dng_matches_flashraw_bit_for_bit_across_uncompressed_deflate_matrices_and_gain_maps()
+{
     use crate::pipeline::dng::DngCompressionMode;
 
     for cfa in BayerCfa::ALL {
@@ -749,16 +749,36 @@ fn fast_filmic_dng_matches_rawloader_bit_for_bit_across_uncompressed_deflate_mat
                     fast_filmic_dng::try_decode_fast_filmic_dng_image_and_gain_maps(&dng)
                         .expect("Filmic DNG must hit fast-path")
                         .expect("fast-path decode must succeed");
-                let (ref_img, ref_gms) = decode_raw_image_and_gain_maps_via_rawloader(&dng)
-                    .expect("rawloader reference must succeed");
+                let normalized = deflate_dng::normalize_deflate_dng_for_rawloader(&dng)
+                    .expect("normalize deflate");
+                let mut ref_dec = vendor_raw_decode::decode_with_flashraw(normalized.as_ref())
+                    .expect("flashraw reference must succeed");
+                let ref_gms = enrich_dng_calibration_extracting_gain_maps(&dng, &mut ref_dec.image);
+                let ref_img = ref_dec.image;
 
                 assert_eq!(fast_img.make, ref_img.make);
                 assert_eq!(fast_img.model, ref_img.model);
                 assert_eq!(fast_img.width, ref_img.width);
                 assert_eq!(fast_img.height, ref_img.height);
                 assert_eq!(fast_img.cfa.name, ref_img.cfa.name);
-                assert_eq!(fast_img.blacklevels, ref_img.blacklevels);
-                assert_eq!(fast_img.whitelevels, ref_img.whitelevels);
+                // `fast_filmic_dng` stores spatial 2x2 phase-slot black/white levels while
+                // `vendor_raw_decode` exposes spatial slots in `phase_*_f32` and `[R, G1, B, G2]`
+                // in `RawImage::{blacklevels, whitelevels}`.
+                assert_eq!(
+                    fast_img.blacklevels.map(f32::from),
+                    ref_dec.phase_blacks_f32
+                );
+                assert_eq!(
+                    fast_img.whitelevels.map(f32::from),
+                    ref_dec.phase_whites_f32
+                );
+                assert_eq!(
+                    crate::pipeline::raw::rawloader_rgbg_to_phase_slots(
+                        cfa,
+                        ref_img.blacklevels.map(f32::from),
+                    ),
+                    fast_img.blacklevels.map(f32::from)
+                );
                 assert_eq!(fast_img.orientation, ref_img.orientation);
                 assert_eq!(fast_img.xyz_to_cam, ref_img.xyz_to_cam);
                 assert_eq!(fast_gms.len(), ref_gms.len());
@@ -766,10 +786,29 @@ fn fast_filmic_dng_matches_rawloader_bit_for_bit_across_uncompressed_deflate_mat
                     assert_eq!(fast_gm.gains, ref_gm.gains);
                 }
 
+                let (dng_ref_img, dng_ref_gms) = {
+                    let mut spec = spec_from_decoded_dng_io(
+                        decode_dng_io_mosaic(&dng).expect("dng_io reference must succeed"),
+                    );
+                    run_stage1_integer_opcodes(&mut spec);
+                    (spec.image, spec.opcodes.opcode_list_2)
+                };
+                assert_eq!(fast_img.blacklevels, dng_ref_img.blacklevels);
+                assert_eq!(fast_img.whitelevels, dng_ref_img.whitelevels);
+                let (RawImageData::Integer(fast_px), RawImageData::Integer(ref_px)) =
+                    (&fast_img.data, &ref_img.data)
+                else {
+                    panic!("expected integer samples from both fast_filmic_dng and flashraw");
+                };
+                assert_eq!(
+                    fast_px, ref_px,
+                    "raw pixel mismatch on {cfa:?} {compression:?} fm={with_forward_matrix}"
+                );
+
                 let fast_mosaic = normalized_mosaic_with_gain_maps(fast_img, &fast_gms)
                     .expect("normalize fast mosaic");
-                let ref_mosaic = normalized_mosaic_with_gain_maps(ref_img, &ref_gms)
-                    .expect("normalize ref mosaic");
+                let ref_mosaic = normalized_mosaic_with_gain_maps(dng_ref_img, &dng_ref_gms)
+                    .expect("normalize dng_io ref mosaic");
                 assert_eq!(fast_mosaic.size, ref_mosaic.size);
                 assert_eq!(fast_mosaic.cfa, ref_mosaic.cfa);
                 assert_eq!(
@@ -783,43 +822,6 @@ fn fast_filmic_dng_matches_rawloader_bit_for_bit_across_uncompressed_deflate_mat
             }
         }
     }
-}
-
-#[test]
-fn normalize_rawloader_bayer_blacklevels_repairs_missing_fourth_rgbe_slot() {
-    let dummy_image = |cfa: &str, blacklevels: [u16; 4]| RawImage {
-        make: "Canon".to_string(),
-        model: "Canon EOS 6D".to_string(),
-        clean_make: "Canon".to_string(),
-        clean_model: "EOS 6D".to_string(),
-        width: 2,
-        height: 2,
-        cpp: 1,
-        wb_coeffs: [1964.0, 1024.0, 1727.0, f32::NAN],
-        whitelevels: [15_000; 4],
-        blacklevels,
-        xyz_to_cam: [[0.0; 3]; 4],
-        cfa: dng_io::RawCfa::new(cfa),
-        crops: [0; 4],
-        blackareas: Vec::new(),
-        orientation: dng_io::RawOrientation::Normal,
-        data: RawImageData::Integer(vec![2047; 4]),
-    };
-
-    // Mirrors rawloader's optical-black margin calculation where color_at -> 0..=2 leaves slot 3 = 0.
-    let mut cr2 = dummy_image("RGGB", [2047, 2046, 2048, 0]);
-    normalize_rawloader_bayer_blacklevels(&mut cr2);
-    assert_eq!(cr2.blacklevels, [2047, 2046, 2048, 2046]);
-
-    // Explicitly populated 4-channel levels remain untouched.
-    let mut populated = dummy_image("BGGR", [512, 514, 510, 513]);
-    normalize_rawloader_bayer_blacklevels(&mut populated);
-    assert_eq!(populated.blacklevels, [512, 514, 510, 513]);
-
-    // Legitimate all-zero black levels remain zero.
-    let mut zeroed = dummy_image("GRBG", [0, 0, 0, 0]);
-    normalize_rawloader_bayer_blacklevels(&mut zeroed);
-    assert_eq!(zeroed.blacklevels, [0, 0, 0, 0]);
 }
 
 /// Builds a non-DNG (`DNGVersion` omitted) TIFF/EP Bayer CFA file representing a post-2021 camera
@@ -943,10 +945,6 @@ fn newer_camera_tiff_cfa_falls_back_to_dng_io_and_cr3_isobmff_reports_unsupporte
     ];
     for (make, model) in [("OM Digital Solutions", "OM-1"), ("SONY", "ILCE-7RM5")] {
         let tiff_raw = build_synthetic_post_2021_tiff_cfa_raw(make, model, 1, &raw_samples);
-        assert!(
-            rawloader::decode(&mut Cursor::new(&tiff_raw)).is_err(),
-            "rawloader 0.37.1 does not recognize post-2021 {make} {model}"
-        );
         let mosaic = decode_dng_mosaic(&tiff_raw).expect("dng_io fallback must decode TIFF-CFA");
         assert_eq!(mosaic.size.width, 4);
         assert_eq!(mosaic.size.height, 4);
@@ -990,18 +988,19 @@ fn newer_camera_tiff_cfa_falls_back_to_dng_io_and_cr3_isobmff_reports_unsupporte
         );
     }
 
-    // 3. Unknown post-2021 camera with proprietary non-standard TIFF compression (e.g. Nikon TICO 34713)
-    //    surfaces `CaptureErrorKind::UnsupportedFormat` naming both camera and compression code.
+    // 3. Unknown proprietary non-standard TIFF compression (code 65000; note Nikon NEF 34713 is
+    //    natively supported by `flashraw 0.7.2`) surfaces `CaptureErrorKind::UnsupportedFormat`
+    //    naming both camera and compression code.
     let proprietary_nef = build_synthetic_post_2021_tiff_cfa_raw(
         "NIKON CORPORATION",
         "NIKON Z 9",
-        34_713,
+        65_000,
         &raw_samples,
     );
     let nef_err = decode_dng_mosaic(&proprietary_nef).expect_err("proprietary codec must fail");
     assert_eq!(nef_err.kind, CaptureErrorKind::UnsupportedFormat);
     assert!(
-        nef_err.detail.contains("NIKON Z 9") && nef_err.detail.contains("34713"),
+        nef_err.detail.contains("NIKON Z 9") && nef_err.detail.contains("65000"),
         "expected camera + compression in diagnostic, got: {}",
         nef_err.detail
     );

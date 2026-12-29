@@ -86,6 +86,7 @@ abstract final class FilmicErrorSanitizer {
     'enospc',
     'quotaexceedederror',
     'quota exceeded',
+    'insufficient storage',
   ];
 
   static const List<String> _noCameraNeedles = <String>[
@@ -102,12 +103,14 @@ abstract final class FilmicErrorSanitizer {
     'notallowed',
     'permission was denied',
     'permission denied',
+    'permission required',
   ];
 
   static const List<String> _cameraBusyNeedles = <String>[
     'notreadable',
     'trackstart',
     'device in use',
+    'camera_in_use',
   ];
 
   static const List<String> _resolutionUnavailableNeedles = <String>[
@@ -204,7 +207,23 @@ abstract final class FilmicErrorSanitizer {
     if (isOffline) {
       return _offlineMessage;
     }
-    return error.toString();
+    final cleanedDetail = _cleanRawErrorMessage(error.message).trim();
+    final detailLower = cleanedDetail.toLowerCase();
+    if (_containsAny(detailLower, _offlineNeedles)) {
+      return _offlineMessage;
+    }
+    final matchedKnown = _matchActionableHardwareNeedles(detailLower) ??
+        _matchActionableHardwareNeedles(msgLower);
+    if (matchedKnown != null) {
+      return matchedKnown;
+    }
+    if (detailLower.startsWith(_timeoutExceptionPrefix)) {
+      return _timedOutMessage;
+    }
+    if (cleanedDetail.isEmpty) {
+      return '${error.category}.';
+    }
+    return '${error.category}: $cleanedDetail';
   }
 
   static String? _matchActionableHardwareNeedles(String lower) {
@@ -236,6 +255,15 @@ abstract final class FilmicErrorSanitizer {
     var message = error is CaptureError
         ? describeCaptureError(error)
         : error.toString().trim();
+    final stackTraceIdx = message.indexOf('\n#0');
+    if (stackTraceIdx >= 0) {
+      message = message.substring(0, stackTraceIdx).trimRight();
+    }
+    final newlineIdx = message.indexOf('\n');
+    if (newlineIdx >= 0) {
+      message = message.substring(0, newlineIdx).trimRight();
+    }
+    message = message.replaceAll('\r', '').trim();
 
     for (final prefix in _runtimeExceptionPrefixes) {
       message = _stripPrefix(message, prefix);

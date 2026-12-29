@@ -724,15 +724,33 @@ internal object VideoClipMediaInspector {
         val fitted = FilmicNativePreviewBridge.fitDimensionsWithin(srcW, srcH, maxEdge, maxEdge)
         val dstW = (fitted?.first ?: srcW).coerceAtLeast(1)
         val dstH = (fitted?.second ?: srcH).coerceAtLeast(1)
-        val scaled = if (dstW != srcW || dstH != srcH) {
-            Bitmap.createScaledBitmap(bitmap, dstW, dstH, true)
-        } else {
-            bitmap
-        }
+        var readable: Bitmap? = null
+        var scaled: Bitmap? = null
         val argbPixels = IntArray(dstW * dstH)
-        scaled.getPixels(argbPixels, 0, dstW, 0, 0, dstW, dstH)
-        if (scaled !== bitmap) {
-            scaled.recycle()
+        try {
+            val srcBitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                bitmap.config == Bitmap.Config.HARDWARE
+            ) {
+                bitmap.copy(Bitmap.Config.ARGB_8888, false)
+                    ?: throw IllegalStateException("Failed copying HARDWARE bitmap to ARGB_8888")
+            } else {
+                bitmap
+            }
+            readable = srcBitmap
+            val dstBitmap = if (dstW != srcW || dstH != srcH) {
+                Bitmap.createScaledBitmap(srcBitmap, dstW, dstH, true)
+            } else {
+                srcBitmap
+            }
+            scaled = dstBitmap
+            dstBitmap.getPixels(argbPixels, 0, dstW, 0, 0, dstW, dstH)
+        } finally {
+            if (scaled != null && scaled !== readable && scaled !== bitmap && !scaled.isRecycled) {
+                scaled.recycle()
+            }
+            if (readable != null && readable !== bitmap && !readable.isRecycled) {
+                readable.recycle()
+            }
         }
         val rgb = FilmicNativePreviewBridge.unpackArgbToRgb(argbPixels)
         return Triple(dstW, dstH, rgb)

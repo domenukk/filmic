@@ -982,7 +982,7 @@ pub fn solve_preview_tone_match(
     if !is_valid_tone_match_target(target) {
         return Ok(PreviewToneMatch::default());
     }
-    let Some(proxy) = decimated_proxy(mosaic, PROXY_LONG_EDGE_PX) else {
+    let Some(proxy) = proxy::decimated_proxy_for_tone_match(mosaic, PROXY_LONG_EDGE_PX) else {
         return Ok(PreviewToneMatch::default());
     };
     let plan = plan_finishing(proxy.size, finishing)?;

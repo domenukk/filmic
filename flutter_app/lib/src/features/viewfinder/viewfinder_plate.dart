@@ -385,12 +385,10 @@ class ViewfinderPlate extends StatelessWidget {
         backgroundColor: FilmicColors.vulcaniteSurface,
         padding: const EdgeInsets.symmetric(
           horizontal: LayoutConstants.space14,
+          vertical: LayoutConstants.space8,
         ),
         minimumSize: const Size(
           LayoutConstants.minTouchTargetSize,
-          LayoutConstants.secondaryDeckActionSize,
-        ),
-        fixedSize: const Size.fromHeight(
           LayoutConstants.secondaryDeckActionSize,
         ),
         tapTargetSize: MaterialTapTargetSize.padded,

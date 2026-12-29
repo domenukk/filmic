@@ -18,6 +18,7 @@ concurrency:
 
 env:
   FRB_CODEGEN_VERSION: "2.13.0"
+  TYPESCRIPT_VERSION: "6.0.3"
   CARGO_BUILD_JOBS: "4"
   RUST_TEST_THREADS: "2"
   LP_NUM_THREADS: "2"
@@ -50,6 +51,15 @@ jobs:
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown, aarch64-linux-android
 
+      - name: Ensure TypeScript Compiler (tsc)
+        run: |
+          set -euo pipefail
+          if ! command -v tsc >/dev/null 2>&1; then
+            TS_DIR="${RUNNER_TEMP}/typescript"
+            npm install --no-audit --no-fund --prefix "$TS_DIR" "typescript@${TYPESCRIPT_VERSION}"
+            echo "${TS_DIR}/node_modules/.bin" >> "$GITHUB_PATH"
+          fi
+
       - name: Run Hygiene, Reference, Script Self-Tests & ShellCheck Gates
         run: |
           set -euo pipefail
@@ -61,6 +71,8 @@ jobs:
           python3 scripts/dev_tasks.py check-wasm-time-stretch --typecheck-only
           python3 scripts/embed_apple_rust.py --self-test
           python3 scripts/generate_frb.py --self-test
+          python3 scripts/generate_licenses.py --self-test
+          python3 scripts/generate_licenses.py --check
           python3 scripts/release.py --self-test
           python3 scripts/release.py check-versions
           shellcheck hooks/pre-commit scripts/git-hooks/pre-push scripts/ios_bundle_id.sh \
@@ -161,7 +173,7 @@ jobs:
           cargo build --release -p filmic_engine --lib -j 4
 
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"

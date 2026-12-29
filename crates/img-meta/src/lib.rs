@@ -59,8 +59,8 @@ pub use mp4_muxer::{
 #[cfg(not(target_arch = "wasm32"))]
 pub use scrub::{
     DEFAULT_STAGED_SHARE_MAX_AGE, SHARE_STAGING_SUBDIR, delete_staged_share_file,
-    sanitize_staged_display_name, scrub_video_location_only_file,
-    stage_scrubbed_video_file_for_share, stage_scrubbed_video_file_in_dir,
+    sanitize_staged_display_name, scrub_video_location_only_file, set_share_staging_base_dir,
+    share_staging_dir, stage_scrubbed_video_file_for_share, stage_scrubbed_video_file_in_dir,
     sweep_expired_staged_share_files, sweep_expired_staged_share_files_in_dir,
 };
 pub use scrub::{

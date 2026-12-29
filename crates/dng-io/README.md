@@ -5,7 +5,7 @@ Pure-Rust (`#![forbid(unsafe_code)]`) reader, writer, archival recompressor, and
 ## Features
 
 - **CFA & packing**: `RGGB`/`BGGR`/`GRBG`/`GBRG` alignment, 8-state TIFF orientation, and arbitrary-stride MIPI `RAW10`/`RAW12`/`RAW16` packing.
-- **Read, write & recompress**: Uncompressed (`Compression = 1`) and lossless Deflate (`Compression = 8`, `Predictor = 2`) Bayer DNGs, `6×6` X-Trans and DNG 1.7 JXL `LinearRaw`, plus in-memory Deflate normalization (`default-features = false` drops optional `rawloader`).
+- **Read, write & recompress**: Uncompressed (`Compression = 1`) and lossless Deflate (`Compression = 8`, `Predictor = 2`) Bayer DNGs, `6×6` X-Trans and DNG 1.7 JXL `LinearRaw`, plus in-memory Deflate normalization (`default-features = false` drops optional `jxl`, `lossy-jpeg`, and `rayon`).
 - **In-place XMP**: Updates `TAG_XMP` (`0x02BC`) at word-aligned EOF without rewriting pixel strips or growing on repeated edits.
 - **Opcodes & color**: `OpcodeList1/2/3` SIMD evaluation, dual-illuminant CIE `CAT16` calibration, narrowband LED spectral-locus RBF guard, `ProfileGainTableMap`/`ProfileHueSatMap`, and Poisson-Gaussian `NoiseProfile`.
 

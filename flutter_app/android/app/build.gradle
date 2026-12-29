@@ -13,6 +13,22 @@ def rustWorkspaceDir = file("../../..")
 def rustCrateName = "filmic_engine"
 def rustCrateDir = new File(rustWorkspaceDir, "core/camera/rust/filmic_engine")
 def rustJniLibsDir = layout.buildDirectory.dir("rustJniLibs")
+def filmicCompileSdk = 36
+def filmicTargetSdk = 36
+def filmicMinSdk = 29
+def minAndroidNdkMajor = 28
+/** Google Play requires 16 KB ELF segment alignment on 64-bit Android ABIs. */
+def androidElfPageSizeBytes = 16384
+def androidPageSizeLinkerArgs = [
+    "link-arg=-Wl,-z,max-page-size=${androidElfPageSizeBytes}",
+    "link-arg=-Wl,-z,common-page-size=${androidElfPageSizeBytes}",
+]
+def cargoTargetDirEnv = System.getenv("CARGO_TARGET_DIR")?.trim()
+def cargoTargetDir = (cargoTargetDirEnv != null && !cargoTargetDirEnv.isEmpty())
+    ? (new File(cargoTargetDirEnv).isAbsolute()
+        ? new File(cargoTargetDirEnv)
+        : new File(rustWorkspaceDir, cargoTargetDirEnv))
+    : new File(rustWorkspaceDir, "target")
 /** Parallel rustc jobs (host resource budget; respects CARGO_BUILD_JOBS, defaults to 2). */
 def rustBuildJobs = (System.getenv("CARGO_BUILD_JOBS")?.trim()) ?: "2"
 def localProperties = new Properties()
@@ -127,13 +143,32 @@ def keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
-def hasReleaseKeystore = keystorePropertiesFile.exists() &&
-    keystoreProperties.getProperty("storeFile") != null &&
-    rootProject.file(keystoreProperties.getProperty("storeFile")).exists()
+def requiredKeystoreProp = { String key ->
+    def raw = keystoreProperties.getProperty(key)?.trim()
+    return (raw != null && !raw.isEmpty()) ? raw : null
+}
+def keystoreStoreFilePath = requiredKeystoreProp("storeFile")
+def keystoreStoreFile = keystoreStoreFilePath != null ? rootProject.file(keystoreStoreFilePath) : null
+def hasReleaseKeystore = keystorePropertiesFile.isFile() &&
+    keystoreStoreFile != null &&
+    keystoreStoreFile.isFile() &&
+    requiredKeystoreProp("keyAlias") != null &&
+    requiredKeystoreProp("keyPassword") != null &&
+    requiredKeystoreProp("storePassword") != null
+def allowDebugSigningForRelease =
+    project.findProperty("allowDebugSigningForRelease")?.toString()?.trim()?.equalsIgnoreCase("true") ?: false
+def packagingReleaseTaskNames = [
+    "assembleRelease",
+    "bundleRelease",
+    "packageRelease",
+    "packageReleaseBundle",
+    "signReleaseBundle",
+    "validateSigningRelease",
+] as Set<String>
 
 android {
     namespace = "co.dmnk.filmic"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = filmicCompileSdk
     ndkVersion = androidNdkVersion
 
     compileOptions {
@@ -143,17 +178,19 @@ android {
 
     defaultConfig {
         applicationId = "co.dmnk.filmic"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        minSdk = filmicMinSdk
+        targetSdk = filmicTargetSdk
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         // Only ABIs with a Rust engine build for the requested target platform are packaged;
         // clear any plugin-populated defaults first so single-ABI APKs stay exact.
-        ndk {
-            abiFilters.clear()
-            abiFilters.addAll(requestedRustAbis())
+        // Skip when Flutter's `--split-per-abi` is active because AGP forbids combining
+        // `defaultConfig.ndk.abiFilters` with `splits.abi.enable = true`.
+        if (project.findProperty("split-per-abi")?.toString() != "true") {
+            ndk {
+                abiFilters.clear()
+                abiFilters.addAll(requestedRustAbis())
+            }
         }
     }
 
@@ -187,16 +224,21 @@ android {
     signingConfigs {
         if (hasReleaseKeystore) {
             release {
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = requiredKeystoreProp("keyAlias")
+                keyPassword = requiredKeystoreProp("keyPassword")
+                storeFile = keystoreStoreFile
+                storePassword = requiredKeystoreProp("storePassword")
             }
         }
     }
 
     buildTypes {
         release {
+            minifyEnabled = true
+            shrinkResources = true
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             signingConfig = hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -210,7 +252,7 @@ android {
     testOptions {
         unitTests.returnDefaultValues = true
         unitTests.all { test ->
-            def hostLibDir = new File(rustWorkspaceDir, "target/debug").absolutePath
+            def hostLibDir = new File(cargoTargetDir, "debug").absolutePath
             def existing = test.systemProperties["java.library.path"]
             test.systemProperty(
                 "java.library.path",
@@ -311,12 +353,12 @@ def generateReleasePluginRegistrant = tasks.register(
     GenerateReleasePluginRegistrantTask,
 ) {
     description = "Generates a release GeneratedPluginRegistrant.java excluding dev_dependency plugins."
-    if (mainPluginRegistrantFile.exists()) {
-        mainRegistrant.set(mainPluginRegistrantFile)
-    }
-    if (flutterPluginsDepsFile.exists()) {
-        pluginsDeps.set(flutterPluginsDepsFile)
-    }
+    mainRegistrant.set(
+        layout.file(provider { mainPluginRegistrantFile.isFile() ? mainPluginRegistrantFile : null })
+    )
+    pluginsDeps.set(
+        layout.file(provider { flutterPluginsDepsFile.isFile() ? flutterPluginsDepsFile : null })
+    )
     outputDir.set(layout.buildDirectory.dir("generated/release_plugin_registrant"))
 }
 
@@ -434,16 +476,32 @@ def buildRustJniLibs = tasks.register("buildRustJniLibs", Exec) {
         new File(rustWorkspaceDir, "flutter_rust_bridge.yaml"),
     )
     inputs.property("abis", abis)
+    inputs.property("minSdk", filmicMinSdk)
+    inputs.property("androidElfPageSizeBytes", androidElfPageSizeBytes)
     outputs.dir(rustJniLibsDir)
     workingDir = rustWorkspaceDir
     environment("ANDROID_NDK_HOME", android.ndkDirectory.absolutePath)
     environment("PATH", augmentedRustPath.toString())
+    // Emit line tables without stripping so AGP collects native-debug-symbols.zip while
+    // still stripping the packaged .so (keepDebugSymbols is off by default).
+    environment("CARGO_PROFILE_RELEASE_DEBUG", "line-tables-only")
+    environment("CARGO_PROFILE_RELEASE_STRIP", "none")
     commandLine([cargoExecutable, "ndk"] +
         abis.collectMany { ["-t", it] } +
-        ["--platform", flutter.minSdkVersion.toString(),
+        ["--platform", filmicMinSdk.toString(),
          "-o", rustJniLibsDir.get().asFile.absolutePath,
          "build", "--release", "--lib", "-p", rustCrateName, "-j", rustBuildJobs])
     doFirst {
+        def resolvedNdk = (androidNdkVersion ?: "").toString()
+        def ndkParts = parseNdkVersionParts(resolvedNdk)
+        int ndkMajor = ndkParts.isEmpty() ? 0 : ndkParts[0]
+        if (ndkMajor < minAndroidNdkMajor) {
+            throw new GradleException(
+                "Android NDK r${minAndroidNdkMajor}+ is required to build ${rustCrateName} with " +
+                "16 KB ELF alignment (resolved '${resolvedNdk}'). Set `ndk.version` in " +
+                "local.properties, pass `-PndkVersion`, or point `ANDROID_NDK_HOME` at NDK >= ${minAndroidNdkMajor}."
+            )
+        }
         // Prevent host-sysroot include paths (e.g. Homebrew/Nix/custom Linux sysroots) from
         // leaking glibc/macOS headers into Android Bionic clang cross-compilation.
         environment.remove("C_INCLUDE_PATH")
@@ -472,6 +530,14 @@ def buildRustJniLibs = tasks.register("buildRustJniLibs", Exec) {
                 }
             }
         }
+        // Explicitly append 16 KB ELF alignment flags because CARGO_ENCODED_RUSTFLAGS
+        // overrides .cargo/config.toml target rustflags.
+        for (String linkerArg : androidPageSizeLinkerArgs) {
+            if (!remapFlags.contains(linkerArg)) {
+                remapFlags.add("-C")
+                remapFlags.add(linkerArg)
+            }
+        }
         environment.remove("RUSTFLAGS")
         environment("CARGO_ENCODED_RUSTFLAGS", remapFlags.join("\u001f"))
         checkRustToolchain(abis)
@@ -495,7 +561,7 @@ def hostSharedLibFileName = {
     return "libfilmic_engine.so"
 }
 
-def hostRustJniLibFile = new File(rustWorkspaceDir, "target/debug/${hostSharedLibFileName()}")
+def hostRustJniLibFile = new File(cargoTargetDir, "debug/${hostSharedLibFileName()}")
 
 def buildHostRustJniLib = tasks.register("buildHostRustJniLib", Exec) {
     description = "Builds host lib${rustCrateName} with --features host-jni so JVM unit tests execute real Rust SSoT."
@@ -513,6 +579,19 @@ def buildHostRustJniLib = tasks.register("buildHostRustJniLib", Exec) {
     commandLine([cargoExecutable, "build", "--lib", "-p", rustCrateName, "--features", "host-jni", "-j", rustBuildJobs])
 }
 
+gradle.taskGraph.whenReady { taskGraph ->
+    def packagingRelease = taskGraph.allTasks.any { task ->
+        task.project == project && packagingReleaseTaskNames.contains(task.name)
+    }
+    if (packagingRelease && !hasReleaseKeystore && !allowDebugSigningForRelease) {
+        throw new GradleException(
+            "Release signing is not configured at ${keystorePropertiesFile.absolutePath} " +
+            "(requires non-empty existing `storeFile`, `keyAlias`, `keyPassword`, and `storePassword`). " +
+            "Configure `key.properties` or pass `-PallowDebugSigningForRelease=true` for local unsigned test builds."
+        )
+    }
+}
+
 tasks.configureEach { task ->
     if (task.name ==~ /test\w*UnitTest/) {
         task.dependsOn(buildHostRustJniLib)
@@ -526,8 +605,9 @@ tasks.configureEach { task ->
             "generated/release_plugin_registrant/io/flutter/plugins/GeneratedPluginRegistrant.java"
         )
         task.doFirst {
-            def isPackagingRelease = gradle.startParameter.taskNames.any {
-                it.contains("assembleRelease") || it.contains("bundleRelease") || it.contains("packageRelease")
+            def isPackagingRelease = gradle.startParameter.taskNames.any { rawName ->
+                def simpleName = rawName.tokenize(":").last()
+                packagingReleaseTaskNames.contains(simpleName)
             }
             def registrant = releaseRegistrantProvider.get().asFile
             if (isPackagingRelease && !registrant.isFile()) {
@@ -536,17 +616,34 @@ tasks.configureEach { task ->
                     "Ensure `generateReleasePluginRegistrant` runs after `flutter pub get`."
                 )
             }
-            if (registrant.isFile() && registrant.text.contains("IntegrationTestPlugin")) {
-                throw new GradleException(
-                    "Generated release GeneratedPluginRegistrant.java at ${registrant.absolutePath} " +
-                    "still references dev-only IntegrationTestPlugin! " +
-                    "Verify `.flutter-plugins-dependencies` and `generateReleasePluginRegistrant`."
-                )
+            if (registrant.isFile()) {
+                def registrantText = registrant.getText("UTF-8")
+                def devPluginNames = [] as LinkedHashSet<String>
+                if (flutterPluginsDepsFile.isFile()) {
+                    def parsed = new groovy.json.JsonSlurper().parse(flutterPluginsDepsFile)
+                    def androidPlugins = parsed?.plugins?.android ?: []
+                    androidPlugins.each { entry ->
+                        if (entry?.dev_dependency == true && entry?.name) {
+                            devPluginNames.add(entry.name.toString())
+                        }
+                    }
+                }
+                def leaked = devPluginNames.findAll { devName ->
+                    def pascalName = devName.tokenize("_").collect { it.capitalize() }.join("")
+                    registrantText.contains("Error registering plugin ${devName},") ||
+                        registrantText.contains(".${devName}.") ||
+                        (pascalName && registrantText.contains("${pascalName}Plugin"))
+                }
+                if (!leaked.isEmpty() || registrantText.contains("IntegrationTestPlugin")) {
+                    def leakedDesc = leaked.isEmpty() ? ["integration_test"] : leaked.toList()
+                    throw new GradleException(
+                        "Generated release GeneratedPluginRegistrant.java at ${registrant.absolutePath} " +
+                        "still references dev_dependency Android plugin(s): ${leakedDesc.join(', ')}! " +
+                        "Verify `.flutter-plugins-dependencies` and `generateReleasePluginRegistrant`."
+                    )
+                }
             }
         }
-    }
-    if (task.name.contains("AarMetadata")) {
-        task.enabled = false
     }
 }
 

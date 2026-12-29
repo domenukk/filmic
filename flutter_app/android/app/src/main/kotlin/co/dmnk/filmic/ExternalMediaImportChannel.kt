@@ -17,7 +17,11 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
+import java.net.URI
+import java.net.URISyntaxException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -244,34 +248,77 @@ class ExternalMediaImportChannel internal constructor(
 
     private fun stageIncomingUri(uri: Uri): Map<String, String>? {
         val context = appContext ?: return null
+        if (isDisallowedImportUri(uri.scheme, uri.authority, FilmicShareContentProvider.authorityFor(context))) {
+            Log.w(TAG, "Rejected disallowed external media URI: $uri")
+            return null
+        }
         if (isRecipeDeepLinkUri(uri.toString())) {
             return stageDeepLinkPayload(context.cacheDir, uri.toString())
         }
+        var stagedFile: File? = null
         return try {
-            val displayName = resolveUriDisplayName(context, uri)
+            val displayName = truncateDisplayName(resolveUriDisplayName(context, uri))
             val importsDir = File(context.cacheDir, INCOMING_IMPORTS_DIR).apply { mkdirs() }
+            val availableBytes = VideoStorageGuard.queryAvailableBytes(importsDir)
+            val declaredSize = queryUriSizeBytes(context, uri)
+            if (declaredSize != null && declaredSize > MAX_IMPORT_BYTES) {
+                Log.w(TAG, "Rejected external import exceeding max size ($declaredSize > $MAX_IMPORT_BYTES): $uri")
+                return null
+            }
+            val requiredSpace = if (declaredSize != null && declaredSize > 0L) declaredSize else MIN_IMPORT_FREE_BYTES
+            if (availableBytes < requiredSpace) {
+                Log.w(TAG, "Insufficient storage for external import ($availableBytes < $requiredSpace): $uri")
+                return null
+            }
             val slot = importSequence.incrementAndGet()
-            val stagedFile = File(importsDir, "import_${System.currentTimeMillis()}_${slot}_$displayName")
+            val targetFile = File(importsDir, "import_${System.currentTimeMillis()}_${slot}_$displayName")
+            stagedFile = targetFile
             val input = openIncomingInputStream(context, uri)
                 ?: throw IllegalStateException("ContentResolver returned null stream for $uri")
+            val copyLimit = minOf(MAX_IMPORT_BYTES, availableBytes)
             input.use { src ->
-                stagedFile.outputStream().use { dst ->
-                    src.copyTo(dst)
+                targetFile.outputStream().use { dst ->
+                    copyBounded(src, dst, copyLimit)
                 }
             }
-            if (!stagedFile.isFile || stagedFile.length() <= 0L) {
-                stagedFile.delete()
+            if (!targetFile.isFile || targetFile.length() <= 0L) {
+                targetFile.delete()
                 return null
             }
             mapOf(
-                KEY_PATH to stagedFile.absolutePath,
+                KEY_PATH to targetFile.absolutePath,
                 KEY_FILE_NAME to displayName,
             )
         } catch (err: Exception) {
+            stagedFile?.let { partial ->
+                runCatching { partial.delete() }
+                    .onFailure { delErr -> Log.d(TAG, "Partial import delete ignored: ${delErr.message}") }
+            }
             Log.w(TAG, "Failed to stage external media URI $uri: ${err.message}", err)
             null
         }
     }
+
+    private fun queryUriSizeBytes(context: Context, uri: Uri): Long? =
+        try {
+            context.contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.SIZE),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (idx >= 0 && !cursor.isNull(idx)) cursor.getLong(idx).takeIf { it >= 0L } else null
+                } else {
+                    null
+                }
+            }
+        } catch (err: Exception) {
+            Log.d(TAG, "Size query unavailable for $uri: ${err.message}")
+            null
+        }
 
     private fun openIncomingInputStream(context: Context, uri: Uri): InputStream? {
         val hasMediaLocationPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
@@ -350,16 +397,92 @@ class ExternalMediaImportChannel internal constructor(
         internal const val METHOD_CONSUME_PENDING_IMPORTS = "consumePendingImports"
         internal const val METHOD_ON_EXTERNAL_FILES_OPENED = "onExternalFilesOpened"
         internal const val MAX_DEEP_LINK_BYTES = 256 * 1024
+        internal const val MAX_IMPORT_BYTES: Long = 2L * 1024L * 1024L * 1024L
+        internal const val MAX_DISPLAY_NAME_STEM_UTF8_BYTES = 180
+        private const val MAX_PRESERVED_EXTENSION_LENGTH = 16
+        private const val MIN_IMPORT_FREE_BYTES: Long = 1024L * 1024L
+        private const val COPY_BUFFER_BYTES = 64 * 1024
+        private const val UTF8_ONE_BYTE_MAX = 0x7F
+        private const val UTF8_TWO_BYTE_MAX = 0x7FF
+        private const val UTF8_THREE_BYTE_MAX = 0xFFFF
+        private const val UTF8_THREE_BYTES = 3
+        private const val UTF8_FOUR_BYTES = 4
         private const val KEY_PATH = "path"
         private const val KEY_FILE_NAME = "fileName"
+        private const val SCHEME_FILE = "file"
+        private const val SCHEME_HTTPS = "https"
         private const val DEEP_LINK_PREFIX = "filmic://"
-        private const val HTTPS_SCHEME_PREFIX = "https://"
-        private const val HTTP_SCHEME_PREFIX = "http://"
+        private const val ALLOWED_RECIPE_PATH_PREFIX = "/filmic/app"
+        private val ALLOWED_RECIPE_HOSTS = setOf("domenukk.github.io", "dmnk.co")
         private const val QUERY_RECIPE_TOKEN = "recipe="
         private const val QUERY_JSON_TOKEN = "json="
         private const val INCOMING_IMPORTS_DIR = "incoming_imports"
         private const val DEFAULT_IMPORT_BASENAME = "imported_photo"
         private val importSequence = AtomicLong(0L)
+
+        internal fun isDisallowedImportUri(
+            scheme: String?,
+            authority: String?,
+            selfAuthority: String,
+        ): Boolean {
+            if (scheme?.lowercase() == SCHEME_FILE) {
+                return true
+            }
+            return authority != null && authority == selfAuthority
+        }
+
+        internal fun copyBounded(src: InputStream, dst: OutputStream, maxBytes: Long): Long {
+            val buffer = ByteArray(COPY_BUFFER_BYTES)
+            var total = 0L
+            while (true) {
+                val read = src.read(buffer)
+                if (read < 0) {
+                    break
+                }
+                total += read.toLong()
+                if (total > maxBytes) {
+                    throw IOException("External import exceeds maximum allowed size ($maxBytes bytes)")
+                }
+                dst.write(buffer, 0, read)
+            }
+            return total
+        }
+
+        internal fun truncateDisplayName(
+            sanitized: String,
+            maxStemBytes: Int = MAX_DISPLAY_NAME_STEM_UTF8_BYTES,
+        ): String {
+            val dotIdx = sanitized.lastIndexOf('.')
+            val hasExt = dotIdx > 0 &&
+                dotIdx < sanitized.length - 1 &&
+                (sanitized.length - dotIdx) <= MAX_PRESERVED_EXTENSION_LENGTH
+            val stem = if (hasExt) sanitized.substring(0, dotIdx) else sanitized
+            val ext = if (hasExt) sanitized.substring(dotIdx) else ""
+            if (stem.toByteArray(Charsets.UTF_8).size <= maxStemBytes) {
+                return sanitized
+            }
+            val sb = StringBuilder()
+            var usedBytes = 0
+            var idx = 0
+            while (idx < stem.length) {
+                val codePoint = stem.codePointAt(idx)
+                val charCount = Character.charCount(codePoint)
+                val cpBytes = when {
+                    codePoint <= UTF8_ONE_BYTE_MAX -> 1
+                    codePoint <= UTF8_TWO_BYTE_MAX -> 2
+                    codePoint <= UTF8_THREE_BYTE_MAX -> UTF8_THREE_BYTES
+                    else -> UTF8_FOUR_BYTES
+                }
+                if (usedBytes + cpBytes > maxStemBytes) {
+                    break
+                }
+                sb.append(stem, idx, idx + charCount)
+                usedBytes += cpBytes
+                idx += charCount
+            }
+            val truncatedStem = sb.toString().ifEmpty { DEFAULT_IMPORT_BASENAME }
+            return "$truncatedStem$ext"
+        }
 
         internal fun isRecipeDeepLinkUri(rawUri: String): Boolean {
             val trimmed = rawUri.trim()
@@ -367,14 +490,24 @@ class ExternalMediaImportChannel internal constructor(
             if (lower.startsWith(DEEP_LINK_PREFIX)) {
                 return true
             }
-            if (!lower.startsWith(HTTPS_SCHEME_PREFIX) && !lower.startsWith(HTTP_SCHEME_PREFIX)) {
+            val parsed = try {
+                URI(trimmed)
+            } catch (err: URISyntaxException) {
+                Log.d(TAG, "Ignoring malformed deep link URI: ${err.message}")
                 return false
             }
-            val queryIdx = lower.indexOf('?')
-            if (queryIdx < 0 || queryIdx + 1 >= lower.length) {
+            if (parsed.scheme?.lowercase() != SCHEME_HTTPS) {
                 return false
             }
-            val query = lower.substring(queryIdx + 1).substringBefore('#')
+            val host = parsed.host?.lowercase() ?: return false
+            if (host !in ALLOWED_RECIPE_HOSTS) {
+                return false
+            }
+            val path = parsed.rawPath ?: return false
+            if (path != ALLOWED_RECIPE_PATH_PREFIX && !path.startsWith("$ALLOWED_RECIPE_PATH_PREFIX/")) {
+                return false
+            }
+            val query = parsed.rawQuery?.lowercase() ?: return false
             return query.contains(QUERY_RECIPE_TOKEN) || query.contains(QUERY_JSON_TOKEN)
         }
 

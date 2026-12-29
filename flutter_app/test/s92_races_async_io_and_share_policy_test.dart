@@ -356,7 +356,8 @@ void main() {
         await _pumpMicrotasks();
         expect(gps.isListening, isFalse);
 
-        // Deny permission -> pause -> resume MUST NOT subscribe to locationStream.
+        // Deny permission -> pause -> resume while still denied MUST NOT subscribe.
+        gps.setCurrent(const GpsLocationSnapshot.denied('Declined'));
         gps.permissionQueue.removeAt(0).complete(GpsPermissionOutcome.denied);
         await _pumpMicrotasks();
         state = container.read(filmicStudioControllerProvider);
@@ -367,6 +368,23 @@ void main() {
         ctrl.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
         await _pumpMicrotasks();
         expect(gps.isListening, isFalse);
+        expect(
+          container.read(filmicStudioControllerProvider).gpsFixStatus,
+          GpsFixStatus.denied,
+        );
+
+        // Granting permission in OS Settings -> resume picks it up passively without re-prompting.
+        final queuedBeforeResume = gps.permissionQueue.length;
+        gps.setCurrent(GpsLocationSnapshot.locked(_zurichCoords));
+        ctrl.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        ctrl.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await _pumpMicrotasks();
+        expect(gps.permissionQueue.length, queuedBeforeResume);
+        expect(gps.isListening, isTrue);
+        expect(
+          container.read(filmicStudioControllerProvider).gpsFixStatus,
+          GpsFixStatus.locked,
+        );
       },
     );
 

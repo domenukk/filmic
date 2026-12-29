@@ -723,7 +723,7 @@ fn tungsten_800t_preset() -> FilmStockPreset {
             hsl_lum_greens: 0.04,
             hsl_sat_cyans: 0.06,
             hsl_lum_cyans: 0.08,
-            hsl_sat_blues: 0.08,
+            hsl_sat_blues: 0.07,
             hsl_lum_blues: 0.08,
             ..FilmRecipe::default()
         },

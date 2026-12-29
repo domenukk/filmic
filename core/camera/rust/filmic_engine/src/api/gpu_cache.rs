@@ -47,6 +47,10 @@ fn install_gpu_cache_dir(cache_dir: &Path) -> Result<(), String> {
     })?;
     let started = crate::constants::Stopwatch::start();
     gpu_compute::vulkan::pipeline_cache::set_pipeline_cache_dir(Some(cache_dir.to_path_buf()));
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    if let Some(parent) = cache_dir.parent() {
+        img_meta::set_share_staging_base_dir(Some(parent.to_path_buf()));
+    }
     crate::pipeline::grading::spawn_gpu_capture_pipelines_warmup_if_hardware();
     crate::perf_trace::write_log(&format!(
         "configure_gpu_cache_dir returned after {:.1} ms",

@@ -102,12 +102,23 @@ extension FilmicStudioControllerRecipeShareAndImportX
 
   /// Opens a system/browser file picker for a Filmic-graded JPEG, PNG, JXL, WebP, or DNG photo and extracts its embedded XMP Film Sim.
   Future<bool> pickAndImportPhotoXmpRecipe({bool saveToLibrary = true}) async {
-    final picked = await const PhotoImportService().pickFileWithExtensions(
+    final result =
+        await const PhotoImportService().pickFileWithExtensionsResult(
       allowedExtensions: PhotoImportService.photoXmpRecipeExtensions,
       recipeIo: _recipeIo,
     );
-    if (picked == null || picked.bytes.isEmpty) {
+    if (_session == null) {
       return false;
+    }
+    final PickedFilePayload picked;
+    switch (result) {
+      case MediaPickCancelled<PickedFilePayload>():
+        return false;
+      case MediaPickFailed<PickedFilePayload>(:final reason):
+        _failCaptureWithMessage(_currentState, reason);
+        return false;
+      case MediaPickSelected<PickedFilePayload>(:final value):
+        picked = value;
     }
     return importRecipeFromPhotoBytes(
       picked.bytes,
@@ -117,12 +128,23 @@ extension FilmicStudioControllerRecipeShareAndImportX
 
   /// Opens a system/browser file picker for an Adobe/Iridas `.cube` 3D LUT file and activates it.
   Future<CustomLutSummary?> pickAndImportCubeLutFile() async {
-    final picked = await const PhotoImportService().pickFileWithExtensions(
+    final result =
+        await const PhotoImportService().pickFileWithExtensionsResult(
       allowedExtensions: const <String>[_cubeBareExtension],
       recipeIo: _recipeIo,
     );
-    if (picked == null || picked.bytes.isEmpty) {
+    if (_session == null) {
       return null;
+    }
+    final PickedFilePayload picked;
+    switch (result) {
+      case MediaPickCancelled<PickedFilePayload>():
+        return null;
+      case MediaPickFailed<PickedFilePayload>(:final reason):
+        _failCaptureWithMessage(_currentState, reason);
+        return null;
+      case MediaPickSelected<PickedFilePayload>(:final value):
+        picked = value;
     }
     return saveAndApplyCustomCubeLut(utf8.decode(picked.bytes));
   }

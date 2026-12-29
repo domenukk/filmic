@@ -8,7 +8,10 @@
 use std::{
     fs::{self, File, OpenOptions},
     path::{Path, PathBuf},
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{
+        PoisonError, RwLock,
+        atomic::{AtomicU64, Ordering},
+    },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -25,11 +28,114 @@ const STAGED_PREFIX: &str = "scrub_";
 const LOCATION_TMP_PREFIX: &str = ".loc_scrub_";
 const FALLBACK_DISPLAY_NAME: &str = "clip.mp4";
 const MAX_DISPLAY_NAME_BYTES: usize = 120;
+#[cfg(unix)]
+const STAGED_FILE_MODE_OWNER_RW: u32 = 0o600;
 
 static STAGE_COUNTER: AtomicU64 = AtomicU64::new(0);
+static SHARE_STAGING_BASE_DIR: RwLock<Option<PathBuf>> = RwLock::new(None);
+
+/// Overrides the base directory under which [`SHARE_STAGING_SUBDIR`] is created for staged share
+/// files (for example, `context.cacheDir` on Android or the app cache directory on iOS).
+///
+/// Pass `None` to revert to `std::env::temp_dir()`.
+pub fn set_share_staging_base_dir(dir: Option<PathBuf>) {
+    let mut guard = SHARE_STAGING_BASE_DIR
+        .write()
+        .unwrap_or_else(PoisonError::into_inner);
+    *guard = dir;
+}
+
+/// Returns the active directory used to stage scrubbed share files (`<base>/filmic_share_staging`).
+#[must_use]
+pub fn share_staging_dir() -> PathBuf {
+    default_staging_dir()
+}
 
 fn default_staging_dir() -> PathBuf {
-    std::env::temp_dir().join(SHARE_STAGING_SUBDIR)
+    let guard = SHARE_STAGING_BASE_DIR
+        .read()
+        .unwrap_or_else(PoisonError::into_inner);
+    guard.as_ref().map_or_else(
+        || std::env::temp_dir().join(SHARE_STAGING_SUBDIR),
+        |configured| configured.join(SHARE_STAGING_SUBDIR),
+    )
+}
+
+fn ensure_non_symlink_dir(dir: &Path, label: &str) -> Result<(), ImgMetaError> {
+    match fs::symlink_metadata(dir) {
+        Ok(meta) => {
+            if meta.file_type().is_symlink() {
+                return Err(ImgMetaError::Io(format!(
+                    "refusing to write into symlink {label} '{}'",
+                    dir.display()
+                )));
+            }
+            if !meta.file_type().is_dir() {
+                return Err(ImgMetaError::Io(format!(
+                    "{label} '{}' is not a directory",
+                    dir.display()
+                )));
+            }
+            Ok(())
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            fs::create_dir_all(dir).map_err(|e| {
+                ImgMetaError::Io(format!("failed creating {label} '{}': {e}", dir.display()))
+            })?;
+            let meta = fs::symlink_metadata(dir).map_err(|e| {
+                ImgMetaError::Io(format!("failed statting {label} '{}': {e}", dir.display()))
+            })?;
+            if meta.file_type().is_symlink() || !meta.file_type().is_dir() {
+                return Err(ImgMetaError::Io(format!(
+                    "{label} '{}' is not a regular directory after creation",
+                    dir.display()
+                )));
+            }
+            Ok(())
+        }
+        Err(err) => Err(ImgMetaError::Io(format!(
+            "failed statting {label} '{}': {err}",
+            dir.display()
+        ))),
+    }
+}
+
+/// Copies `source_path` into a newly created destination file at `dst_path` using `create_new`
+/// (refusing to follow pre-existing symlinks or overwrite existing files) with `0o600` mode on
+/// Unix, returning the open read/write file handle and setting `created = true` once created.
+fn copy_to_new_private_file(
+    source_path: &Path,
+    dst_path: &Path,
+    created: &mut bool,
+) -> Result<File, ImgMetaError> {
+    let mut src = File::open(source_path).map_err(|e| {
+        ImgMetaError::Io(format!(
+            "failed opening source video '{}': {e}",
+            source_path.display()
+        ))
+    })?;
+    let mut opts = OpenOptions::new();
+    opts.read(true).write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(STAGED_FILE_MODE_OWNER_RW);
+    }
+    let mut dst = opts.open(dst_path).map_err(|e| {
+        ImgMetaError::Io(format!(
+            "failed creating exclusive staging file '{}': {e}",
+            dst_path.display()
+        ))
+    })?;
+    *created = true;
+    std::io::copy(&mut src, &mut dst).map_err(|e| {
+        ImgMetaError::Io(format!(
+            "failed copying '{}' to staging '{}': {e}",
+            source_path.display(),
+            dst_path.display()
+        ))
+    })?;
+    Ok(dst)
 }
 
 /// Sanitizes an arbitrary caller-supplied display filename into a single safe leaf filename with
@@ -125,12 +231,7 @@ pub fn stage_scrubbed_video_file_in_dir(
             source_path.display()
         )));
     }
-    fs::create_dir_all(staging_dir).map_err(|e| {
-        ImgMetaError::Io(format!(
-            "failed creating share staging dir '{}': {e}",
-            staging_dir.display()
-        ))
-    })?;
+    ensure_non_symlink_dir(staging_dir, "share staging dir")?;
     let safe_leaf = sanitize_staged_display_name(display_file_name);
     let micros = match SystemTime::now().duration_since(UNIX_EPOCH) {
         Ok(duration) => duration.as_micros(),
@@ -143,25 +244,17 @@ pub fn stage_scrubbed_video_file_in_dir(
     let staged_name = format!("{STAGED_PREFIX}{micros}_{seq}_{safe_leaf}");
     let staged_path = staging_dir.join(staged_name);
 
+    let mut created = false;
     let scrub_result = (|| -> Result<(), ImgMetaError> {
-        fs::copy(source_path, &staged_path).map_err(|e| {
-            ImgMetaError::Io(format!(
-                "failed copying '{}' to staging: {e}",
-                source_path.display()
-            ))
-        })?;
-        let mut file: File = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(&staged_path)
-            .map_err(|e| ImgMetaError::Io(format!("failed opening staged video: {e}")))?;
+        let mut file = copy_to_new_private_file(source_path, &staged_path, &mut created)?;
         scrub_video_stream_in_place(&mut file)?;
         file.sync_data()
             .map_err(|e| ImgMetaError::Io(format!("failed flushing scrubbed video: {e}")))
     })();
 
     if let Err(err) = scrub_result {
-        if let Err(rm_err) = fs::remove_file(&staged_path)
+        if created
+            && let Err(rm_err) = fs::remove_file(&staged_path)
             && rm_err.kind() != std::io::ErrorKind::NotFound
         {
             return Err(ImgMetaError::Io(format!(
@@ -311,12 +404,7 @@ pub fn scrub_video_location_only_file(
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
-    fs::create_dir_all(out_dir).map_err(|e| {
-        ImgMetaError::Io(format!(
-            "failed creating output dir '{}': {e}",
-            out_dir.display()
-        ))
-    })?;
+    ensure_non_symlink_dir(out_dir, "output dir")?;
     let raw_leaf = output_path
         .file_name()
         .and_then(|n| n.to_str())
@@ -336,20 +424,10 @@ pub fn scrub_video_location_only_file(
     );
     let tmp_path = out_dir.join(tmp_name);
 
+    let mut created = false;
     let result = (|| -> Result<(), ImgMetaError> {
-        fs::copy(input_path, &tmp_path).map_err(|e| {
-            ImgMetaError::Io(format!(
-                "failed copying '{}' to temp '{}': {e}",
-                input_path.display(),
-                tmp_path.display()
-            ))
-        })?;
         {
-            let mut file: File = OpenOptions::new()
-                .read(true)
-                .write(true)
-                .open(&tmp_path)
-                .map_err(|e| ImgMetaError::Io(format!("failed opening temp video: {e}")))?;
+            let mut file = copy_to_new_private_file(input_path, &tmp_path, &mut created)?;
             scrub_isobmff_location_only(&mut file)?;
             file.sync_data()
                 .map_err(|e| ImgMetaError::Io(format!("failed flushing scrubbed video: {e}")))?;
@@ -363,7 +441,8 @@ pub fn scrub_video_location_only_file(
     })();
 
     if let Err(err) = result {
-        if let Err(rm_err) = fs::remove_file(&tmp_path)
+        if created
+            && let Err(rm_err) = fs::remove_file(&tmp_path)
             && rm_err.kind() != std::io::ErrorKind::NotFound
         {
             return Err(ImgMetaError::Io(format!(
@@ -374,4 +453,82 @@ pub fn scrub_video_location_only_file(
         return Err(err);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct StagingBaseResetGuard;
+    impl Drop for StagingBaseResetGuard {
+        fn drop(&mut self) {
+            set_share_staging_base_dir(None);
+        }
+    }
+
+    fn minimal_valid_mp4() -> Vec<u8> {
+        let mut out = Vec::new();
+        let ftyp_payload = b"isom\x00\x00\x02\x00isom";
+        let ftyp_len = u32::try_from(8 + ftyp_payload.len()).expect("ftyp len");
+        out.extend_from_slice(&ftyp_len.to_be_bytes());
+        out.extend_from_slice(b"ftyp");
+        out.extend_from_slice(ftyp_payload);
+        out
+    }
+
+    #[test]
+    fn share_staging_base_dir_redirection_create_new_and_permissions() {
+        let _guard = StagingBaseResetGuard;
+        let root =
+            std::env::temp_dir().join(format!("img_meta_staging_unit_{}", std::process::id()));
+        drop(fs::remove_dir_all(&root));
+        fs::create_dir_all(&root).expect("create test root");
+
+        let custom_base = root.join("app_cache");
+        set_share_staging_base_dir(Some(custom_base.clone()));
+        assert_eq!(share_staging_dir(), custom_base.join(SHARE_STAGING_SUBDIR));
+
+        let src = root.join("clip.mp4");
+        fs::write(&src, minimal_valid_mp4()).expect("write src mp4");
+        let staged = stage_scrubbed_video_file_for_share(&src, "clip.mp4").expect("stage mp4");
+        assert_eq!(
+            staged.parent(),
+            Some(custom_base.join(SHARE_STAGING_SUBDIR).as_path())
+        );
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::symlink_metadata(&staged)
+                .expect("stat staged")
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(mode, STAGED_FILE_MODE_OWNER_RW);
+        }
+
+        // `create_new` collision safety: existing target must fail and remain untouched.
+        let existing = root.join("existing_target.mp4");
+        fs::write(&existing, b"SENTINEL").expect("write sentinel");
+        let mut created = false;
+        assert!(copy_to_new_private_file(&src, &existing, &mut created).is_err());
+        assert!(!created);
+        assert_eq!(fs::read(&existing).expect("read sentinel"), b"SENTINEL");
+
+        #[cfg(unix)]
+        {
+            let link_dir = root.join("symlink_stage_dir");
+            let real_dir = root.join("real_dir");
+            fs::create_dir_all(&real_dir).expect("mkdir real_dir");
+            std::os::unix::fs::symlink(&real_dir, &link_dir).expect("symlink dir");
+            assert!(stage_scrubbed_video_file_in_dir(&src, "clip.mp4", &link_dir).is_err());
+        }
+
+        set_share_staging_base_dir(None);
+        assert_eq!(
+            share_staging_dir(),
+            std::env::temp_dir().join(SHARE_STAGING_SUBDIR)
+        );
+        drop(fs::remove_dir_all(&root));
+    }
 }

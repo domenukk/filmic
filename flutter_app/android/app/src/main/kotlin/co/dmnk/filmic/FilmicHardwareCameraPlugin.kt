@@ -404,6 +404,11 @@ class FilmicHardwareCameraPlugin(
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         if (isDisposed) {
+            result.error(CameraErrorCode.CAMERA_NOT_ACTIVE, "Camera plugin is disposed", null)
+            return
+        }
+        if (call.method == CameraMethod.OPEN_APP_SETTINGS) {
+            result.success(FilmicPermissionCoordinator.openAppSettings(activity))
             return
         }
         if (handlePreviewMethods(call, result)) return
@@ -611,10 +616,10 @@ class FilmicHardwareCameraPlugin(
         selfHealCoordinator.markStreamDesired(previewSize, facing, requestedRenderMode)
         val currentActive = activeSession
         if (videoRecordingSession.isSurfaceRecording && currentActive != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && facing != currentActive.selection.lensFacing) {
+            if (facing != currentActive.selection.lensFacing) {
                 cameraManager?.let { manager ->
                     val target = lensAndHlgCoordinator.resolveSelection(manager, facing)
-                    lensAndHlgCoordinator.switchHlg10CameraDevice(manager, currentActive, target)
+                    lensAndHlgCoordinator.switchSurfaceCameraDevice(manager, currentActive, target)
                 }
             }
             val activeTid = androidPreviewTexture.textureId
@@ -795,9 +800,10 @@ class FilmicHardwareCameraPlugin(
         } catch (err: CameraPluginException.NoCamera) {
             throw err
         } catch (err: Throwable) {
-            if (!isScreenInteractive || selfHealCoordinator.activityStopped || isPolicyCameraDisabled) throw err
+            if (isDisposed || !isScreenInteractive || selfHealCoordinator.activityStopped || isPolicyCameraDisabled || !isCameraOwner) throw err
             Log.w(TAG, "Camera open failed (${err.message}); retrying once in ${OPEN_RETRY_DELAY_MS}ms")
             Thread.sleep(OPEN_RETRY_DELAY_MS)
+            if (isDisposed || !isScreenInteractive || selfHealCoordinator.activityStopped || isPolicyCameraDisabled || !isCameraOwner) throw err
             closeActiveSession(releasePreviewTexture = false)
             openSessionWithSelection(manager, selection, previewSize, previewSurface)
         }
@@ -941,15 +947,13 @@ class FilmicHardwareCameraPlugin(
     private fun closeActiveSession(releasePreviewTexture: Boolean = true) {
         synchronized(captureSessionLock) {
             sessionGeneration.incrementAndGet()
+            if (releasePreviewTexture) vulkanPreviewSink.detach() else vulkanPreviewSink.flushRetainedFrames()
             activeSession?.close()
             activeSession = null
             previewFramePump.reset()
             if (releasePreviewTexture) {
-                vulkanPreviewSink.detach()
                 androidPreviewTexture.unregister()
                 previewTransformCoordinator.clearBoundSwapchain()
-            } else {
-                vulkanPreviewSink.flushRetainedFrames()
             }
         }
     }
@@ -1039,12 +1043,14 @@ class FilmicHardwareCameraPlugin(
     }
 
     private fun stopVideoAndCloseSession() {
-        if (videoRecordingSession.isSurfaceRecording) {
+        val clip = if (videoRecordingSession.isSurfaceRecording) {
             closeActiveSession()
             videoRecordingSession.stopActiveSilently()
         } else {
-            videoRecordingSession.stopActiveSilently()
-            closeActiveSession()
+            videoRecordingSession.stopActiveSilently().also { closeActiveSession() }
+        }
+        if (clip != null) {
+            Log.i(TAG, "Finalized video on stop: path=${clip[CameraKey.VIDEO_FILE_PATH]} durationMs=${clip[CameraKey.DURATION_MS]}")
         }
     }
 
@@ -1075,10 +1081,19 @@ class FilmicHardwareCameraPlugin(
         gpsTracker.onActivityPaused()
     }
 
+    private fun releaseCachedScrubRetrieverAsync() {
+        runCatching { videoScrubExecutor.execute { VideoArtifactBuilder.releaseCachedScrubRetriever() } }
+            .onFailure { err ->
+                Log.d(TAG, "videoScrubExecutor release submit skipped: ${err.message}")
+                VideoArtifactBuilder.releaseCachedScrubRetriever()
+            }
+    }
+
     fun onStop() {
         selfHealCoordinator.markActivityStopped()
         gravityStreamHandler.pause()
         gpsTracker.onActivityPaused()
+        releaseCachedScrubRetrieverAsync()
         stopVideoAndCloseSessionOnControl("stop")
     }
 
@@ -1124,12 +1139,7 @@ class FilmicHardwareCameraPlugin(
                 quitCameraThread = { cameraThread.quitSafely() },
             )
         }
-        runCatching {
-            videoScrubExecutor.execute { VideoArtifactBuilder.releaseCachedScrubRetriever() }
-        }.onFailure { err ->
-            Log.d(TAG, "videoScrubExecutor release submit skipped: ${err.message}")
-            VideoArtifactBuilder.releaseCachedScrubRetriever()
-        }
+        releaseCachedScrubRetrieverAsync()
         videoScrubExecutor.shutdown()
         mediaStoreExecutor.shutdown()
         previewFramePump.shutdown()

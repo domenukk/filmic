@@ -1,10 +1,8 @@
-//! Bridge translating [`dng_io::DecodedDngMosaic`], `fast_filmic_dng`, native `rawler`, and
-//! `wasm32` `rawloader` vendor RAW images into unified [`FullDngDecodeSpec`] payloads for [`super`].
+//! Bridge translating [`dng_io::DecodedDngMosaic`], `fast_filmic_dng`, and `flashraw`
+//! vendor RAW images into unified [`FullDngDecodeSpec`] payloads for [`super`].
 
 use dng_io::{RawCfa, RawImage, RawImageData, RawOrientation};
 
-#[cfg(target_arch = "wasm32")]
-use super::decode_rawloader_catch_unwind;
 use super::{fast_filmic_dng, validate_root_tiff_ifd0_bounds};
 use crate::{
     capture::error::{CaptureError, CaptureErrorKind},
@@ -90,7 +88,9 @@ pub(super) fn is_unsupported_camera_or_codec_fallback(
     vendor_detail: &str,
     dng_err: &dng_io::DngError,
 ) -> bool {
-    vendor_detail.contains("Couldn't find camera")
+    vendor_detail.contains("unsupported camera")
+        || vendor_detail.contains("unsupported compression")
+        || vendor_detail.contains("Couldn't find camera")
         || vendor_detail.contains("Couldn't find a decoder for make")
         || (dng_err.kind == dng_io::DngErrorKind::UnsupportedFormat
             && dng_err.detail.starts_with("unsupported DNG Compression"))
@@ -164,78 +164,34 @@ pub(super) fn decode_full_dng_spec(bytes: &[u8]) -> Result<FullDngDecodeSpec, Ca
             }
         }
     }
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        match super::rawler_decode::decode_with_rawler(bytes) {
-            Ok(mut decoded) => {
-                let (meta, mut color_calib) =
-                    enrich_dng_calibration_full(bytes, &mut decoded.image);
-                if meta.calibration_input.color_matrix_1.is_none() {
-                    super::rawler_decode::refine_calibration_with_rawler_dual_matrices(
-                        &mut color_calib,
-                        &decoded,
-                    );
-                }
-                let phase_blacks_f32 = meta.black_levels_f32.unwrap_or(decoded.phase_blacks_f32);
-                let phase_whites_f32 = meta.white_levels_f32.unwrap_or(decoded.phase_whites_f32);
-                Ok(FullDngDecodeSpec {
-                    image: decoded.image,
-                    opcodes: meta.opcodes,
-                    phase_blacks_f32,
-                    phase_whites_f32,
-                    color_calib,
-                    pre_normalized_cfa: None,
-                    dng_noise_override: None,
-                    masked_read_var_rgb: None,
-                })
-            }
-            Err(rawler_err) => {
-                if crate::pipeline::dng_opcode::is_canon_cr3_container(bytes) {
-                    return Err(rawler_err);
-                }
-                try_tiff_cfa_fallback_after_vendor_decode(bytes, rawler_err)
-            }
-        }
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        let mut image = match decode_rawloader_catch_unwind(bytes) {
-            Ok(img) => img,
-            Err(raw_err) => return try_tiff_cfa_fallback_after_vendor_decode(bytes, raw_err),
-        };
-        let (meta, color_calib) = enrich_dng_calibration_full(bytes, &mut image);
-        let cfa_opt = match crate::pipeline::cfa::bayer_cfa_from_rawloader(&image.cfa) {
-            Ok(cfa) => Some(cfa),
-            Err(err) => {
-                log::debug!(
-                    "decode_full_dng_spec skipping phase-slot remap for CFA '{}': {err}",
-                    image.cfa.name
+    match super::vendor_raw_decode::decode_with_flashraw(bytes) {
+        Ok(mut decoded) => {
+            let (meta, mut color_calib) = enrich_dng_calibration_full(bytes, &mut decoded.image);
+            if meta.calibration_input.color_matrix_1.is_none() {
+                super::vendor_raw_decode::refine_calibration_with_vendor_dual_matrices(
+                    &mut color_calib,
+                    &decoded,
                 );
-                None
             }
-        };
-        let phase_blacks_f32 = meta.black_levels_f32.unwrap_or_else(|| {
-            let rgbg = image.blacklevels.map(f32::from);
-            cfa_opt.map_or(rgbg, |cfa| {
-                crate::pipeline::raw::rawloader_rgbg_to_phase_slots(cfa, rgbg)
+            let phase_blacks_f32 = meta.black_levels_f32.unwrap_or(decoded.phase_blacks_f32);
+            let phase_whites_f32 = meta.white_levels_f32.unwrap_or(decoded.phase_whites_f32);
+            Ok(FullDngDecodeSpec {
+                image: decoded.image,
+                opcodes: meta.opcodes,
+                phase_blacks_f32,
+                phase_whites_f32,
+                color_calib,
+                pre_normalized_cfa: None,
+                dng_noise_override: None,
+                masked_read_var_rgb: None,
             })
-        });
-        let phase_whites_f32 = meta.white_levels_f32.unwrap_or_else(|| {
-            let rgbg = image.whitelevels.map(f32::from);
-            cfa_opt.map_or(rgbg, |cfa| {
-                crate::pipeline::raw::rawloader_rgbg_to_phase_slots(cfa, rgbg)
-            })
-        });
-        Ok(FullDngDecodeSpec {
-            image,
-            opcodes: meta.opcodes,
-            phase_blacks_f32,
-            phase_whites_f32,
-            color_calib,
-            pre_normalized_cfa: None,
-            dng_noise_override: None,
-            masked_read_var_rgb: None,
-        })
+        }
+        Err(vendor_err) => {
+            if crate::pipeline::dng_opcode::is_canon_cr3_container(bytes) {
+                return Err(vendor_err);
+            }
+            try_tiff_cfa_fallback_after_vendor_decode(bytes, vendor_err)
+        }
     }
 }
 

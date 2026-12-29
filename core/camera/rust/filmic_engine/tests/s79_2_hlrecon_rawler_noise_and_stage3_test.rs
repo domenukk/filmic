@@ -5,8 +5,8 @@
 //!    `HlreconConfig`, `9`-octave pyramid, `wide::f32x8` SIMD).
 //! 2. Empirical noise on Adobe DNGs without `0xC761`, X-Trans `MaskedAreas` MAD, persistent
 //!    `.nprof` cache + ISO bracketing + `filmic noise-profile` CLI.
-//! 3. Native `rawler 0.8.0` decoder bridge (Bayer, X-Trans, Monochrome, `LinearRaw`, real corpus,
-//!    and corrupt `.CR3` diagnostics).
+//! 3. Cross-platform `flashraw 0.7.2` decoder bridge (Bayer, X-Trans, Monochrome, `LinearRaw`,
+//!    real corpus, and corrupt `.CR3` diagnostics).
 //! 4. DNG `TrimBounds` (`ID = 6`) & DNG 1.6 `WarpRectilinear2` (`ID = 14`) + optional skip rule.
 //! 5. GPU `stage3_warp` multi-strip tiling (`strips >= 4`) across all 8 `TiffOrientation`s,
 //!    profiled Bayer DNG GPU routing, and `profile_tables/eval.rs` SIMD↔scalar parity.
@@ -680,69 +680,37 @@ fn s79_2_d2_nprof_corrupt_mid_bracket_and_edge_cases() {
     assert!(!safe_name.contains('/') && !safe_name.contains('\\') && !safe_name.contains(".."));
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 #[test]
-fn s79_2_d3_rawler_bridge_bayer_xtrans_mono_and_linear() {
-    use filmic_engine::pipeline::negative::rawler_decode::{
-        RawlerPhotometricKind, convert_rawler_image,
-    };
-    use rawler::{
-        CFA as RawlerCfa,
-        cfa::PlaneColor,
-        rawimage::{BlackLevel, CFAConfig, RawPhotometricInterpretation, WhiteLevel},
+fn s79_2_d3_flashraw_bridge_bayer_xtrans_mono_and_linear() {
+    use filmic_engine::pipeline::negative::vendor_raw_decode::{
+        VendorPhotometricKind, decode_with_flashraw,
     };
 
-    let b_dec = convert_rawler_image(make_synth_rawler_image(
-        (16, 12, 1),
-        RawPhotometricInterpretation::Cfa(CFAConfig::new(
-            &RawlerCfa::new("RGGB"),
-            &PlaneColor::default(),
-        )),
-        BlackLevel::new(&[512_u16, 514, 513, 515], 2, 2, 1),
-        WhiteLevel::new(vec![16_383, 16_380, 16_381, 16_382]),
-    ))
-    .expect("convert Bayer");
-    assert_eq!(b_dec.photometric, RawlerPhotometricKind::Cfa);
+    let b_dec = decode_with_flashraw(&build_synth_cfa_dng(16, 12, false))
+        .expect("decode Bayer via flashraw");
+    assert_eq!(b_dec.photometric, VendorPhotometricKind::Cfa);
     assert_eq!(b_dec.image.crops, [2, 2, 2, 2]);
     assert_eq!(b_dec.phase_blacks_f32, [512.0, 514.0, 513.0, 515.0]);
     assert!(b_dec.dual_illuminant_matrices.is_some());
 
-    let xt_dec = convert_rawler_image(make_synth_rawler_image(
-        (24, 24, 1),
-        RawPhotometricInterpretation::Cfa(CFAConfig::new(
-            &RawlerCfa::new("GBGGRGRGRBGBGBGGRGGRGGBGBGBRGRGRGGBG"),
-            &PlaneColor::default(),
-        )),
-        BlackLevel::new(&[1024_u16], 1, 1, 1),
-        WhiteLevel::new(vec![16_383]),
-    ))
-    .expect("convert X-Trans");
+    let xt_dec = decode_with_flashraw(&build_synth_cfa_dng(24, 24, true))
+        .expect("decode X-Trans via flashraw");
+    assert_eq!(xt_dec.photometric, VendorPhotometricKind::Cfa);
     assert_eq!((xt_dec.image.cfa.width, xt_dec.image.cfa.height), (6, 6));
 
-    let mono_dec = convert_rawler_image(make_synth_rawler_image(
-        (12, 10, 1),
-        RawPhotometricInterpretation::BlackIsZero,
-        BlackLevel::new(&[64_u16], 1, 1, 1),
-        WhiteLevel::new(vec![16_383]),
-    ))
-    .expect("convert Mono");
-    assert_eq!(mono_dec.photometric, RawlerPhotometricKind::Monochrome);
+    let mono_dec = decode_with_flashraw(&build_synth_non_cfa_dng(12, 10, 1, 1, 64))
+        .expect("decode Mono via flashraw");
+    assert_eq!(mono_dec.photometric, VendorPhotometricKind::Monochrome);
 
-    let lr_dec = convert_rawler_image(make_synth_rawler_image(
-        (12, 10, 3),
-        RawPhotometricInterpretation::LinearRaw,
-        BlackLevel::new(&[128_u16, 128, 128], 1, 1, 3),
-        WhiteLevel::new(vec![16_383, 16_383, 16_383]),
-    ))
-    .expect("convert LinearRaw");
-    assert_eq!(lr_dec.photometric, RawlerPhotometricKind::LinearRaw);
+    let lr_dec = decode_with_flashraw(&build_synth_non_cfa_dng(12, 10, 3, 34_892, 128))
+        .expect("decode LinearRaw via flashraw");
+    assert_eq!(lr_dec.photometric, VendorPhotometricKind::LinearRaw);
     assert_eq!(lr_dec.image.cpp, 3);
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 #[test]
-fn s79_2_d3_rawler_corrupt_cr3_and_real_vendor_raw_corpus() {
-    use filmic_engine::pipeline::negative::rawler_decode::decode_with_rawler;
+fn s79_2_d3_flashraw_corrupt_cr3_and_real_vendor_raw_corpus() {
+    use filmic_engine::pipeline::negative::vendor_raw_decode::decode_with_flashraw;
 
     let mut fake_cr3 = vec![0_u8; 88];
     fake_cr3[0..4].copy_from_slice(&24_u32.to_be_bytes());
@@ -763,7 +731,7 @@ fn s79_2_d3_rawler_corrupt_cr3_and_real_vendor_raw_corpus() {
             let p = corpus_dir.join(name);
             if p.is_file() {
                 let bytes = std::fs::read(&p).expect("read corpus RAW");
-                let r_dec = decode_with_rawler(&bytes).expect("rawler decode real vendor RAW");
+                let r_dec = decode_with_flashraw(&bytes).expect("flashraw decode real vendor RAW");
                 assert!(r_dec.image.width > 100 && r_dec.image.height > 100);
                 let mos = decode_and_normalize_mosaic(&bytes).expect("full mosaic decode");
                 assert!(mos.scene_linear.is_some());

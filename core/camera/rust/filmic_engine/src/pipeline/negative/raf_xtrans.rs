@@ -118,7 +118,7 @@ fn extract_raf_or_tiff_iso(bytes: &[u8]) -> Option<u32> {
     None
 }
 
-/// Converts a `rawloader::RawImage` carrying a `6×6` Fujifilm X-Trans CFA (such as a camera-native
+/// Converts a [`RawImage`] carrying a `6×6` Fujifilm X-Trans CFA (such as a camera-native
 /// `.RAF` file) into a scene-linear white-balanced [`dng_io::DecodedDngXTransMosaic`] plus its
 /// pre-crop empirical [`DngNoiseModel`] (optical-black margin variance + intra-block shot fit).
 fn linearize_xtrans_u16_samples(
@@ -180,7 +180,7 @@ fn measure_pre_crop_xtrans_levels_and_ob(
     let RawImageData::Integer(ref uncropped) = image.data else {
         return Err(CaptureError::new(
             CaptureErrorKind::UnsupportedFormat,
-            "floating-point rawloader X-Trans images are not supported",
+            "floating-point X-Trans RAW images are not supported",
         ));
     };
     let optical_black = DngNoiseModel::measure_xtrans_optical_black_u16(
@@ -322,7 +322,7 @@ pub fn decode_rawloader_xtrans_image(
 }
 
 /// Decodes camera-native Fujifilm `.RAF` (`b"FUJIFILMCCD-RAW "`) `6×6` X-Trans files via
-/// native `rawler` (or `rawloader` on `wasm32`), returning `None` for non-RAF containers or
+/// `flashraw`, returning `None` for non-RAF containers or
 /// Bayer-sensor Fujifilm `.RAF` files (such as GFX medium-format and X-A cameras, which route
 /// through the Bayer scene-linear path).
 #[must_use]

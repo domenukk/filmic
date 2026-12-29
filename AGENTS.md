@@ -36,7 +36,7 @@ Read `PROJECT.md` and `README.md` alongside this file before touching code. When
 filmic/
 ├── Cargo.toml                             # Workspace root, shared dependencies & strict lint table
 ├── clippy.toml                            # Workspace-wide Clippy thresholds & test-only relaxations
-├── flutter_rust_bridge.yaml               # FRB v2.8.0 codegen configuration
+├── flutter_rust_bridge.yaml               # FRB v2.13.0 codegen configuration
 ├── core/camera/rust/filmic_engine/        # Pure-Rust camera, RAW darkroom & GPU film grading engine
 │   ├── build.rs                           # Compiles & reflects .tmpl.wgsl via wgsl-tmpl
 │   ├── src/

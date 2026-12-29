@@ -111,6 +111,7 @@ internal class HardwareCameraVideoAndLibraryHandler(
                 return true
             }
             CameraMethod.DEVELOP_LOG_VIDEO_CLIP -> {
+                permissionCoordinator.requestNotificationPermissionIfNeeded(activity)
                 val appContext = activity.applicationContext ?: activity
                 FilmicVideoDevelopService.enqueue(
                     context = appContext,
@@ -148,6 +149,7 @@ internal class HardwareCameraVideoAndLibraryHandler(
                 return true
             }
             CameraMethod.DEVELOP_VIDEO_CLIP -> {
+                permissionCoordinator.requestNotificationPermissionIfNeeded(activity)
                 val jobId: String = call.requireArg(CameraArg.DEVELOP_JOB_ID)
                 val sourcePath: String = call.requireArg(CameraArg.SOURCE_CLIP_PATH)
                 val outputPath: String = call.requireArg(CameraArg.OUTPUT_CLIP_PATH)
@@ -384,12 +386,25 @@ internal class HardwareCameraVideoAndLibraryHandler(
                                 activeP010,
                             )
                         }
-                        videoRecordingSession.activateSurfaceRecording(
-                            enableAudio = enableAudio,
-                            unprocessedAudio = unprocessedAudio,
-                        )
+                        try {
+                            videoRecordingSession.activateSurfaceRecording(
+                                enableAudio = enableAudio,
+                                unprocessedAudio = unprocessedAudio,
+                            )
+                        } catch (activateErr: Exception) {
+                            runCatching { active.detachRecordingSurface() }
+                                .onFailure { detachErr ->
+                                    Log.w(
+                                        tag,
+                                        "Failed detaching recording surface after activate failure: ${detachErr.message}",
+                                        detachErr,
+                                    )
+                                }
+                            throw activateErr
+                        }
                     },
                     abortPreparedSurface = videoRecordingSession::abortPreparedSurfaceRecording,
+                    isSessionClosed = { active.isClosed },
                     startCpuFallback = {
                         val cpuStarted = videoRecordingSession.startRecording(
                             selection = active.selection,
@@ -536,6 +551,7 @@ internal class HardwareCameraVideoAndLibraryHandler(
             attachAndActivateSurface: (T) -> Unit,
             abortPreparedSurface: () -> Unit,
             startCpuFallback: () -> Boolean,
+            isSessionClosed: () -> Boolean = { false },
         ): Boolean {
             val prepared: T? = try {
                 prepareSurface()
@@ -567,6 +583,9 @@ internal class HardwareCameraVideoAndLibraryHandler(
                             Log.w(tag, "Aborted Surface cleanup warning: ${abortErr.message}", abortErr)
                         }
                 }
+            }
+            if (isSessionClosed()) {
+                throw CameraPluginException.NotActive()
             }
             return startCpuFallback()
         }

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0E0F13">
+  <meta name="description" content="Filmic Privacy Policy — on-device camera and RAW darkroom with zero telemetry, analytics, or internet permission.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none';">
+  <title>Filmic — Privacy Policy</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">
+      <img src="icon.png" alt="Filmic icon" width="28" height="28">
+      <span>Filmic</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="./">Home</a>
+      <a class="nav-github" href="https://github.com/domenukk/filmic">GitHub</a>
+      <a class="btn btn-primary btn-sm" href="app/">Open Web Studio</a>
+    </nav>
+  </header>
+
+  <main>
+    <article class="legal">
+      <h1>Privacy Policy</h1>
+      <p class="legal-meta">Effective date: <time datetime="2026-12-29">2026-12-29</time></p>
+      <p class="lead">
+        Filmic is built to keep your photos, videos, and creative work strictly on your device.
+        We do not collect, transmit, sell, or share personal data.
+      </p>
+
+      <h2>On-device only</h2>
+      <p>
+        Filmic runs completely offline with zero telemetry, analytics, crash-reporting servers,
+        advertising SDKs, or user accounts. The Android app does not request the
+        <code>INTERNET</code> permission.
+      </p>
+
+      <h2>Camera and microphone</h2>
+      <p>
+        Camera and microphone permissions are used solely when you take photos or record videos
+        inside the app. Captured images, RAW negatives, audio, and videos are processed locally
+        and remain on your device.
+      </p>
+
+      <h2>Location (optional)</h2>
+      <p>
+        Location access is optional and is used only if you grant permission to embed GPS
+        coordinates into captured photo or video EXIF/metadata. You can toggle GPS tagging off at
+        any time in settings, and you can choose to strip GPS coordinates (<code>No GPS</code>) or
+        all metadata (<code>Strip All</code>) before sharing or exporting.
+      </p>
+
+      <h2>Media and files</h2>
+      <p>
+        Existing photos, videos, recipes, and <code>.cube</code> LUTs are imported only when you
+        select them through the Android system file or photo picker (Storage Access Framework) or
+        send them to Filmic via explicit Share or Open intents. All editing and exporting happen
+        locally on your device.
+      </p>
+
+      <h2>External links and sharing</h2>
+      <p>
+        When you choose to open a map coordinate, follow a scanned QR link, or share a photo,
+        video, or recipe, Filmic hands that action to the external app you select (such as a maps
+        app, web browser, or messaging app). Once opened, those apps are governed by their own
+        privacy policies and operate outside Filmic's control.
+      </p>
+
+      <h2>Backups</h2>
+      <p>
+        Android cloud Auto Backup is disabled (<code>android:allowBackup="false"</code>), so the
+        operating system does not automatically upload Filmic's private app data to cloud backup
+        servers.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        If you have questions about this privacy policy or how Filmic handles permissions, please
+        open an issue at
+        <a href="https://github.com/domenukk/filmic/issues">github.com/domenukk/filmic/issues</a>.
+      </p>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-links">
+      <a href="./">Home</a>
+      <a href="app/">Web Studio</a>
+      <a href="https://github.com/domenukk/filmic">GitHub</a>
+      <a href="https://github.com/domenukk/filmic/blob/main/docs/privacy-scrubbing.md">Privacy Spec</a>
+    </div>
+    <p class="credit">Dual-licensed MIT OR Apache-2.0.</p>
+  </footer>
+</body>
+</html>

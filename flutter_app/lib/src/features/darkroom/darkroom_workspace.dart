@@ -57,7 +57,8 @@ class DarkroomWorkspace extends ConsumerStatefulWidget {
   ConsumerState<DarkroomWorkspace> createState() => _DarkroomWorkspaceState();
 }
 
-class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace> {
+class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace>
+    with WidgetsBindingObserver {
   static const int _adjacentPrewarmRadius = 2;
   static const int _maxConcurrentPopupMenus = 4;
   static final Uint8List _emptyBmpBytes = Uint8List(0);
@@ -111,6 +112,7 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _deepLinkController = TextEditingController();
     _infoScrollController = ScrollController();
     _videoTransportBridge = DarkroomVideoTransportBridge();
@@ -127,7 +129,64 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace> {
   }
 
   @override
+  void didHaveMemoryPressure() {
+    super.didHaveMemoryPressure();
+    if (!mounted) {
+      return;
+    }
+    final studioState = ref.read(filmicStudioControllerProvider);
+    final selectedId = studioState.selectedRollItem?.id;
+    final wantsUngraded = studioState.effectiveSplitCompareEnabled ||
+        studioState.holdingOriginalCompare;
+    final keysToEvict = <String>[
+      for (final id in _ungradedPreviewLru.keys)
+        if (!wantsUngraded || id != selectedId) id,
+    ];
+    for (final id in keysToEvict) {
+      final evicted = _ungradedPreviewLru.remove(id);
+      if (evicted != null) {
+        GaplessBmpImage.evict(evicted);
+      }
+    }
+    var changed = false;
+    final needsFullRes = _isPhotoZoomed || _lastLoupeActive;
+    final prevFullRes = _loadedFullResBytes;
+    if (!needsFullRes || _loadedFullResFrameId != selectedId) {
+      if (_loadingFullResFrameId != null ||
+          _loadedFullResFrameId != null ||
+          prevFullRes != null) {
+        _loadingFullResFrameId = null;
+        _loadedFullResFrameId = null;
+        _loadedFullResBytes = null;
+        if (prevFullRes != null) {
+          GaplessBmpImage.evict(prevFullRes);
+        }
+        changed = true;
+      }
+    }
+    final prevUngraded = _loadedUngradedBmpBytes;
+    if (!wantsUngraded || _loadedUngradedFrameId != selectedId) {
+      if (_loadingUngradedFrameId != null ||
+          _loadedUngradedFrameId != null ||
+          prevUngraded != null) {
+        _loadingUngradedFrameId = null;
+        _loadedUngradedFrameId = null;
+        _loadedUngradedBmpBytes = null;
+        _lastSyncedWantsUngraded = false;
+        if (prevUngraded != null) {
+          GaplessBmpImage.evict(prevUngraded);
+        }
+        changed = true;
+      }
+    }
+    if (changed && mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     final prevFullRes = _loadedFullResBytes;
     _loadedFullResBytes = null;
     if (prevFullRes != null) {

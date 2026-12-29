@@ -131,6 +131,7 @@ internal object VideoRecordingAudio {
     private const val CODEC_TIMEOUT_US = 15_000L
     private const val PRIME_SENTINEL_PTS_US = 0L
     private const val EOS_RETRY_SLEEP_MS = 4L
+    private const val AUDIO_ZERO_READ_SLEEP_MS = 5L
     private const val MIN_PTS_STEP_US = 1L
     private const val PCM16_FULL_SCALE = 32_768.0
     private const val LOW_32_MASK = 0xFFFF_FFFFL
@@ -334,45 +335,60 @@ internal object VideoRecordingAudio {
         return Thread(
             {
                 val pcmBuf = ByteArray(AUDIO_PCM_CHUNK_BYTES)
-                while (state.running.get()) {
-                    val readBytes = try {
-                        audioRecord.read(pcmBuf, 0, pcmBuf.size)
-                    } catch (err: Exception) {
-                        Log.w(TAG, "AudioRecord.read failed: ${err.message}")
-                        break
-                    }
-                    if (readBytes <= 0) {
-                        continue
-                    }
-                    val (rms, peak) = computePcm16Amplitude(pcmBuf, readBytes)
-                    publishLiveAmplitude(rms, peak)
-                    val readCompletedNanos = SystemClock.elapsedRealtimeNanos()
-                    var audioCodecExited = false
-                    synchronized(state.audioCodecLock) {
-                        if (state.running.get()) {
+                try {
+                    while (state.running.get()) {
+                        val readBytes = try {
+                            audioRecord.read(pcmBuf, 0, pcmBuf.size)
+                        } catch (err: Exception) {
+                            Log.w(TAG, "AudioRecord.read failed: ${err.message}")
+                            break
+                        }
+                        if (readBytes < 0) {
+                            Log.w(TAG, "AudioRecord.read returned error code $readBytes; stopping audio loop")
+                            break
+                        }
+                        if (readBytes == 0) {
                             try {
-                                encodePcmChunkLocked(
-                                    state = state,
-                                    audioCodec = audioCodec,
-                                    audioClock = audioClock,
-                                    pcmBuf = pcmBuf,
-                                    readBytes = readBytes,
-                                    readCompletedNanos = readCompletedNanos,
-                                )
-                                drainAudioCodecLocked(state, audioCodec, endOfStream = false)
-                            } catch (err: IllegalStateException) {
-                                Log.w(TAG, "Audio encoder exited Executing state; stopping loop: ${err.message}")
-                                audioCodecExited = true
-                            } catch (err: Exception) {
-                                Log.w(TAG, "Audio frame encode skipped: ${err.message}")
+                                Thread.sleep(AUDIO_ZERO_READ_SLEEP_MS)
+                            } catch (err: InterruptedException) {
+                                Log.d(TAG, "Audio zero-read sleep interrupted: ${err.message}")
+                                Thread.currentThread().interrupt()
+                                break
+                            }
+                            continue
+                        }
+                        runCatching { computePcm16Amplitude(pcmBuf, readBytes) }
+                            .onSuccess { (rms, peak) -> publishLiveAmplitude(rms, peak) }
+                            .onFailure { err -> Log.d(TAG, "PCM amplitude metering skipped: ${err.message}") }
+                        val readCompletedNanos = SystemClock.elapsedRealtimeNanos()
+                        var audioCodecExited = false
+                        synchronized(state.audioCodecLock) {
+                            if (state.running.get()) {
+                                try {
+                                    encodePcmChunkLocked(
+                                        state = state,
+                                        audioCodec = audioCodec,
+                                        audioClock = audioClock,
+                                        pcmBuf = pcmBuf,
+                                        readBytes = readBytes,
+                                        readCompletedNanos = readCompletedNanos,
+                                    )
+                                    drainAudioCodecLocked(state, audioCodec, endOfStream = false)
+                                } catch (err: IllegalStateException) {
+                                    Log.w(TAG, "Audio encoder exited Executing state; stopping loop: ${err.message}")
+                                    audioCodecExited = true
+                                } catch (err: Exception) {
+                                    Log.w(TAG, "Audio frame encode skipped: ${err.message}")
+                                }
                             }
                         }
+                        if (audioCodecExited) {
+                            break
+                        }
                     }
-                    if (audioCodecExited) {
-                        break
-                    }
+                } finally {
+                    resetLiveAmplitude()
                 }
-                resetLiveAmplitude()
             },
             AUDIO_THREAD_NAME,
         ).apply {
@@ -495,10 +511,14 @@ internal object VideoRecordingAudio {
                         outBuf.limit(info.offset + info.size)
                         synchronized(state.muxerLock) {
                             if (state.muxerStarted && state.audioMuxerTrackIndex >= 0) {
-                                runCatching {
+                                try {
                                     state.muxer?.writeSampleData(state.audioMuxerTrackIndex, outBuf, info)
                                     state.lastMuxedAudioPtsUs = safePtsUs
-                                }.onFailure { Log.w(TAG, "Audio writeSampleData failed: ${it.message}") }
+                                } catch (err: Exception) {
+                                    Log.e(TAG, "Audio writeSampleData failed; stopping recording: ${err.message}", err)
+                                    state.muxerError.compareAndSet(null, err)
+                                    state.running.set(false)
+                                }
                             }
                         }
                     }
@@ -506,7 +526,7 @@ internal object VideoRecordingAudio {
                     runCatching { audioCodec.releaseOutputBuffer(outIdx, false) }
                         .onFailure { Log.d(TAG, "Audio releaseOutputBuffer ignored: ${it.message}") }
                 }
-                if ((info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                if (state.muxerError.get() != null || (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
                     break
                 }
             } else {

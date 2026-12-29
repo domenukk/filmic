@@ -21,6 +21,7 @@ void main() {
       addTearDown(gpsService.dispose);
       final container = createTestContainer(
         extraOverrides: [
+          connectedLiveCameraOverride(),
           gpsLocationOverride(gpsService),
         ],
       );
@@ -38,6 +39,26 @@ void main() {
       expect(state.lastGpsCoordinates, isNull);
     });
 
+    test('skips startup GPS prompt when live camera connection fails',
+        () async {
+      final gpsService = DeterministicGpsLocationService(
+        initial: const GpsLocationSnapshot.denied('Declined at startup'),
+        permissionGrantedOverride: false,
+      );
+      addTearDown(gpsService.dispose);
+      final container = createTestContainer(
+        extraOverrides: [
+          gpsLocationOverride(gpsService),
+        ],
+      );
+      container.read(filmicStudioControllerProvider);
+
+      await pumpEventQueue();
+      final state = container.read(filmicStudioControllerProvider);
+      expect(state.liveCameraStatus, isA<LiveCameraUnavailable>());
+      expect(gpsService.permissionRequestCount, equals(0));
+    });
+
     test(
         'prompts once on initial launch and enables tracking when location permission is granted',
         () async {
@@ -53,6 +74,7 @@ void main() {
       addTearDown(gpsService.dispose);
       final container = createTestContainer(
         extraOverrides: [
+          connectedLiveCameraOverride(),
           gpsLocationOverride(gpsService),
         ],
       );

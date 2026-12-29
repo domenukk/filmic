@@ -445,54 +445,156 @@ pub fn mean_adjacent_diff_u8(rgb: &[u8], width: usize, height: usize) -> f64 {
     (sum as f64) / (count.max(1) as f64)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+/// Builds a minimal uncompressed 16-bit LE Adobe DNG 1.4 buffer for `Monochrome` (`Photometric = 1`,
+/// `cpp = 1`) or `LinearRaw` (`Photometric = 34892`, `cpp = 3`) `flashraw` bridge tests.
 #[must_use]
-pub fn make_synth_rawler_image(
-    (w, h, cpp): (usize, usize, usize),
-    photo: rawler::rawimage::RawPhotometricInterpretation,
-    bl: rawler::rawimage::BlackLevel,
-    wl: rawler::rawimage::WhiteLevel,
-) -> rawler::RawImage {
-    use std::collections::HashMap;
-
-    use rawler::{
-        Orientation as RawlerOrient, RawImage as RawlerRawImage, RawImageData as RawlerData,
-        decoders::Camera,
-        imgop::{Dim2, Point, Rect, xyz::Illuminant},
+pub fn build_synth_non_cfa_dng(
+    width: u16,
+    height: u16,
+    cpp: u16,
+    photometric: u16,
+    bl: u16,
+) -> Vec<u8> {
+    const ENTRY_COUNT: u16 = 16;
+    const IFD_START: u32 = 8;
+    let pixel_count = usize::from(width) * usize::from(height) * usize::from(cpp);
+    let pixels: Vec<u8> = vec![2048_u16; pixel_count]
+        .into_iter()
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    let (make, model, dng_ver) = (b"TestMake\0", b"TestModel\0", [1_u8, 4, 0, 0]);
+    let u16s = |v: u16| -> Vec<u8> {
+        vec![v; usize::from(cpp)]
+            .into_iter()
+            .flat_map(u16::to_le_bytes)
+            .collect()
     };
-    let mut color_matrix = HashMap::new();
-    color_matrix.insert(
-        Illuminant::D65,
-        vec![0.67, -0.12, -0.06, -0.43, 1.22, 0.22, -0.07, 0.16, 0.64],
-    );
-    color_matrix.insert(
-        Illuminant::A,
-        vec![0.75, -0.19, -0.04, -0.38, 1.12, 0.28, -0.03, 0.12, 0.66],
-    );
-    RawlerRawImage {
-        camera: Camera::new(),
-        make: "TestMake".into(),
-        model: "TestModel".into(),
-        clean_make: "TestMake".into(),
-        clean_model: "TestModel".into(),
-        width: w,
-        height: h,
-        cpp,
-        bps: 14,
-        wb_coeffs: [2.1, 1.0, 1.5, f32::NAN],
-        whitelevel: wl,
-        blacklevel: bl,
-        xyz_to_cam: [[0.0; 3]; 4],
-        photometric: photo,
-        active_area: Some(Rect::new(Point::new(2, 2), Dim2::new(w - 4, h - 4))),
-        crop_area: None,
-        blackareas: vec![Rect::new(Point::new(0, 0), Dim2::new(w, 2))],
-        orientation: RawlerOrient::Rotate90,
-        data: RawlerData::Integer(vec![2048_u16; w * h * cpp]),
-        color_matrix,
-        dng_tags: HashMap::new(),
-        fuji_rotation_width: None,
+    let mut cursor: u32 = IFD_START + 2 + u32::from(ENTRY_COUNT) * 12 + 4;
+    let mut payload = Vec::new();
+    let mut alloc = |data: &[u8]| -> u32 {
+        if !payload.len().is_multiple_of(2) {
+            payload.push(0);
+            cursor += 1;
+        }
+        let off = cursor;
+        payload.extend_from_slice(data);
+        cursor += u32::try_from(data.len()).unwrap();
+        off
+    };
+    let (make_off, model_off) = (alloc(make), alloc(model));
+    let (bps_off, bl_off, wl_off) = (alloc(&u16s(16)), alloc(&u16s(bl)), alloc(&u16s(16_383)));
+    let strip_off = alloc(&pixels);
+    let entry = |tag: u16, ft: u16, cnt: u32, val: [u8; 4]| -> [u8; 12] {
+        let mut e = [0_u8; 12];
+        e[0..2].copy_from_slice(&tag.to_le_bytes());
+        e[2..4].copy_from_slice(&ft.to_le_bytes());
+        e[4..8].copy_from_slice(&cnt.to_le_bytes());
+        e[8..12].copy_from_slice(&val);
+        e
+    };
+    let s1 = |v: u16| [v.to_le_bytes()[0], v.to_le_bytes()[1], 0, 0];
+    let inline_or_off = |v: u16, off: u32| if cpp == 1 { s1(v) } else { off.to_le_bytes() };
+    let mut entries = [
+        entry(0x00FE, 4, 1, 0_u32.to_le_bytes()),
+        entry(0x0100, 3, 1, s1(width)),
+        entry(0x0101, 3, 1, s1(height)),
+        entry(0x0102, 3, u32::from(cpp), inline_or_off(16, bps_off)),
+        entry(0x0103, 3, 1, s1(1)),
+        entry(0x0106, 3, 1, s1(photometric)),
+        entry(
+            0x010F,
+            2,
+            u32::try_from(make.len()).unwrap(),
+            make_off.to_le_bytes(),
+        ),
+        entry(
+            0x0110,
+            2,
+            u32::try_from(model.len()).unwrap(),
+            model_off.to_le_bytes(),
+        ),
+        entry(0x0111, 4, 1, strip_off.to_le_bytes()),
+        entry(0x0112, 3, 1, s1(6)),
+        entry(0x0115, 3, 1, s1(cpp)),
+        entry(0x0116, 3, 1, s1(height)),
+        entry(
+            0x0117,
+            4,
+            1,
+            u32::try_from(pixels.len()).unwrap().to_le_bytes(),
+        ),
+        entry(0xC612, 1, 4, dng_ver),
+        entry(0xC61A, 3, u32::from(cpp), inline_or_off(bl, bl_off)),
+        entry(0xC61D, 3, u32::from(cpp), inline_or_off(16_383, wl_off)),
+    ];
+    entries.sort_by_key(|e| u16::from_le_bytes([e[0], e[1]]));
+    let mut out = Vec::new();
+    out.extend_from_slice(b"II*\0");
+    out.extend_from_slice(&IFD_START.to_le_bytes());
+    out.extend_from_slice(&ENTRY_COUNT.to_le_bytes());
+    for e in entries {
+        out.extend_from_slice(&e);
     }
+    out.extend_from_slice(&0_u32.to_le_bytes());
+    out.extend_from_slice(&payload);
+    out
+}
+
+/// Builds a synthetic uncompressed 16-bit Bayer or `6×6` X-Trans DNG for `flashraw` bridge tests.
+#[must_use]
+pub fn build_synth_cfa_dng(width: u32, height: u32, xtrans: bool) -> Vec<u8> {
+    use dng_io::{
+        DngCompressionMode, DngProfileAndCfaSpec, DngRect, DngSize, PostRawExposureMetadata,
+        RawCfaLayout, SensorBlackLevels, SensorDngMetadata, SensorDngOpticalCalibration, Srational,
+        Urational, XTransCfaPattern, write_mosaic_dng_with_profile_and_cfa,
+    };
+    let cm_a = [0.75, -0.19, -0.04, -0.38, 1.12, 0.28, -0.03, 0.12, 0.66].map(Srational::from_f32);
+    let cm_d65 =
+        [0.67, -0.12, -0.06, -0.43, 1.22, 0.22, -0.07, 0.16, 0.64].map(Srational::from_f32);
+    let raw_le: Vec<u8> = vec![2048_u16; (width * height) as usize]
+        .into_iter()
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    let meta = SensorDngMetadata {
+        make: "TestMake",
+        model: if xtrans { "TestXTrans" } else { "TestModel" },
+        unique_camera_model: "TestMake TestModel",
+        cfa: BayerCfa::Rggb,
+        black_levels: if xtrans {
+            SensorBlackLevels::Scalar(1024)
+        } else {
+            SensorBlackLevels::CfaQuad([512.0, 514.0, 513.0, 515.0])
+        },
+        camera_white_level: Some(16_383),
+        default_crop: (!xtrans).then_some(DngRect {
+            x: 2,
+            y: 2,
+            width: width - 4,
+            height: height - 4,
+        }),
+        color_matrix_1: Some(cm_a),
+        color_matrix_2: Some(cm_d65),
+        calibration_illuminant_1: Some(17),
+        calibration_illuminant_2: Some(21),
+        as_shot_neutral: Some([0.48, 1.0, 0.67].map(Urational::from_f32)),
+        compression: DngCompressionMode::FastCaptureStaging,
+        ..SensorDngMetadata::default()
+    };
+    let mut dng = Vec::new();
+    write_mosaic_dng_with_profile_and_cfa(
+        &mut dng,
+        &raw_le,
+        DngSize { width, height },
+        &meta,
+        PostRawExposureMetadata::default(),
+        SensorDngOpticalCalibration::default(),
+        DngProfileAndCfaSpec {
+            cfa_layout: xtrans.then_some(RawCfaLayout::XTrans(XTransCfaPattern::FUJIFILM_DEFAULT)),
+            profile_tables: None,
+        },
+    )
+    .expect("write synthetic CFA DNG");
+    dng
 }
 
 #[must_use]

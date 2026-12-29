@@ -427,6 +427,7 @@ pub extern "system" fn java_effective_preview_iso<'local>(
             base_iso.max(0).cast_unsigned(),
             post_raw_sensitivity_boost.max(0).cast_unsigned(),
         )
+        .min(i32::MAX.cast_unsigned())
         .cast_signed()
     })
 }
@@ -651,29 +652,42 @@ pub extern "system" fn java_compute_pcm16_amplitude<'local>(
 ) -> jni::sys::jfloatArray {
     const STACK_PCM_BYTES: usize = 4096;
     jni_boundary!(env, std::ptr::null_mut(), {
+        let zero_or_null = |env: &mut jni::Env<'_>| {
+            if env.exception_check() {
+                std::ptr::null_mut()
+            } else {
+                new_f32_array(env, &[0.0, 0.0])
+            }
+        };
+        if env.exception_check() {
+            return std::ptr::null_mut();
+        }
         if pcm.is_null() || length <= 0 {
-            return new_f32_array(env, &[0.0, 0.0]);
+            return zero_or_null(env);
         }
         let Ok(arr_len) = pcm.len(env) else {
-            return new_f32_array(env, &[0.0, 0.0]);
+            return zero_or_null(env);
         };
         if arr_len == 0 {
-            return new_f32_array(env, &[0.0, 0.0]);
+            return zero_or_null(env);
         }
         let usable = (length.cast_unsigned() as usize).min(arr_len);
         let amp = if usable <= STACK_PCM_BYTES {
             let mut stack_i8 = [0_i8; STACK_PCM_BYTES];
             if pcm.get_region(env, 0, &mut stack_i8[..usable]).is_err() {
-                return new_f32_array(env, &[0.0, 0.0]);
+                return zero_or_null(env);
             }
             let bytes: &[u8] = bytemuck::cast_slice(&stack_i8[..usable]);
             compute_pcm16_amplitude_le(bytes)
         } else {
             let Ok(raw) = env.convert_byte_array(&pcm) else {
-                return new_f32_array(env, &[0.0, 0.0]);
+                return zero_or_null(env);
             };
             compute_pcm16_amplitude_le(&raw[..usable.min(raw.len())])
         };
+        if env.exception_check() {
+            return std::ptr::null_mut();
+        }
         new_f32_array(env, &[amp.rms_linear, amp.peak_linear])
     })
 }
@@ -1014,7 +1028,21 @@ pub extern "system" fn java_create_audio_stretch_session<'local>(
             return 0;
         };
         match create_audio_stretch_session(sr, ch, speed) {
-            Ok(handle) => i64::try_from(handle).unwrap_or(0),
+            Ok(handle) => {
+                if let Ok(id) = i64::try_from(handle) {
+                    id
+                } else {
+                    log::warn!(
+                        "FilmicSsotJni: audio stretch session handle {handle} exceeds i64::MAX; destroying"
+                    );
+                    if !destroy_audio_stretch_session(handle) {
+                        log::warn!(
+                            "FilmicSsotJni: failed destroying overflowed audio stretch session {handle}"
+                        );
+                    }
+                    0
+                }
+            }
             Err(err) => {
                 log::warn!("FilmicSsotJni: create_audio_stretch_session failed: {err}");
                 0

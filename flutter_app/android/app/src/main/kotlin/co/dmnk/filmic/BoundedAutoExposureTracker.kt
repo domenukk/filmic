@@ -16,6 +16,9 @@ internal data class SensorExposureBounds(
 ) {
     companion object {
         fun fromSelection(selection: CameraSelection): SensorExposureBounds? {
+            if (!StillRequests.supportsManualSensor(selection.characteristics, selection.logicalCharacteristics)) {
+                return null
+            }
             val expRange = selection.characteristics.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
                 ?: selection.logicalCharacteristics.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
                 ?: return null

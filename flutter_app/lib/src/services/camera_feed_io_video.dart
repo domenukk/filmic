@@ -301,6 +301,12 @@ extension PlatformWebCameraControllerVideoX on PlatformWebCameraController {
   void recordDroppedVideoFrame([int count = 1]) =>
       _videoRecorder.recordDroppedVideoFrame(count);
 
+  /// Clears any stale active video recording state without finalizing a clip.
+  void cancelActiveVideoRecording() {
+    _recordingLockedCameraClip = false;
+    _videoRecorder.cancelActiveRecording();
+  }
+
   /// Stops the active video recording and finalizes the MP4 container and optional `.xmp`
   /// sidecar in the capture cache (`S7` & `S7b`).
   Future<RecordedVideoClip> stopVideoRecording() async {

@@ -398,6 +398,21 @@ extension _SystemPhotoLibraryIoHelpersX on SystemPhotoLibraryService {
     }
   }
 
+  static String? Function() _buildAtomicPersistFileTask({
+    required String targetPath,
+    required String tempSuffix,
+    String? sourcePath,
+    Uint8List? sourceBytes,
+    int? capturedAtEpochMs,
+  }) =>
+      () => _atomicPersistFileSync(
+            targetPath: targetPath,
+            tempSuffix: tempSuffix,
+            sourcePath: sourcePath,
+            sourceBytes: sourceBytes,
+            capturedAtEpochMs: capturedAtEpochMs,
+          );
+
   Future<void> _atomicPersistFile({
     required String targetPath,
     String? sourcePath,
@@ -423,7 +438,7 @@ extension _SystemPhotoLibraryIoHelpersX on SystemPhotoLibraryService {
             capturedAtEpochMs: capturedAtEpochMs,
           )
         : await Isolate.run<String?>(
-            () => _atomicPersistFileSync(
+            _buildAtomicPersistFileTask(
               targetPath: targetPath,
               tempSuffix: tempSuffix,
               sourcePath: sourcePath,

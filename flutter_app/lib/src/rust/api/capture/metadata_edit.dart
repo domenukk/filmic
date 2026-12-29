@@ -119,7 +119,7 @@ EncodedImageHeaderInfo inspectEncodedImageHeader(
 /// Fail-closed, strict-allowlist metadata scrubber across JPEG (including MPF gain maps), PNG,
 /// `WebP`, `JPEG XL`, Classic TIFF/DNG, and `MP4`/`MOV` containers. Preserves pixel bitstreams,
 /// color profiles (`ICC`/`colr`/`cICP`), HDR gain maps, and DNG calibration tags while removing
-/// all GPS, EXIF, XMP, IPTC, COM, C2PA/JUMBF, MakerNote, serial, timestamp, and author metadata.
+/// all GPS, EXIF, XMP, IPTC, COM, C2PA/JUMBF, `MakerNote`, serial, timestamp, and author metadata.
 ///
 /// # Errors
 ///

@@ -370,12 +370,12 @@ extension _DiagnosticsWorkspaceSectionsX on _DiagnosticsWorkspaceState {
       return true;
     }
     if (!kIsWeb &&
-        defaultTargetPlatform != TargetPlatform.android &&
-        defaultTargetPlatform != TargetPlatform.iOS &&
-        defaultTargetPlatform != TargetPlatform.macOS) {
-      return false;
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.macOS)) {
+      return true;
     }
-    return studioState.gpsFixStatus != GpsFixStatus.unavailable;
+    return kIsWeb && studioState.gpsFixStatus != GpsFixStatus.unavailable;
   }
 
   List<Widget> _buildTrackingAndGpsRows(

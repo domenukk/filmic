@@ -276,7 +276,7 @@ internal object VideoRecordingRequests {
             sensorIsoMin = isoRange?.lower,
             sensorIsoMax = isoRange?.upper,
         )
-        if (shutterOverride != null) {
+        if (shutterOverride != null && StillRequests.supportsManualSensor(chars)) {
             builder.set(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
             builder.set(CaptureRequest.SENSOR_EXPOSURE_TIME, shutterOverride.exposureTimeNs)
             builder.set(CaptureRequest.SENSOR_SENSITIVITY, shutterOverride.iso)

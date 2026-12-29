@@ -91,30 +91,41 @@ impl PreviewPipeline {
 
     unsafe fn recreate_ycbcr_conversion_and_sampler(
         &mut self,
-        external_format: u64,
-        ycbcr_model: vk::SamplerYcbcrModelConversion,
-        ycbcr_range: vk::SamplerYcbcrRange,
-        components: vk::ComponentMapping,
-        x_chroma_offset: vk::ChromaLocation,
-        y_chroma_offset: vk::ChromaLocation,
+        spec: &YcbcrConversionSpec,
     ) -> Result<(), String> {
-        let actual_model = if ycbcr_model == vk::SamplerYcbcrModelConversion::RGB_IDENTITY {
+        let actual_model = if spec.ycbcr_model == vk::SamplerYcbcrModelConversion::RGB_IDENTITY {
             vk::SamplerYcbcrModelConversion::YCBCR_601
         } else {
-            ycbcr_model
+            spec.ycbcr_model
+        };
+        let chroma_filter = if spec
+            .format_features
+            .contains(vk::FormatFeatureFlags::SAMPLED_IMAGE_YCBCR_CONVERSION_LINEAR_FILTER)
+        {
+            vk::Filter::LINEAR
+        } else {
+            vk::Filter::NEAREST
+        };
+        let sample_filter = if spec
+            .format_features
+            .contains(vk::FormatFeatureFlags::SAMPLED_IMAGE_FILTER_LINEAR)
+        {
+            vk::Filter::LINEAR
+        } else {
+            vk::Filter::NEAREST
         };
         // SAFETY: Valid device handle and Android external format conversion chain.
         unsafe {
             let mut external_format_info =
-                vk::ExternalFormatANDROID::default().external_format(external_format);
+                vk::ExternalFormatANDROID::default().external_format(spec.external_format);
             let conversion_info = vk::SamplerYcbcrConversionCreateInfo::default()
                 .format(vk::Format::UNDEFINED)
                 .ycbcr_model(actual_model)
-                .ycbcr_range(ycbcr_range)
-                .components(components)
-                .chroma_filter(vk::Filter::LINEAR)
-                .x_chroma_offset(x_chroma_offset)
-                .y_chroma_offset(y_chroma_offset)
+                .ycbcr_range(spec.ycbcr_range)
+                .components(spec.components)
+                .chroma_filter(chroma_filter)
+                .x_chroma_offset(spec.x_chroma_offset)
+                .y_chroma_offset(spec.y_chroma_offset)
                 .force_explicit_reconstruction(false)
                 .push_next(&mut external_format_info);
             self.ycbcr_conversion = self
@@ -126,8 +137,8 @@ impl PreviewPipeline {
             let mut conversion_holder =
                 vk::SamplerYcbcrConversionInfo::default().conversion(self.ycbcr_conversion);
             let sampler_info = vk::SamplerCreateInfo::default()
-                .mag_filter(vk::Filter::LINEAR)
-                .min_filter(vk::Filter::LINEAR)
+                .mag_filter(sample_filter)
+                .min_filter(sample_filter)
                 .address_mode_u(vk::SamplerAddressMode::CLAMP_TO_EDGE)
                 .address_mode_v(vk::SamplerAddressMode::CLAMP_TO_EDGE)
                 .address_mode_w(vk::SamplerAddressMode::CLAMP_TO_EDGE)
@@ -264,15 +275,8 @@ impl PreviewPipeline {
         Ok(())
     }
 
-    fn recreate_pipeline(
-        &mut self,
-        external_format: u64,
-        ycbcr_model: vk::SamplerYcbcrModelConversion,
-        ycbcr_range: vk::SamplerYcbcrRange,
-        components: vk::ComponentMapping,
-        x_chroma_offset: vk::ChromaLocation,
-        y_chroma_offset: vk::ChromaLocation,
-    ) -> Result<(), String> {
+    fn recreate_pipeline(&mut self, spec: &YcbcrConversionSpec) -> Result<(), String> {
+        let external_format = spec.external_format;
         let needs_film_grade_init = self.pipeline_layout == vk::PipelineLayout::null()
             || self.descriptor_set_layout == vk::DescriptorSetLayout::null()
             || self
@@ -294,14 +298,7 @@ impl PreviewPipeline {
             let init_res = (|| -> Result<(), String> {
                 let use_external_ycbcr = external_format != 0;
                 if use_external_ycbcr {
-                    self.recreate_ycbcr_conversion_and_sampler(
-                        external_format,
-                        ycbcr_model,
-                        ycbcr_range,
-                        components,
-                        x_chroma_offset,
-                        y_chroma_offset,
-                    )?;
+                    self.recreate_ycbcr_conversion_and_sampler(spec)?;
                 }
                 self.recreate_ycbcr_compute_pipeline(use_external_ycbcr)?;
                 if needs_film_grade_init {
@@ -394,14 +391,15 @@ impl PreviewPipeline {
                         format_props.suggested_ycbcr_range,
                     ),
                 );
-                self.recreate_pipeline(
+                self.recreate_pipeline(&YcbcrConversionSpec {
                     external_format,
-                    format_props.suggested_ycbcr_model,
-                    format_props.suggested_ycbcr_range,
-                    format_props.sampler_ycbcr_conversion_components,
-                    format_props.suggested_x_chroma_offset,
-                    format_props.suggested_y_chroma_offset,
-                )?;
+                    ycbcr_model: format_props.suggested_ycbcr_model,
+                    ycbcr_range: format_props.suggested_ycbcr_range,
+                    components: format_props.sampler_ycbcr_conversion_components,
+                    x_chroma_offset: format_props.suggested_x_chroma_offset,
+                    y_chroma_offset: format_props.suggested_y_chroma_offset,
+                    format_features: format_props.format_features,
+                })?;
             }
             // `record_half_res_blur_downsample_blit` invokes `vkCmdBlitImage` with `VK_FILTER_LINEAR`,
             // which requires both `BLIT_SRC` and `SAMPLED_IMAGE_FILTER_LINEAR` (`VUID-vkCmdBlitImage-filter-02001`).
@@ -552,6 +550,16 @@ impl PreviewPipeline {
             ))
         }
     }
+}
+
+struct YcbcrConversionSpec {
+    external_format: u64,
+    ycbcr_model: vk::SamplerYcbcrModelConversion,
+    ycbcr_range: vk::SamplerYcbcrRange,
+    components: vk::ComponentMapping,
+    x_chroma_offset: vk::ChromaLocation,
+    y_chroma_offset: vk::ChromaLocation,
+    format_features: vk::FormatFeatureFlags,
 }
 
 pub(super) unsafe fn destroy_partial_swapchain(

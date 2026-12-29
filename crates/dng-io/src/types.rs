@@ -541,43 +541,6 @@ impl BayerCfa {
         }
     }
 
-    /// Converts a decoded `rawloader::CFA` descriptor into [`BayerCfa`].
-    ///
-    /// # Errors
-    ///
-    /// Returns [`DngErrorKind::UnsupportedCfa`] for non-2×2 patterns (such as X-Trans) or non-RGB cells.
-    #[cfg(feature = "rawloader")]
-    pub fn from_rawloader(cfa: &rawloader::CFA) -> Result<Self, DngError> {
-        if cfa.width != BAYER_CELL as usize || cfa.height != BAYER_CELL as usize {
-            return Err(DngError::new(
-                DngErrorKind::UnsupportedCfa,
-                format!(
-                    "CFA '{}' is {}x{}, expected a 2x2 Bayer cell",
-                    cfa.name, cfa.width, cfa.height
-                ),
-            ));
-        }
-        let mut cell = [CfaColor::Green; 4];
-        for (idx, slot) in cell.iter_mut().enumerate() {
-            let ch = cfa.color_at(idx / BAYER_CELL as usize, idx % BAYER_CELL as usize);
-            *slot = CfaColor::from_code(ch).ok_or_else(|| {
-                DngError::new(
-                    DngErrorKind::UnsupportedCfa,
-                    format!("CFA '{}' has non-RGB channel {ch}", cfa.name),
-                )
-            })?;
-        }
-        Self::ALL
-            .into_iter()
-            .find(|layout| layout.cell() == cell)
-            .ok_or_else(|| {
-                DngError::new(
-                    DngErrorKind::UnsupportedCfa,
-                    format!("CFA '{}' is not an RGGB/BGGR/GRBG/GBRG layout", cfa.name),
-                )
-            })
-    }
-
     /// Finds the exact non-cropping [`DngOrientation`] transform that aligns a mosaic of `size` to `RGGB`.
     ///
     /// # Errors
@@ -726,45 +689,6 @@ impl XTransCfaPattern {
         }
         words
     }
-
-    /// Converts a decoded `6×6` `rawloader::CFA` descriptor into [`XTransCfaPattern`].
-    ///
-    /// # Errors
-    ///
-    /// Returns [`DngErrorKind::UnsupportedCfa`] if `cfa` is not a valid `6×6` RGB pattern.
-    #[cfg(feature = "rawloader")]
-    pub fn from_rawloader(cfa: &rawloader::CFA) -> Result<Self, DngError> {
-        if cfa.width != XTRANS_CFA_DIM || cfa.height != XTRANS_CFA_DIM {
-            return Err(DngError::new(
-                DngErrorKind::UnsupportedCfa,
-                format!(
-                    "CFA '{}' is {}x{}, expected a 6x6 X-Trans cell",
-                    cfa.name, cfa.width, cfa.height
-                ),
-            ));
-        }
-        let mut bytes = [0_u8; XTRANS_CFA_LEN];
-        for r in 0..XTRANS_CFA_DIM {
-            for c in 0..XTRANS_CFA_DIM {
-                let color = CfaColor::from_code(cfa.color_at(r, c)).ok_or_else(|| {
-                    DngError::new(
-                        DngErrorKind::UnsupportedCfa,
-                        format!("CFA '{}' has non-RGB channel at ({r}, {c})", cfa.name),
-                    )
-                })?;
-                bytes[r * XTRANS_CFA_DIM + c] = color.dng_code();
-            }
-        }
-        Self::from_dng_pattern(&bytes).ok_or_else(|| {
-            DngError::new(
-                DngErrorKind::UnsupportedCfa,
-                format!(
-                    "CFA '{}' does not contain all R, G, and B channels",
-                    cfa.name
-                ),
-            )
-        })
-    }
 }
 
 /// Strongly-typed sensor CFA layout supporting both standard `2×2` Bayer and `6×6` Fujifilm X-Trans.
@@ -793,28 +717,6 @@ impl RawCfaLayout {
                 XTransCfaPattern::from_dng_pattern(bytes).map(Self::XTrans)
             }
             _ => None,
-        }
-    }
-
-    /// Converts a `rawloader::CFA` descriptor into [`RawCfaLayout`] (`2×2` Bayer or `6×6` X-Trans).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`DngErrorKind::UnsupportedCfa`] for unsupported CFA dimensions or non-RGB channels.
-    #[cfg(feature = "rawloader")]
-    pub fn from_rawloader(cfa: &rawloader::CFA) -> Result<Self, DngError> {
-        if cfa.width == BAYER_CELL as usize && cfa.height == BAYER_CELL as usize {
-            BayerCfa::from_rawloader(cfa).map(Self::Bayer)
-        } else if cfa.width == XTRANS_CFA_DIM && cfa.height == XTRANS_CFA_DIM {
-            XTransCfaPattern::from_rawloader(cfa).map(Self::XTrans)
-        } else {
-            Err(DngError::new(
-                DngErrorKind::UnsupportedCfa,
-                format!(
-                    "CFA '{}' has unsupported dimensions {}x{} (expected 2x2 Bayer or 6x6 X-Trans)",
-                    cfa.name, cfa.width, cfa.height
-                ),
-            ))
         }
     }
 

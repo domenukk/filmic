@@ -77,7 +77,8 @@ enum HardwareCameraMethod {
   syncCameraControls('syncCameraControls'),
   onHardwareShutterEvent('onHardwareShutterEvent'),
   onThermalPressureChanged('onThermalPressureChanged'),
-  onPreviewTextureChanged('onPreviewTextureChanged');
+  onPreviewTextureChanged('onPreviewTextureChanged'),
+  openAppSettings('openAppSettings');
 
   const HardwareCameraMethod(this.wire);
 

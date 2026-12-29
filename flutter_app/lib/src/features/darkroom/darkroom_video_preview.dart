@@ -148,6 +148,7 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
   static const Duration _eofTolerance = Duration(milliseconds: 120);
 
   late final AnimationController _flipBookController;
+  late final AppLifecycleListener _lifecycleListener;
   late Listenable _playbackListenable;
   VideoPlayerController? _nativeController;
   bool _videoReady = false;
@@ -189,6 +190,11 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
     )..addListener(_notifyExternalTransport);
     _playbackListenable = _flipBookController;
     _attachExternalTransportBridge();
+    _lifecycleListener = AppLifecycleListener(
+      onInactive: _pauseNativePlayerForLifecycle,
+      onHide: _pauseNativePlayerForLifecycle,
+      onPause: _pauseNativePlayerForLifecycle,
+    );
     HardwareKeyboard.instance.addHandler(_handleHardwareKey);
     _syncFlipBookState();
     unawaited(_openNativePlayer());
@@ -318,8 +324,16 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
     }
   }
 
+  void _pauseNativePlayerForLifecycle() {
+    final video = _nativeController;
+    if (video != null && _videoReady && video.value.isPlaying) {
+      unawaited(video.pause());
+    }
+  }
+
   @override
   void dispose() {
+    _lifecycleListener.dispose();
     widget.transportBridge?.detachSource(this);
     HardwareKeyboard.instance.removeHandler(_handleHardwareKey);
     _flipBookController

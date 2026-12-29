@@ -165,6 +165,23 @@ extension FilmicStudioControllerVideoRecoveryX on FilmicStudioController {
     }
   }
 
+  /// Checks `roll/pending_video_recording.json` after returning from the
+  /// background and adopts any clip finalized natively while paused.
+  Future<void> _reconcilePendingVideoRecordingOnResume(Object session) async {
+    final cur = _currentStateOrNull;
+    if (cur == null ||
+        !identical(_session, session) ||
+        _isRecordingActiveOrArming ||
+        cur.recordingState is RecordingFinalizing) {
+      return;
+    }
+    final pending = await _rollStore.loadPendingVideoRecording();
+    if (pending == null || !identical(_session, session)) {
+      return;
+    }
+    await _recoverInterruptedVideoRecordingIfNeeded(session, pending);
+  }
+
   /// Cold-boot recovery entry point for `roll/pending_video_recording.json`:
   /// inspects surviving fragments on disk, deduplicates against the restored
   /// roll, adopts valid clips into `capturedVideoClips` before clearing the WAL,

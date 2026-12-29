@@ -206,7 +206,8 @@ pub fn demosaic_raw_with_recipe<'a>(
     buffer: &'a mut RgbBuffer,
 ) -> Result<Cow<'a, [u8]>, Box<dyn std::error::Error>> {
     if file_bytes.starts_with(&JPEG_SOI_MARKER) {
-        let img = image::load_from_memory(file_bytes).map_err(|e| e.to_string())?;
+        let img = crate::capture::image_ops::load_image_from_memory_bounded(file_bytes)
+            .map_err(|e| e.to_string())?;
         let rgb = img.to_rgb8();
         let (w, h) = (rgb.width(), rgb.height());
         buffer.width = w;
@@ -271,7 +272,8 @@ pub fn demosaic_raw_f32_with_recipe(
     gic_threshold: f32,
 ) -> Result<DemosaicedFloatPlane, Box<dyn std::error::Error>> {
     if file_bytes.starts_with(&JPEG_SOI_MARKER) {
-        let img = image::load_from_memory(file_bytes).map_err(|e| e.to_string())?;
+        let img = crate::capture::image_ops::load_image_from_memory_bounded(file_bytes)
+            .map_err(|e| e.to_string())?;
         let rgb32 = img.to_rgb32f();
         let (w, h) = (rgb32.width(), rgb32.height());
         let floats = rgb32.into_raw();

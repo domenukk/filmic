@@ -25,7 +25,33 @@ use crate::{
     types::{DngError, DngErrorKind, DngOrientation, DngRect},
 };
 
+#[cfg(target_os = "android")]
+const MAX_DECODE_SAMPLES: usize = 204 * 1024 * 1024;
+#[cfg(not(target_os = "android"))]
 const MAX_DECODE_SAMPLES: usize = 256 * 1024 * 1024;
+
+fn try_alloc_filled<T: Clone>(len: usize, value: T, label: &str) -> Result<Vec<T>, DngError> {
+    let mut buf = Vec::new();
+    buf.try_reserve_exact(len).map_err(|err| {
+        DngError::new(
+            DngErrorKind::Decode,
+            format!("DNG {label} allocation failed ({len} elements): {err}"),
+        )
+    })?;
+    buf.resize(len, value);
+    Ok(buf)
+}
+
+fn try_with_capacity<T>(cap: usize, label: &str) -> Result<Vec<T>, DngError> {
+    let mut buf = Vec::new();
+    buf.try_reserve_exact(cap).map_err(|err| {
+        DngError::new(
+            DngErrorKind::Decode,
+            format!("DNG {label} reservation failed ({cap} elements): {err}"),
+        )
+    })?;
+    Ok(buf)
+}
 
 pub(super) enum DecodedSamples {
     U16 { samples: Vec<u16>, native_bps: u16 },
@@ -322,9 +348,11 @@ fn decode_single_block(
                         "uncompressed DNG strip/tile size mismatch",
                     ));
                 }
-                block[..need].to_vec()
+                let mut dst = try_with_capacity(need, "uncompressed block")?;
+                dst.extend_from_slice(&block[..need]);
+                dst
             } else {
-                let mut dst = vec![0_u8; need];
+                let mut dst = try_alloc_filled(need, 0_u8, "deflate block")?;
                 let mut dec = Decompress::new(true);
                 inflate_strip_exact(&mut dec, block, &mut dst)?;
                 dst
@@ -392,7 +420,7 @@ fn decode_jxl_block(
             .samples_u16
             .filter(|_| layout.sample_format == TIFF_SAMPLE_FORMAT_UINT)
         {
-            let mut out = vec![0_u16; bw * bh];
+            let mut out = try_alloc_filled(bw * bh, 0_u16, "JXL CFA u16 tile")?;
             for qy in 0..jf.height {
                 for qx in 0..jf.width {
                     let b = (qy * jf.width + qx) * 4;
@@ -407,7 +435,7 @@ fn decode_jxl_block(
                 native_bps: u16::try_from(jf.bit_depth).unwrap_or(layout.bps),
             });
         }
-        let mut out = vec![0.0_f32; bw * bh];
+        let mut out = try_alloc_filled(bw * bh, 0.0_f32, "JXL CFA f32 tile")?;
         for qy in 0..jf.height {
             for qx in 0..jf.width {
                 let b = (qy * jf.width + qx) * 4;
@@ -506,15 +534,22 @@ pub(super) fn decode_full_plane(
                         samples,
                         native_bps,
                     } => {
-                        let (buf, b) = int_plane
-                            .get_or_insert_with(|| (Vec::with_capacity(total), native_bps));
-                        *b = native_bps;
-                        buf.extend_from_slice(&samples);
+                        if int_plane.is_none() {
+                            int_plane =
+                                Some((try_with_capacity(total, "u16 strip plane")?, native_bps));
+                        }
+                        if let Some((buf, b)) = int_plane.as_mut() {
+                            *b = native_bps;
+                            buf.extend_from_slice(&samples);
+                        }
                     }
                     DecodedSamples::F32(samples) => {
-                        float_plane
-                            .get_or_insert_with(|| Vec::with_capacity(total))
-                            .extend_from_slice(&samples);
+                        if float_plane.is_none() {
+                            float_plane = Some(try_with_capacity(total, "f32 strip plane")?);
+                        }
+                        if let Some(buf) = float_plane.as_mut() {
+                            buf.extend_from_slice(&samples);
+                        }
                     }
                 }
             }
@@ -564,14 +599,36 @@ fn decode_tiled_plane(
                     samples,
                     native_bps,
                 } => {
-                    let (dst, b) =
-                        int_plane.get_or_insert_with(|| (vec![0_u16; total], native_bps));
-                    *b = native_bps;
-                    blit_tile_clipped(&samples, dst, (tile_w, w, spp), (x0, y0), (copy_w, copy_h));
+                    if int_plane.is_none() {
+                        int_plane = Some((
+                            try_alloc_filled(total, 0_u16, "u16 tiled plane")?,
+                            native_bps,
+                        ));
+                    }
+                    if let Some((dst, b)) = int_plane.as_mut() {
+                        *b = native_bps;
+                        blit_tile_clipped(
+                            &samples,
+                            dst,
+                            (tile_w, w, spp),
+                            (x0, y0),
+                            (copy_w, copy_h),
+                        );
+                    }
                 }
                 DecodedSamples::F32(samples) => {
-                    let dst = float_plane.get_or_insert_with(|| vec![0.0_f32; total]);
-                    blit_tile_clipped(&samples, dst, (tile_w, w, spp), (x0, y0), (copy_w, copy_h));
+                    if float_plane.is_none() {
+                        float_plane = Some(try_alloc_filled(total, 0.0_f32, "f32 tiled plane")?);
+                    }
+                    if let Some(dst) = float_plane.as_mut() {
+                        blit_tile_clipped(
+                            &samples,
+                            dst,
+                            (tile_w, w, spp),
+                            (x0, y0),
+                            (copy_w, copy_h),
+                        );
+                    }
                 }
             }
         }
@@ -638,7 +695,7 @@ fn decode_parallel_deflate_strips(
     let raw_len = raw_block_byte_len((w, h, spp), layout.bps, layout.sample_format)?;
     let row_bytes = raw_len / h;
     let chunk = rows_per_strip * row_bytes;
-    let mut raw = vec![0_u8; raw_len];
+    let mut raw = try_alloc_filled(raw_len, 0_u8, "parallel deflate plane")?;
     let decode_one = |dec: &mut Decompress, (dst, s): (&mut [u8], &[u8])| -> Result<(), DngError> {
         inflate_strip_exact(dec, s, dst)?;
         apply_byte_block_predictor(dst, order, (w, spp), layout.bps, layout.pred)?;
@@ -689,7 +746,7 @@ fn decode_contiguous_strips(
                 && layout.pred == TIFF_PREDICTOR_NONE
                 && strip_sum == word_padded_len
             {
-                let mut buf = Vec::with_capacity(word_padded_len);
+                let mut buf = try_with_capacity(word_padded_len, "contiguous padded strip")?;
                 for &s in strips {
                     buf.extend_from_slice(s);
                 }
@@ -703,13 +760,13 @@ fn decode_contiguous_strips(
                 "uncompressed strip size mismatch",
             ));
         }
-        let mut buf = Vec::with_capacity(raw_len);
+        let mut buf = try_with_capacity(raw_len, "contiguous strip")?;
         for &s in strips {
             buf.extend_from_slice(s);
         }
         buf
     } else {
-        let mut buf = Vec::with_capacity(raw_len + 1);
+        let mut buf = try_with_capacity(raw_len.saturating_add(1), "contiguous deflate strip")?;
         let mut dec = Decompress::new(true);
         for &s in strips {
             let rem = raw_len.saturating_sub(buf.len());

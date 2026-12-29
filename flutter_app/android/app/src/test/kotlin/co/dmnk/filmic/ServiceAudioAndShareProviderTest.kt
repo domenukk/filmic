@@ -436,14 +436,18 @@ class ServiceAudioAndShareProviderTest {
 
             val firstSave = writer.saveToSystemLibrary(initialJpeg.absolutePath, "FMC_01", null)
             val firstUri = firstSave[CameraKey.SAVED_JPEG_URI] as String
-            val overwritten = writer.saveToSystemLibrary(editedJpeg.absolutePath, "FMC_01", null, replaceJpegUri = firstUri)
-            assertEquals(firstUri, overwritten[CameraKey.SAVED_JPEG_URI])
-            assertArrayEquals(JPEG_EDITED_BYTES, store.items.getValue(firstUri).bytes)
-
+            // Non-destructive replace: inserts pending item, copies, publishes, then deletes old URI (never opens "wt").
             store.denyTruncate.add(firstUri)
-            val fallbackUri = writer.saveToSystemLibrary(initialJpeg.absolutePath, "FMC_01", null, replaceJpegUri = firstUri)[CameraKey.SAVED_JPEG_URI] as String
-            assertNotEquals(firstUri, fallbackUri)
+            val overwritten = writer.saveToSystemLibrary(editedJpeg.absolutePath, "FMC_01", null, replaceJpegUri = firstUri)
+            val replacedUri = overwritten[CameraKey.SAVED_JPEG_URI] as String
+            assertNotEquals(firstUri, replacedUri)
             assertFalse(store.items.containsKey(firstUri))
+            assertTrue(store.items.getValue(replacedUri).published)
+            assertArrayEquals(JPEG_EDITED_BYTES, store.items.getValue(replacedUri).bytes)
+
+            val fallbackUri = writer.saveToSystemLibrary(initialJpeg.absolutePath, "FMC_01", null, replaceJpegUri = replacedUri)[CameraKey.SAVED_JPEG_URI] as String
+            assertNotEquals(replacedUri, fallbackUri)
+            assertFalse(store.items.containsKey(replacedUri))
 
             val jxlSave = writer.saveToSystemLibrary(jxlFile.absolutePath, "FMC_02", dngFile.absolutePath, videoFile.absolutePath)
             val jxlUri = jxlSave[CameraKey.SAVED_JPEG_URI] as String

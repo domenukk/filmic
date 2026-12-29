@@ -38,6 +38,10 @@ const TEST_SHUTTER_S: f32 = 0.008;
 const TEST_FOCUS_M: f32 = 1.2;
 const BMP_MAGIC: [u8; 2] = *b"BM";
 
+/// Serializes parity tests within this binary so `PhotoDevelopmentGuard` held by one test
+/// never triggers the busy-GPU `17³` live-preview LUT fallback in the other test.
+static PARITY_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Asserts that the JPEG preview `thumbnail` is exactly the compact thumbnail encoding of the
 /// lossless live-viewfinder `render` (bit-identical pixels in, deterministic encoder out).
 fn assert_thumbnail_matches_render(render: &[u8], thumbnail: &[u8], context: &str) {
@@ -75,6 +79,9 @@ fn bmp_channel_means(bmp: &[u8]) -> [u64; RGB_CHANNELS] {
 
 #[test]
 fn test_preview_vs_rendered_parity_across_rgb_jpeg_bayer_and_dng_raw() {
+    let _parity_guard = PARITY_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut recipe = get_preset_by_id(FilmStockId::Golden200).recipe;
     recipe.grain_amount = 0.0;
     recipe.halation_amount = 0.0;
@@ -370,6 +377,9 @@ fn verify_framing_masks_and_waveform(
 
 #[test]
 fn test_all_10_film_stocks_preview_vs_final_render_and_grain_scale_parity() {
+    let _parity_guard = PARITY_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     assert_eq!(GRAIN_REFERENCE_LONG_EDGE.to_bits(), 1080.0_f32.to_bits());
     assert_eq!(FramingAspectRatio::all().len(), EXPECTED_FRAMING_VARIANTS);
 

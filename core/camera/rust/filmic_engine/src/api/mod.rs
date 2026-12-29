@@ -1,4 +1,4 @@
-//! Flutter Rust Bridge (`flutter_rust_bridge` v2.8.0) FFI API for the cross-platform Filmic Camera & Darkroom UI.
+//! Flutter Rust Bridge (`flutter_rust_bridge` v2.13.0) FFI API for the cross-platform Filmic Camera & Darkroom UI.
 //!
 //! Exposes the canonical Rust [`FilmRecipe`], [`FilmStockPreset`] catalog, `.cube` 3D LUT parser,
 //! tone curve evaluator, real-time [`FrameScopes`] (RGB/Luma histograms, 64-column IRE waveform,
@@ -668,7 +668,7 @@ pub fn inspect_raw_dng_bytes(dng_bytes: Vec<u8>) -> Result<RawMetadataInfo, Stri
 }
 
 /// Generates a 16-bit synthetic Bayer RAW frame from `scene` and exports it as a standards-compliant
-/// DNG file with embedded CFA, DNGVersion, and WhiteLevel tags.
+/// DNG file with embedded CFA, `DNGVersion`, and `WhiteLevel` tags.
 ///
 /// # Errors
 ///

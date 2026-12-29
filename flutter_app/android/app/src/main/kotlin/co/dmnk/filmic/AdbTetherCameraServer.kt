@@ -3,6 +3,8 @@ package co.dmnk.filmic
 import android.content.Intent
 import android.net.LocalServerSocket
 import android.net.LocalSocket
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.util.Log
 import io.flutter.plugin.common.MethodCall
@@ -17,6 +19,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -33,8 +36,15 @@ import java.util.concurrent.atomic.AtomicReference
 internal class AdbTetherCameraServer(
     private val pluginProvider: () -> FilmicHardwareCameraPlugin?,
 ) {
+    private sealed interface TetherCallOutcome {
+        data class Success(val value: Any?) : TetherCallOutcome
+        data class Error(val code: String, val message: String?, val details: Any?) : TetherCallOutcome
+        data object NotImplemented : TetherCallOutcome
+    }
+
     private val running = AtomicBoolean(false)
-    private val clientPool = Executors.newCachedThreadPool { r ->
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    private val clientPool = Executors.newFixedThreadPool(MAX_TETHER_CLIENTS) { r ->
         Thread(r, CLIENT_THREAD_NAME).apply { isDaemon = true }
     }
 
@@ -88,7 +98,13 @@ internal class AdbTetherCameraServer(
                     .onFailure { Log.d(TAG, "Unauthorized tether socket close: ${it.message}") }
                 continue
             }
-            clientPool.execute { serveClient(client) }
+            try {
+                clientPool.execute { serveClient(client) }
+            } catch (err: RejectedExecutionException) {
+                Log.d(TAG, "USB tether client rejected during shutdown: ${err.message}")
+                runCatching { client.close() }
+                    .onFailure { Log.d(TAG, "Rejected tether socket close: ${it.message}") }
+            }
         }
     }
 
@@ -122,20 +138,32 @@ internal class AdbTetherCameraServer(
                     return
                 }
                 val reqBytes = ByteArray(reqLen)
-                input.readFully(reqBytes)
+                try {
+                    input.readFully(reqBytes)
+                } catch (_: EOFException) {
+                    return
+                } catch (err: Exception) {
+                    Log.d(TAG, "USB tether client read failed: ${err.message}")
+                    return
+                }
                 val reply = dispatchEncodedCall(reqBytes)
                 val size = reply.position()
-                output.writeInt(size)
-                reply.flip()
-                val chunk = ByteArray(minOf(size, IO_BUFFER_BYTES))
-                var remaining = size
-                while (remaining > 0) {
-                    val step = minOf(remaining, chunk.size)
-                    reply.get(chunk, 0, step)
-                    output.write(chunk, 0, step)
-                    remaining -= step
+                try {
+                    output.writeInt(size)
+                    reply.flip()
+                    val chunk = ByteArray(minOf(size, IO_BUFFER_BYTES))
+                    var remaining = size
+                    while (remaining > 0) {
+                        val step = minOf(remaining, chunk.size)
+                        reply.get(chunk, 0, step)
+                        output.write(chunk, 0, step)
+                        remaining -= step
+                    }
+                    output.flush()
+                } catch (err: Exception) {
+                    Log.d(TAG, "USB tether client write failed: ${err.message}")
+                    return
                 }
-                output.flush()
             }
         }
     }
@@ -175,36 +203,51 @@ internal class AdbTetherCameraServer(
         call: MethodCall,
     ): ByteBuffer {
         val latch = CountDownLatch(1)
-        val envelopeRef = AtomicReference<ByteBuffer?>()
+        val outcomeRef = AtomicReference<TetherCallOutcome?>()
         val result = object : MethodChannel.Result {
             override fun success(value: Any?) {
-                val materialized = when {
-                    CAPTURE_FILE_METHODS.contains(call.method) -> inlineCapturedNegativeBytes(value)
-                    call.method == CameraMethod.POLL_PREVIEW_FRAME -> materializePreviewRgbBytes(value)
-                    else -> value
+                try {
+                    outcomeRef.compareAndSet(null, TetherCallOutcome.Success(value))
+                } finally {
+                    latch.countDown()
                 }
-                envelopeRef.set(codec.encodeSuccessEnvelope(materialized))
-                latch.countDown()
             }
 
             override fun error(code: String, message: String?, details: Any?) {
-                envelopeRef.set(codec.encodeErrorEnvelope(code, message, details))
-                latch.countDown()
+                try {
+                    outcomeRef.compareAndSet(null, TetherCallOutcome.Error(code, message, details))
+                } finally {
+                    latch.countDown()
+                }
             }
 
             override fun notImplemented() {
-                envelopeRef.set(
-                    codec.encodeErrorEnvelope(
-                        CameraErrorCode.INVALID_ARGUMENT,
-                        "Not implemented: ${call.method}",
-                        null,
-                    ),
-                )
-                latch.countDown()
+                try {
+                    outcomeRef.compareAndSet(null, TetherCallOutcome.NotImplemented)
+                } finally {
+                    latch.countDown()
+                }
             }
         }
         return try {
-            plugin.onMethodCall(call, result)
+            val posted = mainHandler.post {
+                try {
+                    plugin.onMethodCall(call, result)
+                } catch (err: Throwable) {
+                    outcomeRef.compareAndSet(
+                        null,
+                        TetherCallOutcome.Error(CameraErrorCode.CAPTURE_FAILED, err.message, null),
+                    )
+                    latch.countDown()
+                }
+            }
+            if (!posted) {
+                return codec.encodeErrorEnvelope(
+                    CameraErrorCode.CAMERA_NOT_ACTIVE,
+                    "Main looper unavailable for USB tether call: ${call.method}",
+                    null,
+                )
+            }
             if (!latch.await(CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
                 codec.encodeErrorEnvelope(
                     CameraErrorCode.CAPTURE_TIMEOUT,
@@ -212,7 +255,16 @@ internal class AdbTetherCameraServer(
                     null,
                 )
             } else {
-                envelopeRef.get() ?: codec.encodeSuccessEnvelope(null)
+                when (val outcome = outcomeRef.get()) {
+                    is TetherCallOutcome.Success -> encodeSuccessOutcome(codec, call.method, outcome.value)
+                    is TetherCallOutcome.Error -> codec.encodeErrorEnvelope(outcome.code, outcome.message, outcome.details)
+                    TetherCallOutcome.NotImplemented -> codec.encodeErrorEnvelope(
+                        CameraErrorCode.INVALID_ARGUMENT,
+                        "Not implemented: ${call.method}",
+                        null,
+                    )
+                    null -> codec.encodeSuccessEnvelope(null)
+                }
             }
         } catch (err: Exception) {
             Log.w(TAG, "USB tether call ${call.method} failed: ${err.message}")
@@ -220,7 +272,27 @@ internal class AdbTetherCameraServer(
         }
     }
 
-    private fun inlineCapturedNegativeBytes(raw: Any?): Any? {
+    private fun encodeSuccessOutcome(
+        codec: StandardMethodCodec,
+        method: String,
+        raw: Any?,
+    ): ByteBuffer {
+        val filesToDelete = ArrayList<File>()
+        val materialized = when {
+            CAPTURE_FILE_METHODS.contains(method) -> inlineCapturedNegativeBytes(raw, filesToDelete)
+            method == CameraMethod.POLL_PREVIEW_FRAME -> materializePreviewRgbBytes(raw)
+            else -> raw
+        }
+        val encoded = codec.encodeSuccessEnvelope(materialized)
+        for (file in filesToDelete) {
+            if (!file.delete()) {
+                Log.d(TAG, "Temp tether negative kept: ${file.name}")
+            }
+        }
+        return encoded
+    }
+
+    private fun inlineCapturedNegativeBytes(raw: Any?, filesToDelete: MutableList<File>): Any? {
         val payload = raw as? Map<*, *> ?: return raw
         val negatives = payload[CameraKey.NEGATIVES] as? List<*> ?: return raw
         val inlined = negatives.map { item ->
@@ -229,9 +301,7 @@ internal class AdbTetherCameraServer(
             val file = File(path)
             if (!file.isFile) return@map item
             val bytes = file.readBytes()
-            if (!file.delete()) {
-                Log.d(TAG, "Temp tether negative kept: ${file.name}")
-            }
+            filesToDelete.add(file)
             val copy = LinkedHashMap<String, Any?>(neg.size + 1)
             for ((k, v) in neg) {
                 if (k is String && k != CameraKey.PATH) {
@@ -263,6 +333,7 @@ internal class AdbTetherCameraServer(
         internal const val TETHER_FILE_NAME_KEY = "tetherFileName"
         private const val ACCEPT_THREAD_NAME = "filmic-usb-tether-accept"
         private const val CLIENT_THREAD_NAME = "filmic-usb-tether-client"
+        private const val MAX_TETHER_CLIENTS = 4
         private const val IO_BUFFER_BYTES = 65_536
         private const val MAX_REQUEST_BYTES = 1_048_576
         private const val CALL_TIMEOUT_MS = 25_000L

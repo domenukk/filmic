@@ -1,7 +1,56 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 
+import '../core/constants/string_constants.dart';
+import '../core/utils/error_sanitizer.dart';
 import 'filmic_recipe_io_service.dart';
+
+/// Selected binary file payload returned by [PhotoImportService].
+@immutable
+final class PickedFilePayload {
+  const PickedFilePayload({required this.bytes, required this.name});
+
+  final Uint8List bytes;
+  final String name;
+}
+
+/// Selected photo, RAW, or video media item returned by [PhotoImportService].
+@immutable
+final class PickedMediaPayload {
+  const PickedMediaPayload({
+    required this.name,
+    this.bytes,
+    this.path,
+  });
+
+  final Uint8List? bytes;
+  final String? path;
+  final String name;
+}
+
+/// Typed outcome of prompting the system/browser file picker.
+sealed class MediaPickResult<T> {
+  const MediaPickResult();
+}
+
+/// The user selected a readable file or media item.
+final class MediaPickSelected<T> extends MediaPickResult<T> {
+  const MediaPickSelected(this.value);
+
+  final T value;
+}
+
+/// The user dismissed the file picker without choosing an item.
+final class MediaPickCancelled<T> extends MediaPickResult<T> {
+  const MediaPickCancelled();
+}
+
+/// The picker failed or returned an unreadable or unsupported selection.
+final class MediaPickFailed<T> extends MediaPickResult<T> {
+  const MediaPickFailed(this.reason);
+
+  final String reason;
+}
 
 /// Service for prompting the native system file picker to select RAW and image files.
 class PhotoImportService {
@@ -104,8 +153,9 @@ class PhotoImportService {
       isRawFileName(fileName) ||
       FilmicRecipeIoService.isRawContainerBytes(bytes);
 
-  /// Prompts the system/browser file picker for [allowedExtensions] and returns `(bytes, name)`.
-  Future<({Uint8List bytes, String name})?> pickFileWithExtensions({
+  /// Prompts the system/browser file picker for [allowedExtensions] and returns
+  /// a typed [MediaPickResult] distinguishing selection, cancellation, and failure.
+  Future<MediaPickResult<PickedFilePayload>> pickFileWithExtensionsResult({
     required List<String> allowedExtensions,
     FilmicRecipeIoService? recipeIo,
   }) async {
@@ -115,20 +165,50 @@ class PhotoImportService {
         allowedExtensions: allowedExtensions,
       );
       if (file == null) {
-        return null;
+        return const MediaPickCancelled<PickedFilePayload>();
       }
       var bytes = await file.readAsBytes();
-      if (bytes.isEmpty && !kIsWeb && recipeIo != null && file.path != null) {
-        bytes = recipeIo.readBinaryFile(file.path!);
+      final nativePath = !kIsWeb ? file.path?.trim() : null;
+      if (bytes.isEmpty &&
+          recipeIo != null &&
+          nativePath != null &&
+          nativePath.isNotEmpty) {
+        bytes = recipeIo.readBinaryFile(nativePath);
       }
       if (bytes.isNotEmpty) {
-        return (bytes: bytes, name: file.name);
+        return MediaPickSelected<PickedFilePayload>(
+          PickedFilePayload(bytes: bytes, name: file.name),
+        );
       }
-      return null;
+      return const MediaPickFailed<PickedFilePayload>(
+        StringConstants.importFileEmptyError,
+      );
     } on Object catch (err) {
       debugPrint('PhotoImportService.pickFileWithExtensions error: $err');
-      return null;
+      return MediaPickFailed<PickedFilePayload>(
+        FilmicErrorSanitizer.sanitize(err),
+      );
     }
+  }
+
+  /// Prompts the system/browser file picker for [allowedExtensions] and returns `(bytes, name)`.
+  Future<({Uint8List bytes, String name})?> pickFileWithExtensions({
+    required List<String> allowedExtensions,
+    FilmicRecipeIoService? recipeIo,
+  }) async {
+    final result = await pickFileWithExtensionsResult(
+      allowedExtensions: allowedExtensions,
+      recipeIo: recipeIo,
+    );
+    return switch (result) {
+      MediaPickSelected<PickedFilePayload>(:final value) => (
+          bytes: value.bytes,
+          name: value.name,
+        ),
+      MediaPickCancelled<PickedFilePayload>() ||
+      MediaPickFailed<PickedFilePayload>() =>
+        null,
+    };
   }
 
   /// Prompts the system file picker and returns the selected photo/RAW file's bytes and filename.
@@ -140,10 +220,11 @@ class PhotoImportService {
         recipeIo: recipeIo,
       );
 
-  /// Prompts the unified media picker (RAW, photos, and `.mp4`/`.mov`/`.m4v` videos).
-  /// On native I/O hosts, video selections return `path` without loading multi-hundred-MB
-  /// clips into RAM; photos/RAWs (and Web files) return `bytes`.
-  Future<({Uint8List? bytes, String? path, String name})?> pickMedia({
+  /// Prompts the unified media picker (RAW, photos, and `.mp4`/`.mov`/`.m4v` videos)
+  /// and returns a typed [MediaPickResult] distinguishing selection, cancellation,
+  /// and failure. On native I/O hosts, video selections must provide a non-empty
+  /// filesystem `path` so multi-hundred-MB clips are never read into RAM.
+  Future<MediaPickResult<PickedMediaPayload>> pickMediaResult({
     FilmicRecipeIoService? recipeIo,
   }) async {
     try {
@@ -152,25 +233,58 @@ class PhotoImportService {
         allowedExtensions: supportedMediaExtensions,
       );
       if (file == null) {
-        return null;
+        return const MediaPickCancelled<PickedMediaPayload>();
       }
       final nativePath = !kIsWeb ? file.path?.trim() : null;
-      if (isVideoFileName(file.name) &&
-          nativePath != null &&
-          nativePath.isNotEmpty) {
-        return (bytes: null, path: nativePath, name: file.name);
+      if (isVideoFileName(file.name) && !kIsWeb) {
+        if (nativePath == null || nativePath.isEmpty) {
+          return const MediaPickFailed<PickedMediaPayload>(
+            StringConstants.importVideoMissingPathError,
+          );
+        }
+        return MediaPickSelected<PickedMediaPayload>(
+          PickedMediaPayload(path: nativePath, name: file.name),
+        );
       }
       var bytes = await file.readAsBytes();
-      if (bytes.isEmpty && !kIsWeb && recipeIo != null && nativePath != null) {
+      if (bytes.isEmpty &&
+          recipeIo != null &&
+          nativePath != null &&
+          nativePath.isNotEmpty) {
         bytes = recipeIo.readBinaryFile(nativePath);
       }
       if (bytes.isNotEmpty) {
-        return (bytes: bytes, path: nativePath, name: file.name);
+        return MediaPickSelected<PickedMediaPayload>(
+          PickedMediaPayload(bytes: bytes, path: nativePath, name: file.name),
+        );
       }
-      return null;
+      return const MediaPickFailed<PickedMediaPayload>(
+        StringConstants.importFileEmptyError,
+      );
     } on Object catch (err) {
       debugPrint('PhotoImportService.pickMedia error: $err');
-      return null;
+      return MediaPickFailed<PickedMediaPayload>(
+        FilmicErrorSanitizer.sanitize(err),
+      );
     }
+  }
+
+  /// Prompts the unified media picker (RAW, photos, and `.mp4`/`.mov`/`.m4v` videos).
+  /// On native I/O hosts, video selections return `path` without loading multi-hundred-MB
+  /// clips into RAM; photos/RAWs (and Web files) return `bytes`.
+  Future<({Uint8List? bytes, String? path, String name})?> pickMedia({
+    FilmicRecipeIoService? recipeIo,
+  }) async {
+    final result = await pickMediaResult(recipeIo: recipeIo);
+    return switch (result) {
+      MediaPickSelected<PickedMediaPayload>(:final value) => (
+          bytes: value.bytes,
+          path: value.path,
+          name: value.name,
+        ),
+      MediaPickCancelled<PickedMediaPayload>() ||
+      MediaPickFailed<PickedMediaPayload>() =>
+        null,
+    };
   }
 }

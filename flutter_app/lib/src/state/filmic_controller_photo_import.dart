@@ -687,10 +687,20 @@ extension FilmicStudioControllerPhotoImportX on FilmicStudioController {
   /// Prompts the system file picker to select a RAW, image, or video
   /// (`.mp4`/`.mov`/`.m4v`) and imports it directly into the Darkroom roll.
   Future<bool> pickAndImportExternalPhoto({bool openInFilmLab = false}) async {
-    final picked =
-        await const PhotoImportService().pickMedia(recipeIo: _recipeIo);
-    if (picked == null) {
+    final result =
+        await const PhotoImportService().pickMediaResult(recipeIo: _recipeIo);
+    if (_session == null) {
       return false;
+    }
+    final PickedMediaPayload picked;
+    switch (result) {
+      case MediaPickCancelled<PickedMediaPayload>():
+        return false;
+      case MediaPickFailed<PickedMediaPayload>(:final reason):
+        _failCaptureWithMessage(_currentState, reason);
+        return false;
+      case MediaPickSelected<PickedMediaPayload>(:final value):
+        picked = value;
     }
     if (PhotoImportService.isVideoFileName(picked.name)) {
       if (picked.path != null && picked.path!.isNotEmpty) {

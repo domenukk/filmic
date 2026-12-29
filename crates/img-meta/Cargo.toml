@@ -32,5 +32,4 @@ jpeg-encoder = { workspace = true }
 kamadak-exif = "0.6.2"
 matroska-demuxer = "0.8.2"
 png = "0.18.1"
-rawloader = "0.37.2"
 tiff = "0.11.3"

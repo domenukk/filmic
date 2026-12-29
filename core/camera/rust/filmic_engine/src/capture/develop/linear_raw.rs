@@ -19,6 +19,7 @@ use crate::{
             OutputResolution, PREVIEW_LONG_EDGE_PX, fit_long_edge, fit_pixel_budget,
             plan_finishing,
         },
+        image_ops::load_image_from_memory_with_format_bounded,
         transform::{PixelRect, PixelSize, TiffOrientation, orient_region},
     },
     color_science::{
@@ -908,7 +909,7 @@ pub(crate) fn decode_tiff_rgb32f_plane(
     bytes: &[u8],
     raw_err: &CaptureError,
 ) -> Result<(Vec<[f32; RGB_CHANNELS]>, PixelSize), CaptureError> {
-    let img = image::load_from_memory_with_format(bytes, image::ImageFormat::Tiff).map_err(
+    let img = load_image_from_memory_with_format_bounded(bytes, image::ImageFormat::Tiff).map_err(
         |tiff_err| {
             CaptureError::new(
                 CaptureErrorKind::Decode,

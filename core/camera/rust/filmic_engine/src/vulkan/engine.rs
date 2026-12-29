@@ -2,7 +2,8 @@ use ash::{Entry, Instance, vk};
 
 const APP_NAME: &std::ffi::CStr = c"FilmicHeadless";
 const ENGINE_NAME: &std::ffi::CStr = c"VulkanEngine";
-const API_VERSION: u32 = vk::make_api_version(0, 1, 1, 0);
+/// Minimum Vulkan API version required across compute and preview paths (`1.1.0`).
+pub const API_VERSION: u32 = vk::make_api_version(0, 1, 1, 0);
 
 /// The core graphics context for the Filmic camera.
 /// Capable of initializing identically on Android's Surface and Linux's headless compute modes.
@@ -119,6 +120,15 @@ impl VulkanEngine {
 
         for dev in physical_devices {
             let props = Self::get_physical_device_properties(&self.instance, dev);
+            if props.api_version < API_VERSION {
+                log::debug!(
+                    "Skipping Vulkan physical device with unsupported API version {}.{}.{}",
+                    vk::api_version_major(props.api_version),
+                    vk::api_version_minor(props.api_version),
+                    vk::api_version_patch(props.api_version),
+                );
+                continue;
+            }
             let name_str = Self::parse_device_name(&props)?;
 
             if props.device_type == vk::PhysicalDeviceType::DISCRETE_GPU
@@ -130,7 +140,7 @@ impl VulkanEngine {
             fallback = Some((dev, name_str));
         }
 
-        fallback.ok_or_else(|| "No Vulkan physical devices exist locally!".into())
+        fallback.ok_or_else(|| "No Vulkan 1.1+ physical devices exist locally!".into())
     }
 }
 

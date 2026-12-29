@@ -42,6 +42,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 tiff = { workspace = true }
 flate2 = { workspace = true }
+flashraw = { workspace = true }
 bytemuck = { workspace = true, features = ["derive"] }
 fast_image_resize = "6.2.0"
 wide = { workspace = true }
@@ -59,8 +60,8 @@ yuv-log = { workspace = true }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ash = { workspace = true }
 clap_complete = { version = "4.6", optional = true }
+flashraw = { workspace = true, features = ["rayon"] }
 image = { workspace = true, features = ["rayon"] }
-rawler = "0.8.0"
 rayon = "1.12.0"
 
 [target.'cfg(any(target_os = "macos", target_os = "ios", target_os = "windows"))'.dependencies]
@@ -79,7 +80,6 @@ bayer = { version = "0.1.5", features = ["rayon"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 gpu-compute = { workspace = true, features = ["wgpu", "half"] }
-rawloader = "0.37.2"
 wgpu = { workspace = true }
 half = "2.7.1"
 wasm-bindgen = "=0.2.130"
@@ -105,7 +105,6 @@ wgsl-tmpl = { workspace = true }
 futures = { workspace = true }
 jpeg-encoder = { workspace = true }
 naga = { workspace = true, features = ["wgsl-in", "spv-out"] }
-rawloader = "0.37.2"
 tempfile = { workspace = true }
 kamadak-exif = "0.6.2"
 

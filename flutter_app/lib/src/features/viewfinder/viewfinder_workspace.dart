@@ -392,9 +392,16 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
     }
   }
 
+  static bool _isRecordingBlockingBack(RecordingState recordingState) =>
+      recordingState is RecordingActive ||
+      recordingState is RecordingArming ||
+      recordingState is RecordingFinalizing;
+
   bool _canPopViewfinder(FilmicStudioState studioState) {
     final hud = studioState.focusExposureHud;
-    return hud.activeLoupe == FocusLoupeMagnification.off &&
+    return !_isRecordingBlockingBack(studioState.recordingState) &&
+        studioState.captureStatus is! CaptureStatusInProgress &&
+        hud.activeLoupe == FocusLoupeMagnification.off &&
         !studioState.showLiveScopes &&
         !studioState.showManualDials &&
         !_showToolsBar &&
@@ -410,6 +417,10 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
     FilmicStudioState studioState,
     FilmicStudioController controller,
   ) {
+    if (studioState.captureStatus is CaptureStatusInProgress &&
+        controller.cancelSelfTimer()) {
+      return;
+    }
     final hud = studioState.focusExposureHud;
     if (hud.activeLoupe != FocusLoupeMagnification.off) {
       controller.endManualFocusGesture();
@@ -429,6 +440,11 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
       controller.toggleSplitCompare();
     } else if (hud.focusReticleNormalized != null || hud.aeAfLocked) {
       unawaited(controller.clearTapFocusReticle());
+    } else if (studioState.recordingState is RecordingActive) {
+      unawaited(controller.stopVideoCapture());
+    } else if (studioState.recordingState is RecordingArming ||
+        studioState.recordingState is RecordingFinalizing) {
+      return;
     }
   }
 

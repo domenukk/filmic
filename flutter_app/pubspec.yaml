@@ -32,6 +32,7 @@ flutter:
   assets:
     - assets/fonts/Roboto/LICENSE.txt
     - assets/fonts/Roboto_Mono/LICENSE.txt
+    - assets/licenses/THIRD_PARTY_LICENSES.txt
   fonts:
     - family: Roboto Mono
       fonts:

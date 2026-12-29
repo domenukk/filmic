@@ -2,6 +2,7 @@ package co.dmnk.filmic
 
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.hardware.display.DisplayManager
 import android.os.Build
@@ -27,6 +28,7 @@ class MainActivity : FlutterActivity() {
     private var externalMediaImportChannel: ExternalMediaImportChannel? = null
     private var usbTetherServer: AdbTetherCameraServer? = null
     private var displayListener: DisplayManager.DisplayListener? = null
+    private var flutterRenderView: View? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val keepScreenOnController = ForegroundKeepScreenOnController(
         scheduleIdleCheck = { delayMs, task ->
@@ -56,7 +58,8 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun maybeStartUsbTetherServer(candidate: Intent?) {
-        if (!AdbTetherCameraServer.isRequestedByIntent(candidate)) {
+        val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (!isDebuggable || !AdbTetherCameraServer.isRequestedByIntent(candidate)) {
             return
         }
         val server = usbTetherServer ?: AdbTetherCameraServer { hardwareCameraPlugin }.also {
@@ -66,25 +69,19 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun disableDefaultSystemFocusHighlight() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            return
-        }
-        val decorRoot = window?.decorView ?: return
-        disableDefaultFocusHighlightOnViewTree(decorRoot)
-        val contentRoot = findViewById<View>(android.R.id.content)
-        if (contentRoot != null && contentRoot.parent == null) {
-            disableDefaultFocusHighlightOnViewTree(contentRoot)
-        }
+        flutterRenderView?.let(::disableDefaultFocusHighlightOnView)
     }
 
     override fun onFlutterSurfaceViewCreated(flutterSurfaceView: FlutterSurfaceView) {
         super.onFlutterSurfaceViewCreated(flutterSurfaceView)
-        disableDefaultFocusHighlightOnViewTree(flutterSurfaceView)
+        flutterRenderView = flutterSurfaceView
+        disableDefaultFocusHighlightOnView(flutterSurfaceView)
     }
 
     override fun onFlutterTextureViewCreated(flutterTextureView: FlutterTextureView) {
         super.onFlutterTextureViewCreated(flutterTextureView)
-        disableDefaultFocusHighlightOnViewTree(flutterTextureView)
+        flutterRenderView = flutterTextureView
+        disableDefaultFocusHighlightOnView(flutterTextureView)
     }
 
     private fun configureEdgeToEdgeSystemBars() {
@@ -115,10 +112,6 @@ class MainActivity : FlutterActivity() {
         disableDefaultSystemFocusHighlight()
         applyDeviceOrientationPolicy(resources.configuration)
         registerFoldableDisplayListener()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(true)
-            setTurnScreenOn(true)
-        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -133,12 +126,20 @@ class MainActivity : FlutterActivity() {
             override fun onDisplayAdded(displayId: Int) = Unit
             override fun onDisplayRemoved(displayId: Int) = Unit
             override fun onDisplayChanged(displayId: Int) {
+                val currentDisplayId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    display?.displayId
+                } else {
+                    null
+                }
+                if (currentDisplayId != null && displayId != currentDisplayId) {
+                    return
+                }
                 applyDeviceOrientationPolicy(resources.configuration)
                 hardwareCameraPlugin?.onDisplayOrConfigurationChanged()
             }
         }
         displayListener = listener
-        displayManager.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
+        displayManager.registerDisplayListener(listener, mainHandler)
     }
 
     private fun unregisterFoldableDisplayListener() {
@@ -207,6 +208,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        flutterRenderView = null
         usbTetherServer?.close()
         usbTetherServer = null
         externalMediaImportChannel?.detach()
@@ -246,6 +248,8 @@ class MainActivity : FlutterActivity() {
 
     override fun onStop() {
         keepScreenOnController.onPausedOrStopped()
+        usbTetherServer?.close()
+        usbTetherServer = null
         hardwareCameraPlugin?.onStop()
         super.onStop()
     }
@@ -253,6 +257,7 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         keepScreenOnController.onPausedOrStopped()
         unregisterFoldableDisplayListener()
+        flutterRenderView = null
         usbTetherServer?.close()
         usbTetherServer = null
         externalMediaImportChannel?.detach()
@@ -289,20 +294,9 @@ class MainActivity : FlutterActivity() {
             fun isViewGroup(node: N): Boolean
             fun childCount(group: N): Int
             fun childAt(group: N, index: Int): N?
-            fun attachHierarchyListener(group: N, onChildAdded: (N) -> Unit)
         }
 
         private object AndroidViewFocusHighlightAdapter : FocusHighlightTreeAdapter<View> {
-            private val hierarchyListener = object : ViewGroup.OnHierarchyChangeListener {
-                override fun onChildViewAdded(parent: View?, child: View?) {
-                    if (child != null) {
-                        disableDefaultFocusHighlightOnViewTree(child)
-                    }
-                }
-
-                override fun onChildViewRemoved(parent: View?, child: View?) = Unit
-            }
-
             override fun disableFocusHighlight(node: View) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     node.defaultFocusHighlightEnabled = false
@@ -314,9 +308,11 @@ class MainActivity : FlutterActivity() {
             override fun childCount(group: View): Int = (group as ViewGroup).childCount
 
             override fun childAt(group: View, index: Int): View? = (group as ViewGroup).getChildAt(index)
+        }
 
-            override fun attachHierarchyListener(group: View, onChildAdded: (View) -> Unit) {
-                (group as ViewGroup).setOnHierarchyChangeListener(hierarchyListener)
+        internal fun disableDefaultFocusHighlightOnView(view: View) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                view.defaultFocusHighlightEnabled = false
             }
         }
 
@@ -345,9 +341,6 @@ class MainActivity : FlutterActivity() {
         ) {
             adapter.disableFocusHighlight(node)
             if (adapter.isViewGroup(node)) {
-                adapter.attachHierarchyListener(node) { addedChild ->
-                    visitFocusHighlightNode(addedChild, adapter)
-                }
                 val count = adapter.childCount(node)
                 for (index in 0 until count) {
                     val child = adapter.childAt(node, index)

@@ -149,6 +149,9 @@ abstract final class FilmicSettingsKeys {
       Key('settings_keyboard_shortcuts_button');
   static const Key settingsOpenSourceLicensesButton =
       Key('settings_open_source_licenses_button');
+  static const Key settingsPrivacyPolicyButton =
+      Key('settings_privacy_policy_button');
+  static const Key settingsSupportButton = Key('settings_support_button');
   static Key tabletShutterPlacement(String placementName) =>
       Key('tablet_shutter_placement_$placementName');
 }

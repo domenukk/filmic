@@ -28,13 +28,14 @@ const V0_TIMESTAMPS_LEN: u64 = 8;
 const V1_TIMESTAMPS_LEN: u64 = 16;
 const HDLR_FIXED_PREFIX_LEN: u64 = 12; // version/flags(4) + pre_defined/component_type(4) + handler_type(4)
 const HDLR_MIN_PAYLOAD_LEN: u64 = 24;
-const STSD_HEADER_LEN: u64 = 8; // version/flags(4) + entry_count(4)
+pub(super) const STSD_HEADER_LEN: u64 = 8; // version/flags(4) + entry_count(4)
 const VISUAL_SAMPLE_ENTRY_MIN_PAYLOAD: u64 = 78;
 const VISUAL_COMPRESSOR_NAME_OFFSET: u64 = 42;
 const VISUAL_COMPRESSOR_NAME_LEN: usize = 32;
-const MAX_STSD_ENTRIES: u32 = 256;
+pub(super) const MAX_STSD_ENTRIES: u32 = 256;
 pub(super) const MAX_BOX_DEPTH: usize = 12;
 const MAX_SAMPLE_TABLE_ENTRIES: usize = 2_000_000;
+const TABLE_READ_CHUNK_BYTES: usize = 64 * 1024;
 const FREE_FOURCC: [u8; 4] = *b"free";
 
 #[derive(Clone, Copy)]
@@ -59,16 +60,40 @@ impl BoxHeader {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct ByteRange {
     pub(super) start: u64,
     pub(super) end: u64,
 }
 
-impl ByteRange {
-    pub(super) const fn overlaps(self, other: Self) -> bool {
-        self.start < other.end && other.start < self.end
+/// Sorts `ranges` by `(start, end)` and merges overlapping or adjacent non-empty spans in place.
+pub(super) fn sort_and_merge_ranges(ranges: &mut Vec<ByteRange>) {
+    ranges.retain(|r| r.start < r.end);
+    if ranges.len() <= 1 {
+        return;
     }
+    ranges.sort_unstable_by_key(|r| (r.start, r.end));
+    let mut write = 0_usize;
+    for read in 1..ranges.len() {
+        let next = ranges[read];
+        if next.start <= ranges[write].end {
+            ranges[write].end = ranges[write].end.max(next.end);
+        } else {
+            write += 1;
+            ranges[write] = next;
+        }
+    }
+    ranges.truncate(write + 1);
+}
+
+/// Returns `true` if `target` overlaps any span in `sorted_merged` (which must be sorted and
+/// disjoint, as produced by [`sort_and_merge_ranges`]).
+pub(super) fn ranges_overlap_sorted(sorted_merged: &[ByteRange], target: ByteRange) -> bool {
+    if target.start >= target.end || sorted_merged.is_empty() {
+        return false;
+    }
+    let idx = sorted_merged.partition_point(|r| r.end <= target.start);
+    sorted_merged.get(idx).is_some_and(|r| r.start < target.end)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -181,7 +206,7 @@ pub(super) fn read_box_header<S: Read + Seek>(
     }
 }
 
-fn find_child_box<S: Read + Seek>(
+pub(super) fn find_child_box<S: Read + Seek>(
     stream: &mut S,
     start: u64,
     end: u64,
@@ -249,6 +274,38 @@ fn read_be_u32_count<S: Read + Seek>(
     Ok(count)
 }
 
+fn read_chunked_records<S: Read + Seek>(
+    stream: &mut S,
+    offset: u64,
+    count: usize,
+    record_bytes: usize,
+    mut on_record: impl FnMut(&[u8]),
+) -> Result<(), ImgMetaError> {
+    if count == 0 {
+        return Ok(());
+    }
+    stream
+        .seek(SeekFrom::Start(offset))
+        .map_err(|e| ImgMetaError::Io(e.to_string()))?;
+    let records_per_chunk = (TABLE_READ_CHUNK_BYTES / record_bytes).max(1);
+    let mut buf = vec![0_u8; records_per_chunk * record_bytes];
+    let mut remaining = count;
+    let mut cur_off = offset;
+    while remaining > 0 {
+        let take = remaining.min(records_per_chunk);
+        let byte_len = take * record_bytes;
+        stream.read_exact(&mut buf[..byte_len]).map_err(|e| {
+            ImgMetaError::MalformedContainer(format!("truncated table read at {cur_off}: {e}"))
+        })?;
+        for rec in buf[..byte_len].chunks_exact(record_bytes) {
+            on_record(rec);
+        }
+        remaining -= take;
+        cur_off = cur_off.saturating_add(byte_len as u64);
+    }
+    Ok(())
+}
+
 fn parse_stbl_sample_tables<S: Read + Seek>(
     stream: &mut S,
     stbl: BoxHeader,
@@ -268,33 +325,40 @@ fn parse_stbl_sample_tables<S: Read + Seek>(
         match &hdr.fourcc {
             b"stco" if plen >= 8 => {
                 let count = read_be_u32_count(stream, base + 4, 4, plen - 8, "stco")?;
-                tables.chunk_offsets.reserve(count);
-                for i in 0..count {
-                    let mut ob = [0_u8; 4];
-                    read_exact_at(stream, base + 8 + (i as u64) * 4, &mut ob)?;
-                    tables.chunk_offsets.push(u64::from(u32::from_be_bytes(ob)));
-                }
+                tables
+                    .chunk_offsets
+                    .try_reserve_exact(count)
+                    .map_err(|_| ImgMetaError::PayloadLimit("stco allocation failed".into()))?;
+                read_chunked_records(stream, base + 8, count, 4, |rec| {
+                    tables.chunk_offsets.push(u64::from(u32::from_be_bytes([
+                        rec[0], rec[1], rec[2], rec[3],
+                    ])));
+                })?;
             }
             b"co64" if plen >= 8 => {
                 let count = read_be_u32_count(stream, base + 4, 8, plen - 8, "co64")?;
-                tables.chunk_offsets.reserve(count);
-                for i in 0..count {
-                    let mut ob = [0_u8; 8];
-                    read_exact_at(stream, base + 8 + (i as u64) * 8, &mut ob)?;
-                    tables.chunk_offsets.push(u64::from_be_bytes(ob));
-                }
+                tables
+                    .chunk_offsets
+                    .try_reserve_exact(count)
+                    .map_err(|_| ImgMetaError::PayloadLimit("co64 allocation failed".into()))?;
+                read_chunked_records(stream, base + 8, count, 8, |rec| {
+                    tables.chunk_offsets.push(u64::from_be_bytes([
+                        rec[0], rec[1], rec[2], rec[3], rec[4], rec[5], rec[6], rec[7],
+                    ]));
+                })?;
             }
             b"stsc" if plen >= 8 => {
                 let count = read_be_u32_count(stream, base + 4, 12, plen - 8, "stsc")?;
-                tables.stsc_entries.reserve(count);
-                for i in 0..count {
-                    let mut eb = [0_u8; 8];
-                    read_exact_at(stream, base + 8 + (i as u64) * 12, &mut eb)?;
+                tables
+                    .stsc_entries
+                    .try_reserve_exact(count)
+                    .map_err(|_| ImgMetaError::PayloadLimit("stsc allocation failed".into()))?;
+                read_chunked_records(stream, base + 8, count, 12, |rec| {
                     tables.stsc_entries.push((
-                        u32::from_be_bytes([eb[0], eb[1], eb[2], eb[3]]),
-                        u32::from_be_bytes([eb[4], eb[5], eb[6], eb[7]]),
+                        u32::from_be_bytes([rec[0], rec[1], rec[2], rec[3]]),
+                        u32::from_be_bytes([rec[4], rec[5], rec[6], rec[7]]),
                     ));
-                }
+                })?;
             }
             b"stsz" if plen >= 12 => {
                 let mut hb = [0_u8; 8];
@@ -310,12 +374,15 @@ fn parse_stbl_sample_tables<S: Read + Seek>(
                 }
                 if tables.constant_sample_size == 0 {
                     let count = read_be_u32_count(stream, base + 8, 4, plen - 12, "stsz")?;
-                    tables.sample_sizes.reserve(count);
-                    for i in 0..count {
-                        let mut sb = [0_u8; 4];
-                        read_exact_at(stream, base + 12 + (i as u64) * 4, &mut sb)?;
-                        tables.sample_sizes.push(u64::from(u32::from_be_bytes(sb)));
-                    }
+                    tables
+                        .sample_sizes
+                        .try_reserve_exact(count)
+                        .map_err(|_| ImgMetaError::PayloadLimit("stsz allocation failed".into()))?;
+                    read_chunked_records(stream, base + 12, count, 4, |rec| {
+                        tables.sample_sizes.push(u64::from(u32::from_be_bytes([
+                            rec[0], rec[1], rec[2], rec[3],
+                        ])));
+                    })?;
                 }
             }
             _ => {}
@@ -424,6 +491,8 @@ pub(super) fn collect_top_level_mdat_and_protected_tracks<S: Read + Seek>(
             mc = child.end_offset();
         }
     }
+    sort_and_merge_ranges(&mut mdat_ranges);
+    sort_and_merge_ranges(&mut protected_media);
     Ok((mdat_ranges, protected_media))
 }
 
@@ -491,6 +560,38 @@ const fn is_visual_sample_entry(fourcc: [u8; 4]) -> bool {
     )
 }
 
+const fn is_allowed_stbl_opaque_child(fourcc: [u8; 4]) -> bool {
+    matches!(
+        &fourcc,
+        b"stts"
+            | b"ctts"
+            | b"cslg"
+            | b"stsc"
+            | b"stsz"
+            | b"stz2"
+            | b"stco"
+            | b"co64"
+            | b"stss"
+            | b"stsh"
+            | b"padb"
+            | b"stdp"
+            | b"sdtp"
+            | b"sbgp"
+            | b"sgpd"
+            | b"subs"
+            | b"saiz"
+            | b"saio"
+            | b"stps"
+            | b"colr"
+            | b"mdcv"
+            | b"clli"
+            | b"pasp"
+            | b"clap"
+            | b"fiel"
+            | b"gama"
+    )
+}
+
 fn scrub_stbl_sample_descriptions<S: Read + Write + Seek>(
     stream: &mut S,
     stbl: BoxHeader,
@@ -498,27 +599,32 @@ fn scrub_stbl_sample_descriptions<S: Read + Write + Seek>(
     let mut cur = stbl.payload_offset();
     while cur < stbl.end_offset() {
         let hdr = read_box_header(stream, cur, stbl.end_offset())?;
-        if &hdr.fourcc == b"stsd" && hdr.payload_len() >= STSD_HEADER_LEN {
-            let mut count_bytes = [0_u8; 4];
-            read_exact_at(stream, hdr.payload_offset() + 4, &mut count_bytes)?;
-            let count = u32::from_be_bytes(count_bytes).min(MAX_STSD_ENTRIES);
-            let mut entry_cur = hdr.payload_offset() + STSD_HEADER_LEN;
-            for _ in 0..count {
-                if entry_cur >= hdr.end_offset() {
-                    break;
+        match &hdr.fourcc {
+            b"stsd" if hdr.payload_len() >= STSD_HEADER_LEN => {
+                let mut count_bytes = [0_u8; 4];
+                read_exact_at(stream, hdr.payload_offset() + 4, &mut count_bytes)?;
+                let count = u32::from_be_bytes(count_bytes).min(MAX_STSD_ENTRIES);
+                let mut entry_cur = hdr.payload_offset() + STSD_HEADER_LEN;
+                for _ in 0..count {
+                    if entry_cur >= hdr.end_offset() {
+                        break;
+                    }
+                    let entry = read_box_header(stream, entry_cur, hdr.end_offset())?;
+                    if is_visual_sample_entry(entry.fourcc)
+                        && entry.payload_len() >= VISUAL_SAMPLE_ENTRY_MIN_PAYLOAD
+                    {
+                        write_all_at(
+                            stream,
+                            entry.payload_offset() + VISUAL_COMPRESSOR_NAME_OFFSET,
+                            &[0_u8; VISUAL_COMPRESSOR_NAME_LEN],
+                        )?;
+                    }
+                    entry_cur = entry.end_offset();
                 }
-                let entry = read_box_header(stream, entry_cur, hdr.end_offset())?;
-                if is_visual_sample_entry(entry.fourcc)
-                    && entry.payload_len() >= VISUAL_SAMPLE_ENTRY_MIN_PAYLOAD
-                {
-                    write_all_at(
-                        stream,
-                        entry.payload_offset() + VISUAL_COMPRESSOR_NAME_OFFSET,
-                        &[0_u8; VISUAL_COMPRESSOR_NAME_LEN],
-                    )?;
-                }
-                entry_cur = entry.end_offset();
             }
+            b"free" | b"skip" | b"wide" => zero_payload_in_place(stream, hdr)?,
+            _ if is_allowed_stbl_opaque_child(hdr.fourcc) => {}
+            _ => convert_box_to_free(stream, hdr)?,
         }
         cur = hdr.end_offset();
     }
@@ -580,7 +686,7 @@ fn scrub_box_range<S: Read + Write + Seek>(
                     let mut meta_samples = Vec::new();
                     collect_track_sample_ranges(stream, hdr, mdat_ranges, &mut meta_samples)?;
                     for range in meta_samples {
-                        if !protected_media.iter().any(|p| p.overlaps(range)) {
+                        if !ranges_overlap_sorted(protected_media, range) {
                             stream
                                 .seek(SeekFrom::Start(range.start))
                                 .map_err(|e| ImgMetaError::Io(e.to_string()))?;
@@ -661,4 +767,41 @@ pub fn scrub_isobmff_bytes_for_share(bytes: &[u8]) -> Result<Vec<u8>, ImgMetaErr
     let mut cursor = Cursor::new(copy.as_mut_slice());
     scrub_isobmff_stream_in_place(&mut cursor)?;
     Ok(copy)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const fn range(start: u64, end: u64) -> ByteRange {
+        ByteRange { start, end }
+    }
+
+    #[test]
+    fn sort_and_merge_ranges_and_binary_search_overlap() {
+        let mut ranges = vec![
+            range(50, 60),
+            range(10, 20),
+            range(20, 30), // adjacent to [10, 20)
+            range(15, 25), // nested inside [10, 30)
+            range(40, 40), // empty -> dropped
+            range(80, 70), // inverted -> dropped
+            range(55, 65), // overlapping [50, 60)
+            range(100, 110),
+        ];
+        sort_and_merge_ranges(&mut ranges);
+        assert_eq!(ranges, vec![range(10, 30), range(50, 65), range(100, 110)]);
+
+        assert!(!ranges_overlap_sorted(&ranges, range(0, 10)));
+        assert!(ranges_overlap_sorted(&ranges, range(0, 11)));
+        assert!(ranges_overlap_sorted(&ranges, range(29, 40)));
+        assert!(!ranges_overlap_sorted(&ranges, range(30, 50)));
+        assert!(ranges_overlap_sorted(&ranges, range(49, 51)));
+        assert!(ranges_overlap_sorted(&ranges, range(64, 65)));
+        assert!(!ranges_overlap_sorted(&ranges, range(65, 100)));
+        assert!(ranges_overlap_sorted(&ranges, range(105, 120)));
+        assert!(!ranges_overlap_sorted(&ranges, range(110, 120)));
+        assert!(!ranges_overlap_sorted(&ranges, range(15, 15)));
+        assert!(!ranges_overlap_sorted(&[], range(0, 100)));
+    }
 }

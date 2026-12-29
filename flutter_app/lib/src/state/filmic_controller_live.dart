@@ -1,6 +1,7 @@
 part of 'filmic_controller.dart';
 
 const Duration _liveCameraRetryDelay = Duration(milliseconds: 220);
+const Duration _backgroundStopVideoTimeout = Duration(seconds: 5);
 const Duration _cameraSwitchAeWarmupWindow = Duration(milliseconds: 1500);
 const double _cameraSwitchBlackFrameMaxIre = 3.0;
 const int _minLiveStreamWarmupFrames = 4;
@@ -185,7 +186,8 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
   /// Handles Android/iOS/desktop app lifecycle transitions so backgrounding and
   /// resuming can never leave in-flight flags wedged or stall the frame pump.
   void handleAppLifecycleStateChanged(AppLifecycleState lifecycleState) {
-    if (_session == null) {
+    final session = _session;
+    if (session == null) {
       return;
     }
     switch (lifecycleState) {
@@ -218,8 +220,19 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
         _resetTransientPipelineFlags();
         EngineFrameStreamPump.pausedOffscreen = true;
         _stopPreviewSubscription();
-        if (_currentState.feedSourceMode ==
-            CameraFeedSourceMode.webOrDeviceCamera) {
+        final shouldDisableLiveCamera = _currentState.feedSourceMode ==
+            CameraFeedSourceMode.webOrDeviceCamera;
+        if (_isRecordingActiveOrArming) {
+          _isStoppingVideoForBackground = true;
+          unawaited(
+            _stopVideoRecordingAndDisableCameraOnBackground(
+              session: session,
+              disableLiveCamera: shouldDisableLiveCamera,
+            ),
+          );
+        } else if (shouldDisableLiveCamera &&
+            !_isStoppingVideoForBackground &&
+            _currentState.recordingState is! RecordingFinalizing) {
           _cameraService.disableLiveCamera();
           _hardwareActivePhysicalCameraId = null;
           _cameraReleasedInBackground = true;
@@ -230,20 +243,42 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
           );
         }
       case AppLifecycleState.resumed:
+        final wasBackgrounded = _isAppBackgrounded;
         _isAppBackgrounded = false;
         final wasLongAbsence = _prepareResumeAndCheckLongAbsence();
         _resetTransientPipelineFlags();
         if (_currentState.gpsTaggingMode == GpsTaggingMode.on &&
-            _currentState.gpsFixStatus != GpsFixStatus.denied &&
             _inFlightGpsPermissionEpoch == null) {
-          _syncGpsTrackingState();
+          if (_currentState.gpsFixStatus == GpsFixStatus.denied) {
+            unawaited(_recheckDeniedGpsPermissionOnResume(session));
+          } else {
+            _syncGpsTrackingState();
+          }
         }
         EngineFrameStreamPump.pausedOffscreen =
             _currentState.activeWorkspace != WorkspaceTab.viewfinder;
         _syncGpuViewfinder(null, _currentState);
-        final needsReconnect = _cameraReleasedInBackground ||
+        final wasReleased = _cameraReleasedInBackground;
+        final needsReconnect = wasReleased ||
             _currentState.liveCameraStatus is! LiveCameraStreaming;
         _cameraReleasedInBackground = false;
+        if (wasBackgrounded &&
+            !_isStoppingVideoForBackground &&
+            _isRecordingActiveOrArming &&
+            (wasReleased || !_cameraService.isRecordingVideo)) {
+          _videoRecordingTracker[this]?.cancelTimer();
+          _videoRecordingTracker[this] = null;
+          _cameraService.cancelActiveVideoRecording();
+          _setState(
+            _currentState.copyWith(recordingState: const RecordingIdle()),
+          );
+        }
+        if (wasBackgrounded &&
+            !_isStoppingVideoForBackground &&
+            !_isRecordingActiveOrArming &&
+            _currentState.recordingState is! RecordingFinalizing) {
+          unawaited(_reconcilePendingVideoRecordingOnResume(session));
+        }
         if (_currentState.feedSourceMode ==
             CameraFeedSourceMode.webOrDeviceCamera) {
           // `inactive` keeps the preview subscription, so a still-streaming
@@ -281,7 +316,34 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
     }
   }
 
+  Future<void> _stopVideoRecordingAndDisableCameraOnBackground({
+    required Object session,
+    required bool disableLiveCamera,
+  }) async {
+    try {
+      await stopVideoCapture().timeout(_backgroundStopVideoTimeout);
+    } on TimeoutException catch (err, st) {
+      debugPrint(
+        'FilmicStudioController: background stopVideoCapture timed out: $err\n$st',
+      );
+    } on Object catch (err, st) {
+      debugPrint(
+        'FilmicStudioController: background stopVideoCapture failed: $err\n$st',
+      );
+    } finally {
+      _isStoppingVideoForBackground = false;
+      if (disableLiveCamera &&
+          _isAppBackgrounded &&
+          identical(_session, session)) {
+        _cameraService.disableLiveCamera();
+        _hardwareActivePhysicalCameraId = null;
+        _cameraReleasedInBackground = true;
+      }
+    }
+  }
+
   void _resetTransientPipelineFlags() {
+    cancelSelfTimer();
     _deferredNativeZoomTimer?.cancel();
     _deferredNativeZoomTimer = null;
     _isDevelopingLiveFrame = false;

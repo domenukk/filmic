@@ -18,6 +18,8 @@ import '../../core/models/camera_state.dart';
 import '../../core/models/display_posture.dart';
 import '../../core/models/recipe_extensions.dart';
 import '../../core/theme/filmic_colors.dart';
+import '../../core/theme/filmic_theme.dart';
+import '../../core/utils/error_sanitizer.dart';
 import '../../core/widgets/filmic_concept_preview_renderer.dart';
 import '../../core/widgets/filmic_disclosure_and_toggle_widgets.dart';
 import '../../core/widgets/filmic_edge_fade_mask.dart';
@@ -97,7 +99,8 @@ class _PersistingScrollController extends ScrollController {
   }
 }
 
-class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace> {
+class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace>
+    with WidgetsBindingObserver {
   static const List<double> _controlsScrollFadeStops = <double>[
     0.0,
     0.03,
@@ -138,6 +141,7 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace> {
   bool _isChromeHidden = false;
   String? _loadingUngradedFrameId;
   String? _loadedUngradedFrameId;
+  String? _evictedUngradedFrameId;
   Uint8List? _loadedUngradedBmpBytes;
   String? _loadingFullResFrameId;
   String? _loadedFullResFrameId;
@@ -168,6 +172,7 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _studioController = ref.read(filmicStudioControllerProvider.notifier);
     filmLabChromeToggleSignal.addListener(_handleExternalChromeToggle);
     HardwareKeyboard.instance.addHandler(_handleHardwareKeyEvent);
@@ -192,7 +197,57 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace> {
   }
 
   @override
+  void didHaveMemoryPressure() {
+    super.didHaveMemoryPressure();
+    if (!mounted) {
+      return;
+    }
+    final studioState = ref.read(filmicStudioControllerProvider);
+    final selectedId = studioState.selectedCapture?.id;
+    final loupeActive =
+        studioState.focusExposureHud.darkroomOneToOneLoupeActive &&
+            studioState.filmLabGradesSelectedPhoto;
+    final wantsUngraded = studioState.filmLabGradesSelectedPhoto &&
+        (studioState.effectiveSplitCompareEnabled ||
+            studioState.holdingOriginalCompare);
+    var changed = false;
+    final prevFullRes = _loadedFullResBytes;
+    if (!loupeActive || _loadedFullResFrameId != selectedId) {
+      if (_loadingFullResFrameId != null ||
+          _loadedFullResFrameId != null ||
+          prevFullRes != null) {
+        _loadingFullResFrameId = null;
+        _loadedFullResFrameId = null;
+        _loadedFullResBytes = null;
+        if (prevFullRes != null) {
+          GaplessBmpImage.evict(prevFullRes);
+        }
+        changed = true;
+      }
+    }
+    final prevUngraded = _loadedUngradedBmpBytes;
+    if (!wantsUngraded || _loadedUngradedFrameId != selectedId) {
+      if (_loadingUngradedFrameId != null ||
+          _loadedUngradedFrameId != null ||
+          prevUngraded != null) {
+        _evictedUngradedFrameId = selectedId;
+        _loadingUngradedFrameId = null;
+        _loadedUngradedFrameId = null;
+        _loadedUngradedBmpBytes = null;
+        if (prevUngraded != null) {
+          GaplessBmpImage.evict(prevUngraded);
+        }
+        changed = true;
+      }
+    }
+    if (changed && mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     final prevFullRes = _loadedFullResBytes;
     _loadedFullResBytes = null;
     if (prevFullRes != null) {
@@ -414,6 +469,45 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<CameraCaptureStatus>(
+      filmicStudioControllerProvider.select((s) => s.captureStatus),
+      (previous, next) {
+        if (next is CaptureStatusFailed && next != previous) {
+          final messenger = ScaffoldMessenger.maybeOf(context);
+          if (messenger == null) {
+            return;
+          }
+          messenger.hideCurrentSnackBar();
+          final controller = ref.read(filmicStudioControllerProvider.notifier);
+          final snackBar = messenger.showSnackBar(
+            SnackBar(
+              backgroundColor: FilmicColors.safelightRedAccent,
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(
+                seconds: LayoutConstants.errorSnackBarDurationSeconds,
+              ),
+              content: Text(
+                FilmicErrorSanitizer.sanitize(next.errorMessage),
+                style: FilmicTheme.captionMonoStyle.copyWith(
+                  color: FilmicColors.silverHalidePrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          );
+          unawaited(
+            snackBar.closed.then((_) {
+              if (mounted) {
+                controller.clearFailedCaptureStatus();
+              }
+            }),
+          );
+        } else if (previous is CaptureStatusFailed &&
+            next is! CaptureStatusFailed) {
+          ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+        }
+      },
+    );
     ref.listen<Offset>(
       filmicStudioControllerProvider.select(
         (s) => s.focusExposureHud.darkroomLoupeNormalized,
@@ -451,8 +545,17 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace> {
         !selectedCapture.isDeveloping) {
       unawaited(controller.ensureCapturePreviewLoaded(selectedCapture.id));
     }
+    final wantsUngradedCompare = studioState.filmLabGradesSelectedPhoto &&
+        (studioState.effectiveSplitCompareEnabled ||
+            studioState.holdingOriginalCompare);
+    if (_evictedUngradedFrameId != null &&
+        (wantsUngradedCompare ||
+            _evictedUngradedFrameId != selectedCapture?.id)) {
+      _evictedUngradedFrameId = null;
+    }
     if (studioState.filmLabGradesSelectedPhoto &&
         selectedCapture != null &&
+        _evictedUngradedFrameId != selectedCapture.id &&
         _loadingUngradedFrameId != selectedCapture.id &&
         _loadedUngradedFrameId != selectedCapture.id) {
       WidgetsBinding.instance.addPostFrameCallback((_) {

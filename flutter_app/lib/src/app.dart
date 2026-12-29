@@ -53,6 +53,7 @@ class FilmicCameraApp extends StatelessWidget {
     return MaterialApp(
       title: AppConstants.appTitle,
       debugShowCheckedModeBanner: false,
+      supportedLocales: const <Locale>[Locale('en')],
       theme: FilmicTheme.buildDarkTheme(),
       home: const FilmicStudioShell(),
     );
@@ -82,6 +83,7 @@ class _FilmicStudioShellState extends ConsumerState<FilmicStudioShell>
       Duration(milliseconds: 185);
 
   late final AnimationController _workspaceTransitionController;
+  late final CurvedAnimation _workspaceTransitionCurve;
   late final Animation<double> _workspaceOpacityAnimation;
   late final Animation<double> _workspaceScaleAnimation;
   late final SpeedKeyScrubController _speedKeyController;
@@ -95,7 +97,7 @@ class _FilmicStudioShellState extends ConsumerState<FilmicStudioShell>
   void initState() {
     super.initState();
     FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.alwaysTouch;
+        FocusHighlightStrategy.automatic;
     WidgetsBinding.instance.addObserver(this);
     _speedKeyController = SpeedKeyScrubController(
       readStudioState: () => ref.read(filmicStudioControllerProvider),
@@ -122,18 +124,18 @@ class _FilmicStudioShellState extends ConsumerState<FilmicStudioShell>
       duration: _workspaceTransitionDuration,
       value: 1.0,
     );
-    final curved = CurvedAnimation(
+    _workspaceTransitionCurve = CurvedAnimation(
       parent: _workspaceTransitionController,
       curve: Curves.easeOutCubic,
     );
     _workspaceOpacityAnimation = Tween<double>(
       begin: 0.84,
       end: 1.0,
-    ).animate(curved);
+    ).animate(_workspaceTransitionCurve);
     _workspaceScaleAnimation = Tween<double>(
       begin: 0.988,
       end: 1.0,
-    ).animate(curved);
+    ).animate(_workspaceTransitionCurve);
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
       SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -293,6 +295,7 @@ class _FilmicStudioShellState extends ConsumerState<FilmicStudioShell>
     FocusManager.instance.removeListener(_handleFocusManagerChanged);
     _disposeFileDropListener?.call();
     _disposeFileDropListener = null;
+    _workspaceTransitionCurve.dispose();
     _workspaceTransitionController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();

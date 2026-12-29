@@ -601,9 +601,11 @@ class PlatformWebCameraController {
     required int targetHeight,
     required CameraLensFacing lensFacing,
   }) async {
+    var invokedStartLiveStream = false;
     try {
       await probeCapabilities(lensFacing: lensFacing)
           .timeout(_nativeChannelCallTimeout);
+      invokedStartLiveStream = true;
       final rawResult = await _activeChannel.invokeMethod<Object?>(
         HardwareCameraMethod.startLiveStream.wire,
         <String, Object?>{
@@ -626,6 +628,30 @@ class PlatformWebCameraController {
         _scheduleEngineStreamPump();
       }
       return _streaming;
+    } on TimeoutException catch (err, st) {
+      debugPrint(
+        'PlatformWebCameraController: startLiveStream timed out: $err\n$st',
+      );
+      if (invokedStartLiveStream) {
+        unawaited(
+          _activeChannel
+              .invokeMethod<Object?>(HardwareCameraMethod.stopLiveStream.wire)
+              .catchError((Object stopErr, StackTrace stopSt) {
+            debugPrint(
+              'PlatformWebCameraController: stopLiveStream after timeout failed: $stopErr\n$stopSt',
+            );
+            return null;
+          }),
+        );
+      }
+      _capabilities = _capabilitiesAfterNativeFailure(
+        err,
+        reason: 'Camera start failed: $err',
+      );
+      _liveStreamState = LiveStreamState.stopped;
+      _streaming = false;
+      _emitPreviewTextureId(null);
+      return false;
     } on Object catch (err, st) {
       debugPrint(
           'PlatformWebCameraController: startLiveStream failed: $err\n$st');

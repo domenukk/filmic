@@ -65,8 +65,18 @@ impl GpuImage2D {
 
         // SAFETY: The image was just created and is valid.
         let mem_requirements = unsafe { device.get_image_memory_requirements(image) };
-        let memory_type_index =
-            find_device_local_memory_type(instance, p_device, mem_requirements.memory_type_bits)?;
+        let memory_type_index = match find_device_local_memory_type(
+            instance,
+            p_device,
+            mem_requirements.memory_type_bits,
+        ) {
+            Ok(index) => index,
+            Err(err) => {
+                // SAFETY: `image` was created on `device` above and is not bound or in use.
+                unsafe { device.destroy_image(image, None) };
+                return Err(err);
+            }
+        };
 
         let alloc_info = vk::MemoryAllocateInfo::default()
             .allocation_size(mem_requirements.size)

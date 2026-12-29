@@ -174,7 +174,7 @@ lint-rust: rust-clippy
 # Lint Kotlin code using Gradle compilation check
 [windows]
 lint-kotlin-java:
-    @if exist flutter_app\android\gradlew.bat (flutter_app\android\gradlew.bat -p flutter_app\android compileDebugKotlin) else (echo No gradlew.bat found; skipping Kotlin lint.)
+    @if exist flutter_app\android\gradlew.bat (flutter_app\android\gradlew.bat -p flutter_app\android :app:compileDebugKotlin --max-workers=4) else (echo No gradlew.bat found; skipping Kotlin lint.)
 
 [unix]
 lint-kotlin-java:
@@ -216,14 +216,14 @@ build-rust-release:
 build-rust-release:
     python3 scripts/dev_tasks.py build-rust-release --jobs 4
 
-# Cross-compile the Rust camera engine for Android (`arm64-v8a` or `x86_64`) via `cargo-ndk`
+# Cross-compile the Rust camera engine for Android (`arm64-v8a` or `x86_64`) via `cargo-ndk` (16 KB ELF aligned)
 [windows]
 build-rust-android ABI="arm64-v8a":
-    cargo ndk -t {{ ABI }} -o flutter_app\build\app\rustJniLibs build --release --lib -p filmic_engine -j 4
+    set "RUSTFLAGS=-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384" && cargo ndk -t {{ ABI }} --platform 29 -o flutter_app\build\app\rustJniLibs build --release --lib -p filmic_engine -j 4
 
 [unix]
 build-rust-android ABI="arm64-v8a":
-    python3 scripts/dev_tasks.py build-rust-android --abi "{{ ABI }}"
+    RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384 ${RUSTFLAGS:-}" python3 scripts/dev_tasks.py build-rust-android --abi "{{ ABI }}"
 
 # Cross-compile the Rust camera engine for iOS device (`aarch64-apple-ios`) and simulator (`aarch64-apple-ios-sim`)
 [macos]
@@ -802,7 +802,7 @@ build-cli:
 # Run Android Kotlin Debug & Release unit tests
 [windows]
 test-kotlin:
-    @if exist flutter_app\android\gradlew.bat (flutter_app\android\gradlew.bat -p flutter_app\android :app:testDebugUnitTest :app:testReleaseUnitTest) else (echo No gradlew.bat found; skipping Kotlin tests.)
+    @if exist flutter_app\android\gradlew.bat (flutter_app\android\gradlew.bat -p flutter_app\android --no-daemon :app:testDebugUnitTest :app:testReleaseUnitTest --max-workers=4) else (echo No gradlew.bat found; skipping Kotlin tests.)
 
 [unix]
 test-kotlin:
@@ -886,6 +886,17 @@ check-versions:
 [group('release')]
 sync-licenses:
     {{ PYTHON }} -B scripts/release.py sync-licenses
+
+# Regenerate `flutter_app/assets/licenses/THIRD_PARTY_LICENSES.txt` and enforce permissive-only crates
+[group('release')]
+generate-licenses:
+    {{ PYTHON }} -B scripts/generate_licenses.py
+
+# Verify `flutter_app/assets/licenses/THIRD_PARTY_LICENSES.txt` is up to date and copyleft-free
+[group('release')]
+licenses-check:
+    {{ PYTHON }} -B scripts/generate_licenses.py --self-test
+    {{ PYTHON }} -B scripts/generate_licenses.py --check
 
 # Print topological crates.io publish waves (pass `--check-crates-io` to query live registry status)
 [group('release')]

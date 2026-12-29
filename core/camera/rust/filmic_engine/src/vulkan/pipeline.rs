@@ -330,14 +330,51 @@ impl ComputeDispatcher {
         buffer: vk::Buffer,
         buffer_size: u64,
     ) -> Result<Self, Box<dyn std::error::Error>> {
+        struct PipelineInitGuard<'a> {
+            device: &'a Device,
+            descriptor_pool: vk::DescriptorPool,
+            descriptor_set_layout: vk::DescriptorSetLayout,
+            pipeline_cache: Option<PersistentPipelineCache>,
+            pipeline_layout: vk::PipelineLayout,
+        }
+        impl Drop for PipelineInitGuard<'_> {
+            fn drop(&mut self) {
+                if let Some(cache) = self.pipeline_cache.take() {
+                    cache.flush_and_destroy(self.device);
+                }
+                // SAFETY: Partial handles were created on `self.device` and never submitted.
+                unsafe {
+                    if self.pipeline_layout != vk::PipelineLayout::null() {
+                        self.device
+                            .destroy_pipeline_layout(self.pipeline_layout, None);
+                    }
+                    if self.descriptor_set_layout != vk::DescriptorSetLayout::null() {
+                        self.device
+                            .destroy_descriptor_set_layout(self.descriptor_set_layout, None);
+                    }
+                    if self.descriptor_pool != vk::DescriptorPool::null() {
+                        self.device
+                            .destroy_descriptor_pool(self.descriptor_pool, None);
+                    }
+                }
+            }
+        }
+
         Self::validate_push_constants_size(instance, pdevice)?;
-        let descriptor_pool = Self::create_descriptor_pool(device)?;
-        let descriptor_set_layout = Self::create_descriptor_set_layout(device)?;
+        let mut guard = PipelineInitGuard {
+            device,
+            descriptor_pool: vk::DescriptorPool::null(),
+            descriptor_set_layout: vk::DescriptorSetLayout::null(),
+            pipeline_cache: None,
+            pipeline_layout: vk::PipelineLayout::null(),
+        };
+        guard.descriptor_pool = Self::create_descriptor_pool(device)?;
+        guard.descriptor_set_layout = Self::create_descriptor_set_layout(device)?;
 
         // Allocate Descriptor Set
-        let layouts = [descriptor_set_layout];
+        let layouts = [guard.descriptor_set_layout];
         let alloc_info = vk::DescriptorSetAllocateInfo::default()
-            .descriptor_pool(descriptor_pool)
+            .descriptor_pool(guard.descriptor_pool)
             .set_layouts(&layouts);
 
         // SAFETY: The parameters are valid and we handle the error returned by Vulkan.
@@ -361,15 +398,30 @@ impl ComputeDispatcher {
             device.update_descriptor_sets(&[write_descriptor_set], &[]);
         }
 
-        let pipeline_cache = PersistentPipelineCache::new(instance, pdevice, device)?;
-        let pipeline_layout = Self::create_pipeline_layout(device, &layouts)?;
+        let cache = PersistentPipelineCache::new(instance, pdevice, device)?;
+        let cache_handle = cache.handle;
+        guard.pipeline_cache = Some(cache);
+        guard.pipeline_layout = Self::create_pipeline_layout(device, &layouts)?;
         let pipeline = Self::create_compute_pipeline(
             device,
-            pipeline_cache.handle,
-            pipeline_layout,
+            cache_handle,
+            guard.pipeline_layout,
             shader_module.module(),
         )?;
+        let Some(pipeline_cache) = guard.pipeline_cache.take() else {
+            // SAFETY: `pipeline` was just created on `device` and never submitted.
+            unsafe { device.destroy_pipeline(pipeline, None) };
+            return Err("ComputePipeline init guard missing pipeline cache".into());
+        };
         pipeline_cache.flush(device);
+        let descriptor_pool =
+            std::mem::replace(&mut guard.descriptor_pool, vk::DescriptorPool::null());
+        let descriptor_set_layout = std::mem::replace(
+            &mut guard.descriptor_set_layout,
+            vk::DescriptorSetLayout::null(),
+        );
+        let pipeline_layout =
+            std::mem::replace(&mut guard.pipeline_layout, vk::PipelineLayout::null());
 
         Ok(Self {
             descriptor_pool,
@@ -395,15 +447,39 @@ impl ComputeDispatcher {
         workgroups: &DispatchWorkgroups,
         push_constants: &PushConstants,
     ) -> Result<(), Box<dyn std::error::Error>> {
+        struct DispatchGuard<'a> {
+            device: &'a Device,
+            command_pool: vk::CommandPool,
+            fence: vk::Fence,
+        }
+        impl Drop for DispatchGuard<'_> {
+            fn drop(&mut self) {
+                // SAFETY: Caller only leaves handles populated when they are not in flight on GPU.
+                unsafe {
+                    if self.fence != vk::Fence::null() {
+                        self.device.destroy_fence(self.fence, None);
+                    }
+                    if self.command_pool != vk::CommandPool::null() {
+                        self.device.destroy_command_pool(self.command_pool, None);
+                    }
+                }
+            }
+        }
+
         let pool_info = vk::CommandPoolCreateInfo::default()
             .queue_family_index(queue_family)
             .flags(vk::CommandPoolCreateFlags::TRANSIENT);
 
         // SAFETY: The parameters are valid and we handle the error returned by Vulkan.
         let command_pool = unsafe { device.create_command_pool(&pool_info, None)? };
+        let mut guard = DispatchGuard {
+            device,
+            command_pool,
+            fence: vk::Fence::null(),
+        };
 
         let alloc_info = vk::CommandBufferAllocateInfo::default()
-            .command_pool(command_pool)
+            .command_pool(guard.command_pool)
             .level(vk::CommandBufferLevel::PRIMARY)
             .command_buffer_count(1);
 
@@ -450,14 +526,29 @@ impl ComputeDispatcher {
 
         let fence_info = vk::FenceCreateInfo::default();
         // SAFETY: The parameters are valid and we handle the error returned by Vulkan.
-        let fence = unsafe { device.create_fence(&fence_info, None)? };
+        guard.fence = unsafe { device.create_fence(&fence_info, None)? };
 
         // SAFETY: The parameters are valid and we handle the error returned by Vulkan.
         let wait_res = unsafe {
-            device.queue_submit(queue, &submit_info, fence)?;
-            let res = device.wait_for_fences(&[fence], true, GPU_FENCE_TIMEOUT_NS);
-            device.destroy_fence(fence, None);
-            device.destroy_command_pool(command_pool, None);
+            if let Err(err) = device.queue_submit(queue, &submit_info, guard.fence) {
+                if err == vk::Result::ERROR_DEVICE_LOST {
+                    guard.fence = vk::Fence::null();
+                    guard.command_pool = vk::CommandPool::null();
+                }
+                return Err(err.into());
+            }
+            let res = device.wait_for_fences(&[guard.fence], true, GPU_FENCE_TIMEOUT_NS);
+            if res.is_err()
+                && let Err(idle_err) = device.device_wait_idle()
+            {
+                // Avoid destroying a fence/command pool that may still be in flight
+                // (`VUID-vkDestroyFence-fence-01120`); leak handles instead of UB.
+                log::error!(
+                    "Vulkan dispatch wait failed ({res:?}) and device_wait_idle failed ({idle_err:?}); leaking transient fence and command pool"
+                );
+                guard.fence = vk::Fence::null();
+                guard.command_pool = vk::CommandPool::null();
+            }
             res
         };
         match wait_res {

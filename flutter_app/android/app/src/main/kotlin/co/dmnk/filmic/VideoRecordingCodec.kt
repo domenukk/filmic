@@ -490,7 +490,10 @@ internal object VideoRecordingCodec {
                         try {
                             state.muxer?.writeSampleData(state.muxerTrackIndex, outBuf, bufferInfo)
                         } catch (err: Exception) {
-                            Log.w(TAG, "Failed writing sample data to muxer: ${err.message}", err)
+                            Log.e(TAG, "Failed writing sample data to muxer; stopping recording: ${err.message}", err)
+                            state.muxerError.compareAndSet(null, err)
+                            state.running.set(false)
+                            throw err
                         }
                     }
                 }

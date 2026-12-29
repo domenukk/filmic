@@ -354,8 +354,7 @@ class NativeVideoPipelineAndMediaLibraryTest {
                 publishColumns,
             )
 
-            // In-place overwrite on WebP updates bytes without issuing post-publish timestamp mutations
-            // (avoiding MediaProvider "Ignoring mutation of date_modified / datetaken / date_added" warnings).
+            // Non-destructive replace on WebP inserts a new IS_PENDING item, copies, publishes, and deletes the old row.
             val replaced = writer.saveToSystemLibrary(
                 jpegPath = webpV2File.absolutePath,
                 basename = TEST_STEM,
@@ -363,11 +362,14 @@ class NativeVideoPipelineAndMediaLibraryTest {
                 replaceJpegUri = webpUri,
                 capturedAtEpochMs = UPDATED_CAPTURED_AT_EPOCH_MS,
             )
-            assertEquals(webpUri, replaced[CameraKey.SAVED_JPEG_URI])
+            val replacedWebpUri = replaced[CameraKey.SAVED_JPEG_URI] as String
+            org.junit.Assert.assertNotEquals(webpUri, replacedWebpUri)
+            assertFalse(fakeOps.items.containsKey(webpUri))
             assertEquals(EXPECTED_THREE_ITEMS, fakeOps.items.size)
-            assertArrayEquals(WEBP_V2_BYTES, fakeOps.items.getValue(webpUri).bytes)
-            assertEquals(CAPTURED_AT_EPOCH_MS, fakeOps.items.getValue(webpUri).capturedAtEpochMs)
-            assertEquals(EXPECTED_PUBLISH_CALL_COUNT_INITIAL, fakeOps.publishCallCount)
+            assertTrue(fakeOps.items.getValue(replacedWebpUri).published)
+            assertArrayEquals(WEBP_V2_BYTES, fakeOps.items.getValue(replacedWebpUri).bytes)
+            assertEquals(UPDATED_CAPTURED_AT_EPOCH_MS, fakeOps.items.getValue(replacedWebpUri).capturedAtEpochMs)
+            assertEquals(EXPECTED_PUBLISH_CALL_COUNT_INITIAL + 1, fakeOps.publishCallCount)
 
             // MIME-mismatch replace (WebP -> JPEG, or JPEG-named file containing WebP bytes) inserts
             // a newly typed pending item (setting fresh timestamps on insert) and deletes the superseded row.
@@ -376,11 +378,11 @@ class NativeVideoPipelineAndMediaLibraryTest {
                 jpegPath = jpegFile.absolutePath,
                 basename = TEST_STEM,
                 dngPath = null,
-                replaceJpegUri = webpUri,
+                replaceJpegUri = replacedWebpUri,
                 capturedAtEpochMs = UPDATED_CAPTURED_AT_EPOCH_MS,
             )
             val jpegUri = switchedToJpeg[CameraKey.SAVED_JPEG_URI] as String
-            assertFalse(fakeOps.items.containsKey(webpUri))
+            assertFalse(fakeOps.items.containsKey(replacedWebpUri))
             assertEquals("$TEST_STEM.jpg", fakeOps.items.getValue(jpegUri).displayName)
             assertEquals(SystemMediaStoreWriter.MIME_TYPE_JPEG, fakeOps.items.getValue(jpegUri).mimeType)
             assertEquals(UPDATED_CAPTURED_AT_EPOCH_MS, fakeOps.items.getValue(jpegUri).capturedAtEpochMs)

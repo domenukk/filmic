@@ -447,8 +447,7 @@ extension FilmicStudioControllerDials on FilmicStudioController {
     }
     if (!identical(_session, session) ||
         _hasUserConfiguredGpsTagging ||
-        requestEpoch != _gpsPermissionRequestEpoch ||
-        _isAppBackgrounded) {
+        requestEpoch != _gpsPermissionRequestEpoch) {
       return;
     }
     switch (outcome) {
@@ -461,7 +460,9 @@ extension FilmicStudioControllerDials on FilmicStudioController {
             clearLastGpsCoordinates: true,
           ),
         );
-        _syncGpsTrackingState();
+        if (!_isAppBackgrounded) {
+          _syncGpsTrackingState();
+        }
         _markStudioSettingsDirtyAndPersist(_currentState);
       case GpsPermissionOutcome.denied:
         _hasUserConfiguredGpsTagging = true;
@@ -477,6 +478,21 @@ extension FilmicStudioControllerDials on FilmicStudioController {
   void _pauseGpsTrackingForBackground() {
     _gpsLocationSubscription?.cancel();
     _gpsLocationSubscription = null;
+  }
+
+  /// Passively re-checks location access after returning from background when
+  /// previously denied so granting permission in OS Settings takes effect
+  /// immediately without re-prompting or arming polling while still denied.
+  Future<void> _recheckDeniedGpsPermissionOnResume(Object session) async {
+    await refreshGpsLocation();
+    if (!identical(_session, session) ||
+        _isAppBackgrounded ||
+        _inFlightGpsPermissionEpoch != null ||
+        _currentState.gpsTaggingMode != GpsTaggingMode.on ||
+        _currentState.gpsFixStatus == GpsFixStatus.denied) {
+      return;
+    }
+    _syncGpsTrackingState(refreshImmediately: false);
   }
 
   void _disableGpsTracking() {

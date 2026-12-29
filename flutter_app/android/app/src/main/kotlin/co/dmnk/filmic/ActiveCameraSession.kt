@@ -35,7 +35,7 @@ class ActiveCameraSession private constructor(
     private val previewReader: ImageReader,
     private val previewListener: ImageReader.OnImageAvailableListener,
     val previewSurface: Surface?,
-    val rawReader: ImageReader?,
+    rawReader: ImageReader?,
     val maxRawReader: ImageReader?,
     val jpegReader: ImageReader,
     val previewTarget: Size,
@@ -54,6 +54,9 @@ class ActiveCameraSession private constructor(
     private val isThermalThrottledProvider: () -> Boolean = { false },
 ) : PreviewFrameTelemetrySource {
     private val closed = AtomicBoolean(false)
+    private val closeListeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
+    @Volatile var rawReader: ImageReader? = rawReader
+        private set
     private val exposureTracker = BoundedAutoExposureTracker()
     private val sensorExposureBounds: SensorExposureBounds? = SensorExposureBounds.fromSelection(selection)
     internal val afCoordinator = CameraAutofocusCoordinator(
@@ -66,6 +69,18 @@ class ActiveCameraSession private constructor(
 
     val isClosed: Boolean
         get() = closed.get() || deviceClosed.get()
+
+    internal fun addCloseListener(listener: () -> Unit): AutoCloseable {
+        if (isClosed) {
+            listener()
+            return AutoCloseable { }
+        }
+        closeListeners.add(listener)
+        if (isClosed && closeListeners.remove(listener)) {
+            listener()
+        }
+        return AutoCloseable { closeListeners.remove(listener) }
+    }
 
     @Volatile private var physicalCameraIdStripped: Boolean = initialStrippedPhysicalCameraId
     @Volatile private var exposureCompensationIndex: Int = 0
@@ -423,12 +438,18 @@ class ActiveCameraSession private constructor(
         return true
     }
 
-    fun currentCapabilitiesMap(supportsCameraFlip: Boolean = true): Map<String, Any?> =
-        selection.toCapabilitiesMap(
+    fun currentCapabilitiesMap(supportsCameraFlip: Boolean = true): Map<String, Any?> {
+        val effectiveSelection = if (rawReader == null && maxRawReader == null && (selection.raw != null || selection.maxRaw != null)) {
+            selection.copy(raw = null, maxRaw = null)
+        } else {
+            selection
+        }
+        return effectiveSelection.toCapabilitiesMap(
             supportsCameraFlip = supportsCameraFlip,
             supportsCameraSwitchWhileRecording = recordingSurface == null,
             supportsStillCaptureWhileRecording = isJpegAttachedInSession,
         )
+    }
 
     fun setFocusMeteringPoint(
         normX: Double,
@@ -612,6 +633,9 @@ class ActiveCameraSession private constructor(
     fun setWhiteBalanceLock(locked: Boolean): Boolean {
         if (isClosed) {
             Log.w(TAG, "Ignoring setWhiteBalanceLock($locked) on closed session")
+            return false
+        }
+        if (locked && !StillRequests.supportsAwbLock(selection.characteristics, selection.logicalCharacteristics)) {
             return false
         }
         afCoordinator.setWhiteBalanceLock(locked)
@@ -862,6 +886,10 @@ class ActiveCameraSession private constructor(
             )
             session = restored.session
             physicalCameraIdStripped = restored.strippedPhysicalCameraId
+            if (restored.rawReaderDropped) {
+                CameraSessionConfigurer.closeReaders(rawReader)
+                rawReader = null
+            }
             activeZoomRatio = clampZoomRatio(effectiveBaseControlZoomRatio)
             startInitialRepeatingPreview()
         } catch (err: Exception) {
@@ -914,6 +942,18 @@ class ActiveCameraSession private constructor(
                 afCoordinator.clearAfTriggerCaptureSubmitting(triggerScanEpoch)
             }
             Log.w(TAG, "CameraAccessException while updating repeating preview", err)
+        } catch (err: IllegalArgumentException) {
+            if (triggerScanEpoch != null) {
+                afCoordinator.clearAfTriggerCaptureSubmitting(triggerScanEpoch)
+            }
+            Log.w(TAG, "IllegalArgumentException while updating repeating preview; closing session for recovery", err)
+            close()
+        } catch (err: SecurityException) {
+            if (triggerScanEpoch != null) {
+                afCoordinator.clearAfTriggerCaptureSubmitting(triggerScanEpoch)
+            }
+            Log.w(TAG, "SecurityException while updating repeating preview; closing session for recovery", err)
+            close()
         }
     }
 
@@ -945,6 +985,12 @@ class ActiveCameraSession private constructor(
         handler.removeCallbacks(afAssistTimeoutRunnable)
         afAssistPulseActive = false
         afCoordinator.onSessionClosed()
+        val listeners = closeListeners.toList()
+        closeListeners.clear()
+        listeners.forEach { listener ->
+            runCatching(listener)
+                .onFailure { err -> Log.d(TAG, "Session close listener ignored: ${err.message}") }
+        }
         val dedicatedPreview = dedicatedRecordingPreviewReader
         dedicatedRecordingPreviewReader = null
         if (closeDevice) {
@@ -995,8 +1041,13 @@ class ActiveCameraSession private constructor(
             previewSurface = nextPreviewSurface,
             previewListener = nextPreviewListener,
         )
+        val effectiveSelection = if (handles.rawReaderDropped) {
+            nextSelection.copy(raw = null, maxRaw = null)
+        } else {
+            nextSelection
+        }
         val replacement = ActiveCameraSession(
-            selection = nextSelection,
+            selection = effectiveSelection,
             device = handles.device,
             session = handles.session,
             previewReader = handles.previewReader,
@@ -1020,7 +1071,13 @@ class ActiveCameraSession private constructor(
         )
         beforeStartReplacement?.invoke()
         handles.activeSessionRef.set(replacement)
-        replacement.startInitialRepeatingPreview()
+        try {
+            replacement.startInitialRepeatingPreview()
+        } catch (err: Throwable) {
+            handles.activeSessionRef.compareAndSet(replacement, this)
+            replacement.detachReadersAfterDeviceHandoff()
+            throw err
+        }
         detachReadersAfterDeviceHandoff()
         return replacement
     }
@@ -1090,8 +1147,13 @@ class ActiveCameraSession private constructor(
                 onFatalDeviceError = onFatalDeviceError,
                 previewListener = previewListener,
             )
+            val effectiveSelection = if (handles.rawReaderDropped) {
+                selection.copy(raw = null, maxRaw = null)
+            } else {
+                selection
+            }
             return ActiveCameraSession(
-                selection = selection,
+                selection = effectiveSelection,
                 device = handles.device,
                 session = handles.session,
                 previewReader = handles.previewReader,
@@ -1116,7 +1178,13 @@ class ActiveCameraSession private constructor(
                 isThermalThrottledProvider = isThermalThrottledProvider,
             ).also { active ->
                 handles.activeSessionRef.set(active)
-                active.startInitialRepeatingPreview()
+                try {
+                    active.startInitialRepeatingPreview()
+                } catch (err: Throwable) {
+                    handles.activeSessionRef.compareAndSet(active, null)
+                    active.close()
+                    throw err
+                }
             }
         }
     }

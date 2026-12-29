@@ -608,6 +608,21 @@ abstract final class StringConstants {
   static const String settingsHapticsLabel = 'Haptics';
   static const String settingsKeyboardShortcutsLabel = 'Keyboard Shortcuts';
   static const String settingsOpenSourceLicensesLabel = 'Open-Source Licenses';
+  static const String privacyPolicyUrl = 'https://dmnk.co/filmic/privacy.html';
+  static const String privacyPolicyLabel = 'Privacy Policy';
+  static const String sourceAndSupportUrl =
+      'https://github.com/domenukk/filmic/issues';
+  static const String supportLabel = 'Support';
+  static const String couldNotOpenLinkMessage = 'Could not open link.';
+  static const String renderErrorFallbackMessage =
+      'Something went wrong. Please restart Filmic.';
+  static const String startupErrorTitle = 'Unable to start Filmic';
+  static const String startupErrorDetail =
+      'Initialization failed. Please try again.';
+  static const String importVideoMissingPathError =
+      'Could not open this video file. Choose a video stored on your device.';
+  static const String importFileEmptyError =
+      'The selected file is empty or could not be read.';
   static const String appDisplayName = 'Filmic';
   static const String appReleaseVersionLabel = '1.0.0';
   static const String settingsPeakingColorSemanticsPrefix = 'Peaking: ';

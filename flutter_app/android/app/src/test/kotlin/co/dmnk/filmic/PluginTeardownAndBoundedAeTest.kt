@@ -163,8 +163,9 @@ class PluginTeardownAndBoundedAeTest {
                 cropFactor: Double,
             ): Boolean = true
 
-            override fun suspendVulkanPreviewSurface(handle: Long) {
+            override fun suspendVulkanPreviewSurface(handle: Long): Boolean {
                 suspendCalls += 1
+                return true
             }
 
             override fun rebindVulkanPreviewSurface(handle: Long, surface: Surface): Boolean {
@@ -211,7 +212,7 @@ class PluginTeardownAndBoundedAeTest {
                 cropFactor: Double,
             ): Boolean = true
 
-            override fun suspendVulkanPreviewSurface(handle: Long) = Unit
+            override fun suspendVulkanPreviewSurface(handle: Long): Boolean = true
 
             override fun rebindVulkanPreviewSurface(handle: Long, surface: Surface): Boolean = true
 
@@ -240,6 +241,72 @@ class PluginTeardownAndBoundedAeTest {
         assertEquals(1, destroyCalls)
         assertFalse(sink.bind(RegisteredPreviewTexture(2L, surface, 1080, 1440)))
         assertEquals(1, initCalls)
+    }
+
+    @Test
+    fun vulkanPreviewSinkDestroysHandleWhenSuspendFailsAndHandlesNeedsRebind() {
+        assertEquals(-2, FilmicNativePreviewBridge.VULKAN_RENDER_OUTCOME_NEEDS_REBIND)
+        val unsafeClass = Class.forName("sun.misc.Unsafe")
+        val unsafe = unsafeClass.getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null)
+        val alloc = unsafeClass.getMethod("allocateInstance", Class::class.java)
+        val hb = HardwareBuffer::class.java.cast(alloc.invoke(unsafe, HardwareBuffer::class.java))!!
+
+        var nextHandle = 100L
+        var rebindCalls = 0
+        var destroyCalls = 0
+        var fallbackCalls = 0
+        val fakeOps = object : VulkanPreviewNativeOps {
+            override fun initVulkanPreviewSurface(surface: Surface): Long = nextHandle++
+            override fun renderVulkanPreviewHardwareBufferSlot(
+                handle: Long,
+                buffer: HardwareBuffer,
+                nextFallbackSlot: Int,
+                sensorOrientationDegrees: Int,
+                mirrorHorizontal: Boolean,
+                cropFactor: Double,
+                thermalThrottled: Boolean,
+            ): Int = FilmicNativePreviewBridge.VULKAN_RENDER_OUTCOME_NEEDS_REBIND
+
+            override fun suspendVulkanPreviewSurface(handle: Long): Boolean = false
+            override fun rebindVulkanPreviewSurface(handle: Long, surface: Surface): Boolean {
+                rebindCalls += 1
+                return true
+            }
+
+            override fun destroyVulkanPreviewSurface(handle: Long) {
+                destroyCalls += 1
+            }
+        }
+        val sink = FilmicVulkanPreviewSink(
+            nativeOps = fakeOps,
+            apiLevel = 33,
+            asyncPresent = false,
+            maxConsecutiveRenderFailures = 2,
+            onFallbackToEngineStream = { fallbackCalls += 1 },
+        )
+        val surface = Surface(SurfaceTexture(0))
+        val reg = RegisteredPreviewTexture(1L, surface, 1080, 1440)
+        assertTrue(sink.bind(reg))
+
+        // Failed suspend tears down the handle cleanly so the next bind creates a fresh context.
+        sink.suspendForResize()
+        assertFalse(sink.isVulkanGradedActive)
+        assertEquals(1, destroyCalls)
+        assertTrue(sink.bind(reg))
+        assertEquals(101L, sink.activeNativeHandle)
+
+        // NEEDS_REBIND returns false, clears bound size so bind() rebinds, and increments failure counter.
+        assertFalse(sink.presentHardwareBufferSource { hb })
+        assertTrue(sink.isVulkanGradedActive)
+        assertTrue(sink.bind(reg))
+        assertEquals(1, rebindCalls)
+
+        // Two consecutive NEEDS_REBIND outcomes trip fallback and destroy the handle.
+        assertFalse(sink.presentHardwareBufferSource { hb })
+        assertFalse(sink.presentHardwareBufferSource { hb })
+        assertFalse(sink.isVulkanGradedActive)
+        assertEquals(2, destroyCalls)
+        assertEquals(1, fallbackCalls)
     }
 
     @Test

@@ -11,6 +11,7 @@ import '../../core/constants/string_constants.dart';
 import '../../core/models/camera_state.dart';
 import '../../core/theme/filmic_colors.dart';
 import '../../core/theme/filmic_theme.dart';
+import '../../core/utils/error_sanitizer.dart';
 import '../../core/widgets/filmic_edge_fade_mask.dart';
 import '../../core/widgets/filmic_vector_icons.dart';
 import '../../rust/presets.dart';

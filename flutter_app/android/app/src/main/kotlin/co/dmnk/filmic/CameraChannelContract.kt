@@ -61,6 +61,7 @@ object CameraMethod {
     const val SET_FLASH_CONFIGURATION = "setFlashConfiguration"
     const val SET_HARDWARE_SHUTTER_ENABLED = "setHardwareShutterEnabled"
     const val SET_QR_SCANNER_ENABLED = "setQrScannerEnabled"
+    const val OPEN_APP_SETTINGS = "openAppSettings"
     const val ON_HARDWARE_SHUTTER_EVENT = "onHardwareShutterEvent"
     const val ON_THERMAL_PRESSURE_CHANGED = "onThermalPressureChanged"
     const val ON_PREVIEW_TEXTURE_CHANGED = "onPreviewTextureChanged"

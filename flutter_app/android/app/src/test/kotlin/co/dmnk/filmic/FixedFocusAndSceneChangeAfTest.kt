@@ -104,6 +104,31 @@ class FixedFocusAndSceneChangeAfTest {
         assertTrue(afUltrawide.supportsExposureRegions)
         assertTrue(afUltrawide.supportsAeLock)
         assertEquals(FocusCalibrationWire.CALIBRATED, afUltrawide.focusCalibration)
+
+        val vendorFaceAndNoManual = CameraSelector.resolveControlCapabilitiesFromMetadata(
+            physicalMaxAfRegions = 1,
+            logicalMaxAfRegions = 1,
+            physicalMaxAeRegions = 1,
+            logicalMaxAeRegions = 1,
+            physicalAeLockAvailable = true,
+            logicalAeLockAvailable = true,
+            afModes = intArrayOf(
+                CameraMetadata.CONTROL_AF_MODE_OFF,
+                CameraMetadata.CONTROL_AF_MODE_AUTO,
+            ),
+            rawMinFocusDiopters = MACRO_UW_DIOPTERS,
+            faceDetectModes = intArrayOf(
+                CameraMetadata.STATISTICS_FACE_DETECT_MODE_OFF,
+                CameraMetadata.STATISTICS_FACE_DETECT_MODE_SIMPLE,
+                CameraMetadata.STATISTICS_FACE_DETECT_MODE_FULL,
+                100,
+            ),
+            rawFocusCalibration = CameraMetadata.LENS_INFO_FOCUS_DISTANCE_CALIBRATION_CALIBRATED,
+            isPhysicalSubCamera = false,
+            hasManualSensorCapability = false,
+        )
+        assertEquals(CameraMetadata.STATISTICS_FACE_DETECT_MODE_FULL, vendorFaceAndNoManual.maxFaceDetectMode)
+        assertFalse(vendorFaceAndNoManual.supportsManualFocus)
     }
 
     @Test

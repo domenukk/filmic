@@ -23,13 +23,34 @@ import java.util.concurrent.atomic.AtomicReference
  */
 internal object ActiveCameraSessionLifecycle {
     private const val TAG = "FilmicCameraSession"
-    private const val RAW_IMAGE_BUFFER_COUNT = 8
+    private const val MIN_RAW_IMAGE_BUFFER_COUNT = 2
+    private const val MAX_STANDARD_RAW_IMAGE_BUFFER_COUNT = 8
+    private const val MAX_RAW_POOL_BYTES = 200L * 1024L * 1024L
+    private const val RAW16_BYTES_PER_PIXEL = 2L
+    private const val RAW10_BITS_PER_PIXEL = 10L
+    private const val RAW12_BITS_PER_PIXEL = 12L
+    private const val BITS_PER_BYTE = 8L
     const val MAX_RAW_IMAGE_BUFFER_COUNT = 2
     private const val JPEG_IMAGE_BUFFER_COUNT = 4
     const val P010_PREVIEW_IMAGE_BUFFER_COUNT = 8
     const val OPEN_TIMEOUT_SECONDS = 5L
     private const val PREFERRED_SENSOR_YUV_WIDTH = 1920
     private const val PREFERRED_SENSOR_YUV_HEIGHT = 1440
+
+    internal fun computeRawImageBufferCount(width: Int, height: Int, format: Int): Int {
+        if (width <= 0 || height <= 0) {
+            return MIN_RAW_IMAGE_BUFFER_COUNT
+        }
+        val pixels = width.toLong() * height.toLong()
+        val frameBytes = when (format) {
+            ImageFormat.RAW10 -> (pixels * RAW10_BITS_PER_PIXEL + BITS_PER_BYTE - 1L) / BITS_PER_BYTE
+            ImageFormat.RAW12 -> (pixels * RAW12_BITS_PER_PIXEL + BITS_PER_BYTE - 1L) / BITS_PER_BYTE
+            else -> pixels * RAW16_BYTES_PER_PIXEL
+        }.coerceAtLeast(1L)
+        return (MAX_RAW_POOL_BYTES / frameBytes)
+            .toInt()
+            .coerceIn(MIN_RAW_IMAGE_BUFFER_COUNT, MAX_STANDARD_RAW_IMAGE_BUFFER_COUNT)
+    }
 
     internal class OpenedSessionHandles(
         val device: CameraDevice,
@@ -43,6 +64,7 @@ internal object ActiveCameraSessionLifecycle {
         val deviceClosed: AtomicBoolean,
         val activeSessionRef: AtomicReference<ActiveCameraSession?>,
         val strippedPhysicalCameraId: Boolean,
+        val rawReaderDropped: Boolean = false,
     )
 
     internal data class Hlg10ConfiguredSession(
@@ -64,25 +86,33 @@ internal object ActiveCameraSessionLifecycle {
         previewListener: ImageReader.OnImageAvailableListener,
     ): OpenedSessionHandles {
         var readers: CameraSessionConfigurer.SessionImageReaders? = null
+        var previewReader: ImageReader? = null
         var dedicatedPreviewReader: ImageReader? = null
+        var rawReader: ImageReader? = null
         var maxRawReader: ImageReader? = null
         var device: CameraDevice? = null
         var session: CameraCaptureSession? = null
         val deviceClosed = AtomicBoolean(false)
         val activeSessionRef = AtomicReference<ActiveCameraSession?>(null)
         try {
+            val rawBufferCount = selection.raw?.let { spec ->
+                computeRawImageBufferCount(spec.size.width, spec.size.height, spec.format)
+            } ?: MIN_RAW_IMAGE_BUFFER_COUNT
             val createdReaders = CameraSessionConfigurer.createSessionImageReaders(
                 selection = selection,
                 previewTarget = previewTarget,
                 preferredYuvWidth = PREFERRED_SENSOR_YUV_WIDTH,
                 preferredYuvHeight = PREFERRED_SENSOR_YUV_HEIGHT,
-                rawBufferCount = RAW_IMAGE_BUFFER_COUNT,
+                rawBufferCount = rawBufferCount,
                 maxRawBufferCount = MAX_RAW_IMAGE_BUFFER_COUNT,
                 jpegBufferCount = JPEG_IMAGE_BUFFER_COUNT,
                 handler = handler,
                 previewListener = previewListener,
             )
             readers = createdReaders
+            var activePreview = createdReaders.previewReader
+            previewReader = activePreview
+            rawReader = createdReaders.rawReader
             maxRawReader = createdReaders.maxRawReader
             device = CameraSessionConfigurer.openDevice(
                 context = context,
@@ -98,6 +128,7 @@ internal object ActiveCameraSessionLifecycle {
             )
             val attachedJpeg: Boolean
             val strippedPhysicalId: Boolean
+            var rawDropped = false
             if (initialHlg10Target != null && (
                     !initialHlg10Target.second.is10BitLog ||
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
@@ -106,7 +137,7 @@ internal object ActiveCameraSessionLifecycle {
                 val surfConfigured = configureSurfaceRecordingSession(
                     device = device,
                     selection = selection,
-                    previewReader = createdReaders.previewReader,
+                    previewReader = activePreview,
                     jpegReader = createdReaders.jpegReader,
                     recordingSurface = initialHlg10Target.first,
                     plan = initialHlg10Target.second,
@@ -121,14 +152,26 @@ internal object ActiveCameraSessionLifecycle {
                 val configuredBase = CameraSessionConfigurer.configureBaseCaptureSession(
                     device = device,
                     selection = selection,
-                    previewReader = createdReaders.previewReader,
+                    previewReader = activePreview,
                     previewSurface = previewSurface,
-                    rawReader = createdReaders.rawReader,
+                    rawReader = rawReader,
                     initialMaxRawReader = maxRawReader,
                     jpegReader = createdReaders.jpegReader,
                     handler = handler,
                     timeoutSeconds = OPEN_TIMEOUT_SECONDS,
+                    previewListener = previewListener,
                 )
+                val downgraded = configuredBase.previewReader
+                if (downgraded != null && downgraded !== activePreview) {
+                    CameraSessionConfigurer.closeReaders(activePreview)
+                    activePreview = downgraded
+                    previewReader = downgraded
+                }
+                if (configuredBase.rawReaderDropped) {
+                    CameraSessionConfigurer.closeReaders(rawReader)
+                    rawReader = null
+                    rawDropped = true
+                }
                 maxRawReader = configuredBase.maxRawReader
                 session = configuredBase.session
                 attachedJpeg = true
@@ -136,26 +179,27 @@ internal object ActiveCameraSessionLifecycle {
             }
             Log.i(
                 TAG,
-                "Opened cameraId=${selection.cameraId}: YUV=${createdReaders.previewReader.width}x${createdReaders.previewReader.height}, " +
-                    "RAW=${selection.raw?.size}, maxRAW=${selection.maxRaw?.size}, JPEG=${selection.jpeg.size}, " +
-                    "strippedPhysicalId=$strippedPhysicalId, directHlg10=${initialHlg10Target != null}",
+                "Opened cameraId=${selection.cameraId}: YUV=${activePreview.width}x${activePreview.height}, " +
+                    "RAW=${if (rawDropped) null else selection.raw?.size}, maxRAW=${selection.maxRaw?.size}, JPEG=${selection.jpeg.size}, " +
+                    "strippedPhysicalId=$strippedPhysicalId, rawDropped=$rawDropped, directHlg10=${initialHlg10Target != null}",
             )
             return OpenedSessionHandles(
                 device = device,
                 session = session,
-                previewReader = createdReaders.previewReader,
+                previewReader = activePreview,
                 dedicatedRecordingPreviewReader = dedicatedPreviewReader,
                 attachedJpeg = attachedJpeg,
-                rawReader = createdReaders.rawReader,
+                rawReader = rawReader,
                 maxRawReader = maxRawReader,
                 jpegReader = createdReaders.jpegReader,
                 deviceClosed = deviceClosed,
                 activeSessionRef = activeSessionRef,
                 strippedPhysicalCameraId = strippedPhysicalId,
+                rawReaderDropped = rawDropped,
             )
         } catch (err: Throwable) {
             Log.e(TAG, "ActiveCameraSession.open failed: ${err.message}", err)
-            readers?.previewReader?.setOnImageAvailableListener(null, null)
+            previewReader?.setOnImageAvailableListener(null, null)
             dedicatedPreviewReader?.setOnImageAvailableListener(null, null)
             if (deviceClosed.compareAndSet(false, true)) {
                 device?.let { d -> CameraSessionConfigurer.closeQuietly("camera device") { d.close() } }
@@ -163,9 +207,9 @@ internal object ActiveCameraSessionLifecycle {
                 session?.let { s -> CameraSessionConfigurer.closeQuietly("capture session") { s.close() } }
             }
             CameraSessionConfigurer.closeReaders(
-                readers?.previewReader,
+                previewReader,
                 dedicatedPreviewReader,
-                readers?.rawReader,
+                rawReader,
                 maxRawReader,
                 readers?.jpegReader,
             )
@@ -403,7 +447,25 @@ internal object ActiveCameraSessionLifecycle {
             rawOutput,
             SessionOutput(jpegReader.surface, selection.jpeg.readout, physId),
         )
-        return createSessionWithPhysicalFallback(device, baseOutputs, physId, handler)
+        return try {
+            createSessionWithPhysicalFallback(device, baseOutputs, physId, handler)
+        } catch (err: CameraPluginException.SessionConfigureFailed) {
+            if (rawOutput != null) {
+                Log.w(TAG, "Standard session with RAW output rejected (${err.message}); retrying without RAW")
+                val noRawOutputs = listOfNotNull(
+                    SessionOutput(previewReader.surface, SensorReadout.STANDARD, null),
+                    textureOutput?.copy(physicalCameraId = null),
+                    SessionOutput(jpegReader.surface, selection.jpeg.readout, null),
+                )
+                PhysicalFallbackSession(
+                    session = CameraSessionConfigurer.createSession(device, noRawOutputs, handler, OPEN_TIMEOUT_SECONDS),
+                    strippedPhysicalCameraId = physId != null,
+                    rawReaderDropped = true,
+                )
+            } else {
+                throw err
+            }
+        }
     }
 
     fun createSessionWithPhysicalFallback(
@@ -462,8 +524,11 @@ internal object ActiveCameraSessionLifecycle {
             assignActiveSession(maxSession)
             return block(maxSession.session, tempReader)
         } finally {
-            CameraSessionConfigurer.closeReaders(tempReader)
-            restoreStandardSession()
+            try {
+                restoreStandardSession()
+            } finally {
+                CameraSessionConfigurer.closeReaders(tempReader)
+            }
         }
     }
 
@@ -486,61 +551,81 @@ internal object ActiveCameraSessionLifecycle {
             throw CameraPluginException.OpenFailed("Camera device ${selection.openableCameraId} already closed")
         }
         var readers: CameraSessionConfigurer.SessionImageReaders? = null
+        var previewReader: ImageReader? = null
+        var rawReader: ImageReader? = null
         var maxRawReader: ImageReader? = null
         var session: CameraCaptureSession? = null
         try {
+            val rawBufferCount = selection.raw?.let { spec ->
+                computeRawImageBufferCount(spec.size.width, spec.size.height, spec.format)
+            } ?: MIN_RAW_IMAGE_BUFFER_COUNT
             val createdReaders = CameraSessionConfigurer.createSessionImageReaders(
                 selection = selection,
                 previewTarget = previewTarget,
                 preferredYuvWidth = PREFERRED_SENSOR_YUV_WIDTH,
                 preferredYuvHeight = PREFERRED_SENSOR_YUV_HEIGHT,
-                rawBufferCount = RAW_IMAGE_BUFFER_COUNT,
+                rawBufferCount = rawBufferCount,
                 maxRawBufferCount = MAX_RAW_IMAGE_BUFFER_COUNT,
                 jpegBufferCount = JPEG_IMAGE_BUFFER_COUNT,
                 handler = handler,
                 previewListener = previewListener,
             )
             readers = createdReaders
+            var activePreview = createdReaders.previewReader
+            previewReader = activePreview
+            rawReader = createdReaders.rawReader
             maxRawReader = createdReaders.maxRawReader
             val configuredBase = CameraSessionConfigurer.configureBaseCaptureSession(
                 device = device,
                 selection = selection,
-                previewReader = createdReaders.previewReader,
+                previewReader = activePreview,
                 previewSurface = previewSurface,
-                rawReader = createdReaders.rawReader,
+                rawReader = rawReader,
                 initialMaxRawReader = maxRawReader,
                 jpegReader = createdReaders.jpegReader,
                 handler = handler,
                 timeoutSeconds = OPEN_TIMEOUT_SECONDS,
+                previewListener = previewListener,
             )
+            val downgraded = configuredBase.previewReader
+            if (downgraded != null && downgraded !== activePreview) {
+                CameraSessionConfigurer.closeReaders(activePreview)
+                activePreview = downgraded
+                previewReader = downgraded
+            }
+            if (configuredBase.rawReaderDropped) {
+                CameraSessionConfigurer.closeReaders(rawReader)
+                rawReader = null
+            }
             maxRawReader = configuredBase.maxRawReader
             session = configuredBase.session
             Log.i(
                 TAG,
                 "Fast-switched cameraId=${selection.cameraId} on open device=${selection.openableCameraId}: " +
-                    "YUV=${createdReaders.previewReader.width}x${createdReaders.previewReader.height}, " +
-                    "RAW=${selection.raw?.size}, JPEG=${selection.jpeg.size}, " +
-                    "strippedPhysicalId=${configuredBase.strippedPhysicalCameraId}",
+                    "YUV=${activePreview.width}x${activePreview.height}, " +
+                    "RAW=${if (configuredBase.rawReaderDropped) null else selection.raw?.size}, JPEG=${selection.jpeg.size}, " +
+                    "strippedPhysicalId=${configuredBase.strippedPhysicalCameraId}, rawDropped=${configuredBase.rawReaderDropped}",
             )
             return OpenedSessionHandles(
                 device = device,
                 session = session,
-                previewReader = createdReaders.previewReader,
+                previewReader = activePreview,
                 attachedJpeg = true,
-                rawReader = createdReaders.rawReader,
+                rawReader = rawReader,
                 maxRawReader = maxRawReader,
                 jpegReader = createdReaders.jpegReader,
                 deviceClosed = deviceClosed,
                 activeSessionRef = activeSessionRef,
                 strippedPhysicalCameraId = configuredBase.strippedPhysicalCameraId,
+                rawReaderDropped = configuredBase.rawReaderDropped,
             )
         } catch (err: Throwable) {
             Log.w(TAG, "Fast same-device switch to ${selection.cameraId} failed: ${err.message}", err)
-            readers?.previewReader?.setOnImageAvailableListener(null, null)
+            previewReader?.setOnImageAvailableListener(null, null)
             session?.let { s -> CameraSessionConfigurer.closeQuietly("capture session") { s.close() } }
             CameraSessionConfigurer.closeReaders(
-                readers?.previewReader,
-                readers?.rawReader,
+                previewReader,
+                rawReader,
                 maxRawReader,
                 readers?.jpegReader,
             )

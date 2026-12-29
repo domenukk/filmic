@@ -301,6 +301,24 @@ pub fn encode_preview_thumbnail_jpeg(image: Rgb8Image<'_>) -> Result<Vec<u8>, Ph
     )
 }
 
+#[cfg(feature = "gainmap")]
+fn decode_jpeg_bounded(bytes: &[u8]) -> Result<image::DynamicImage, image::ImageError> {
+    #[cfg(target_os = "android")]
+    const MAX_JPEG_DECODE_ALLOC_BYTES: u64 = 256 * 1024 * 1024;
+    #[cfg(not(target_os = "android"))]
+    const MAX_JPEG_DECODE_ALLOC_BYTES: u64 = 512 * 1024 * 1024;
+    const MAX_JPEG_DECODE_DIMENSION: u32 = 32_768;
+
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(MAX_JPEG_DECODE_DIMENSION);
+    limits.max_image_height = Some(MAX_JPEG_DECODE_DIMENSION);
+    limits.max_alloc = Some(MAX_JPEG_DECODE_ALLOC_BYTES);
+    let mut reader =
+        image::ImageReader::with_format(std::io::Cursor::new(bytes), image::ImageFormat::Jpeg);
+    reader.limits(limits);
+    reader.decode()
+}
+
 /// Decoded Ultra HDR JPEG reconstructed into unbounded `Linear Rec.2020 (D65)` HDR pixels.
 #[cfg(feature = "gainmap")]
 #[derive(Debug, Clone, PartialEq)]
@@ -330,7 +348,7 @@ pub fn decode_ultrahdr_jpeg_to_linear_rec2020(
         return Ok(None);
     };
     let primary_slice = &jpeg_bytes[..extracted.primary_end];
-    let primary_img = image::load_from_memory_with_format(primary_slice, image::ImageFormat::Jpeg)
+    let primary_img = decode_jpeg_bounded(primary_slice)
         .map_err(|e| PhotoEncodeError::Jpeg(format!("Ultra HDR primary JPEG decode failed: {e}")))?
         .to_rgb8();
     let (width, height) = primary_img.dimensions();
@@ -365,12 +383,9 @@ pub fn decode_ultrahdr_jpeg_to_linear_rec2020(
         (lin, false)
     };
 
-    let gm_img =
-        image::load_from_memory_with_format(extracted.secondary_jpeg, image::ImageFormat::Jpeg)
-            .map_err(|e| {
-                PhotoEncodeError::Jpeg(format!("Ultra HDR gain-map JPEG decode failed: {e}"))
-            })?
-            .to_luma8();
+    let gm_img = decode_jpeg_bounded(extracted.secondary_jpeg)
+        .map_err(|e| PhotoEncodeError::Jpeg(format!("Ultra HDR gain-map JPEG decode failed: {e}")))?
+        .to_luma8();
     let (gm_w, gm_h) = gm_img.dimensions();
     let decoded_gm = gainmap_iso::DecodedGainMap {
         width: gm_w,

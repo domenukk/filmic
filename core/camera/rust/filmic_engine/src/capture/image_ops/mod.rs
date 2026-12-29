@@ -229,6 +229,43 @@ pub fn probe_encoded_image_raw_size(encoded_bytes: &[u8]) -> Result<PixelSize, C
     Ok(PixelSize { width, height })
 }
 
+const MAX_BOUNDED_IMAGE_DIMENSION: u32 = 32_768;
+#[cfg(target_os = "android")]
+const MAX_BOUNDED_IMAGE_ALLOC_BYTES: u64 = 256 * 1024 * 1024;
+#[cfg(not(target_os = "android"))]
+const MAX_BOUNDED_IMAGE_ALLOC_BYTES: u64 = 512 * 1024 * 1024;
+
+fn bounded_image_limits() -> image::Limits {
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(MAX_BOUNDED_IMAGE_DIMENSION);
+    limits.max_image_height = Some(MAX_BOUNDED_IMAGE_DIMENSION);
+    limits.max_alloc = Some(MAX_BOUNDED_IMAGE_ALLOC_BYTES);
+    limits
+}
+
+/// Decodes an encoded image from `bytes` with guessed format and explicit dimension/allocation
+/// ceilings (`32_768` px max edge; `256 MiB` Android / `512 MiB` desktop allocation cap).
+pub(crate) fn load_image_from_memory_bounded(
+    bytes: &[u8],
+) -> Result<image::DynamicImage, image::ImageError> {
+    let mut reader = image::ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(image::ImageError::IoError)?;
+    reader.limits(bounded_image_limits());
+    reader.decode()
+}
+
+/// Decodes an encoded image from `bytes` with an explicit [`image::ImageFormat`] and bounded
+/// dimension/allocation ceilings.
+pub(crate) fn load_image_from_memory_with_format_bounded(
+    bytes: &[u8],
+    format: image::ImageFormat,
+) -> Result<image::DynamicImage, image::ImageError> {
+    let mut reader = image::ImageReader::with_format(Cursor::new(bytes), format);
+    reader.limits(bounded_image_limits());
+    reader.decode()
+}
+
 /// Decodes an encoded image container into stored-orientation raw 8-bit RGB pixels alongside its
 /// detected embedded Display-P3 transfer curve (if any), compositing straight RGBA over black so
 /// zero-alpha pixels in transparent PNG/WebP inputs never leak uninitialized RGB channels.
@@ -243,7 +280,7 @@ pub fn decode_encoded_image_raw_rgb8(
     if crate::pipeline::jxl::is_jxl(encoded_bytes) {
         return crate::pipeline::jxl::decode_jxl_raw_rgb8(encoded_bytes);
     }
-    let img = image::load_from_memory(encoded_bytes).map_err(|err| {
+    let img = load_image_from_memory_bounded(encoded_bytes).map_err(|err| {
         CaptureError::new(
             CaptureErrorKind::Decode,
             format!("Failed to decode image bytes: {err}"),

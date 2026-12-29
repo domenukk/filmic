@@ -30,6 +30,9 @@ const MAX_FRB_LUT_DIM: usize = 65;
 const DEFAULT_FILE_STEM: &str = "filmic_look";
 const OCIO_CONFIG_FILENAME: &str = "config.ocio";
 const OCIO_LUTS_SUBDIR: &str = "luts";
+const MAX_HALD_PNG_DIMENSION: u32 = 4_096;
+const MAX_HALD_PNG_DECODED_BYTES: usize =
+    (MAX_HALD_PNG_DIMENSION as usize) * (MAX_HALD_PNG_DIMENSION as usize) * 4 * size_of::<u16>();
 
 /// Delivery container & topology selector for [`export_recipe_lut_bundle`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -229,10 +232,25 @@ fn decode_hald_png16_lut(
 ) -> Result<CubeLut3D, String> {
     let decoder = png::Decoder::new(Cursor::new(png_bytes));
     let mut reader = decoder.read_info().map_err(|e| e.to_string())?;
+    let (hdr_w, hdr_h) = (reader.info().width, reader.info().height);
+    if hdr_w == 0 || hdr_h == 0 || hdr_w > MAX_HALD_PNG_DIMENSION || hdr_h > MAX_HALD_PNG_DIMENSION
+    {
+        return Err(format!(
+            "Hald PNG dimensions {hdr_w}x{hdr_h} exceed limit {MAX_HALD_PNG_DIMENSION}"
+        ));
+    }
     let buf_size = reader
         .output_buffer_size()
         .ok_or_else(|| "Hald PNG output buffer size overflow".to_string())?;
-    let mut raw = vec![0_u8; buf_size];
+    if buf_size > MAX_HALD_PNG_DECODED_BYTES {
+        return Err(format!(
+            "Hald PNG decoded buffer size {buf_size} exceeds limit {MAX_HALD_PNG_DECODED_BYTES}"
+        ));
+    }
+    let mut raw = Vec::new();
+    raw.try_reserve_exact(buf_size)
+        .map_err(|err| format!("Hald PNG buffer allocation failed ({buf_size} B): {err}"))?;
+    raw.resize(buf_size, 0);
     let info = reader.next_frame(&mut raw).map_err(|e| e.to_string())?;
     let samples_u16: Vec<u16> = raw[..info.buffer_size()]
         .as_chunks::<2>()
@@ -240,6 +258,7 @@ fn decode_hald_png16_lut(
         .iter()
         .map(|&be| u16::from_be_bytes(be))
         .collect();
+    drop(raw);
     decode_hald_clut_rgb16(
         &samples_u16,
         info.width,
@@ -448,5 +467,40 @@ pub fn export_recipe_lut_bundle(
                 summary: format!("Exported OCIO v2 split {dim}³ Negative + Print ({space_label})"),
             })
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CRC32_IEEE_POLY: u32 = 0xEDB8_8320;
+    const HUGE_HALD_EDGE: u32 = 100_000;
+
+    fn crc32_ieee(bytes: &[u8]) -> u32 {
+        let mut crc = 0xFFFF_FFFF_u32;
+        for &byte in bytes {
+            crc ^= u32::from(byte);
+            for _ in 0..8 {
+                let mask = (crc & 1).wrapping_neg();
+                crc = (crc >> 1) ^ (CRC32_IEEE_POLY & mask);
+            }
+        }
+        !crc
+    }
+
+    #[test]
+    fn decode_hald_png16_lut_rejects_oversized_header() {
+        let mut ihdr = Vec::with_capacity(17);
+        ihdr.extend_from_slice(b"IHDR");
+        ihdr.extend_from_slice(&HUGE_HALD_EDGE.to_be_bytes());
+        ihdr.extend_from_slice(&HUGE_HALD_EDGE.to_be_bytes());
+        ihdr.extend_from_slice(&[16, 2, 0, 0, 0]);
+        let mut png = Vec::with_capacity(33);
+        png.extend_from_slice(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]);
+        png.extend_from_slice(&13_u32.to_be_bytes());
+        png.extend_from_slice(&ihdr);
+        png.extend_from_slice(&crc32_ieee(&ihdr).to_be_bytes());
+        assert!(decode_hald_png16_lut(&png, LutInputSpace::Srgb).is_err());
     }
 }

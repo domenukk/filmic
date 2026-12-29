@@ -339,6 +339,38 @@ h2 {
   justify-content: center;
 }
 
+.legal {
+  max-width: 720px;
+  padding: 40px 0 16px;
+}
+
+.legal-meta {
+  margin: 0 0 20px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.legal h2 {
+  margin: 32px 0 10px;
+  font-size: 1.25rem;
+}
+
+.legal p {
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+
+.legal .lead {
+  margin-bottom: 24px;
+  max-width: none;
+}
+
+.legal a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .gallery-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

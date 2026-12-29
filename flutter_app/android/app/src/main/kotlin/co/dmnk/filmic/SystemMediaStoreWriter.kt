@@ -19,7 +19,7 @@ internal enum class MediaCollectionKind {
 }
 
 internal interface MediaStoreOps {
-    fun openTruncatedOutputStream(uriString: String): OutputStream?
+    fun openTruncatedOutputStream(uriString: String): OutputStream? = null
 
     fun insertPendingItem(
         collection: MediaCollectionKind,
@@ -152,35 +152,19 @@ class SystemMediaStoreWriter internal constructor(
         val jpegUri = if (!jpegPath.isNullOrBlank()) {
             val photoFile = requireExistingFile(jpegPath, LABEL_PHOTO)
             val (photoExt, photoMime) = developedPhotoExtensionAndMime(photoFile)
-            val candidateReplace = replaceJpegUri?.trim()?.takeIf {
-                it.startsWith(CONTENT_URI_PREFIX)
-            }?.takeIf { uri ->
-                // Only overwrite in place when the container type is unchanged (JPEG ↔ WebP
-                // switches insert a correctly typed item and delete the old one instead).
-                ops.queryMimeType(uri)?.equals(photoMime, ignoreCase = true) ?: true
+            val insertedUri = writeMediaStoreItem(
+                collection = MediaCollectionKind.IMAGES,
+                sourceFile = photoFile,
+                displayName = "$cleanStem.$photoExt",
+                mimeType = photoMime,
+                relativePath = targetRelativePath,
+                capturedAtEpochMs = validCapturedAtMs,
+            )
+            val superseded = replaceJpegUri?.trim()?.takeIf { it.startsWith(CONTENT_URI_PREFIX) }
+            if (superseded != null && superseded != insertedUri) {
+                deleteSupersededItemQuietly(superseded)
             }
-            val overwrittenUri = if (candidateReplace != null) {
-                tryOverwriteExistingItem(candidateReplace, photoFile)
-            } else {
-                null
-            }
-            if (overwrittenUri != null) {
-                overwrittenUri
-            } else {
-                val insertedUri = writeMediaStoreItem(
-                    collection = MediaCollectionKind.IMAGES,
-                    sourceFile = photoFile,
-                    displayName = "$cleanStem.$photoExt",
-                    mimeType = photoMime,
-                    relativePath = targetRelativePath,
-                    capturedAtEpochMs = validCapturedAtMs,
-                )
-                val superseded = replaceJpegUri?.trim()?.takeIf { it.startsWith(CONTENT_URI_PREFIX) }
-                if (superseded != null && superseded != insertedUri) {
-                    deleteSupersededItemQuietly(superseded)
-                }
-                insertedUri
-            }
+            insertedUri
         } else {
             null
         }
@@ -228,34 +212,6 @@ class SystemMediaStoreWriter internal constructor(
 
     fun deleteFromSystemLibrary(uris: List<String>): Int =
         deleteFromSystemLibrary(ops, uris)
-
-    private fun tryOverwriteExistingItem(
-        targetUri: String,
-        sourceFile: File,
-    ): String? =
-        try {
-            val outputStream = ops.openTruncatedOutputStream(targetUri)
-            if (outputStream == null) {
-                null
-            } else {
-                outputStream.use { out ->
-                    FileInputStream(sourceFile).use { input ->
-                        input.copyTo(out, COPY_BUFFER_BYTES)
-                    }
-                    out.flush()
-                }
-                targetUri
-            }
-        } catch (err: IOException) {
-            Log.w(TAG, "In-place overwrite unavailable for $targetUri; falling back to insert", err)
-            null
-        } catch (err: SecurityException) {
-            Log.w(TAG, "Permission denied overwriting $targetUri; falling back to insert", err)
-            null
-        } catch (err: IllegalArgumentException) {
-            Log.w(TAG, "Invalid replaceJpegUri $targetUri; falling back to insert", err)
-            null
-        }
 
     private fun deleteSupersededItemQuietly(supersededUri: String) {
         try {

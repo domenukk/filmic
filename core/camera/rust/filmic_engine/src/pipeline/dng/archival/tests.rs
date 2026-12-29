@@ -192,12 +192,15 @@ fn fixture() -> Fixture {
     Fixture { samples, staging }
 }
 
-fn decode_samples_with_rawloader(dng: &[u8]) -> Vec<u16> {
+fn decode_samples_with_flashraw(dng: &[u8]) -> Vec<u16> {
     let normalized = normalize_deflate_dng_for_rawloader(dng).unwrap();
-    let image = rawloader::decode(&mut Cursor::new(normalized.as_ref())).unwrap();
-    match image.data {
-        rawloader::RawImageData::Integer(samples) => samples,
-        rawloader::RawImageData::Float(_) => panic!("expected integer CFA samples"),
+    let raw = flashraw::FlashRaw::open(normalized.as_ref()).unwrap();
+    let mut opts = flashraw::DecodeOptions::new(flashraw::OutputFormat::RawU16);
+    opts.apply_opcodes = false;
+    opts.corruption_policy = flashraw::CorruptionPolicy::Strict;
+    match raw.decode(opts).unwrap().data {
+        flashraw::RawPixelData::U16(samples) => samples,
+        other => panic!("expected integer CFA samples, got {other:?}"),
     }
 }
 
@@ -213,12 +216,12 @@ fn patch_photometric_to_black_is_zero(dng: &mut [u8]) {
 }
 
 #[test]
-fn archival_compression_is_bit_exact_for_rawloader_and_third_party_tiff_decoders() {
+fn archival_compression_is_bit_exact_for_flashraw_and_third_party_tiff_decoders() {
     let Fixture { samples, staging } = fixture();
     let archived = compress_dng_archival_lossless_bytes(&staging).unwrap();
     assert_eq!(archived.outcome, ArchivalDngOutcome::Compressed);
-    assert_eq!(decode_samples_with_rawloader(&archived.bytes), samples);
-    assert_eq!(decode_samples_with_rawloader(&staging), samples);
+    assert_eq!(decode_samples_with_flashraw(&archived.bytes), samples);
+    assert_eq!(decode_samples_with_flashraw(&staging), samples);
 
     let mut tiff_view = archived.bytes.to_vec();
     patch_photometric_to_black_is_zero(&mut tiff_view);
@@ -388,7 +391,7 @@ fn finalize_stamps_capture_time_into_negatives_without_exif_and_is_idempotent() 
         Some(time)
     );
     assert_eq!(
-        decode_samples_with_rawloader(&stamped.bytes),
+        decode_samples_with_flashraw(&stamped.bytes),
         synthetic_10bit_mosaic()
     );
     let again = finalize_archival_dng_bytes(&stamped.bytes, Some(time)).unwrap();

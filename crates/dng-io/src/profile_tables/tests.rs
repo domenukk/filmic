@@ -454,11 +454,4 @@ fn xtrans_6x6_cfa_dng_write_and_decode_roundtrip_and_validation() {
     assert_eq!(decoded.cfa, xtrans);
     assert_eq!(decoded.samples, samples);
     assert_eq!(decoded.cfa_f32.len(), pixel_count);
-
-    #[cfg(feature = "rawloader")]
-    {
-        let rl_xtrans = rawloader::CFA::new("GBGGRGRGRBGBGBGGRGGRGGBGBGBRGRGRGGBG");
-        let mapped = RawCfaLayout::from_rawloader(&rl_xtrans).expect("map rawloader 6x6 X-Trans");
-        assert_eq!(mapped, RawCfaLayout::XTrans(xtrans));
-    }
 }

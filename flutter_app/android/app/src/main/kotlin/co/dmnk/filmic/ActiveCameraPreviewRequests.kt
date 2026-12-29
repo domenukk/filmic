@@ -120,6 +120,7 @@ internal object ActiveCameraPreviewRequests {
         awbLocked: Boolean,
         videoRecordingActive: Boolean,
         isManualOrBoundedAeOverride: Boolean,
+        supportsAwbLock: Boolean = true,
     ): Preview3AControlDecision {
         val effectiveManualDiopters = manualFocusDiopters?.takeIf { supportsManualFocus }
         val supportsAutoAfMode = availableAfModes == null ||
@@ -136,7 +137,7 @@ internal object ActiveCameraPreviewRequests {
             applyAfRegions = supportsFocusRegions && hasAfRegions,
             applyAeRegions = supportsExposureRegions && hasAeRegions,
             aeLocked = !isManualOrBoundedAeOverride && supportsAeLock && isAeLockedOrTapPinned,
-            awbLocked = awbLocked,
+            awbLocked = supportsAwbLock && awbLocked,
         )
     }
 
@@ -265,11 +266,20 @@ internal object ActiveCameraPreviewRequests {
         }
         val afRegions = afCoordinator.afMeteringRegions
         val aeRegions = afCoordinator.meteringRegions
-        val sensorOverride = exposureTracker.effectiveSensorOverride
+        val canUseManualSensor = StillRequests.supportsManualSensor(
+            selection.characteristics,
+            selection.logicalCharacteristics,
+        )
+        val canUseAwbLock = StillRequests.supportsAwbLock(
+            selection.characteristics,
+            selection.logicalCharacteristics,
+        )
+        val sensorOverride = exposureTracker.effectiveSensorOverride?.takeIf { canUseManualSensor }
         val hasVideoShutterLock = videoRecordingActive &&
             !exposureTracker.isManualExposureActive &&
             videoLockedExposureTimeNs != null &&
-            videoLockedExposureTimeNs > 0L
+            videoLockedExposureTimeNs > 0L &&
+            canUseManualSensor
         val useLogicalMultiLens3A = activeRecSurface != null && selection.physicalCameras.size > 1
         val controlChars = if (useLogicalMultiLens3A) selection.logicalCharacteristics else selection.characteristics
         val availableAfModes = controlChars.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
@@ -300,6 +310,7 @@ internal object ActiveCameraPreviewRequests {
             awbLocked = afCoordinator.awbLocked,
             videoRecordingActive = videoRecordingActive,
             isManualOrBoundedAeOverride = sensorOverride != null || hasVideoShutterLock,
+            supportsAwbLock = canUseAwbLock,
         )
         return baseBuilder.apply {
             addTarget(previewReaderSurface)
@@ -345,10 +356,12 @@ internal object ActiveCameraPreviewRequests {
             } else {
                 set(CaptureRequest.CONTROL_AE_MODE, stillFlashAeModeOverride ?: CameraMetadata.CONTROL_AE_MODE_ON)
                 set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, exposureCompensationIndex)
-                set(
-                    CaptureRequest.CONTROL_AE_LOCK,
-                    decision.aeLocked && stillFlashAeModeOverride == null,
-                )
+                if (selection.supportsAeLock) {
+                    set(
+                        CaptureRequest.CONTROL_AE_LOCK,
+                        decision.aeLocked && stillFlashAeModeOverride == null,
+                    )
+                }
             }
             if (videoRecordingActive) {
                 VideoRecordingRequests.applyRecordingControls(
@@ -374,7 +387,9 @@ internal object ActiveCameraPreviewRequests {
                 VideoRecordingRequests.disableElectronicStabilization(this)
             }
             set(CaptureRequest.CONTROL_AWB_MODE, CameraMetadata.CONTROL_AWB_MODE_AUTO)
-            set(CaptureRequest.CONTROL_AWB_LOCK, decision.awbLocked)
+            if (canUseAwbLock) {
+                set(CaptureRequest.CONTROL_AWB_LOCK, decision.awbLocked)
+            }
             if (stillFlashAeModeOverride != null) {
                 set(CaptureRequest.FLASH_MODE, CameraMetadata.FLASH_MODE_OFF)
             } else {

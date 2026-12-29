@@ -56,7 +56,7 @@ internal interface VulkanPreviewNativeOps {
 
     fun flushVulkanPreviewInputs(handle: Long) = Unit
 
-    fun suspendVulkanPreviewSurface(handle: Long) = Unit
+    fun suspendVulkanPreviewSurface(handle: Long): Boolean = true
 
     fun rebindVulkanPreviewSurface(handle: Long, surface: Surface): Boolean = false
 
@@ -89,9 +89,8 @@ internal object NativeBridgeVulkanPreviewOps : VulkanPreviewNativeOps {
         FilmicNativePreviewBridge.flushVulkanPreviewInputs(handle)
     }
 
-    override fun suspendVulkanPreviewSurface(handle: Long) {
+    override fun suspendVulkanPreviewSurface(handle: Long): Boolean =
         FilmicNativePreviewBridge.suspendVulkanPreviewSurface(handle)
-    }
 
     override fun rebindVulkanPreviewSurface(handle: Long, surface: Surface): Boolean =
         FilmicNativePreviewBridge.rebindVulkanPreviewSurface(handle, surface)
@@ -281,10 +280,15 @@ internal class FilmicVulkanPreviewSink(
             boundSurface = null
             boundWidth = 0
             boundHeight = 0
-            runCatching { nativeOps.suspendVulkanPreviewSurface(nativeHandle) }
+            val suspended = runCatching { nativeOps.suspendVulkanPreviewSurface(nativeHandle) }
                 .onFailure { err ->
                     Log.w(TAG, "suspendVulkanPreviewSurface threw: ${err.message}")
                 }
+                .getOrDefault(false)
+            if (!suspended) {
+                Log.w(TAG, "suspendVulkanPreviewSurface failed for handle=$nativeHandle; destroying Vulkan context")
+                destroyHandleLocked()
+            }
             evicted = drainInFlightLocked()
         }
         evicted.forEach { it.close() }
@@ -559,6 +563,16 @@ internal class FilmicVulkanPreviewSink(
                         retained
                     }
                     true
+                }
+                outcome == FilmicNativePreviewBridge.VULKAN_RENDER_OUTCOME_NEEDS_REBIND -> {
+                    frameToCloseNow = retained
+                    boundWidth = 0
+                    boundHeight = 0
+                    fellBack = handleRenderFailureLocked("Vulkan preview swapchain requires rebind")
+                    if (fellBack) {
+                        evictedToCloseNow = drainInFlightLocked()
+                    }
+                    false
                 }
                 else -> {
                     frameToCloseNow = retained

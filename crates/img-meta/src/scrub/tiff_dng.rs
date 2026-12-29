@@ -25,6 +25,7 @@ const INLINE_VALUE_BYTES: usize = 4;
 const MAX_IFD_CHAIN_DEPTH: usize = 64;
 const MAX_SUB_IFD_COUNT: usize = 32;
 const MAX_IFD_ENTRIES: usize = 4_096;
+const MAX_STRIP_OR_TILE_COUNT: usize = 262_144;
 
 const TAG_STRIP_OFFSETS: u16 = 0x0111;
 const TAG_STRIP_BYTE_COUNTS: u16 = 0x0117;
@@ -95,7 +96,7 @@ const fn is_allowed_main_or_subifd_tag(tag: u16) -> bool {
         0x00FE | 0x00FF | 0x0100 | 0x0101 | 0x0102 | 0x0103 | 0x0106 | 0x010A | 0x0111
             | 0x0112 | 0x0115 | 0x0116 | 0x0117 | 0x011A | 0x011B | 0x011C | 0x0128 | 0x013D
             | 0x013E | 0x013F | 0x0140 | 0x0142 | 0x0143 | 0x0144 | 0x0145 | 0x014A | 0x0152
-            | 0x0153 | 0x01B5 | 0x0201 | 0x0202 | 0x0211 | 0x0212 | 0x0213 | 0x0214
+            | 0x0153 | 0x015B | 0x0201 | 0x0202 | 0x0211 | 0x0212 | 0x0213 | 0x0214
             // TIFF/EP CFA, ICC profile, and radiometric ISO (for noise model)
             | 0x828D | 0x828E | 0x8773 | 0x8827 | 0x8830 | 0x8832 | 0x9217
             // Adobe DNG 1.4–1.7 core rendering, CFA, calibration, profile tables & opcodes
@@ -295,8 +296,9 @@ fn collect_protected_spans(
                 entries.iter().find(|e| e.tag == pair.0).copied(),
                 entries.iter().find(|e| e.tag == pair.1).copied(),
             ) {
-                let offs = read_uint_list(bytes, endian, oe, MAX_IFD_ENTRIES)?;
-                let lens = read_uint_list(bytes, endian, ce, MAX_IFD_ENTRIES)?;
+                let max_chunks = MAX_STRIP_OR_TILE_COUNT.min(bytes.len() / 2).max(1);
+                let offs = read_uint_list(bytes, endian, oe, max_chunks)?;
+                let lens = read_uint_list(bytes, endian, ce, max_chunks)?;
                 for (o, l) in offs.into_iter().zip(lens) {
                     if let Some(e) = o.checked_add(l)
                         && e <= bytes.len()
@@ -333,6 +335,11 @@ fn collect_protected_spans(
         }
         cur = usize::try_from(next).unwrap_or(0);
     }
+    if cur != 0 && !visited.contains(&cur) {
+        return Err(ImgMetaError::PayloadLimit(format!(
+            "TIFF IFD chain exceeds maximum depth {MAX_IFD_CHAIN_DEPTH}"
+        )));
+    }
     Ok(())
 }
 
@@ -358,6 +365,11 @@ fn wipe_entire_sub_ifd(
         }
         zero_span_unprotected(bytes, ByteSpan { start: cur, end }, protected);
         cur = usize::try_from(next).unwrap_or(0);
+    }
+    if cur != 0 && !wiped.contains(&cur) {
+        return Err(ImgMetaError::PayloadLimit(format!(
+            "TIFF sub-IFD chain exceeds maximum depth {MAX_IFD_CHAIN_DEPTH}"
+        )));
     }
     Ok(())
 }
@@ -506,6 +518,11 @@ fn scrub_ifd_chain(
         }
         cur = usize::try_from(next).unwrap_or(0);
     }
+    if cur != 0 && !visited.contains(&cur) {
+        return Err(ImgMetaError::PayloadLimit(format!(
+            "TIFF IFD chain exceeds maximum depth {MAX_IFD_CHAIN_DEPTH}"
+        )));
+    }
     Ok(head_kept.unwrap_or(0))
 }
 
@@ -620,8 +637,9 @@ fn collect_non_gps_protected_spans(
                 entries.iter().find(|e| e.tag == pair.0).copied(),
                 entries.iter().find(|e| e.tag == pair.1).copied(),
             ) {
-                let offs = read_uint_list(bytes, endian, oe, MAX_IFD_ENTRIES)?;
-                let lens = read_uint_list(bytes, endian, ce, MAX_IFD_ENTRIES)?;
+                let max_chunks = MAX_STRIP_OR_TILE_COUNT.min(bytes.len() / 2).max(1);
+                let offs = read_uint_list(bytes, endian, oe, max_chunks)?;
+                let lens = read_uint_list(bytes, endian, ce, max_chunks)?;
                 for (o, l) in offs.into_iter().zip(lens) {
                     if let Some(e) = o.checked_add(l)
                         && e <= bytes.len()
@@ -672,6 +690,11 @@ fn collect_non_gps_protected_spans(
             }
         }
         cur = usize::try_from(next).unwrap_or(0);
+    }
+    if cur != 0 && !visited.contains(&cur) {
+        return Err(ImgMetaError::PayloadLimit(format!(
+            "TIFF IFD chain exceeds maximum depth {MAX_IFD_CHAIN_DEPTH}"
+        )));
     }
     Ok(())
 }
@@ -803,6 +826,11 @@ fn scrub_gps_ifd_chain(
             bytes[wr..end].fill(0);
         }
         cur = usize::try_from(next).unwrap_or(0);
+    }
+    if cur != 0 && !ctx.visited.contains(&cur) {
+        return Err(ImgMetaError::PayloadLimit(format!(
+            "TIFF IFD chain exceeds maximum depth {MAX_IFD_CHAIN_DEPTH}"
+        )));
     }
     Ok(())
 }

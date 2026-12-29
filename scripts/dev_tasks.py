@@ -183,6 +183,13 @@ def with_release_path_remap(
 
 WASM_TARGET_TRIPLE: Final[str] = "wasm32-unknown-unknown"
 WASM_SIMD_RUSTFLAGS: Final[tuple[str, ...]] = ("-C", "target-feature=+simd128")
+ANDROID_MIN_SDK_LEVEL: Final[str] = "29"
+ANDROID_16KB_RUSTFLAGS: Final[tuple[str, ...]] = (
+    "-C",
+    "link-arg=-Wl,-z,max-page-size=16384",
+    "-C",
+    "link-arg=-Wl,-z,common-page-size=16384",
+)
 WASM_OPT_FLAGS: Final[tuple[str, ...]] = (
     "-O3",
     "--enable-simd",
@@ -361,13 +368,28 @@ def cmd_build_rust_web(
 
 
 def cmd_build_rust_android(abi: str, jobs: int) -> int:
-    env = with_release_path_remap(resolve_android_ndk_env())
+    env = resolve_android_ndk_env()
+    existing_encoded = env.get("CARGO_ENCODED_RUSTFLAGS", "")
+    existing_plain = env.get("RUSTFLAGS", "")
+    existing_tokens = (
+        [tok for tok in existing_encoded.split("\x1f") if tok]
+        if existing_encoded
+        else existing_plain.split()
+    )
+    missing_page_flags: list[str] = []
+    for idx in range(0, len(ANDROID_16KB_RUSTFLAGS), 2):
+        flag_pair = ANDROID_16KB_RUSTFLAGS[idx : idx + 2]
+        if flag_pair[1] not in existing_tokens:
+            missing_page_flags.extend(flag_pair)
+    env = with_release_path_remap(env, extra_flags=tuple(missing_page_flags))
     return subprocess.run(
         [
             "cargo",
             "ndk",
             "-t",
             abi,
+            "--platform",
+            ANDROID_MIN_SDK_LEVEL,
             "-o",
             str(REPO_ROOT / "flutter_app" / "build" / "app" / "rustJniLibs"),
             "build",

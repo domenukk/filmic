@@ -11,6 +11,7 @@ import android.view.Surface
 import androidx.annotation.RequiresApi
 import java.io.File
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -165,6 +166,7 @@ class VideoRecordingSession(
         @Volatile var muxerTrackIndex: Int = -1,
         @Volatile var audioMuxerTrackIndex: Int = -1,
         @Volatile var muxerStarted: Boolean = false,
+        val muxerError: AtomicReference<Throwable?> = AtomicReference(null),
         @Volatile var firstMuxedVideoPtsUs: Long = -1L,
         @Volatile var lastMuxedVideoPtsUs: Long = -1L,
         var lastPtsUs: Long = -1L,
@@ -469,7 +471,13 @@ class VideoRecordingSession(
             "FilmicSurfaceRec($modeLabel): armed ${state.encodeWidth}x${state.encodeHeight}@${state.fps}fps " +
                 "(upright ${state.width}x${state.height}, device=${state.orientationDegrees}°)",
         )
-        videoEncodeExecutor.execute { VideoRecordingCodec.drainSurfaceEncoderLoop(state, codec) }
+        try {
+            videoEncodeExecutor.execute { VideoRecordingCodec.drainSurfaceEncoderLoop(state, codec) }
+        } catch (err: RejectedExecutionException) {
+            state.running.set(false)
+            Log.w(TAG, "Video encode executor rejected surface drain (shutting down): ${err.message}")
+            throw CameraPluginException.NotActive("Video recording session is shutting down", err)
+        }
     }
 
     internal fun activateHlg10SurfaceRecording(
@@ -680,6 +688,10 @@ class VideoRecordingSession(
             VideoEncoderConfigurator.releaseEncoderAndAudioHandles(
                 setup.audio, setup.audioCodec, setup.codec, setup.surface, setup.muxer, suffix = " on abort",
             )
+            runCatching { if (videoFile.exists() && videoFile.length() == 0L) videoFile.delete() }
+                .onFailure { Log.d(TAG, "Empty video delete on XMP abort ignored: ${it.message}") }
+            runCatching { xmpFile?.delete() }
+                .onFailure { Log.d(TAG, "Partial XMP delete on XMP abort ignored: ${it.message}") }
             throw CameraPluginException.CaptureFailed("Failed writing XMP sidecar: ${err.message}", err)
         }
 
@@ -763,7 +775,12 @@ class VideoRecordingSession(
         if (!state.encodeInFlight.compareAndSet(false, true)) {
             return
         }
-        videoEncodeExecutor.execute { encodeStagedFrames(state, codec) }
+        try {
+            videoEncodeExecutor.execute { encodeStagedFrames(state, codec) }
+        } catch (err: RejectedExecutionException) {
+            state.encodeInFlight.set(false)
+            Log.w(TAG, "Video encode executor rejected staged frame (shutting down): ${err.message}")
+        }
     }
 
     private fun encodeStagedFrames(state: ActiveRecordingState, codec: MediaCodec) {
@@ -809,6 +826,8 @@ class VideoRecordingSession(
         }
         activeRecording = null
         state.running.set(false)
+        var resourcesReleased = false
+        var succeeded = false
         try {
             val stopElapsedMs = SystemClock.elapsedRealtime()
             runCatching { state.audioRecord?.stop() }
@@ -846,6 +865,13 @@ class VideoRecordingSession(
             )
             synchronized(state.muxerLock) {
                 releaseRecordingResources(state)
+                resourcesReleased = true
+            }
+            state.muxerError.get()?.let { muxErr ->
+                throw CameraPluginException.CaptureFailed(
+                    "Video muxer failed while recording: ${muxErr.message}",
+                    muxErr,
+                )
             }
 
             val colrBox = if (state.record10BitLog && state.logSource == LogSourceWire.HLG10.wire) {
@@ -865,7 +891,7 @@ class VideoRecordingSession(
             } else {
                 state.droppedFrames.get() + state.stats.replacedFrames(recordedFrameCount)
             }
-            return VideoChannelMaps.recordedClip(
+            val clip = VideoChannelMaps.recordedClip(
                 videoFilePath = state.videoFile.absolutePath,
                 xmpSidecarPath = state.xmpSidecarFile?.absolutePath,
                 posterBmpBytes = VideoEncoderConfigurator.resolveRecordedPosterBmp(state),
@@ -878,8 +904,30 @@ class VideoRecordingSession(
                 mp4ColrBoxBytes = colrBox,
                 frameCount = recordedFrameCount,
             )
+            succeeded = true
+            return clip
         } finally {
+            if (!resourcesReleased) {
+                synchronized(state.muxerLock) {
+                    releaseRecordingResources(state)
+                }
+            }
+            if (!succeeded) {
+                cleanupEmptyFailedRecordingFiles(state)
+            }
             FilmicNativePreviewBridge.setVideoRecordingActive(false)
+        }
+    }
+
+    private fun cleanupEmptyFailedRecordingFiles(state: ActiveRecordingState) {
+        val videoMissingOrEmpty = !state.videoFile.exists() || state.videoFile.length() == 0L
+        if (videoMissingOrEmpty) {
+            runCatching { if (state.videoFile.exists()) state.videoFile.delete() }
+                .onFailure { Log.d(TAG, "Empty failed video delete ignored: ${it.message}") }
+            state.xmpSidecarFile?.let { xmp ->
+                runCatching { if (xmp.exists()) xmp.delete() }
+                    .onFailure { Log.d(TAG, "Failed recording XMP delete ignored: ${it.message}") }
+            }
         }
     }
 
@@ -1003,18 +1051,19 @@ class VideoRecordingSession(
         onProgress = onProgress,
     )
 
-    fun stopActiveSilently() {
+    fun stopActiveSilently(): Map<String, Any?>? {
         if (activeRecording != null) {
-            try {
+            return try {
                 stopRecording()
             } catch (err: Exception) {
                 Log.w(TAG, "Silent stop exception: ${err.message}", err)
                 activeRecording = null
                 FilmicNativePreviewBridge.setVideoRecordingActive(false)
+                null
             }
-        } else {
-            FilmicNativePreviewBridge.setVideoRecordingActive(false)
         }
+        FilmicNativePreviewBridge.setVideoRecordingActive(false)
+        return null
     }
 
     fun dispose() {

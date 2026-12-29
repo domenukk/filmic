@@ -1,7 +1,7 @@
 //! In-memory Deflate-compressed DNG (`Compression = 8` / `32946`, `Predictor = 1` / `2`) normalizer
 //! and strip inflation helpers delegated to [`dng_io`].
 
-#[cfg(any(target_arch = "wasm32", test))]
+#[cfg(test)]
 use std::borrow::Cow;
 
 use flate2::Decompress;
@@ -15,7 +15,7 @@ use crate::capture::error::CaptureError;
 /// # Errors
 ///
 /// Returns [`CaptureError`] if a Deflate CFA IFD has corrupt or truncated strips.
-#[cfg(any(target_arch = "wasm32", test))]
+#[cfg(test)]
 pub fn normalize_deflate_dng_for_rawloader(bytes: &[u8]) -> Result<Cow<'_, [u8]>, CaptureError> {
     dng_io::normalize_deflate_dng_for_rawloader(bytes).map_err(CaptureError::from)
 }

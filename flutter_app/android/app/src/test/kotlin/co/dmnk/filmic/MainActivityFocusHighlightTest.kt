@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
@@ -40,10 +41,6 @@ class MainActivityFocusHighlightTest {
         override fun childCount(group: FakeViewNode): Int = group.childrenList.size
 
         override fun childAt(group: FakeViewNode, index: Int): FakeViewNode? = group.childrenList.getOrNull(index)
-
-        override fun attachHierarchyListener(group: FakeViewNode, onChildAdded: (FakeViewNode) -> Unit) {
-            group.hierarchyChildAddedCallback = onChildAdded
-        }
     }
 
     @Test
@@ -80,14 +77,17 @@ class MainActivityFocusHighlightTest {
             assertFalse("Expected focus highlight disabled on ${node.label}", node.defaultFocusHighlightEnabled)
         }
         for (group in listOf(decorView, screenLinear, contentFrame, flutterView)) {
-            assertNotNull("Expected hierarchy listener on ${group.label}", group.hierarchyChildAddedCallback)
+            assertNull("Must not install hierarchy listener on ${group.label}", group.hierarchyChildAddedCallback)
         }
         assertNull(flutterSurfaceView.hierarchyChildAddedCallback)
     }
 
     @Test
-    fun hierarchyListenerImmediatelyDisablesDynamicallyAttachedFlutterViewAndNestedChildren() {
-        val contentFrame = FakeViewNode(label = LABEL_CONTENT_FRAME, isGroup = true)
+    fun disableFocusHighlightTreePreservesExistingHierarchyListenersAndDisablesTargetDirectly() {
+        val existingListener: (FakeViewNode) -> Unit = {}
+        val contentFrame = FakeViewNode(label = LABEL_CONTENT_FRAME, isGroup = true).apply {
+            hierarchyChildAddedCallback = existingListener
+        }
         val decorView = FakeViewNode(
             label = LABEL_DECOR_VIEW,
             isGroup = true,
@@ -100,24 +100,17 @@ class MainActivityFocusHighlightTest {
             adapter = FakeFocusHighlightAdapter,
         )
 
+        assertSame(existingListener, contentFrame.hierarchyChildAddedCallback)
+        assertNull(decorView.hierarchyChildAddedCallback)
+
         val flutterTextureView = FakeViewNode(label = LABEL_FLUTTER_TEXTURE_VIEW, isGroup = false)
-        val flutterView = FakeViewNode(
-            label = LABEL_FLUTTER_VIEW,
-            isGroup = true,
-            children = listOf(flutterTextureView),
-        )
-        assertTrue(flutterView.defaultFocusHighlightEnabled)
         assertTrue(flutterTextureView.defaultFocusHighlightEnabled)
-
-        contentFrame.addDynamicChild(flutterView)
-
-        assertFalse(flutterView.defaultFocusHighlightEnabled)
+        MainActivity.disableFocusHighlightTree(
+            root = flutterTextureView,
+            sdkInt = API_LEVEL_33,
+            adapter = FakeFocusHighlightAdapter,
+        )
         assertFalse(flutterTextureView.defaultFocusHighlightEnabled)
-        assertNotNull(flutterView.hierarchyChildAddedCallback)
-
-        val dynamicImageSurface = FakeViewNode(label = LABEL_FLUTTER_IMAGE_VIEW, isGroup = false)
-        flutterView.addDynamicChild(dynamicImageSurface)
-        assertFalse(dynamicImageSurface.defaultFocusHighlightEnabled)
     }
 
     @Test

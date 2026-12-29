@@ -147,22 +147,21 @@ object VideoArtifactBuilder {
      * `HEVCProfileMain10` and `COLOR_FormatSurface`, but reject 10-bit `P010` Gralloc buffers from
      * Camera2 `DynamicRangeProfiles.HLG10` with `E C2SoftHevcEnc: input is not YUV420`.
      */
-    fun hasHardware10BitSurfaceHevcEncoder(width: Int, height: Int, fps: Int): Boolean {
+    fun hasHardware10BitSurfaceHevcEncoder(width: Int, height: Int, fps: Int): Boolean =
+        findHardware10BitSurfaceHevcEncoderName(width, height, fps) != null
+
+    internal fun findHardware10BitSurfaceHevcEncoderName(width: Int, height: Int, fps: Int): String? {
         return try {
-            regularEncoderInfos().any { info ->
-                val hardwareAccelerated = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    info.isHardwareAccelerated && !info.isSoftwareOnly
-                } else {
-                    !info.name.startsWith(SOFTWARE_CODEC_PREFIX, ignoreCase = true)
-                }
+            regularEncoderInfos().firstOrNull { info ->
+                val hardwareAccelerated = isHardwareAcceleratedEncoder(info)
                 if (!hardwareAccelerated) {
-                    return@any false
+                    return@firstOrNull false
                 }
                 val supportsHevc = info.supportedTypes.any {
                     it.equals(MediaFormat.MIMETYPE_VIDEO_HEVC, ignoreCase = true)
                 }
                 if (!supportsHevc) {
-                    return@any false
+                    return@firstOrNull false
                 }
                 val caps = info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_HEVC)
                 val hasMain10 = caps.profileLevels.any { pl ->
@@ -182,10 +181,10 @@ object VideoArtifactBuilder {
                         videoCaps.isSizeSupported(width, height)
                     )
                 hasMain10 && hasSurfaceAndP010 && supportsSize
-            }
+            }?.name
         } catch (err: Exception) {
             Log.w(TAG, "hasHardware10BitSurfaceHevcEncoder query failed for ${width}x${height}@$fps", err)
-            false
+            null
         }
     }
 
@@ -193,20 +192,23 @@ object VideoArtifactBuilder {
      * Checks whether [MediaCodecList] exposes a hardware-accelerated 8-bit `HEVC Main`
      * (`video/hevc`) encoder accepting flexible YUV420 buffers for [width] × [height] @ [fps].
      */
-    fun hasHardware8BitHevcEncoder(width: Int, height: Int, fps: Int): Boolean {
+    fun hasHardware8BitHevcEncoder(width: Int, height: Int, fps: Int): Boolean =
+        findHardware8BitHevcEncoderName(width, height, fps) != null
+
+    internal fun findHardware8BitHevcEncoderName(width: Int, height: Int, fps: Int): String? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            return false
+            return null
         }
         return try {
-            regularEncoderInfos().any { info ->
+            regularEncoderInfos().firstOrNull { info ->
                 if (!info.isHardwareAccelerated || info.isSoftwareOnly) {
-                    return@any false
+                    return@firstOrNull false
                 }
                 val supportsHevc = info.supportedTypes.any {
                     it.equals(MediaFormat.MIMETYPE_VIDEO_HEVC, ignoreCase = true)
                 }
                 if (!supportsHevc) {
-                    return@any false
+                    return@firstOrNull false
                 }
                 val caps = info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_HEVC)
                 val hasMain = caps.profileLevels.any { pl ->
@@ -221,10 +223,36 @@ object VideoArtifactBuilder {
                         videoCaps.isSizeSupported(width, height)
                     )
                 hasMain && hasFlexibleYuv && supportsSize
-            }
+            }?.name
         } catch (err: Exception) {
             Log.w(TAG, "hasHardware8BitHevcEncoder query failed for ${width}x${height}@$fps", err)
-            false
+            null
+        }
+    }
+
+    internal fun findHardwareSurfaceEncoderName(
+        mime: String,
+        width: Int,
+        height: Int,
+        fps: Int,
+        is10BitLog: Boolean,
+    ): String? {
+        if (is10BitLog) {
+            return findHardware10BitSurfaceHevcEncoderName(width, height, fps)
+        }
+        val requiredProfile = if (mime.equals(MediaFormat.MIMETYPE_VIDEO_HEVC, ignoreCase = true)) {
+            MediaCodecInfo.CodecProfileLevel.HEVCProfileMain
+        } else {
+            null
+        }
+        return try {
+            regularEncoderInfos().firstOrNull { info ->
+                isHardwareAcceleratedEncoder(info) &&
+                    supports8BitSurfaceMime(info, mime, width, height, fps, requiredProfile)
+            }?.name
+        } catch (err: Exception) {
+            Log.w(TAG, "findHardwareSurfaceEncoderName query failed for $mime ${width}x${height}@$fps", err)
+            null
         }
     }
 

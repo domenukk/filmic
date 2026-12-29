@@ -31,6 +31,9 @@ use crate::{
 pub const JXL_MAX_DIMENSION: u32 = u16::MAX as u32;
 /// Unbounded scene-linear HDR upper clamp (`64.0` = `+6.0 EV` above diffuse white) preserved on JXL import.
 pub const MAX_JXL_HDR_LINEAR: f32 = 64.0;
+#[cfg(target_os = "android")]
+const MAX_JXL_SAMPLES: usize = 64 * 1024 * 1024;
+#[cfg(not(target_os = "android"))]
 const MAX_JXL_SAMPLES: usize = 256 * 1024 * 1024;
 const JXL_PQ_INTENSITY_TARGET_NITS: f32 = 10_000.0;
 const JXL_F16_NEAR_LOSSLESS_DISTANCE: f32 = 0.05;
@@ -450,6 +453,51 @@ fn step_jxl_decode(
     res.map_err(|e| PhotoEncodeError::Jxl(format!("JXL decode failed: {e}")))
 }
 
+fn allocate_jxl_planes(
+    w: usize,
+    h: usize,
+    has_alpha: bool,
+    extras: usize,
+) -> Result<(Vec<f32>, Vec<Vec<f32>>), PhotoEncodeError> {
+    let main_ch = if has_alpha { 4_usize } else { 3_usize };
+    let extra_ch = extras.saturating_sub(usize::from(has_alpha));
+    let total_ch = main_ch
+        .checked_add(extra_ch)
+        .ok_or_else(|| PhotoEncodeError::Jxl("JXL channel count overflow".to_owned()))?;
+    let px = w
+        .checked_mul(h)
+        .ok_or_else(|| PhotoEncodeError::Jxl("JXL pixel count overflow".to_owned()))?;
+    let total_samples = px
+        .checked_mul(total_ch)
+        .ok_or_else(|| PhotoEncodeError::Jxl("JXL sample count overflow".to_owned()))?;
+    if total_samples > MAX_JXL_SAMPLES {
+        return Err(PhotoEncodeError::Jxl(format!(
+            "JXL sample count {total_samples} exceeds limit {MAX_JXL_SAMPLES}"
+        )));
+    }
+    let main_len = px
+        .checked_mul(main_ch)
+        .ok_or_else(|| PhotoEncodeError::Jxl("JXL main plane length overflow".to_owned()))?;
+    let mut main_f32 = Vec::new();
+    main_f32
+        .try_reserve_exact(main_len)
+        .map_err(|err| PhotoEncodeError::Jxl(format!("JXL main plane allocation failed: {err}")))?;
+    main_f32.resize(main_len, 0.0_f32);
+    let mut extra_bufs = Vec::new();
+    extra_bufs.try_reserve_exact(extra_ch).map_err(|err| {
+        PhotoEncodeError::Jxl(format!("JXL extra buffer list allocation failed: {err}"))
+    })?;
+    for _ in 0..extra_ch {
+        let mut plane = Vec::new();
+        plane.try_reserve_exact(px).map_err(|err| {
+            PhotoEncodeError::Jxl(format!("JXL extra plane allocation failed: {err}"))
+        })?;
+        plane.resize(px, 0.0_f32);
+        extra_bufs.push(plane);
+    }
+    Ok((main_f32, extra_bufs))
+}
+
 fn decode_float_frame(
     jxl_bytes: &[u8],
     adjust_orientation: bool,
@@ -518,13 +566,7 @@ fn decode_float_frame(
                     .cloned();
             }
             Event::FrameHeader => {
-                let px = w
-                    .checked_mul(h)
-                    .ok_or_else(|| PhotoEncodeError::Jxl("JXL pixel count overflow".to_owned()))?;
-                main_f32 = vec![0.0_f32; px * if has_alpha { 4 } else { 3 }];
-                extra_bufs = (0..extras.saturating_sub(usize::from(has_alpha)))
-                    .map(|_| vec![0.0_f32; px])
-                    .collect();
+                (main_f32, extra_bufs) = allocate_jxl_planes(w, h, has_alpha, extras)?;
                 want_px = true;
             }
             Event::FrameComplete { .. } => {

@@ -47,7 +47,7 @@ abstract final class FilmicPhotoFrameSvgPaths {
       'M 3.80 3.80 L 6.80 6.80 M 20.20 3.80 L 17.20 6.80 '
       'M 3.80 20.20 L 6.80 17.20 M 20.20 20.20 L 17.20 17.20';
 
-  /// `PhotoFramePreset.instantCaption`: Polaroid instant print proportions
+  /// `PhotoFramePreset.instantCaption`: Instant print proportions
   /// (thin top/side borders, generous bottom caption chin with horizontal tick).
   static const String presetInstantOuterAndWindowPath =
       'M 4.60 3.40 L 19.40 3.40 L 19.40 20.60 L 4.60 20.60 Z '

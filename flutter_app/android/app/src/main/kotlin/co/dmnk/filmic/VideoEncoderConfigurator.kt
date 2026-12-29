@@ -42,8 +42,8 @@ internal object VideoEncoderConfigurator {
         val size = VideoFrameGeometry.fitEncodeDimensions(
             width = width,
             height = height,
-            maxLongSide = if (record10BitLog) MAX_ENCODE_LONG_SIDE else MAX_ENCODE_LONG_SIDE,
-            maxShortSide = if (record10BitLog) MAX_ENCODE_SHORT_SIDE else MAX_ENCODE_SHORT_SIDE,
+            maxLongSide = MAX_ENCODE_LONG_SIDE,
+            maxShortSide = MAX_ENCODE_SHORT_SIDE,
             minDimension = MIN_ENCODE_DIM,
         )
         return size.width to size.height
@@ -158,8 +158,12 @@ internal object VideoEncoderConfigurator {
             PlatformMediaMuxerAdapter(createMediaMuxer(videoFile, orientationDegrees))
     }
 
-    private fun createCpuEncoder(mime: String, format: MediaFormat): MediaCodec {
-        val codec = MediaCodec.createEncoderByType(mime)
+    private fun createCpuEncoder(mime: String, format: MediaFormat, codecName: String? = null): MediaCodec {
+        val codec = if (codecName != null) {
+            MediaCodec.createByCodecName(codecName)
+        } else {
+            MediaCodec.createEncoderByType(mime)
+        }
         try {
             val caps = codec.codecInfo.getCapabilitiesForType(mime)
             val videoCaps = caps.videoCapabilities
@@ -201,7 +205,8 @@ internal object VideoEncoderConfigurator {
         logSource: String,
         iFrameIntervalSeconds: Int,
     ): MediaCodec {
-        if (VideoArtifactBuilder.hasHardware8BitHevcEncoder(encodeWidth, encodeHeight, fps)) {
+        val hevcEncoderName = VideoArtifactBuilder.findHardware8BitHevcEncoderName(encodeWidth, encodeHeight, fps)
+        if (hevcEncoderName != null) {
             val hevcFormat = createCpuVideoFormat(
                 mime = MediaFormat.MIMETYPE_VIDEO_HEVC,
                 encodeWidth = encodeWidth,
@@ -211,7 +216,7 @@ internal object VideoEncoderConfigurator {
                 iFrameIntervalSeconds = iFrameIntervalSeconds,
             )
             try {
-                return createCpuEncoder(MediaFormat.MIMETYPE_VIDEO_HEVC, hevcFormat)
+                return createCpuEncoder(MediaFormat.MIMETYPE_VIDEO_HEVC, hevcFormat, hevcEncoderName)
             } catch (err: Exception) {
                 Log.w(
                     TAG,

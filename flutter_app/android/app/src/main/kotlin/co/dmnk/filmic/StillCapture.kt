@@ -182,6 +182,10 @@ class StillCapture(
                         meteringSource = StillMeteringSource.LOCKED_PREVIEW,
                     )
                 }
+            } catch (err: CameraPluginException.CacheWriteFailed) {
+                throw err
+            } catch (err: CameraPluginException.InsufficientStorage) {
+                throw err
             } catch (err: Exception) {
                 Log.w(TAG, "Max-resolution RAW capture (${maxRawSpec.size}) failed; falling back to standard RAW", err)
                 if (active.isClosed) {
@@ -203,6 +207,10 @@ class StillCapture(
                     preferZslTemplate = effectivePreferZsl,
                     releaseStartMs = releaseStartMs,
                 )
+            } catch (err: CameraPluginException.CacheWriteFailed) {
+                throw err
+            } catch (err: CameraPluginException.InsufficientStorage) {
+                throw err
             } catch (err: Exception) {
                 if (request.mode.isBurst) {
                     Log.w(TAG, "RAW burst/bracket capture failed: ${err.message}", err)
@@ -225,6 +233,10 @@ class StillCapture(
                             preferZslTemplate = false,
                             releaseStartMs = releaseStartMs,
                         )
+                    } catch (retryErr: CameraPluginException.CacheWriteFailed) {
+                        throw retryErr
+                    } catch (retryErr: CameraPluginException.InsufficientStorage) {
+                        throw retryErr
                     } catch (retryErr: Exception) {
                         lastRawError = retryErr
                     }
@@ -287,6 +299,10 @@ class StillCapture(
                 releaseStartMs = releaseStartMs,
                 preferZslTemplate = true,
             )
+        } catch (err: CameraPluginException.CacheWriteFailed) {
+            throw err
+        } catch (err: CameraPluginException.InsufficientStorage) {
+            throw err
         } catch (err: Exception) {
             if (active.isClosed) {
                 throw CameraPluginException.NotActive()
@@ -325,7 +341,7 @@ class StillCapture(
         return request.mode.evStops.map { evStop ->
             createStillOrZslBuilder(active.device, useZslTemplate).apply {
                 addTarget(rawReader.surface)
-                StillRequests.applyRawPurity(this)
+                StillRequests.applyRawPurity(this, chars)
                 StillRequests.applyZoom(this, logicalChars, active.stillCaptureZoomRatio)
                 StillRequests.applyExposure(this, chars, active, request, evStop, meteringSource)
                 StillRequests.applyFocusAndRegions(this, chars, active, meteringSource)
@@ -426,8 +442,13 @@ class StillCapture(
             }
         }
         try {
-            if (active.beginStillFlashAePrecapture(aeMode, precaptureCallback)) {
-                precaptureLatch.await(FLASH_AE_PRECAPTURE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            active.addCloseListener { precaptureLatch.countDown() }.use {
+                if (active.beginStillFlashAePrecapture(aeMode, precaptureCallback)) {
+                    precaptureLatch.await(FLASH_AE_PRECAPTURE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                }
+            }
+            if (active.isClosed) {
+                throw CameraPluginException.NotActive()
             }
             return block()
         } finally {
@@ -464,7 +485,7 @@ class StillCapture(
         val exposureLatencyMs: Int
         val negatives: List<CachedNegative>
         if (request.mode.isBurst || requests.size > 1) {
-            val burstFrames = collectBurstRawSnapshots(session, rawReader, requests, request)
+            val burstFrames = collectBurstRawSnapshots(active, session, rawReader, requests, request)
             exposureLatencyMs = elapsedMillisSince(releaseStartMs)
             releaseStillCaptureGate(active)
             compressionMode = cache.resolveNextRawCompressionMode(
@@ -502,7 +523,7 @@ class StillCapture(
                 written
             }
         } else {
-            val frames = collectSingleRawFrame(session, rawReader, requests, request)
+            val frames = collectSingleRawFrame(active, session, rawReader, requests, request)
             exposureLatencyMs = elapsedMillisSince(releaseStartMs)
             releaseStillCaptureGate(active)
             compressionMode = cache.resolveNextRawCompressionMode(
@@ -513,28 +534,33 @@ class StillCapture(
             val telemetry = resolveStillTelemetry(active, primaryResult)
             resolvedAperture = telemetry.first
             resolvedPhysId = telemetry.second
-            negatives = try {
-                RawDngWriter.withShutterTimestamp(shutterFiredAtEpochMs) {
-                    frames.map { frame ->
-                        frame.image.use { img ->
-                            cache.writeDng(
-                                characteristics = chars,
-                                result = frame.result,
-                                image = img,
-                                orientation = request.orientation,
-                                physicalCameraId = explicitPhysId,
-                                compressionMode = compressionMode,
-                                physicalCharacteristicsById = active.selection.physicalCharacteristicsById,
-                                logicalCharacteristics = logicalChars,
-                                isMaxResolution = isMaxResolution,
-                            )
+            negatives = CameraSessionConfigurer.withReaderReadLock(rawReader) {
+                try {
+                    if (active.isClosed) {
+                        throw CameraPluginException.NotActive()
+                    }
+                    RawDngWriter.withShutterTimestamp(shutterFiredAtEpochMs) {
+                        frames.map { frame ->
+                            frame.image.use { img ->
+                                cache.writeDng(
+                                    characteristics = chars,
+                                    result = frame.result,
+                                    image = img,
+                                    orientation = request.orientation,
+                                    physicalCameraId = explicitPhysId,
+                                    compressionMode = compressionMode,
+                                    physicalCharacteristicsById = active.selection.physicalCharacteristicsById,
+                                    logicalCharacteristics = logicalChars,
+                                    isMaxResolution = isMaxResolution,
+                                )
+                            }
                         }
                     }
-                }
-            } finally {
-                frames.forEach { frame ->
-                    runCatching { frame.image.close() }
-                        .onFailure { err -> Log.d(TAG, "RAW image already closed: ${err.message}") }
+                } finally {
+                    frames.forEach { frame ->
+                        runCatching { frame.image.close() }
+                            .onFailure { err -> Log.d(TAG, "RAW image already closed: ${err.message}") }
+                    }
                 }
             }
         }
@@ -554,25 +580,30 @@ class StillCapture(
     private class RawFrame(val image: Image, val result: TotalCaptureResult)
 
     private fun registerSingleRawImageListener(
+        active: ActiveCameraSession,
         rawReader: ImageReader,
-        isCollecting: AtomicBoolean,
+        collectLock: Any,
+        isCollectingProvider: () -> Boolean,
         images: ConcurrentHashMap<Long, Image>,
-        allAcquired: CopyOnWriteArrayList<Image>,
+        allAcquired: MutableList<Image>,
         imageLatch: CountDownLatch,
     ) {
         rawReader.setOnImageAvailableListener({ reader ->
-            if (!isCollecting.get()) {
-                StillFrameCollector.drainStaleImages(reader)
-                return@setOnImageAvailableListener
-            }
-            val image = try {
-                reader.acquireNextImage()
-            } catch (err: IllegalStateException) {
-                Log.w(TAG, "Raw reader closed while acquiring image", err)
-                null
-            }
-            if (image != null) {
-                if (isCollecting.get()) {
+            CameraSessionConfigurer.withReaderReadLock(reader) {
+                if (active.isClosed) {
+                    return@withReaderReadLock
+                }
+                synchronized(collectLock) {
+                    if (!isCollectingProvider()) {
+                        StillFrameCollector.drainStaleImages(reader)
+                        return@withReaderReadLock
+                    }
+                    val image = try {
+                        reader.acquireNextImage()
+                    } catch (err: IllegalStateException) {
+                        Log.w(TAG, "Raw reader closed while acquiring image", err)
+                        null
+                    } ?: return@withReaderReadLock
                     allAcquired.add(image)
                     val previous = images.put(image.timestamp, image)
                     if (previous != null && previous !== image) {
@@ -580,8 +611,6 @@ class StillCapture(
                             .onFailure { Log.d(TAG, "Superseded RAW image close ignored: ${it.message}") }
                     }
                     imageLatch.countDown()
-                } else {
-                    image.close()
                 }
             }
         }, stillImageHandler)
@@ -601,10 +630,12 @@ class StillCapture(
             val timestamp = result.get(CaptureResult.SENSOR_TIMESTAMP)
             if (timestamp == null) {
                 failure.compareAndSet(null, "capture result without SENSOR_TIMESTAMP")
+                StillFrameCollector.releaseLatch(resultLatch)
+                StillFrameCollector.releaseLatch(imageLatch)
             } else {
                 results[timestamp] = result
+                resultLatch.countDown()
             }
-            resultLatch.countDown()
         }
 
         override fun onCaptureFailed(
@@ -623,6 +654,7 @@ class StillCapture(
      * calling `image.close()` in `try/finally` so the [ImageReader] buffer pool never starves.
      */
     private fun collectBurstRawSnapshots(
+        active: ActiveCameraSession,
         session: CameraCaptureSession,
         rawReader: ImageReader,
         requests: List<CaptureRequest>,
@@ -636,33 +668,51 @@ class StillCapture(
         val resultLatch = CountDownLatch(expected)
         val failure = AtomicReference<String?>(null)
 
-        StillFrameCollector.drainStaleImages(rawReader)
-        rawReader.setOnImageAvailableListener({ reader ->
-            if (!isCollecting.get()) {
-                StillFrameCollector.drainStaleImages(reader)
-                return@setOnImageAvailableListener
+        CameraSessionConfigurer.withReaderReadLock(rawReader) {
+            if (!active.isClosed) {
+                StillFrameCollector.drainStaleImages(rawReader)
             }
-            StillFrameCollector.drainBurstImagesIntoMap(
-                isCollecting = isCollecting,
-                acquireNext = { reader.acquireNextImage()?.let(StillFrameCollector::wrapAndroidImage) },
-                snapshots = snapshots,
-                imageLatch = imageLatch,
-                resultLatch = resultLatch,
-                failure = failure,
-            )
+        }
+        rawReader.setOnImageAvailableListener({ reader ->
+            CameraSessionConfigurer.withReaderReadLock(reader) {
+                if (active.isClosed) {
+                    return@withReaderReadLock
+                }
+                if (!isCollecting.get()) {
+                    StillFrameCollector.drainStaleImages(reader)
+                    return@withReaderReadLock
+                }
+                StillFrameCollector.drainBurstImagesIntoMap(
+                    isCollecting = isCollecting,
+                    acquireNext = { reader.acquireNextImage()?.let(StillFrameCollector::wrapAndroidImage) },
+                    snapshots = snapshots,
+                    imageLatch = imageLatch,
+                    resultLatch = resultLatch,
+                    failure = failure,
+                )
+            }
         }, stillImageHandler)
         val callback = createRawCallback(results, resultLatch, imageLatch, failure)
 
         try {
-            session.captureBurst(requests, callback, handler)
-            val timeoutSeconds = computeCaptureTimeoutSeconds(stillRequest, expected)
-            val completed = awaitLatchesWithSharedDeadline(
-                firstLatch = resultLatch,
-                secondLatch = imageLatch,
-                timeoutNanos = TimeUnit.SECONDS.toNanos(timeoutSeconds),
-            )
+            val completed = active.addCloseListener {
+                StillFrameCollector.releaseLatch(resultLatch)
+                StillFrameCollector.releaseLatch(imageLatch)
+            }.use {
+                session.captureBurst(requests, callback, handler)
+                val timeoutSeconds = computeCaptureTimeoutSeconds(stillRequest, expected)
+                awaitLatchesWithSharedDeadline(
+                    firstLatch = resultLatch,
+                    secondLatch = imageLatch,
+                    timeoutNanos = TimeUnit.SECONDS.toNanos(timeoutSeconds),
+                )
+            }
+            if (active.isClosed) {
+                throw CameraPluginException.NotActive()
+            }
             failure.get()?.let { reason -> throw CameraPluginException.CaptureFailed(reason) }
             if (!completed) {
+                val timeoutSeconds = computeCaptureTimeoutSeconds(stillRequest, expected)
                 throw CameraPluginException.Timeout(
                     "RAW_SENSOR burst timed out after ${timeoutSeconds}s: " +
                         "${snapshots.size}/$expected images, ${results.size}/$expected results",
@@ -678,7 +728,11 @@ class StillCapture(
             isCollecting.set(false)
             rawReader.setOnImageAvailableListener(null, null)
             snapshots.clear()
-            StillFrameCollector.drainStaleImages(rawReader)
+            CameraSessionConfigurer.withReaderReadLock(rawReader) {
+                if (!active.isClosed) {
+                    StillFrameCollector.drainStaleImages(rawReader)
+                }
+            }
             throw err
         } finally {
             isCollecting.set(false)
@@ -688,55 +742,100 @@ class StillCapture(
 
     /** Fires a single RAW request and pairs its [Image] with its [TotalCaptureResult] by timestamp. */
     private fun collectSingleRawFrame(
+        active: ActiveCameraSession,
         session: CameraCaptureSession,
         rawReader: ImageReader,
         requests: List<CaptureRequest>,
         stillRequest: StillRequest,
     ): List<RawFrame> {
         val expected = requests.size
-        val isCollecting = AtomicBoolean(true)
+        val collectLock = Any()
+        var isCollecting = true
         val images = ConcurrentHashMap<Long, Image>()
-        val allAcquired = CopyOnWriteArrayList<Image>()
+        val allAcquired = ArrayList<Image>()
         val results = ConcurrentHashMap<Long, TotalCaptureResult>()
         val imageLatch = CountDownLatch(expected)
         val resultLatch = CountDownLatch(expected)
         val failure = AtomicReference<String?>(null)
 
-        StillFrameCollector.drainStaleImages(rawReader)
-        registerSingleRawImageListener(rawReader, isCollecting, images, allAcquired, imageLatch)
+        fun stopCollectingAndDrainAcquired(): List<Image> = synchronized(collectLock) {
+            isCollecting = false
+            allAcquired.toList().also { allAcquired.clear() }
+        }
+
+        CameraSessionConfigurer.withReaderReadLock(rawReader) {
+            if (!active.isClosed) {
+                StillFrameCollector.drainStaleImages(rawReader)
+            }
+        }
+        registerSingleRawImageListener(
+            active = active,
+            rawReader = rawReader,
+            collectLock = collectLock,
+            isCollectingProvider = { isCollecting },
+            images = images,
+            allAcquired = allAcquired,
+            imageLatch = imageLatch,
+        )
         val callback = createRawCallback(results, resultLatch, imageLatch, failure)
 
         try {
-            session.captureBurst(requests, callback, handler)
-            val timeoutSeconds = computeCaptureTimeoutSeconds(stillRequest, expected)
-            val completed = awaitLatchesWithSharedDeadline(
-                firstLatch = resultLatch,
-                secondLatch = imageLatch,
-                timeoutNanos = TimeUnit.SECONDS.toNanos(timeoutSeconds),
-            )
+            val completed = active.addCloseListener {
+                StillFrameCollector.releaseLatch(resultLatch)
+                StillFrameCollector.releaseLatch(imageLatch)
+            }.use {
+                session.captureBurst(requests, callback, handler)
+                val timeoutSeconds = computeCaptureTimeoutSeconds(stillRequest, expected)
+                awaitLatchesWithSharedDeadline(
+                    firstLatch = resultLatch,
+                    secondLatch = imageLatch,
+                    timeoutNanos = TimeUnit.SECONDS.toNanos(timeoutSeconds),
+                )
+            }
+            if (active.isClosed) {
+                throw CameraPluginException.NotActive()
+            }
             failure.get()?.let { reason -> throw CameraPluginException.CaptureFailed(reason) }
             if (!completed) {
+                val timeoutSeconds = computeCaptureTimeoutSeconds(stillRequest, expected)
                 throw CameraPluginException.Timeout(
                     "RAW_SENSOR timed out after ${timeoutSeconds}s: ${images.size}/$expected images, ${results.size}/$expected results",
                 )
             }
-            isCollecting.set(false)
             rawReader.setOnImageAvailableListener(null, null)
+            val acquiredSnapshot = stopCollectingAndDrainAcquired()
             val paired = StillFrameCollector.pairBySensorTimestamp(results, images)
             val consumed = paired.mapTo(HashSet()) { it.first }
-            val unmatched = CopyOnWriteArrayList(allAcquired.filterNot { consumed.contains(it) })
-            StillFrameCollector.closeAllImages(unmatched, "Failed to close unmatched RAW image")
+            val unmatched = CopyOnWriteArrayList(acquiredSnapshot.filterNot { consumed.contains(it) })
+            CameraSessionConfigurer.withReaderReadLock(rawReader) {
+                StillFrameCollector.closeAllImages(unmatched, "Failed to close unmatched RAW image")
+            }
             return paired.map { (image, result) -> RawFrame(image, result) }
         } catch (err: Exception) {
             Log.w(TAG, "collectSingleRawFrame failed: ${err.message}", err)
-            isCollecting.set(false)
             rawReader.setOnImageAvailableListener(null, null)
-            StillFrameCollector.drainStaleImages(rawReader)
-            StillFrameCollector.closeAllImages(allAcquired, "Failed to close RAW image on error")
+            val acquiredSnapshot = stopCollectingAndDrainAcquired()
+            CameraSessionConfigurer.withReaderReadLock(rawReader) {
+                if (!active.isClosed) {
+                    StillFrameCollector.drainStaleImages(rawReader)
+                }
+                StillFrameCollector.closeAllImages(
+                    CopyOnWriteArrayList(acquiredSnapshot),
+                    "Failed to close RAW image on error",
+                )
+            }
             throw err
         } finally {
-            isCollecting.set(false)
             rawReader.setOnImageAvailableListener(null, null)
+            val remaining = stopCollectingAndDrainAcquired()
+            if (remaining.isNotEmpty()) {
+                CameraSessionConfigurer.withReaderReadLock(rawReader) {
+                    StillFrameCollector.closeAllImages(
+                        CopyOnWriteArrayList(remaining),
+                        "Failed to close remaining RAW image",
+                    )
+                }
+            }
         }
     }
 
@@ -849,9 +948,14 @@ class StillCapture(
             }
         }
         try {
-            active.session.capture(captureReq, callback, handler)
             val timeoutSeconds = computeCaptureTimeoutSeconds(request, frameCount = 1)
-            val completed = latch.await(timeoutSeconds, TimeUnit.SECONDS)
+            val completed = active.addCloseListener { latch.countDown() }.use {
+                active.session.capture(captureReq, callback, handler)
+                latch.await(timeoutSeconds, TimeUnit.SECONDS)
+            }
+            if (active.isClosed) {
+                throw CameraPluginException.NotActive()
+            }
             failure.get()?.let { message -> throw CameraPluginException.CaptureFailed("JPEG: $message") }
             if (!completed) {
                 capturedJpeg.set(null)

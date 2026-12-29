@@ -39,11 +39,20 @@ pub(super) enum PreviewSubmitError {
     AfterAcquireAfterFenceReset { message: String, device_lost: bool },
 }
 
+/// Outcome of `vkQueuePresentKHR` after a successful `vkQueueSubmit`.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub(super) enum PresentOutcome {
+    /// Image was queued for presentation (`SUCCESS` or tolerated `SUBOPTIMAL_KHR`).
+    Presented,
+    /// Swapchain returned `ERROR_OUT_OF_DATE_KHR` or `ERROR_SURFACE_LOST_KHR` and needs rebind.
+    NeedsRebind,
+}
+
 /// Swapchain present result after a successful `vkQueueSubmit` on the current frame slot.
 pub(super) struct SubmittedFrame {
     pub(super) image_index: u32,
     pub(super) gpu_elapsed: std::time::Duration,
-    pub(super) present_result: Result<(), String>,
+    pub(super) present_result: Result<PresentOutcome, String>,
 }
 
 fn barrier_to_general_write(image: vk::Image) -> vk::ImageMemoryBarrier<'static> {
@@ -553,12 +562,18 @@ impl PreviewPipeline {
         render_height: u32,
         lut_present: bool,
         thermal_throttled: bool,
-    ) -> Result<PushConstants, String> {
-        let time = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_err(|e| format!("Time went backwards: {e:?}"))?
-            .as_secs_f32()
-            % GRAIN_TIME_MODULO_SECS;
+    ) -> PushConstants {
+        static GRAIN_TIME_EPOCH: std::sync::OnceLock<std::time::Instant> =
+            std::sync::OnceLock::new();
+        let elapsed_secs = GRAIN_TIME_EPOCH
+            .get_or_init(std::time::Instant::now)
+            .elapsed()
+            .as_secs_f64();
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "modulo remainder is bounded in [0.0, GRAIN_TIME_MODULO_SECS) and fits f32"
+        )]
+        let time = (elapsed_secs % f64::from(GRAIN_TIME_MODULO_SECS)) as f32;
         let throttled;
         let recipe_ref = if thermal_throttled {
             throttled = crate::recipe::FilmRecipe {
@@ -574,13 +589,13 @@ impl PreviewPipeline {
         } else {
             recipe
         };
-        Ok(crate::gpu_compute_kernels::create_push_constants(
+        crate::gpu_compute_kernels::create_push_constants(
             render_width,
             render_height,
             recipe_ref,
             time,
             lut_present,
-        ))
+        )
     }
 
     pub(super) unsafe fn record_ycbcr_and_film_grade_passes(
@@ -594,18 +609,23 @@ impl PreviewPipeline {
         let (rw, rh) = (grade.render_width, grade.render_height);
         let slot = self.current_frame;
         // SAFETY: Command buffer is recording and all per-slot handles are valid.
+        // `VK_EXT_queue_family_foreign` is required and enabled on the preview logical device, so
+        // acquire ownership of the imported `AHardwareBuffer` image from `QUEUE_FAMILY_FOREIGN_EXT`.
         unsafe {
+            let ahb_acquire_barrier = build_image_barrier(
+                ahb_image,
+                vk::AccessFlags::empty(),
+                vk::AccessFlags::SHADER_READ,
+                vk::ImageLayout::UNDEFINED,
+                vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL,
+            )
+            .src_queue_family_index(vk::QUEUE_FAMILY_FOREIGN_EXT)
+            .dst_queue_family_index(self.queue_family_index);
             self.record_image_barriers(
                 cmdbuf,
                 vk::PipelineStageFlags::TOP_OF_PIPE,
                 vk::PipelineStageFlags::COMPUTE_SHADER,
-                &[build_image_barrier(
-                    ahb_image,
-                    vk::AccessFlags::empty(),
-                    vk::AccessFlags::SHADER_READ,
-                    vk::ImageLayout::UNDEFINED,
-                    vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL,
-                )],
+                &[ahb_acquire_barrier],
             );
             if use_resample_pass {
                 self.record_ycbcr_conversion_pass(
@@ -735,18 +755,20 @@ impl PreviewPipeline {
                 .wait_semaphores(&signal_semaphores)
                 .swapchains(&swapchains)
                 .image_indices(&image_indices);
-            let present_result = if let Err(e) = self
+            let present_result = match self
                 .swapchain_loader
                 .queue_present(self.queue, &present_info)
-                && !matches!(
-                    e,
-                    vk::Result::ERROR_OUT_OF_DATE_KHR
-                        | vk::Result::SUBOPTIMAL_KHR
-                        | vk::Result::ERROR_SURFACE_LOST_KHR
-                ) {
-                Err(format!("Vulkan: Failed to present swapchain image: {e:?}"))
-            } else {
-                Ok(())
+            {
+                Ok(_) | Err(vk::Result::SUBOPTIMAL_KHR) => Ok(PresentOutcome::Presented),
+                Err(
+                    e @ (vk::Result::ERROR_OUT_OF_DATE_KHR | vk::Result::ERROR_SURFACE_LOST_KHR),
+                ) => {
+                    Self::android_log_warn(&format!(
+                        "Vulkan: queue_present requires swapchain rebind ({e:?})"
+                    ));
+                    Ok(PresentOutcome::NeedsRebind)
+                }
+                Err(e) => Err(format!("Vulkan: Failed to present swapchain image: {e:?}")),
             };
             Ok(SubmittedFrame {
                 image_index,

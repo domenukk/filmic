@@ -52,6 +52,8 @@ pub enum PreviewRenderOutcome {
     },
     /// Frame was skipped (e.g. transient swapchain acquire or fence timeout) without GPU submit.
     Skipped,
+    /// Swapchain returned `ERROR_OUT_OF_DATE_KHR` or `ERROR_SURFACE_LOST_KHR` and must be rebound.
+    NeedsRebind,
 }
 
 /// Sensor orientation, horizontal selfie-mirror, and center zoom-crop transform applied by
@@ -188,6 +190,7 @@ pub struct PreviewPipeline {
     images_in_flight: Vec<Option<usize>>,
     current_frame: usize,
     queue: vk::Queue,
+    queue_family_index: u32,
     ahb_fn: ash::android::external_memory_android_hardware_buffer::DeviceFn,
 
     intermediate_images: [GpuImage2D; MAX_FRAMES_IN_FLIGHT],

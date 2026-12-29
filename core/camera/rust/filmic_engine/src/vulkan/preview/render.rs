@@ -13,9 +13,27 @@ use super::{
     PreviewRenderOutcome, SWAPCHAIN_ACQUIRE_TIMEOUT_NS,
     ahb_cache::CachedAhbHandles,
     guards::FrameData,
-    record::{PreviewGradeDispatch, PreviewSubmitError, SubmittedFrame},
+    record::{PresentOutcome, PreviewGradeDispatch, PreviewSubmitError, SubmittedFrame},
 };
 use crate::vulkan::memory::{GpuBuffer, GpuImage3D};
+
+enum AcquireOutcome {
+    Acquired {
+        image_index: u32,
+        elapsed: std::time::Duration,
+    },
+    Skipped,
+    NeedsRebind,
+}
+
+enum SubmitFrameOutcome {
+    Submitted {
+        frame: SubmittedFrame,
+        acquire_elapsed: std::time::Duration,
+    },
+    Skipped,
+    NeedsRebind,
+}
 
 pub(super) struct PinnedFrameSubmit<'a> {
     pub(super) ahb: CachedAhbHandles,
@@ -68,9 +86,7 @@ impl PreviewPipeline {
     /// specialization, UBO update, blur setup, descriptor writes, push-constant build) has
     /// succeeded so no early return can strand the acquired image or leave the semaphore pending
     /// (`VUID-vkAcquireNextImageKHR-semaphore-01286`).
-    unsafe fn acquire_swapchain_image_for_current_slot(
-        &self,
-    ) -> Result<Option<(u32, std::time::Duration)>, String> {
+    unsafe fn acquire_swapchain_image_for_current_slot(&self) -> Result<AcquireOutcome, String> {
         let slot = self.current_frame;
         // SAFETY: Swapchain and semaphore handles belong to `self` and slot's fence has signaled.
         unsafe {
@@ -82,24 +98,30 @@ impl PreviewPipeline {
                 vk::Fence::null(),
             ) {
                 Ok(result) => result,
-                Err(
-                    e @ (vk::Result::TIMEOUT
-                    | vk::Result::NOT_READY
-                    | vk::Result::ERROR_OUT_OF_DATE_KHR
-                    | vk::Result::ERROR_SURFACE_LOST_KHR),
-                ) => {
+                Err(e @ (vk::Result::TIMEOUT | vk::Result::NOT_READY)) => {
                     Self::android_log_warn(&format!(
                         "Vulkan: acquire_next_image skipped frame ({e:?})"
                     ));
-                    return Ok(None);
+                    return Ok(AcquireOutcome::Skipped);
+                }
+                Err(
+                    e @ (vk::Result::ERROR_OUT_OF_DATE_KHR | vk::Result::ERROR_SURFACE_LOST_KHR),
+                ) => {
+                    Self::android_log_warn(&format!(
+                        "Vulkan: acquire_next_image requires swapchain rebind ({e:?})"
+                    ));
+                    return Ok(AcquireOutcome::NeedsRebind);
                 }
                 Err(e) => return Err(format!("Vulkan: Failed to acquire swapchain image: {e:?}")),
             };
-            let acquire_elapsed = acquire_started.elapsed();
+            let elapsed = acquire_started.elapsed();
             if is_suboptimal {
                 Self::android_log_warn("Vulkan: acquire_next_image returned SUBOPTIMAL_KHR");
             }
-            Ok(Some((image_index, acquire_elapsed)))
+            Ok(AcquireOutcome::Acquired {
+                image_index,
+                elapsed,
+            })
         }
     }
 
@@ -201,7 +223,7 @@ impl PreviewPipeline {
     unsafe fn update_acquire_and_submit_frame(
         &mut self,
         submit: &PinnedFrameSubmit<'_>,
-    ) -> Result<Option<(SubmittedFrame, std::time::Duration)>, PreviewSubmitError> {
+    ) -> Result<SubmitFrameOutcome, PreviewSubmitError> {
         let lut_view = submit
             .lut
             .or_else(|| self.active_cached_lut_image())
@@ -213,11 +235,16 @@ impl PreviewPipeline {
 
             // Acquire swapchain image strictly after all setup/descriptor work succeeds; any error
             // after this point triggers `recover_acquired_semaphore_for_slot`.
-            let Some((image_index, acquire_elapsed)) = self
+            let (image_index, acquire_elapsed) = match self
                 .acquire_swapchain_image_for_current_slot()
                 .map_err(PreviewSubmitError::BeforeAcquire)?
-            else {
-                return Ok(None);
+            {
+                AcquireOutcome::Acquired {
+                    image_index,
+                    elapsed,
+                } => (image_index, elapsed),
+                AcquireOutcome::Skipped => return Ok(SubmitFrameOutcome::Skipped),
+                AcquireOutcome::NeedsRebind => return Ok(SubmitFrameOutcome::NeedsRebind),
             };
 
             // When Flutter's `ImageReaderSurfaceProducer` calls `acquireLatestImage()`, an older
@@ -250,7 +277,10 @@ impl PreviewPipeline {
                 submit.grade,
                 image_index,
             )?;
-            Ok(Some((submitted, acquire_elapsed)))
+            Ok(SubmitFrameOutcome::Submitted {
+                frame: submitted,
+                acquire_elapsed,
+            })
         }
     }
 
@@ -271,17 +301,30 @@ impl PreviewPipeline {
         };
         // SAFETY: Caller waited on `slot`'s fence and all Vulkan handles belong to `self`.
         match unsafe { self.update_acquire_and_submit_frame(submit) } {
-            Ok(Some((submitted, acquire_elapsed))) => {
-                self.commit_preview_frame_slot(film_sim_buffer, submitted.image_index);
-                let timings = (acquire_elapsed, submitted.gpu_elapsed);
-                submitted
-                    .present_result
-                    .map(|()| (PreviewRenderOutcome::Submitted { slot }, Some(timings)))
+            Ok(SubmitFrameOutcome::Submitted {
+                frame,
+                acquire_elapsed,
+            }) => {
+                self.commit_preview_frame_slot(film_sim_buffer, frame.image_index);
+                let timings = (acquire_elapsed, frame.gpu_elapsed);
+                frame.present_result.map(|present| match present {
+                    PresentOutcome::Presented => {
+                        (PreviewRenderOutcome::Submitted { slot }, Some(timings))
+                    }
+                    PresentOutcome::NeedsRebind => {
+                        (PreviewRenderOutcome::NeedsRebind, Some(timings))
+                    }
+                })
             }
-            Ok(None) => {
+            Ok(SubmitFrameOutcome::Skipped) => {
                 self.film_sim_buffers[slot] = Some(film_sim_buffer);
                 self.ahb_cache.release_frame_slot(slot);
                 Ok((PreviewRenderOutcome::Skipped, None))
+            }
+            Ok(SubmitFrameOutcome::NeedsRebind) => {
+                self.film_sim_buffers[slot] = Some(film_sim_buffer);
+                self.ahb_cache.release_frame_slot(slot);
+                Ok((PreviewRenderOutcome::NeedsRebind, None))
             }
             Err(submit_err) => {
                 self.film_sim_buffers[slot] = Some(film_sim_buffer);
@@ -495,8 +538,7 @@ impl PreviewPipeline {
                 render_height,
                 lut_active,
                 thermal_throttled,
-            )
-            .inspect_err(|_| self.ahb_cache.release_frame_slot(slot))?;
+            );
             let use_resample_pass = external_format != 0
                 || !transform.is_identity()
                 || src_w != render_width

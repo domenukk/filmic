@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tarfile
@@ -24,6 +25,7 @@ import unittest
 from unittest import mock
 import urllib.error
 import urllib.request
+import zipfile
 
 sys.dont_write_bytecode = True
 
@@ -39,6 +41,9 @@ CARGO_LOCK_NAME: Final[str] = "Cargo.lock"
 FUZZ_MANIFEST_REL: Final[Path] = Path("fuzz") / CARGO_TOML_NAME
 PUBSPEC_REL: Final[Path] = Path("flutter_app") / "pubspec.yaml"
 PUBSPEC_LOCK_REL: Final[Path] = Path("flutter_app") / "pubspec.lock"
+STRING_CONSTANTS_REL: Final[Path] = Path(
+    "flutter_app/lib/src/core/constants/string_constants.dart"
+)
 FUZZ_LOCK_REL: Final[Path] = Path("fuzz") / CARGO_LOCK_NAME
 ALLOWED_CARGO_REGISTRY: Final[str] = "registry+https://github.com/rust-lang/crates.io-index"
 ALLOWED_PUB_HOST: Final[str] = "https://pub.dev"
@@ -83,6 +88,22 @@ PUBSPEC_VERSION_RE: Final[re.Pattern[str]] = re.compile(
     r"^version:\s*([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)\+([0-9]+)\s*$",
     re.MULTILINE,
 )
+APP_RELEASE_VERSION_LABEL_RE: Final[re.Pattern[str]] = re.compile(
+    r"^(\s*static\s+const\s+String\s+appReleaseVersionLabel\s*=\s*')([^']+)(';\s*)$",
+    re.MULTILINE,
+)
+ELF_MAGIC: Final[bytes] = b"\x7fELF"
+ELF_CLASS_64: Final[int] = 2
+ELF_DATA_LSB: Final[int] = 1
+ELF_DATA_MSB: Final[int] = 2
+ELF64_HEADER_SIZE: Final[int] = 64
+ELF64_PHOFF_OFFSET: Final[int] = 32
+ELF64_PHENTSIZE_OFFSET: Final[int] = 54
+ELF64_PHNUM_OFFSET: Final[int] = 56
+ELF64_PHDR_MIN_SIZE: Final[int] = 56
+ELF64_PHDR_ALIGN_OFFSET: Final[int] = 48
+ELF_PT_LOAD: Final[int] = 1
+ANDROID_MIN_ELF_ALIGN_BYTES: Final[int] = 16384
 PUBSPEC_FRB_RE: Final[re.Pattern[str]] = re.compile(
     r"^\s*flutter_rust_bridge:\s*['\"]?=?([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)['\"]?\s*$",
     re.MULTILINE,
@@ -475,6 +496,19 @@ def audit_repository(repo_root: Path = REPO_ROOT) -> list[str]:
                         f"{wf_rel}: FRB_CODEGEN_VERSION {m_wf.group(1)!r} != Cargo.toml {frb_ver!r}"
                     )
 
+    strings_path = repo_root / STRING_CONSTANTS_REL
+    if strings_path.is_file():
+        m_label = APP_RELEASE_VERSION_LABEL_RE.search(strings_path.read_text(encoding="utf-8"))
+        if not m_label:
+            errors.append(
+                f"{STRING_CONSTANTS_REL.as_posix()}: missing `appReleaseVersionLabel`"
+            )
+        elif m_label.group(2) != ws_version:
+            errors.append(
+                f"{STRING_CONSTANTS_REL.as_posix()}: appReleaseVersionLabel "
+                f"{m_label.group(2)!r} != workspace {ws_version!r}"
+            )
+
     errors.extend(audit_lockfile_registries(repo_root))
     return errors
 
@@ -505,6 +539,68 @@ def packaging_workspace(repo_root: Path = REPO_ROOT) -> Iterator[Path]:
             elif src.is_file():
                 shutil.copy2(src, dst)
         yield stage
+
+
+def verify_apk_or_aab_16kb_alignment(archive_path: Path | io.BytesIO) -> list[str]:
+    """Verifies every `.so` inside an APK/AAB is ELF64 with PT_LOAD `p_align >= 16384`."""
+    errors: list[str] = []
+    so_count = 0
+    with zipfile.ZipFile(archive_path) as zf:
+        for info in zf.infolist():
+            if info.is_dir() or not info.filename.endswith(".so"):
+                continue
+            so_count += 1
+            member = info.filename
+            with zf.open(info) as stream:
+                ehdr = stream.read(ELF64_HEADER_SIZE)
+                if len(ehdr) < ELF64_HEADER_SIZE or ehdr[:4] != ELF_MAGIC:
+                    errors.append(f"{member}: invalid or truncated ELF header")
+                    continue
+                if ehdr[4] != ELF_CLASS_64:
+                    errors.append(f"{member}: expected 64-bit ELF (class 2), got class {ehdr[4]}")
+                    continue
+                if ehdr[5] == ELF_DATA_LSB:
+                    endian = "<"
+                elif ehdr[5] == ELF_DATA_MSB:
+                    endian = ">"
+                else:
+                    errors.append(f"{member}: unknown ELF endianness {ehdr[5]}")
+                    continue
+                (e_phoff,) = struct.unpack_from(f"{endian}Q", ehdr, ELF64_PHOFF_OFFSET)
+                (e_phentsize,) = struct.unpack_from(f"{endian}H", ehdr, ELF64_PHENTSIZE_OFFSET)
+                (e_phnum,) = struct.unpack_from(f"{endian}H", ehdr, ELF64_PHNUM_OFFSET)
+                if e_phnum == 0 or e_phentsize < ELF64_PHDR_MIN_SIZE:
+                    errors.append(
+                        f"{member}: invalid program header table (phnum={e_phnum}, phentsize={e_phentsize})"
+                    )
+                    continue
+                if e_phoff < ELF64_HEADER_SIZE:
+                    errors.append(f"{member}: invalid e_phoff {e_phoff}")
+                    continue
+                stream.seek(e_phoff)
+                phdr_bytes = stream.read(e_phentsize * e_phnum)
+                if len(phdr_bytes) < e_phentsize * e_phnum:
+                    errors.append(f"{member}: truncated ELF program header table")
+                    continue
+                load_count = 0
+                for idx in range(e_phnum):
+                    off = idx * e_phentsize
+                    (p_type,) = struct.unpack_from(f"{endian}I", phdr_bytes, off)
+                    if p_type != ELF_PT_LOAD:
+                        continue
+                    load_count += 1
+                    (p_align,) = struct.unpack_from(
+                        f"{endian}Q", phdr_bytes, off + ELF64_PHDR_ALIGN_OFFSET
+                    )
+                    if p_align < ANDROID_MIN_ELF_ALIGN_BYTES:
+                        errors.append(
+                            f"{member}: PT_LOAD[{idx}] p_align={p_align} < {ANDROID_MIN_ELF_ALIGN_BYTES}"
+                        )
+                if load_count == 0:
+                    errors.append(f"{member}: ELF contains no PT_LOAD segments")
+    if so_count == 0:
+        errors.append("archive contains no `.so` native libraries")
+    return errors
 
 
 def verify_crate_tarball(crate_file: Path, expected_name: str, expected_version: str) -> list[str]:
@@ -680,6 +776,58 @@ class ReleaseHelperTests(unittest.TestCase):
             self.assertEqual(len(errs), 2)
             self.assertTrue(any("non-crates.io" in e for e in errs))
             self.assertTrue(any("non-pub.dev" in e for e in errs))
+
+    @staticmethod
+    def _make_elf64_bytes(
+        segments: Sequence[tuple[int, int]], *, elf_class: int = ELF_CLASS_64
+    ) -> bytes:
+        ehdr = bytearray(ELF64_HEADER_SIZE)
+        ehdr[0:4] = ELF_MAGIC
+        ehdr[4] = elf_class
+        ehdr[5] = ELF_DATA_LSB
+        ehdr[6] = 1
+        struct.pack_into("<Q", ehdr, ELF64_PHOFF_OFFSET, ELF64_HEADER_SIZE)
+        struct.pack_into("<H", ehdr, ELF64_PHENTSIZE_OFFSET, ELF64_PHDR_MIN_SIZE)
+        struct.pack_into("<H", ehdr, ELF64_PHNUM_OFFSET, len(segments))
+        phdrs = bytearray(ELF64_PHDR_MIN_SIZE * len(segments))
+        for idx, (p_type, p_align) in enumerate(segments):
+            off = idx * ELF64_PHDR_MIN_SIZE
+            struct.pack_into("<I", phdrs, off, p_type)
+            struct.pack_into("<Q", phdrs, off + ELF64_PHDR_ALIGN_OFFSET, p_align)
+        return bytes(ehdr + phdrs)
+
+    def test_verify_apk_or_aab_16kb_alignment(self) -> None:
+        legacy_align = ANDROID_MIN_ELF_ALIGN_BYTES // 4
+        pt_note = 4
+        elf_class_32 = 1
+
+        good_buf = io.BytesIO()
+        with zipfile.ZipFile(good_buf, "w") as zf:
+            zf.writestr(
+                "lib/arm64-v8a/libok.so",
+                self._make_elf64_bytes(
+                    [(ELF_PT_LOAD, ANDROID_MIN_ELF_ALIGN_BYTES), (pt_note, 4)]
+                ),
+            )
+        good_buf.seek(0)
+        self.assertEqual(verify_apk_or_aab_16kb_alignment(good_buf), [])
+
+        bad_buf = io.BytesIO()
+        with zipfile.ZipFile(bad_buf, "w") as zf:
+            zf.writestr(
+                "base/lib/arm64-v8a/lib4k.so",
+                self._make_elf64_bytes([(ELF_PT_LOAD, legacy_align)]),
+            )
+            zf.writestr(
+                "base/lib/armeabi-v7a/lib32.so",
+                self._make_elf64_bytes(
+                    [(ELF_PT_LOAD, ANDROID_MIN_ELF_ALIGN_BYTES)], elf_class=elf_class_32
+                ),
+            )
+        bad_buf.seek(0)
+        errs = verify_apk_or_aab_16kb_alignment(bad_buf)
+        self.assertTrue(any("lib4k.so" in e and str(legacy_align) in e for e in errs))
+        self.assertTrue(any("lib32.so" in e and "64-bit" in e for e in errs))
 
 
 def run_self_tests() -> int:

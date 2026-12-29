@@ -25,9 +25,10 @@ use wide::f32x8;
 mod c_abi;
 mod timeline;
 
-pub(super) use c_abi::{
-    MAX_RAW_SLICE_BYTES, byte_ranges_overlap, checked_slice, checked_slice_mut,
-};
+pub(super) use c_abi::MAX_RAW_SLICE_BYTES;
+#[cfg(not(target_os = "android"))]
+pub(super) use c_abi::{byte_ranges_overlap, checked_slice, checked_slice_mut};
+#[cfg(not(target_os = "android"))]
 pub use c_abi::{
     filmic_build_log_display_cube, filmic_video_develop_begin, filmic_video_develop_bgra,
     filmic_video_develop_end, filmic_video_develop_last_error, filmic_video_develop_p010,

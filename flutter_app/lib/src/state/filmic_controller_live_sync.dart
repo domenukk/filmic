@@ -632,10 +632,12 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
   }
 
   /// Boot-time connect: skipped when the user already switched to the bench
-  /// (or started a connect) before this microtask ran. Always sequences the
-  /// first-launch GPS permission check after camera connect so Android never
-  /// drops overlapping runtime permission dialogs.
+  /// (or started a connect) before this microtask ran. Sequences the
+  /// first-launch GPS permission check after live camera connect succeeds so
+  /// Android never drops overlapping runtime permission dialogs or prompts
+  /// when camera access was denied or timed out.
   Future<void> _connectLiveCameraOnBoot(Object session) async {
+    var shouldInitStartupGps = false;
     try {
       final current = _currentStateOrNull(session);
       if (current != null &&
@@ -649,13 +651,16 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
               enabled: postConnect.qrScannerEnabled,
             ),
           );
+          shouldInitStartupGps = _cameraService.isLiveCameraStreaming ||
+              postConnect.liveCameraStatus is LiveCameraStreaming;
         }
       }
     } on Object catch (err, st) {
       debugPrint(
         'FilmicStudioController: boot connectLiveCamera failed: $err\n$st',
       );
-    } finally {
+    }
+    if (shouldInitStartupGps) {
       await _initStartupGpsLocation(session);
     }
   }

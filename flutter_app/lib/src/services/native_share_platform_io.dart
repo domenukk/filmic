@@ -91,7 +91,10 @@ Future<bool> shareFilesPlatform({
   if (_isFlutterTest) {
     return false;
   }
-  return _shareFilesOnDesktopFallback(validPaths: validPaths, text: text);
+  if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
+    return _shareFilesOnDesktopFallback(validPaths: validPaths, text: text);
+  }
+  return false;
 }
 
 /// Shares plain text or a `filmic://` deep link via the platform Share Sheet

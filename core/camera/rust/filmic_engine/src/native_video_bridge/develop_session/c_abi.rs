@@ -1,7 +1,9 @@
 //! Unwind-safe, pointer-validated C ABI entrypoints for [`super::VideoDevelopSession`] (`S7`,
 //! `S7b`, `S63.2`).
 
+#[cfg(not(target_os = "android"))]
 use super::{EMPTY_JSON_OBJECT, NegativeTransfer, P010FramePlanes, VideoDevelopSession};
+#[cfg(not(target_os = "android"))]
 use crate::{
     native_video_bridge::c_abi::ffi_catch_unwind, video_pipeline::fill_log_display_cube_rgba,
 };
@@ -10,6 +12,7 @@ use crate::{
 pub(in crate::native_video_bridge) const MAX_RAW_SLICE_BYTES: usize = isize::MAX as usize;
 
 /// Returns `true` when `[a_addr, a_addr + a_bytes)` and `[b_addr, b_addr + b_bytes)` overlap.
+#[cfg(not(target_os = "android"))]
 #[inline]
 #[must_use]
 pub(in crate::native_video_bridge) fn byte_ranges_overlap(
@@ -29,6 +32,7 @@ pub(in crate::native_video_bridge) fn byte_ranges_overlap(
 ///
 /// # Safety
 /// When `len > 0` and checks succeed, caller guarantees `ptr` points to `len` readable `T` values.
+#[cfg(not(target_os = "android"))]
 pub(in crate::native_video_bridge) unsafe fn checked_slice<'a, T>(
     ptr: *const T,
     len: usize,
@@ -49,6 +53,7 @@ pub(in crate::native_video_bridge) unsafe fn checked_slice<'a, T>(
 ///
 /// # Safety
 /// When `len > 0` and checks succeed, caller guarantees exclusive access to `len` `T` values.
+#[cfg(not(target_os = "android"))]
 pub(in crate::native_video_bridge) unsafe fn checked_slice_mut<'a, T>(
     ptr: *mut T,
     len: usize,
@@ -69,6 +74,7 @@ pub(in crate::native_video_bridge) unsafe fn checked_slice_mut<'a, T>(
 ///
 /// # Safety
 /// `ptr` must be valid for reads of `len` bytes when non-null and `len > 0`.
+#[cfg(not(target_os = "android"))]
 unsafe fn str_arg<'a>(ptr: *const u8, len: usize) -> Option<&'a str> {
     if ptr.is_null() || len == 0 {
         return None;
@@ -94,6 +100,7 @@ unsafe fn str_arg<'a>(ptr: *const u8, len: usize) -> Option<&'a str> {
 /// `recipe_json` must be valid for reads of `recipe_len` bytes, and `stock_name` for reads
 /// of `stock_len` bytes (or be null). The returned pointer must be released exactly once with
 /// [`filmic_video_develop_end`].
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_video_develop_begin(
     recipe_json: *const u8,
@@ -130,6 +137,7 @@ pub unsafe extern "C" fn filmic_video_develop_begin(
 /// `session` must come from [`filmic_video_develop_begin`] and not be used concurrently;
 /// `src` must be valid for reads of `src_len` bytes and `dst` valid and non-overlapping for writes
 /// of `dst_len` bytes.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_video_develop_bgra(
     session: *mut VideoDevelopSession,
@@ -169,6 +177,7 @@ pub unsafe extern "C" fn filmic_video_develop_bgra(
 /// `session` must come from [`filmic_video_develop_begin`] and not be used concurrently;
 /// `y`/`uv` must be valid for reads of `y_len`/`uv_len` bytes and `dst` valid and non-overlapping
 /// for writes of `dst_len` bytes.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_video_develop_p010(
     session: *mut VideoDevelopSession,
@@ -221,6 +230,7 @@ pub unsafe extern "C" fn filmic_video_develop_p010(
 /// # Safety
 /// `session` must come from [`filmic_video_develop_begin`]; `out` must be valid for writes
 /// of `out_cap` bytes.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_video_develop_last_error(
     session: *const VideoDevelopSession,
@@ -248,6 +258,7 @@ pub unsafe extern "C" fn filmic_video_develop_last_error(
 ///
 /// # Safety
 /// `session` must be null or come from [`filmic_video_develop_begin`] and not be used afterwards.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_video_develop_end(session: *mut VideoDevelopSession) {
     ffi_catch_unwind("filmic_video_develop_end", (), || {
@@ -271,6 +282,7 @@ pub unsafe extern "C" fn filmic_video_develop_end(session: *mut VideoDevelopSess
 ///
 /// # Safety
 /// `out_rgba` must be properly aligned and valid for writes of `out_len` `f32`s.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn filmic_build_log_display_cube(
     transfer: u32,

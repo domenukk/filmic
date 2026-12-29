@@ -1,6 +1,6 @@
 //! `.filmic` JSON document serialization, filename normalization, and disk I/O helpers.
 
-use std::path::Path;
+use std::{io::Read, path::Path};
 
 use serde::{Deserialize, Serialize};
 
@@ -15,6 +15,35 @@ pub const FILMIC_FORMAT_VERSION: &str = "filmic-recipe-v1";
 
 const FILMIC_EXTENSION_NAME: &str = "filmic";
 const LEGACY_JSON_EXTENSION: &str = ".json";
+const MAX_RECIPE_FILE_BYTES: u64 = 16 * 1024 * 1024;
+
+fn read_bounded_recipe_file(path: impl AsRef<Path>) -> std::io::Result<String> {
+    let path = path.as_ref();
+    let file = std::fs::File::open(path)?;
+    let file_len = file.metadata()?.len();
+    if file_len > MAX_RECIPE_FILE_BYTES {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!(
+                "recipe file '{}' exceeds limit of {MAX_RECIPE_FILE_BYTES} bytes ({file_len} bytes)",
+                path.display()
+            ),
+        ));
+    }
+    let mut content = String::new();
+    file.take(MAX_RECIPE_FILE_BYTES.saturating_add(1))
+        .read_to_string(&mut content)?;
+    if content.len() as u64 > MAX_RECIPE_FILE_BYTES {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!(
+                "recipe file '{}' exceeds limit of {MAX_RECIPE_FILE_BYTES} bytes",
+                path.display()
+            ),
+        ));
+    }
+    Ok(content)
+}
 
 /// Canonical `.filmic` document header + flattened [`FilmRecipe`] payload.
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
@@ -179,13 +208,35 @@ impl FilmRecipe {
     ///
     /// Returns an [`io::Error`](std::io::Error) if the file cannot be read or contains invalid JSON.
     pub fn load_from_file(path: &str) -> std::io::Result<Self> {
-        let content = if let Ok(text) = std::fs::read_to_string(path) {
-            text
-        } else {
-            let with_ext = Self::ensure_filmic_extension(path);
-            std::fs::read_to_string(with_ext)?
+        let content = match read_bounded_recipe_file(path) {
+            Ok(text) => text,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                let with_ext = Self::ensure_filmic_extension(path);
+                read_bounded_recipe_file(with_ext)?
+            }
+            Err(err) => return Err(err),
         };
         Self::from_json(&content)
             .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn load_from_file_rejects_oversized_recipe() {
+        let path = std::env::temp_dir().join(format!(
+            "filmic_oversized_recipe_{}.filmic",
+            std::process::id()
+        ));
+        let file = std::fs::File::create(&path).expect("create oversized recipe");
+        file.set_len(MAX_RECIPE_FILE_BYTES + 1).expect("set_len");
+        drop(file);
+        let path_str = path.to_str().expect("utf8 path");
+        let err = FilmRecipe::load_from_file(path_str).expect_err("must reject oversized recipe");
+        assert_eq!(err.kind(), std::io::ErrorKind::InvalidData);
+        drop(std::fs::remove_file(&path));
     }
 }

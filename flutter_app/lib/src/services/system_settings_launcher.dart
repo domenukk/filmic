@@ -2,9 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'hardware_camera_channel.dart';
+
 /// Opens the system settings page where the user can grant Filmic a denied
-/// permission (iOS only re-prompts from Settings once access was refused).
+/// permission (via URL on iOS/macOS, or via the native `openAppSettings`
+/// platform method on Android).
 abstract final class SystemSettingsLauncher {
+  static const MethodChannel _androidSettingsChannel =
+      MethodChannel(HardwareCameraChannelName.methods);
   /// `UIApplication.openSettingsURLString`: Filmic's own page in iOS Settings.
   static const String _iosAppSettingsUrl = 'app-settings:';
 
@@ -16,8 +21,8 @@ abstract final class SystemSettingsLauncher {
   static const String _macosLocationPrivacyUrl =
       'x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices';
 
-  /// Settings page for camera access on [platform], or `null` where the OS has
-  /// no deep link (Android re-requests the permission on Retry instead).
+  /// Settings page URI for camera access on [platform], or `null` where the OS
+  /// has no URI deep link (Android uses the `openAppSettings` platform channel).
   static Uri? cameraPermissionSettingsUri({
     required TargetPlatform platform,
     required bool isWeb,
@@ -59,6 +64,9 @@ abstract final class SystemSettingsLauncher {
     };
   }
 
+  static bool get _isAndroidNative =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
   static Uri? get _currentCameraUri => cameraPermissionSettingsUri(
         platform: defaultTargetPlatform,
         isWeb: kIsWeb,
@@ -70,31 +78,63 @@ abstract final class SystemSettingsLauncher {
       );
 
   /// Whether [openCameraPermissionSettings] can open anything on this platform.
-  static bool get canOpenCameraPermissionSettings => _currentCameraUri != null;
+  static bool get canOpenCameraPermissionSettings =>
+      _isAndroidNative || _currentCameraUri != null;
 
   /// Whether [openLocationPermissionSettings] can open anything on this platform.
   static bool get canOpenLocationPermissionSettings =>
-      _currentLocationUri != null;
+      _isAndroidNative || _currentLocationUri != null;
 
-  /// Opens the camera permission page; logs (never throws) when the OS refuses.
-  static Future<void> openCameraPermissionSettings() =>
-      _openSettingsUri(_currentCameraUri);
+  /// Opens the camera permission page; returns `false` (never throws) when the
+  /// OS refuses or the plugin is unavailable.
+  static Future<bool> openCameraPermissionSettings() =>
+      _openSettings(_currentCameraUri);
 
-  /// Opens the location permission page; logs (never throws) when the OS refuses.
-  static Future<void> openLocationPermissionSettings() =>
-      _openSettingsUri(_currentLocationUri);
+  /// Opens the location permission page; returns `false` (never throws) when
+  /// the OS refuses or the plugin is unavailable.
+  static Future<bool> openLocationPermissionSettings() =>
+      _openSettings(_currentLocationUri);
 
-  static Future<void> _openSettingsUri(Uri? uri) async {
+  static Future<bool> _openSettings(Uri? uri) async {
+    if (_isAndroidNative) {
+      try {
+        final opened = await _androidSettingsChannel.invokeMethod<bool>(
+          HardwareCameraMethod.openAppSettings.wire,
+        );
+        return opened ?? false;
+      } on MissingPluginException catch (err, st) {
+        debugPrint(
+          'SystemSettingsLauncher: openAppSettings missing plugin: $err\n$st',
+        );
+        return false;
+      } on PlatformException catch (err, st) {
+        debugPrint(
+          'SystemSettingsLauncher: openAppSettings failed: $err\n$st',
+        );
+        return false;
+      }
+    }
+    return _openSettingsUri(uri);
+  }
+
+  static Future<bool> _openSettingsUri(Uri? uri) async {
     if (uri == null) {
-      return;
+      return false;
     }
     try {
       final opened = await launchUrl(uri);
       if (!opened) {
         debugPrint('SystemSettingsLauncher: the OS declined to open $uri');
       }
+      return opened;
+    } on MissingPluginException catch (err, st) {
+      debugPrint(
+        'SystemSettingsLauncher: opening $uri missing plugin: $err\n$st',
+      );
+      return false;
     } on PlatformException catch (err, st) {
       debugPrint('SystemSettingsLauncher: opening $uri failed: $err\n$st');
+      return false;
     }
   }
 }

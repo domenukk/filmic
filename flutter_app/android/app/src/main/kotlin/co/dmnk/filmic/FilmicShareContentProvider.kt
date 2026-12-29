@@ -61,7 +61,20 @@ class FilmicShareContentProvider : ContentProvider() {
         return cursor
     }
 
-    override fun getType(uri: Uri): String = mimeTypeForFile(resolveFileForUri(uri))
+    override fun getType(uri: Uri): String? =
+        try {
+            val file = resolveFileForUri(uri)
+            if (file.isFile) mimeTypeForFile(file) else null
+        } catch (err: FileNotFoundException) {
+            Log.d(TAG, "getType missing/invalid URI $uri: ${err.message}")
+            null
+        } catch (err: SecurityException) {
+            Log.w(TAG, "getType rejected URI $uri: ${err.message}")
+            null
+        } catch (err: IllegalStateException) {
+            Log.w(TAG, "getType unavailable for URI $uri: ${err.message}")
+            null
+        }
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         if (mode != READ_ONLY_MODE) {
@@ -107,6 +120,8 @@ class FilmicShareContentProvider : ContentProvider() {
         private const val SCHEME_CONTENT = "content"
         internal const val QUERY_DISPLAY_NAME = "displayName"
         private const val READ_ONLY_MODE = "r"
+        internal const val ROOT_SHARED_EXPORTS = "shared_exports"
+        internal const val ROOT_SHARE_STAGING = "share_staging"
         internal const val ROOT_CACHE = "cache"
         internal const val ROOT_FILES = "files"
         internal const val ROOT_APP_FLUTTER = "app_flutter"
@@ -114,10 +129,11 @@ class FilmicShareContentProvider : ContentProvider() {
         internal const val ROOT_EXTERNAL_FILES = "ext_files"
         private const val FLUTTER_DATA_DIR_NAME = "flutter"
         internal const val SHARED_EXPORTS_DIR_NAME = "shared_exports"
+        internal const val SHARE_STAGING_DIR_NAME = "filmic_share_staging"
         private const val STAGED_SLOT_PREFIX = "share_"
         private const val FALLBACK_SHARED_FILENAME = "shared_export"
         internal const val STAGED_SHARE_TTL_MS = 6L * 60L * 60L * 1000L
-        private const val ALLOWED_ROOTS_INITIAL_CAPACITY = 5
+        private const val ALLOWED_ROOTS_INITIAL_CAPACITY = 7
         private const val SINGLE_CURSOR_ROW_CAPACITY = 1
         private const val MIN_URI_PATH_SEGMENTS = 2
 
@@ -167,6 +183,8 @@ class FilmicShareContentProvider : ContentProvider() {
 
         fun allowedRoots(context: Context): Map<String, File> {
             val roots = LinkedHashMap<String, File>(ALLOWED_ROOTS_INITIAL_CAPACITY)
+            roots[ROOT_SHARE_STAGING] = File(context.cacheDir, SHARE_STAGING_DIR_NAME)
+            roots[ROOT_SHARED_EXPORTS] = File(context.cacheDir, SHARED_EXPORTS_DIR_NAME)
             roots[ROOT_CACHE] = context.cacheDir
             roots[ROOT_FILES] = context.filesDir
             roots[ROOT_APP_FLUTTER] = context.getDir(FLUTTER_DATA_DIR_NAME, Context.MODE_PRIVATE)
@@ -262,9 +280,15 @@ class FilmicShareContentProvider : ContentProvider() {
             }
             val cleanName = sanitizeDisplayFileName(canonicalSource.name)
             val stagedFile = File(slotDir, cleanName)
-            canonicalSource.copyTo(stagedFile, overwrite = true)
-            stagedFile.setLastModified(nowEpochMs)
-            slotDir.setLastModified(nowEpochMs)
+            try {
+                canonicalSource.copyTo(stagedFile, overwrite = true)
+                stagedFile.setLastModified(nowEpochMs)
+                slotDir.setLastModified(nowEpochMs)
+            } catch (err: Throwable) {
+                runCatching { slotDir.deleteRecursively() }
+                    .onFailure { delErr -> Log.d(TAG, "Failed cleaning share slot ${slotDir.name}: ${delErr.message}") }
+                throw err
+            }
             val segments = listOf(ROOT_CACHE, SHARED_EXPORTS_DIR_NAME, slotName, cleanName)
             return segments to stagedFile
         }

@@ -328,7 +328,10 @@ void main() {
       addTearDown(mockGpsService.dispose);
 
       final container = createTestContainer(
-        extraOverrides: [gpsLocationOverride(mockGpsService)],
+        extraOverrides: [
+          connectedLiveCameraOverride(),
+          gpsLocationOverride(mockGpsService),
+        ],
       );
 
       final controller =
@@ -404,7 +407,10 @@ void main() {
 
       final firstLaunch = createTestContainer(
         locations: locations,
-        extraOverrides: [gpsLocationOverride(declinedGpsService)],
+        extraOverrides: [
+          connectedLiveCameraOverride(),
+          gpsLocationOverride(declinedGpsService),
+        ],
       );
       firstLaunch.read(filmicStudioControllerProvider);
       await pumpEventQueue();
@@ -425,7 +431,10 @@ void main() {
 
       final secondLaunch = createTestContainer(
         locations: locations,
-        extraOverrides: [gpsLocationOverride(relaunchGpsService)],
+        extraOverrides: [
+          connectedLiveCameraOverride(),
+          gpsLocationOverride(relaunchGpsService),
+        ],
       );
       secondLaunch.read(filmicStudioControllerProvider);
       await pumpEventQueue();
@@ -454,7 +463,10 @@ void main() {
 
       final firstLaunch = createTestContainer(
         locations: locations,
-        extraOverrides: [gpsLocationOverride(firstGps)],
+        extraOverrides: [
+          connectedLiveCameraOverride(),
+          gpsLocationOverride(firstGps),
+        ],
       );
       firstLaunch.read(filmicStudioControllerProvider);
       await pumpEventQueue();
@@ -474,7 +486,10 @@ void main() {
 
       final secondLaunch = createTestContainer(
         locations: locations,
-        extraOverrides: [gpsLocationOverride(secondGps)],
+        extraOverrides: [
+          connectedLiveCameraOverride(),
+          gpsLocationOverride(secondGps),
+        ],
       );
       secondLaunch.read(filmicStudioControllerProvider);
       await pumpEventQueue();
@@ -529,7 +544,10 @@ void main() {
 
       final firstLaunch = createTestContainer(
         locations: locations,
-        extraOverrides: [gpsLocationOverride(transientGps)],
+        extraOverrides: [
+          connectedLiveCameraOverride(),
+          gpsLocationOverride(transientGps),
+        ],
       );
       firstLaunch.read(filmicStudioControllerProvider);
       await pumpEventQueue();
@@ -552,7 +570,10 @@ void main() {
       addTearDown(secondGps.dispose);
       final secondLaunch = createTestContainer(
         locations: locations,
-        extraOverrides: [gpsLocationOverride(secondGps)],
+        extraOverrides: [
+          connectedLiveCameraOverride(),
+          gpsLocationOverride(secondGps),
+        ],
       );
       secondLaunch.read(filmicStudioControllerProvider);
       await pumpEventQueue();
@@ -710,7 +731,10 @@ void main() {
       addTearDown(firstGps.dispose);
       final firstContainer = createTestContainer(
         locations: locations,
-        extraOverrides: [gpsLocationOverride(firstGps)],
+        extraOverrides: [
+          connectedLiveCameraOverride(),
+          gpsLocationOverride(firstGps),
+        ],
       );
       firstContainer.read(filmicStudioControllerProvider);
       await pumpEventQueue();
@@ -724,7 +748,10 @@ void main() {
       addTearDown(secondGps.dispose);
       final secondContainer = createTestContainer(
         locations: locations,
-        extraOverrides: [gpsLocationOverride(secondGps)],
+        extraOverrides: [
+          connectedLiveCameraOverride(),
+          gpsLocationOverride(secondGps),
+        ],
       );
       // Dirty studio settings synchronously while roll restore is still pending!
       secondContainer

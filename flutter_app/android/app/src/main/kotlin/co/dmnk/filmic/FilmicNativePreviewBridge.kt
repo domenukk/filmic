@@ -43,6 +43,7 @@ object FilmicNativePreviewBridge {
 
     /** Sentinel handle returned by [initVulkanPreviewSurface] when Vulkan preview is unavailable. */
     const val NO_VULKAN_SURFACE_HANDLE = 0L
+    const val VULKAN_RENDER_OUTCOME_NEEDS_REBIND: Int = -2
     const val VULKAN_RENDER_OUTCOME_FAILED = -1
     const val VULKAN_RENDER_OUTCOME_SKIPPED = 0
     const val VULKAN_RENDER_OUTCOME_SLOT_BASE = 1
@@ -178,23 +179,25 @@ object FilmicNativePreviewBridge {
         callNativeBool { copyLatestPreviewRgbNative(dst, width, height) }
 
     fun buildStructuredTestPatternRgb(width: Int, height: Int): ByteArray =
-        buildStructuredTestPatternRgbNative(width, height) ?: ByteArray(0)
+        callNativeBytes { buildStructuredTestPatternRgbNative(width, height) }
 
     fun gradeRgbFrameInPlace(
         rgbBytes: ByteArray, width: Int, height: Int, isHlg: Boolean,
         exposureEv: Float, contrast: Float, warmth: Float, tint: Float, saturation: Float,
         highlightRolloff: Float, shadowLift: Float, grainAmount: Float, frameSeed: Int,
         isAlreadyLogEncoded: Boolean,
-    ): Boolean = gradeRgbFrameInPlaceNative(
-        rgbBytes, width, height, isHlg, exposureEv, contrast, warmth, tint, saturation,
-        highlightRolloff, shadowLift, grainAmount, frameSeed, isAlreadyLogEncoded,
-    )
+    ): Boolean = callNativeBool {
+        gradeRgbFrameInPlaceNative(
+            rgbBytes, width, height, isHlg, exposureEv, contrast, warmth, tint, saturation,
+            highlightRolloff, shadowLift, grainAmount, frameSeed, isAlreadyLogEncoded,
+        )
+    }
 
     fun unpackArgbToRgb(argbPixels: IntArray): ByteArray =
-        unpackArgbToRgbNative(argbPixels) ?: ByteArray(0)
+        callNativeBytes { unpackArgbToRgbNative(argbPixels) }
 
     fun encodeRgbToBmpBottomUp(rgbBytes: ByteArray, width: Int, height: Int): ByteArray =
-        encodeRgbToBmpBottomUpNative(rgbBytes, width, height) ?: ByteArray(0)
+        callNativeBytes { encodeRgbToBmpBottomUpNative(rgbBytes, width, height) }
 
     fun encodeRgbToYuvPlanes(
         rgbBytes: ByteArray, srcWidth: Int, srcHeight: Int, dstWidth: Int, dstHeight: Int,
@@ -202,17 +205,21 @@ object FilmicNativePreviewBridge {
         yBuf: ByteBuffer, yRowStride: Int, yPixelStride: Int,
         uBuf: ByteBuffer, uRowStride: Int, uPixelStride: Int,
         vBuf: ByteBuffer?, vRowStride: Int, vPixelStride: Int,
-    ): Boolean = encodeRgbToYuvPlanesNative(
-        rgbBytes, srcWidth, srcHeight, dstWidth, dstHeight, is10BitLog,
-        yBuf, yRowStride, yPixelStride, uBuf, uRowStride, uPixelStride, vBuf, vRowStride, vPixelStride,
-    )
+    ): Boolean = callNativeBool {
+        encodeRgbToYuvPlanesNative(
+            rgbBytes, srcWidth, srcHeight, dstWidth, dstHeight, is10BitLog,
+            yBuf, yRowStride, yPixelStride, uBuf, uRowStride, uPixelStride, vBuf, vRowStride, vPixelStride,
+        )
+    }
 
     fun encodeRgbToYuvByteArray(
         rgbBytes: ByteArray, srcWidth: Int, srcHeight: Int, dstWidth: Int, dstHeight: Int,
         expectedBytes: Int, is10BitLog: Boolean,
-    ): ByteArray = encodeRgbToYuvByteArrayNative(
-        rgbBytes, srcWidth, srcHeight, dstWidth, dstHeight, expectedBytes, is10BitLog,
-    ) ?: ByteArray(0)
+    ): ByteArray = callNativeBytes {
+        encodeRgbToYuvByteArrayNative(
+            rgbBytes, srcWidth, srcHeight, dstWidth, dstHeight, expectedBytes, is10BitLog,
+        )
+    }
 
     fun parseRecipeGradeParams(recipeJson: String): FloatArray? =
         callNativeOrNull { parseRecipeGradeParamsNative(recipeJson) }
@@ -476,7 +483,11 @@ object FilmicNativePreviewBridge {
             )
         },
     ): Boolean {
-        if (!isAvailable || srcStrides.size < YUV_STRIDE_COUNT || dstStrides.size < YUV_STRIDE_COUNT) {
+        if (!isAvailable ||
+            !srcY.isDirect || !srcU.isDirect || !srcV.isDirect ||
+            !dstY.isDirect || !dstU.isDirect || (dstV != null && !dstV.isDirect) ||
+            srcStrides.size < YUV_STRIDE_COUNT || dstStrides.size < YUV_STRIDE_COUNT
+        ) {
             return false
         }
         val sliceOffsets = VideoClipDeveloper.computeCropPlaneByteOffsets(
@@ -620,13 +631,15 @@ object FilmicNativePreviewBridge {
         }
     }
 
-    /** Detaches only the swapchain/VkSurfaceKHR before resizing `SurfaceProducer`. */
-    fun suspendVulkanPreviewSurface(handle: Long) {
+    /** Detaches only the swapchain/VkSurfaceKHR before resizing `SurfaceProducer`. Returns `false` on failure. */
+    fun suspendVulkanPreviewSurface(handle: Long): Boolean =
         if (handle != NO_VULKAN_SURFACE_HANDLE && isAvailable) {
             runCatching { suspendVulkanPreviewSurfaceNative(handle) }
                 .onFailure { err -> Log.w(TAG, "suspendVulkanPreviewSurfaceNative failed: ${err.message}") }
+                .getOrDefault(false)
+        } else {
+            false
         }
-    }
 
     /** Rebinds an existing Vulkan preview context to a resized `Surface` without destroying `VkDevice`. */
     fun rebindVulkanPreviewSurface(handle: Long, surface: Surface): Boolean =
@@ -663,7 +676,7 @@ object FilmicNativePreviewBridge {
     private external fun flushVulkanPreviewInputsNative(handle: Long)
 
     @JvmStatic
-    private external fun suspendVulkanPreviewSurfaceNative(handle: Long)
+    private external fun suspendVulkanPreviewSurfaceNative(handle: Long): Boolean
 
     @JvmStatic
     private external fun rebindVulkanPreviewSurfaceNative(handle: Long, surface: Surface): Boolean

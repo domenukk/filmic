@@ -142,6 +142,14 @@ List<Override> testStorageOverrides(StorageLocations locations) => <Override>[
 Override gpsLocationOverride(GpsLocationService service) =>
     gpsLocationServiceProvider.overrideWithValue(service);
 
+/// Provider override supplying a live camera fake whose boot connect succeeds.
+Override connectedLiveCameraOverride() =>
+    crossPlatformCameraServiceProvider.overrideWith((ref) {
+      final service = _StreamingTestCameraService();
+      ref.onDispose(service.dispose);
+      return service;
+    });
+
 /// A container backed by temporary storage (or [locations] when given, e.g.
 /// to simulate an app restart on the same storage). Disposed at test end.
 ///
@@ -469,6 +477,45 @@ class RecordingCameraService extends CrossPlatformCameraService {
       'iso': iso,
     });
     return true;
+  }
+}
+
+final class _StreamingTestCameraService extends RecordingCameraService {
+  final StreamController<CapturedRgbCameraFrame> _frames =
+      StreamController<CapturedRgbCameraFrame>.broadcast();
+  bool _streaming = false;
+
+  @override
+  bool get isLiveCameraStreaming => _streaming;
+
+  @override
+  LiveStreamState get liveStreamState => LiveStreamState(
+        started: _streaming,
+        previewRenderMode: PreviewRenderMode.engineFrameStream,
+      );
+
+  @override
+  Stream<CapturedRgbCameraFrame> get previewFrames => _frames.stream;
+
+  @override
+  Future<bool> enableLiveCamera({
+    required int width,
+    required int height,
+    CameraLensFacing lensFacing = CameraLensFacing.back,
+  }) async {
+    _streaming = true;
+    return true;
+  }
+
+  @override
+  void disableLiveCamera() {
+    _streaming = false;
+  }
+
+  @override
+  void dispose() {
+    unawaited(_frames.close());
+    super.dispose();
   }
 }
 

@@ -16,6 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  TYPESCRIPT_VERSION: "6.0.3"
   CARGO_BUILD_JOBS: "4"
 
 jobs:
@@ -72,6 +73,15 @@ jobs:
           WBG_BIN="$HOME/.cargo/bin/wasm-bindgen"
           if [ ! -x "$WBG_BIN" ] || ! "$WBG_BIN" --version 2>/dev/null | grep -Fxq "wasm-bindgen ${{ steps.wbg.outputs.version }}"; then
             cargo install wasm-bindgen-cli --version "=${{ steps.wbg.outputs.version }}" --locked --force -j 4
+          fi
+
+      - name: Ensure TypeScript Compiler (tsc)
+        run: |
+          set -euo pipefail
+          if ! command -v tsc >/dev/null 2>&1; then
+            TS_DIR="${RUNNER_TEMP}/typescript"
+            npm install --no-audit --no-fund --prefix "$TS_DIR" "typescript@${TYPESCRIPT_VERSION}"
+            echo "${TS_DIR}/node_modules/.bin" >> "$GITHUB_PATH"
           fi
 
       - name: Build Rust WASM Engine
