@@ -178,7 +178,9 @@ fn assert_warm_cache_zero_sleep_warmup() {
     };
     let cold_pipe = FilmicComputePipeline::new(Arc::new(cold_ctx)).expect("cold pipeline");
     assert!(!cold_pipe.is_pipeline_cache_warm());
+    let cold_t0 = Instant::now();
     let cold_count = cold_pipe.warmup_capture_pipelines();
+    let cold_ms = cold_t0.elapsed().as_millis();
     assert!(cold_count > 0);
     drop(cold_pipe);
 
@@ -192,16 +194,36 @@ fn assert_warm_cache_zero_sleep_warmup() {
         warm_pipe.is_pipeline_cache_warm(),
         "seeded VkPipelineCache must report warm"
     );
+    let is_software_adapter = matches!(
+        warm_pipe.device().caps().kind_hint,
+        gpu_compute::DeviceKindHint::Cpu
+    );
     note_live_preview_frame();
     let mut observed = 0_usize;
+    let mut sync_callbacks = 0_usize;
     let t0 = Instant::now();
-    let warm_count = warm_pipe.warmup_capture_pipelines_observed(|done| observed = done);
+    let warm_count = warm_pipe.warmup_capture_pipelines_observed(|done| {
+        observed = done;
+        sync_callbacks += 1;
+    });
     let warm_ms = t0.elapsed().as_millis();
     assert_eq!(warm_count, cold_count);
     assert_eq!(observed, warm_count);
+    assert_eq!(
+        sync_callbacks, 1,
+        "warm-cache warmup must skip incremental cache syncs"
+    );
+    // Software Vulkan ICDs (Lavapipe) do not persist LLVM JIT machine code inside
+    // `VkPipelineCache`, so compare against the unpaced `cold_ms` baseline rather than an
+    // absolute wall-clock threshold; a 4.8 s sleep regression still fails the +2.5 s slack.
+    let budget_ms = if is_software_adapter {
+        cold_ms.saturating_add(MAX_WARM_CACHE_WARMUP_MS)
+    } else {
+        MAX_WARM_CACHE_WARMUP_MS
+    };
     assert!(
-        warm_ms < MAX_WARM_CACHE_WARMUP_MS,
-        "warm-cache warmup must skip 4.8s sleeps (took {warm_ms} ms)"
+        warm_ms < budget_ms,
+        "warm-cache warmup must skip 4.8s sleeps (took {warm_ms} ms, cold={cold_ms} ms, budget={budget_ms} ms)"
     );
 }
 

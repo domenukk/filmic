@@ -222,7 +222,7 @@ jobs:
 
   apple-build:
     name: Apple macOS & iOS Build (Xcode)
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 60
     permissions:
       contents: read
