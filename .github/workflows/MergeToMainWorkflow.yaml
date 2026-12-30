@@ -445,6 +445,7 @@ jobs:
             -sdk iphonesimulator \
             -configuration Debug \
             -destination "platform=iOS Simulator,id=$SIM_UDID" \
+            -parallel-testing-enabled NO \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_REQUIRED=NO \
             DEVELOPMENT_TEAM="" \
