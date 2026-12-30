@@ -3,6 +3,9 @@ use crate::scopes::encode_rgb_to_bmp;
 
 #[test]
 fn native_preview_pool_reuses_buffers_after_double_buffer_warmup() {
+    let _guard = NATIVE_PREVIEW_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let frame_a = vec![42u8; 4 * 4 * 3];
     let frame_b = vec![128u8; 4 * 4 * 3];
     let frame_c = vec![200u8; 4 * 4 * 3];
@@ -78,6 +81,9 @@ fn decoded_photo_cache_precomputes_and_reuses_preview_arc_for_large_images() {
 
 #[test]
 fn decoded_dng_float_plane_cache_reuses_arc_across_color_edits_and_invalidates_on_sensor_cal() {
+    let _guard = CACHED_DNG_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let dng = crate::api::export_synthetic_raw_dng(
         crate::scopes::SyntheticScenePreset::ColorCheckerStudio,
         16,
@@ -173,6 +179,9 @@ fn native_preview_stale_dimension_fallback_returns_latest_frame_without_zero_byt
     const NEW_W: u32 = 6;
     const NEW_H: u32 = 4;
     const FILL_BYTE: u8 = 112;
+    let _guard = NATIVE_PREVIEW_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
 
     let frame = vec![FILL_BYTE; (NEW_W * NEW_H) as usize * RGB_CHANNELS];
     update_native_preview_rgb(&frame, NEW_W, NEW_H);

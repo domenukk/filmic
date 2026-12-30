@@ -347,6 +347,9 @@ fn recipe_video_grading_matches_grade_video_frame_rgb_and_still_pipeline() {
 
 #[test]
 fn stage_yuv_for_video_preserves_preview_pool_and_p010_uv_stride_does_not_overlap() {
+    let _preview_guard = crate::preview_buffer::NATIVE_PREVIEW_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let _scratch_guard = lock_process_video_scratch_for_test();
     crate::native_video_bridge::reset_native_video_recording_scratch();
     let preview_rgb = vec![42_u8; 8 * 6 * RGB_CHANNELS];

@@ -52,7 +52,9 @@ PUBSPEC_LOCK_URL_RE: Final[re.Pattern[str]] = re.compile(r'^\s*url:\s*"([^"]+)"\
 WORKFLOW_FRB_FILES: Final[tuple[Path, ...]] = (
     Path(".github/workflows/PullRequestWorkflow.yaml"),
     Path(".github/workflows/MergeToMainWorkflow.yaml"),
+    Path(".github/workflows/ReleaseWorkflow.yaml"),
 )
+AAB_DEBUG_SYMBOLS_PREFIX: Final[str] = "BUNDLE-METADATA/com.android.tools.build.debugsymbols/"
 PRIVATE_CRATES: Final[frozenset[str]] = frozenset({"filmic_engine", "filmic-fuzz"})
 LICENSE_FILENAMES: Final[tuple[str, ...]] = ("LICENSE-MIT", "LICENSE-APACHE")
 README_FILENAME: Final[str] = "README.md"
@@ -603,6 +605,27 @@ def verify_apk_or_aab_16kb_alignment(archive_path: Path | io.BytesIO) -> list[st
     return errors
 
 
+def extract_aab_debug_symbols_zip(aab_path: Path, dst_zip: Path) -> bool:
+    """Packs every ABI's `.so.sym` from an AAB's debugsymbols metadata into Play Console zip format."""
+    if not aab_path.is_file():
+        return False
+    with zipfile.ZipFile(aab_path) as src_zf:
+        symbol_entries = [
+            info
+            for info in src_zf.infolist()
+            if not info.is_dir() and info.filename.startswith(AAB_DEBUG_SYMBOLS_PREFIX)
+        ]
+        if not symbol_entries:
+            return False
+        dst_zip.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(dst_zip, "w", compression=zipfile.ZIP_DEFLATED) as dst_zf:
+            for info in sorted(symbol_entries, key=lambda i: i.filename):
+                rel_name = info.filename.removeprefix(AAB_DEBUG_SYMBOLS_PREFIX)
+                if rel_name:
+                    dst_zf.writestr(rel_name, src_zf.read(info))
+    return True
+
+
 def verify_crate_tarball(crate_file: Path, expected_name: str, expected_version: str) -> list[str]:
     """Validates size cap, license/README bundling, and zero path/git deps in a `.crate` file."""
     errors: list[str] = []
@@ -828,6 +851,32 @@ class ReleaseHelperTests(unittest.TestCase):
         errs = verify_apk_or_aab_16kb_alignment(bad_buf)
         self.assertTrue(any("lib4k.so" in e and str(legacy_align) in e for e in errs))
         self.assertTrue(any("lib32.so" in e and "64-bit" in e for e in errs))
+
+    def test_extract_aab_debug_symbols_zip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_str:
+            tmp = Path(tmp_str)
+            aab = tmp / "app-release.aab"
+            out_zip = tmp / "native-debug-symbols.zip"
+            with zipfile.ZipFile(aab, "w") as zf:
+                zf.writestr(
+                    f"{AAB_DEBUG_SYMBOLS_PREFIX}arm64-v8a/libfilmic_engine.so.sym",
+                    b"arm64-sym",
+                )
+                zf.writestr(
+                    f"{AAB_DEBUG_SYMBOLS_PREFIX}x86_64/libfilmic_engine.so.sym",
+                    b"x64-sym",
+                )
+                zf.writestr("base/dex/classes.dex", b"dex")
+            self.assertTrue(extract_aab_debug_symbols_zip(aab, out_zip))
+            with zipfile.ZipFile(out_zip) as zf:
+                self.assertEqual(
+                    sorted(zf.namelist()),
+                    [
+                        "arm64-v8a/libfilmic_engine.so.sym",
+                        "x86_64/libfilmic_engine.so.sym",
+                    ],
+                )
+                self.assertEqual(zf.read("x86_64/libfilmic_engine.so.sym"), b"x64-sym")
 
 
 def run_self_tests() -> int:

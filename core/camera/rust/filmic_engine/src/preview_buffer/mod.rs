@@ -141,6 +141,9 @@ struct NativePreviewPool {
 
 static NATIVE_PREVIEW_POOL: OnceLock<Mutex<NativePreviewPool>> = OnceLock::new();
 
+#[cfg(test)]
+pub(crate) static NATIVE_PREVIEW_TEST_LOCK: Mutex<()> = Mutex::new(());
+
 fn preview_pool() -> &'static Mutex<NativePreviewPool> {
     NATIVE_PREVIEW_POOL.get_or_init(|| Mutex::new(NativePreviewPool::default()))
 }
@@ -480,6 +483,9 @@ struct CachedDecodedDngFloatPlane {
 
 static CACHED_DECODED_DNG_FLOAT_PLANE: OnceLock<Mutex<Option<CachedDecodedDngFloatPlane>>> =
     OnceLock::new();
+
+#[cfg(test)]
+pub(crate) static CACHED_DNG_TEST_LOCK: Mutex<()> = Mutex::new(());
 
 fn decoded_dng_float_plane_cache() -> &'static Mutex<Option<CachedDecodedDngFloatPlane>> {
     CACHED_DECODED_DNG_FLOAT_PLANE.get_or_init(|| Mutex::new(None))

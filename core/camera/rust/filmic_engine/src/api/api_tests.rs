@@ -170,6 +170,9 @@ fn test_zero_copy_preview_buffer_and_cached_decoded_photo_api_paths() {
         capture::af_tracking::{AfTrackingMode, AfTrackingRequest},
     };
 
+    let _preview_guard = crate::preview_buffer::NATIVE_PREVIEW_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let _cache_guard = crate::preview_buffer::CACHED_PHOTO_TEST_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -445,6 +448,9 @@ fn test_edit_crop_factor_redevelops_and_uncrops_full_sensor_dng() {
     const ZOOM_2X: f32 = 2.0;
     const RESET_1X: f32 = 1.0;
     const JPEG_QUALITY: u8 = 90;
+    let _dng_guard = crate::preview_buffer::CACHED_DNG_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
 
     let raw_16 = generate_synthetic_bayer_16bit_le(
         SyntheticScenePreset::GoldenHourPortrait,
@@ -502,6 +508,9 @@ fn test_cropped_viewfinder_scopes_and_zero_copy_bgra_publish() {
     const BGRA_W: u32 = 19;
     const BGRA_H: u32 = 7;
     const BGRA_STRIDE: usize = 80; // padded row stride > 19 * 4
+    let _preview_guard = crate::preview_buffer::NATIVE_PREVIEW_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
 
     // Build a frame that is black outside the central 16x16 region and bright white in the center.
     let mut rgb = vec![0_u8; (W * H) as usize * RGB_CHANNELS];
@@ -659,6 +668,9 @@ fn test_develop_dng_bytes_live_preview_skips_photo_guard_crops_scopes_and_applie
     const BAND_TOP: u32 = 14;
     const BAND_BOTTOM: u32 = 34;
     const BRIGHT_U16: u16 = 58_000;
+    let _dng_guard = crate::preview_buffer::CACHED_DNG_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
 
     // Dark top/bottom bars, bright center horizontal strip (inside 2.39:1 framing guide).
     let mut raw_le = Vec::with_capacity((W * H * 2) as usize);

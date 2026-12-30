@@ -309,25 +309,30 @@ def verify_android_manifest_permissions(
     return []
 
 
-def _archive_android_symbols(flutter_dir: Path, symbols_out_dir: Path, version: str) -> list[Path]:
+def _archive_android_symbols(
+    flutter_dir: Path,
+    symbols_out_dir: Path,
+    version: str,
+    *,
+    aab_path: Path | None = None,
+) -> list[Path]:
     """Copies native debug symbols, ProGuard/R8 mapping, and Dart symbols outside `dist/`."""
     outputs_dir = flutter_dir / "build" / "app" / "outputs"
     symbols_out_dir.mkdir(parents=True, exist_ok=True)
     archived: list[Path] = []
-    file_pairs = (
-        (
-            outputs_dir / "native-debug-symbols" / "release" / "native-debug-symbols.zip",
-            symbols_out_dir / f"filmic-{version}-android-native-debug-symbols.zip",
-        ),
-        (
-            outputs_dir / "mapping" / "release" / "mapping.txt",
-            symbols_out_dir / f"filmic-{version}-android-mapping.txt",
-        ),
-    )
-    for src, dst in file_pairs:
-        if src.is_file():
-            shutil.copy2(src, dst)
-            archived.append(dst)
+    native_sym_dst = symbols_out_dir / f"filmic-{version}-android-native-debug-symbols.zip"
+    if aab_path is not None and ra.extract_aab_debug_symbols_zip(aab_path, native_sym_dst):
+        archived.append(native_sym_dst)
+    else:
+        apk_sym_src = outputs_dir / "native-debug-symbols" / "release" / "native-debug-symbols.zip"
+        if apk_sym_src.is_file():
+            shutil.copy2(apk_sym_src, native_sym_dst)
+            archived.append(native_sym_dst)
+    mapping_src = outputs_dir / "mapping" / "release" / "mapping.txt"
+    if mapping_src.is_file():
+        mapping_dst = symbols_out_dir / f"filmic-{version}-android-mapping.txt"
+        shutil.copy2(mapping_src, mapping_dst)
+        archived.append(mapping_dst)
     dart_symbols_src = outputs_dir / "symbols"
     if dart_symbols_src.is_dir():
         dart_symbols_dst = symbols_out_dir / "symbols"
@@ -802,6 +807,7 @@ def cmd_build_artifacts(args: argparse.Namespace) -> int:
         apk_dst = out_dir / f"filmic-{ver}-android-arm64.apk"
         shutil.copy2(apk_src, apk_dst)
         staged.append(apk_dst)
+        aab_built: Path | None = None
         if args.aab:
             with _portable_dart_plugin_registrant_uri(flutter_dir):
                 _run_step(
@@ -831,7 +837,10 @@ def cmd_build_artifacts(args: argparse.Namespace) -> int:
             aab_dst = out_dir / f"filmic-{ver}-android.aab"
             shutil.copy2(aab_src, aab_dst)
             staged.append(aab_dst)
-        archived_symbols = _archive_android_symbols(flutter_dir, symbols_out_dir, ver)
+            aab_built = aab_src
+        archived_symbols = _archive_android_symbols(
+            flutter_dir, symbols_out_dir, ver, aab_path=aab_built
+        )
         print(
             f"build-artifacts: archived {len(archived_symbols)} debug symbol file(s) to {symbols_out_dir}"
         )
