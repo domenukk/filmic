@@ -49,7 +49,8 @@ pub struct Stage3ColorMatrix {
 
 /// GPU uniform block matching `struct Stage3LensWarpUniforms` in `stage3_lens_warp.tmpl.wgsl`.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Pod, Zeroable, ShaderType)]
+#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct Stage3LensWarpUniforms {
     /// `[src_w, src_h, out_w, out_h]`.
     pub dims: [u32; 4],

@@ -221,7 +221,8 @@ pub fn compute_llap_level_dims(width: u32, height: u32) -> (usize, [(u32, u32); 
 /// 160-byte (`10 × 16`B) GPU uniform block matching `struct GuidedDehazeUniforms` in
 /// `src/shaders/guided_dehaze.tmpl.wgsl`.
 #[repr(C)]
-#[derive(Debug, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable, ShaderType)]
+#[derive(Debug, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct GuidedDehazeUniforms {
     pub dims_and_flags: [u32; 4],
     pub filter_radii: [u32; 4],
@@ -406,7 +407,8 @@ impl GuidedDehazeStageConfig {
 /// 112-byte (`7 × 16`B) GPU uniform block matching `struct LocalLaplacianUniforms` in
 /// `src/shaders/local_laplacian.tmpl.wgsl`.
 #[repr(C)]
-#[derive(Debug, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable, ShaderType)]
+#[derive(Debug, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct LocalLaplacianUniforms {
     pub dims: [u32; 4],
     pub flags: [u32; 4],

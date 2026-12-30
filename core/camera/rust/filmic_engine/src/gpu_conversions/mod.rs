@@ -49,9 +49,8 @@ pub type RgbaF16Pixel = [u16; RGBA_CHANNELS];
 /// bandwidth on Vulkan 1.1, Android Mali/Adreno, Metal, WebGPU, and `wasm32` without requiring the
 /// optional `f16` shader extension.
 #[repr(C, align(8))]
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderType,
-)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, bytemuck::Pod, bytemuck::Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct PackedHalfRgba {
     /// Low 16 bits = `R`, high 16 bits = `G` (matching WGSL `pack2x16float(vec2<f32>(r, g))`).
     pub rg: u32,

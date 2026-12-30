@@ -39,7 +39,8 @@ pub const INACTIVE_ADVANCED_COLOR_WORDS: [[f32; 4]; ADVANCED_COLOR_HEADER_VEC4S]
 /// 48-byte (`3 × vec4`) uniform payload matching `AdvancedColorGpuParams` in
 /// `advanced_color_core.tmpl.wgsl`.
 #[repr(C)]
-#[derive(Debug, Clone, Copy, Default, Pod, Zeroable, ShaderType)]
+#[derive(Debug, Clone, Copy, Default, Pod, Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub(crate) struct AdvancedColorGpuParams {
     pub(crate) width: u32,
     pub(crate) height: u32,
@@ -58,7 +59,8 @@ pub(crate) struct AdvancedColorGpuParams {
 /// 48-byte (`3 × vec4`) storage element matching `AdvancedColorSliceGpu` in
 /// `advanced_color_core.tmpl.wgsl`.
 #[repr(C)]
-#[derive(Debug, Clone, Copy, Default, Pod, Zeroable, ShaderType)]
+#[derive(Debug, Clone, Copy, Default, Pod, Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub(crate) struct AdvancedColorSliceGpu {
     pub(crate) target_hue_deg: f32,
     pub(crate) target_chroma: f32,

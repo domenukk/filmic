@@ -86,7 +86,8 @@ const fn unpack_hue_shift_pair(word: u32) -> (f32, f32) {
 /// Film simulation uniform buffer (`256` bytes, 16B aligned) matching `struct FilmSimUniforms`
 /// in `shaders/include/push_constants.tmpl.wgsl`.
 #[repr(C)]
-#[derive(Debug, Copy, Clone, bytemuck::Pod, bytemuck::Zeroable, ShaderType)]
+#[derive(Debug, Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct FilmSimUniforms {
     pub color_matrix: [f32; COLOR_MATRIX_LEN],
     pub saturation: f32,
@@ -923,7 +924,8 @@ pub enum Rgb8CodecMode {
 
 /// Push constants for `src/shaders/rgb8_codec.tmpl.wgsl`.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, PartialEq, Eq, bytemuck::Pod, bytemuck::Zeroable, ShaderType)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, bytemuck::Pod, bytemuck::Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct Rgb8CodecPushConstants {
     pub pixel_count: u32,
     pub group_count: u32,

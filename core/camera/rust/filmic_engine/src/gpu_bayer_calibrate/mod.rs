@@ -34,7 +34,8 @@ const APPLY_MATRIX_DISABLED: f32 = 0.0;
 
 /// Uniform buffer matching `struct BayerCalibUniforms` in `src/shaders/bayer_calibrate.tmpl.wgsl`.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable, ShaderType)]
+#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct BayerCalibUniforms {
     /// `[quad_width, quad_height, row_stride_u32, packed_cfa_colors]`.
     pub dims_and_cfa: [u32; 4],

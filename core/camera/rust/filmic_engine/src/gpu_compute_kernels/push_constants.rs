@@ -10,7 +10,8 @@ use crate::recipe::FilmRecipe;
 
 /// Shared 128-byte push constants struct matching `src/shaders/include/push_constants.tmpl.wgsl`.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable, ShaderType)]
+#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct PushConstants {
     pub width: f32,
     pub height: f32,
@@ -613,7 +614,8 @@ pub fn create_push_constants(
 
 /// Separable Gaussian blur push constants (`32` bytes, 16B aligned) matching `blur_common.tmpl.wgsl`.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable, ShaderType)]
+#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct BlurPushConstants {
     pub width: f32,
     pub height: f32,

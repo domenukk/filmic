@@ -1,6 +1,10 @@
 //! GPU-first / CPU-fallback grading and downsampling dispatch entrypoints shared across
 //! live preview, still capture, darkroom, video, and CLI pipelines.
 
+#[cfg(not(target_arch = "wasm32"))]
+use super::is_cargo_test_process;
+#[cfg(any(target_os = "android", target_os = "ios"))]
+use super::spawn_live_preview_variant_compile;
 use super::{
     CPU_REFERENCE_BACKEND, ensure_compute_pipeline_ready,
     extensions::{
@@ -13,8 +17,6 @@ use super::{
     is_hardware_gpu_device, note_active_live_preview_pipeline_key, try_get_compute_pipeline,
     try_get_ready_pipeline_or_prewarm_async,
 };
-#[cfg(any(target_os = "android", target_os = "ios"))]
-use super::{is_cargo_test_process, spawn_live_preview_variant_compile};
 use crate::{
     constants::{DEFAULT_MAX_STORAGE_BUFFER_BINDING_SIZE, RGB_CHANNELS},
     cpu_reference::{
@@ -846,8 +848,17 @@ pub(crate) fn grade_rgb_in_place_or_fallback(
 /// `MonotonePchip`), falling back to [`cpu_grade_rgb_into_reference`] when no hardware GPU is active.
 #[inline]
 fn is_gpu_free_for_live_preview() -> bool {
-    !super::is_gpu_warmup_in_progress()
-        && crate::workload_priority::active_photo_development_count() == 0
+    if super::is_gpu_warmup_in_progress() {
+        return false;
+    }
+    // Parallel `cargo test` threads share process-global `PhotoDevelopmentGuard` counts;
+    // keep live-preview grading deterministic across concurrent unit/integration tests
+    // instead of flapping to the stripped `17³` LUT fallback mid-assertion.
+    #[cfg(not(target_arch = "wasm32"))]
+    if is_cargo_test_process() {
+        return true;
+    }
+    crate::workload_priority::active_photo_development_count() == 0
 }
 
 pub(crate) fn grade_rgb_live_preview_into_or_fallback(

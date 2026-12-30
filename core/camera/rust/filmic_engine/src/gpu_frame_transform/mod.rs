@@ -233,7 +233,8 @@ impl SensorQuarterTurn {
 
 /// 128-byte push constants block for `src/shaders/frame_transform.tmpl.wgsl`.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderType)]
+#[derive(Copy, Clone, Debug, Default, bytemuck::Pod, bytemuck::Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct FrameTransformPushConstants {
     pub op_mode: u32,
     pub src_width: u32,

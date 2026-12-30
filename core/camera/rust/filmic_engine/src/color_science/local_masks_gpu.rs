@@ -40,7 +40,8 @@ pub enum GpuLocalMaskKind {
 /// 128-byte (`8 × vec4`) `#[repr(C)]` uniform buffer matching `LocalMaskLayerGpuParams` in
 /// `local_masks_apply.tmpl.wgsl`.
 #[repr(C)]
-#[derive(Debug, Clone, Copy, Default, Pod, Zeroable, ShaderType)]
+#[derive(Debug, Clone, Copy, Default, Pod, Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct LocalMaskLayerGpuParams {
     /// Image width in pixels.
     pub width: u32,

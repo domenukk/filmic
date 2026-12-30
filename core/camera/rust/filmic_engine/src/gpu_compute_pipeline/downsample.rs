@@ -41,7 +41,8 @@ const CAPTURE_WARMUP_LOG_MODE: i32 = 0;
 /// 48-byte push constants struct matching `PreviewDownsamplePushConstants` in
 /// `src/shaders/preview_downsample.tmpl.wgsl`.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, PartialEq, Eq, bytemuck::Pod, bytemuck::Zeroable, ShaderType)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, bytemuck::Pod, bytemuck::Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct PreviewDownsamplePushConstants {
     pub src_width: u32,
     pub src_height: u32,

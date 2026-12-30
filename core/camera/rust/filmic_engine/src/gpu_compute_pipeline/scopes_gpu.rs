@@ -28,7 +28,8 @@ const THREADS_PER_WG: u32 = WG_X * WG_Y;
 
 /// 16-byte push constants matching `ScopesAccumulatePushConstants` in `scopes_accumulate.tmpl.wgsl`.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, PartialEq, Eq, bytemuck::Pod, bytemuck::Zeroable, ShaderType)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, bytemuck::Pod, bytemuck::Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct ScopesAccumulatePushConstants {
     pub width: u32,
     pub height: u32,

@@ -154,7 +154,8 @@ impl SymmetricMat3 {
 
 /// 8-byte (`vec2<f32>`-aligned) 1-channel affine guided-filter coefficients (`slope * I + intercept`).
 #[repr(C)]
-#[derive(Debug, Clone, Copy, PartialEq, Default, Pod, Zeroable, ShaderType)]
+#[derive(Debug, Clone, Copy, PartialEq, Default, Pod, Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct GuidedAffine1D {
     /// Linear luminance slope `a`.
     pub slope: f32,
@@ -182,7 +183,8 @@ impl GuidedAffine1D {
 /// 16-byte (`vec4<f32>`-aligned) 3-channel affine guided-filter model (`dot(slope, guide) + intercept`),
 /// directly uploadable to WGSL `rgba32float` / `rgba16float` textures or `array<vec4<f32>>` storage buffers.
 #[repr(C)]
-#[derive(Debug, Clone, Copy, PartialEq, Default, Pod, Zeroable, ShaderType)]
+#[derive(Debug, Clone, Copy, PartialEq, Default, Pod, Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct ColorGuidedAffine {
     /// Linear slope along `GuideVec3::l`.
     pub slope_l: f32,

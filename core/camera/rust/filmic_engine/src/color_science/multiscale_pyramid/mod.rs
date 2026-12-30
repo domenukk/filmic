@@ -156,7 +156,8 @@ pub struct PyramidExpandStepWeights {
 /// 192-byte (`12 × 16`B) GPU uniform block matching `struct MultiscalePyramidUniforms` in
 /// `src/shaders/multiscale_pyramid.tmpl.wgsl`.
 #[repr(C)]
-#[derive(Debug, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable, ShaderType)]
+#[derive(Debug, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 pub struct MultiscalePyramidUniforms {
     pub dims: [u32; 4],
     pub flags: [u32; 4],

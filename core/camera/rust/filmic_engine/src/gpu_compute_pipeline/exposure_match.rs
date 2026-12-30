@@ -42,7 +42,8 @@ const HIGHLIGHT_CLIP_MIN_BIN: usize = 250;
 const IRE_FULL_SCALE: f64 = 100.0;
 
 #[repr(C)]
-#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable, ShaderType)]
+#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
+#[cfg_attr(not(frb_expand), derive(ShaderType))]
 struct LumaHistParams {
     pixel_count: u32,
     pad0: u32,
