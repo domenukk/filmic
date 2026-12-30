@@ -21,6 +21,7 @@ concurrency:
 env:
   CARGO_BUILD_JOBS: "4"
   CARGO_NDK_VERSION: "4.1.2"
+  FRB_CODEGEN_VERSION: "2.13.0"
   TYPESCRIPT_VERSION: "6.0.3"
 
 jobs:
@@ -34,16 +35,22 @@ jobs:
     name: Build & Verify Release Artifacts
     needs: choose_runner
     runs-on: ${{ needs.choose_runner.outputs.chosen_runner }}
-    timeout-minutes: 90
+    timeout-minutes: 120
     permissions:
       contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install Nightly rustfmt
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rustfmt
+
       - name: Install Rust Toolchain (Stable + wasm32 + Android arm64/x86_64)
         uses: dtolnay/rust-toolchain@stable
         with:
+          components: rustfmt
           targets: wasm32-unknown-unknown, aarch64-linux-android, x86_64-linux-android
 
       - name: Set up Java 21
@@ -57,6 +64,30 @@ jobs:
         with:
           channel: stable
           cache: true
+
+      - name: Cache flutter_rust_bridge_codegen
+        id: cache_frb
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/flutter_rust_bridge_codegen
+          key: ${{ runner.os }}-${{ runner.arch }}-frb-codegen-${{ env.FRB_CODEGEN_VERSION }}
+
+      - name: Install flutter_rust_bridge_codegen
+        if: steps.cache_frb.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          FRB_BIN="$HOME/.cargo/bin/flutter_rust_bridge_codegen"
+          if [ ! -x "$FRB_BIN" ] || ! "$FRB_BIN" --version 2>/dev/null | grep -Fxq "flutter_rust_bridge_codegen ${FRB_CODEGEN_VERSION}"; then
+            cargo install flutter_rust_bridge_codegen --version "=${FRB_CODEGEN_VERSION}" --locked --force -j 4
+          fi
+
+      - name: Cache wasm-bindgen and cargo-ndk
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/bin/cargo-ndk
+          key: ${{ runner.os }}-${{ runner.arch }}-release-tools-${{ env.CARGO_NDK_VERSION }}-${{ hashFiles('Cargo.lock') }}
 
       - name: Install wasm-bindgen-cli, cargo-ndk, and binaryen
         run: |
@@ -83,6 +114,83 @@ jobs:
             npm install --no-audit --no-fund --prefix "$TS_DIR" "typescript@${TYPESCRIPT_VERSION}"
             echo "${TS_DIR}/node_modules/.bin" >> "$GITHUB_PATH"
           fi
+
+      - name: Ensure Android NDK r28+
+        run: |
+          set -euo pipefail
+          NDK_HOME="$(python3 - <<'PY'
+          import os, pathlib, re
+
+          def ver_key(name: str) -> list[int]:
+              return [int(x) for x in re.findall(r"\d+", name)]
+
+          cands: list[pathlib.Path] = []
+          for env_name in ("ANDROID_NDK_HOME", "ANDROID_NDK_ROOT"):
+              val = os.environ.get(env_name, "").strip()
+              if val:
+                  p = pathlib.Path(val)
+                  if p.is_dir():
+                      cands.append(p)
+          for sdk_env in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+              root = os.environ.get(sdk_env, "").strip()
+              if root:
+                  ndk_dir = pathlib.Path(root) / "ndk"
+                  if ndk_dir.is_dir():
+                      cands.extend(d for d in ndk_dir.iterdir() if d.is_dir())
+          r28_plus = [p for p in cands if (k := ver_key(p.name)) and k[0] >= 28]
+          if r28_plus:
+              best = max(r28_plus, key=lambda p: ver_key(p.name))
+              print(best)
+          PY
+          )"
+          if [ -z "$NDK_HOME" ]; then
+            SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+            SDKMANAGER=""
+            for cand in \
+              "${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" \
+              "${SDK_ROOT}/cmdline-tools/bin/sdkmanager" \
+              "$(command -v sdkmanager 2>/dev/null || true)"; do
+              if [ -n "$cand" ] && [ -x "$cand" ]; then
+                SDKMANAGER="$cand"
+                break
+              fi
+            done
+            if [ -n "$SDKMANAGER" ]; then
+              NDK_PKG="$(python3 - "$SDKMANAGER" <<'PY'
+          import re, subprocess, sys
+          out = subprocess.check_output([sys.argv[1], "--list"], text=True, stderr=subprocess.DEVNULL)
+          pkgs = set(re.findall(r"\bndk;\d+\.\d+\.\d+\b", out))
+          r28_plus = [p for p in pkgs if int(p.split(";")[1].split(".")[0]) >= 28]
+          if r28_plus:
+              best = max(r28_plus, key=lambda p: [int(x) for x in p.split(";")[1].split(".")])
+              print(best)
+          PY
+          )"
+              if [ -n "$NDK_PKG" ]; then
+                echo "Installing ${NDK_PKG} via sdkmanager..."
+                if [ -w "$SDK_ROOT" ]; then
+                  yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+                  "$SDKMANAGER" --sdk_root="$SDK_ROOT" "$NDK_PKG"
+                else
+                  yes | sudo -E "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+                  sudo -E "$SDKMANAGER" --sdk_root="$SDK_ROOT" "$NDK_PKG"
+                fi
+                NDK_HOME="${SDK_ROOT}/ndk/${NDK_PKG#ndk;}"
+              fi
+            fi
+          fi
+          if [ -n "$NDK_HOME" ] && [ -d "$NDK_HOME" ]; then
+            echo "Using Android NDK: ${NDK_HOME}"
+            echo "ANDROID_NDK_HOME=${NDK_HOME}" >> "$GITHUB_ENV"
+            echo "ANDROID_NDK_ROOT=${NDK_HOME}" >> "$GITHUB_ENV"
+          else
+            echo "WARNING: Android NDK r28+ not found on runner" >&2
+          fi
+
+      - name: Fetch Locked Rust Dependencies
+        run: |
+          set -euo pipefail
+          cargo fetch --locked
 
       - name: Run Release Pre-Flight Audits & Unpacked Crate Check
         run: |
