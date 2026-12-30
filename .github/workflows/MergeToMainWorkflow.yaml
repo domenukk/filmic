@@ -25,11 +25,11 @@ jobs:
     name: Choose Runner
     uses: ./.github/workflows/ChooseRunner.yaml
 
-  verify_and_build:
-    name: Verify & Build Filmic Studio
+  rust_engine:
+    name: Rust Workspace, Fuzz, Hygiene & FFI Build
     needs: choose_runner
     runs-on: ${{ needs.choose_runner.outputs.chosen_runner }}
-    timeout-minutes: 120
+    timeout-minutes: 75
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -44,12 +44,6 @@ jobs:
         with:
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown, aarch64-linux-android
-
-      - name: Set up Java 21
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
 
       - name: Ensure TypeScript Compiler (tsc)
         run: |
@@ -163,6 +157,39 @@ jobs:
           cargo test --workspace --all-features -j 4 -- --test-threads=2
           cargo build --release -p filmic_engine --lib -j 4
 
+      - name: Upload Native Engine FFI Library
+        uses: actions/upload-artifact@v4
+        with:
+          name: filmic-engine-linux-ffi
+          path: target/release/libfilmic_engine.so
+          if-no-files-found: error
+          retention-days: 1
+
+  flutter_static_and_android:
+    name: FRB, Dart Format, Flutter Analyze & Android JVM
+    needs: choose_runner
+    runs-on: ${{ needs.choose_runner.outputs.chosen_runner }}
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Nightly rustfmt
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rustfmt
+
+      - name: Install Rust Toolchain (Stable)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -214,18 +241,68 @@ jobs:
           test -x android/gradlew || flutter build apk --config-only --no-pub
           ./android/gradlew -p android --no-daemon -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m" :app:testDebugUnitTest :app:testReleaseUnitTest
 
-      - name: Run Flutter Widget & Unit Tests
-        working-directory: flutter_app
-        env:
-          # Avoid spinning up Lavapipe CPU SPIR-V LLVM JIT inside ~120 separate
-          # flutter_tester isolates; Rust Vulkan parity suites above already cover GPU compute.
-          VK_ICD_FILENAMES: /dev/null
+  flutter_tests:
+    name: Flutter Tests (Shard ${{ matrix.shard }}/4)
+    needs: [choose_runner, rust_engine]
+    runs-on: ${{ needs.choose_runner.outputs.chosen_runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Native Engine FFI Library
+        uses: actions/download-artifact@v4
+        with:
+          name: filmic-engine-linux-ffi
+          path: target/release
+
+      - name: Mark Native Engine FFI Library Executable
         run: |
           set -euo pipefail
-          flutter test --no-pub --concurrency=3
+          chmod +x target/release/libfilmic_engine.so
+          ls -lh target/release/libfilmic_engine.so
 
-  apple-build:
-    name: Apple macOS & iOS Build (Xcode)
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Fetch Flutter Dependencies
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter pub get
+
+      - name: Run Flutter Widget & Unit Tests (Shard ${{ matrix.shard }}/4)
+        working-directory: flutter_app
+        env:
+          # Avoid spinning up Lavapipe CPU SPIR-V LLVM JIT inside separate flutter_tester
+          # isolates and match 2 isolates x 2 Rayon threads to 4 runner vCPUs.
+          VK_ICD_FILENAMES: /dev/null
+          RAYON_NUM_THREADS: "2"
+          SHARD_NUMBER: ${{ matrix.shard }}
+          SHARD_COUNT: "4"
+        run: |
+          set -euo pipefail
+          mapfile -t SHARD_FILES < <(python3 - "${SHARD_NUMBER}" "${SHARD_COUNT}" <<'PY'
+          import pathlib, sys
+          shard_num, total = int(sys.argv[1]), int(sys.argv[2])
+          files = sorted(p.as_posix() for p in pathlib.Path("test").rglob("*_test.dart"))
+          selected = [f for i, f in enumerate(files) if (i % total) + 1 == shard_num]
+          if not selected:
+              raise SystemExit(f"Shard {shard_num}/{total} selected 0 test files out of {len(files)}")
+          print("\n".join(selected))
+          PY
+          )
+          echo "Running Flutter test shard ${SHARD_NUMBER}/${SHARD_COUNT}: ${#SHARD_FILES[@]} files"
+          flutter test --no-pub --concurrency=2 --timeout 3x "${SHARD_FILES[@]}"
+
+  apple_macos:
+    name: Apple macOS Release Bundle (Xcode)
     runs-on: macos-latest
     timeout-minutes: 60
     permissions:
@@ -239,11 +316,11 @@ jobs:
         with:
           components: rustfmt
 
-      - name: Install Rust Toolchain (Apple Targets)
+      - name: Install Rust Toolchain (macOS Targets)
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
-          targets: aarch64-apple-darwin, x86_64-apple-darwin, aarch64-apple-ios, aarch64-apple-ios-sim, x86_64-apple-ios
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -283,6 +360,54 @@ jobs:
         run: |
           set -euo pipefail
           flutter build macos --release --no-pub
+
+  apple_ios:
+    name: Apple iOS Simulator & RunnerTests XCTest (Xcode)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Nightly rustfmt
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rustfmt
+
+      - name: Install Rust Toolchain (iOS Targets)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+          targets: aarch64-apple-ios, aarch64-apple-ios-sim, x86_64-apple-ios
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Fetch Flutter Dependencies
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter pub get
+
+      - name: Cache flutter_rust_bridge_codegen
+        id: cache_frb
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/flutter_rust_bridge_codegen
+          key: ${{ runner.os }}-${{ runner.arch }}-frb-codegen-${{ env.FRB_CODEGEN_VERSION }}
+
+      - name: Install flutter_rust_bridge_codegen
+        if: steps.cache_frb.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          FRB_BIN="$HOME/.cargo/bin/flutter_rust_bridge_codegen"
+          if [ ! -x "$FRB_BIN" ] || ! "$FRB_BIN" --version 2>/dev/null | grep -Fxq "flutter_rust_bridge_codegen ${FRB_CODEGEN_VERSION}"; then
+            cargo install flutter_rust_bridge_codegen --version "=${FRB_CODEGEN_VERSION}" --locked --force -j 4
+          fi
 
       - name: Build iOS Simulator Runner (Unsigned)
         working-directory: flutter_app
