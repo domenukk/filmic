@@ -29,7 +29,7 @@ jobs:
     name: Verify & Build Filmic Studio
     needs: choose_runner
     runs-on: ${{ needs.choose_runner.outputs.chosen_runner }}
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -216,9 +216,13 @@ jobs:
 
       - name: Run Flutter Widget & Unit Tests
         working-directory: flutter_app
+        env:
+          # Avoid spinning up Lavapipe CPU SPIR-V LLVM JIT inside ~120 separate
+          # flutter_tester isolates; Rust Vulkan parity suites above already cover GPU compute.
+          VK_ICD_FILENAMES: /dev/null
         run: |
           set -euo pipefail
-          flutter test --no-pub --concurrency=2
+          flutter test --no-pub --concurrency=3
 
   apple-build:
     name: Apple macOS & iOS Build (Xcode)

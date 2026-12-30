@@ -246,9 +246,13 @@ jobs:
 
       - name: Run Flutter Widget & Unit Tests
         working-directory: flutter_app
+        env:
+          # Avoid spinning up Lavapipe CPU SPIR-V LLVM JIT inside ~120 separate
+          # flutter_tester isolates; Rust Vulkan parity suites cover GPU compute.
+          VK_ICD_FILENAMES: /dev/null
         run: |
           set -euo pipefail
-          flutter test --no-pub --concurrency=2
+          flutter test --no-pub --concurrency=3
 
   apple-build:
     name: Apple macOS & iOS Build (Xcode)

@@ -599,11 +599,45 @@ def run_tool(cmd: list[str], cwd: Path, label: str) -> None:
         raise GenerationError(f"{label} failed (exit {proc.returncode}):\n{detail}")
 
 
+RUSTFMT_BIN_NAME: Final = "rustfmt.exe" if os.name == "nt" else "rustfmt"
+RUSTFMT_FALLBACK_DIRS: Final = (
+    Path("/opt/homebrew/opt/rustup/bin"),
+    Path("/opt/homebrew/bin"),
+    Path("/usr/local/bin"),
+)
+
+
+def resolve_rustfmt(
+    *,
+    env: Mapping[str, str] | None = None,
+    cargo_bin: Path = CARGO_BIN,
+    which: Callable[[str], str | None] = shutil.which,
+    fallback_dirs: tuple[Path, ...] = RUSTFMT_FALLBACK_DIRS,
+    binary_name: str = RUSTFMT_BIN_NAME,
+) -> Path:
+    """Resolves `rustfmt` from `CARGO_HOME/bin`, `~/.cargo/bin`, `PATH`, or Homebrew."""
+    env_map = os.environ if env is None else env
+    cargo_home = env_map.get("CARGO_HOME", "").strip()
+    candidates = [
+        *([Path(cargo_home) / "bin" / binary_name] if cargo_home else []),
+        cargo_bin / binary_name,
+        *([Path(p)] if (p := which(binary_name)) else []),
+        *(folder / binary_name for folder in fallback_dirs),
+    ]
+    for candidate in candidates:
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return candidate
+    raise GenerationError(
+        f"cannot find executable `{binary_name}` in CARGO_HOME, {cargo_bin}, or PATH"
+    )
+
+
 def format_rust(paths: list[Path], crate: Path) -> None:
     """Formats with nightly rustfmt (as `just fmt-rust`), falling back to stable."""
+    rustfmt = str(resolve_rustfmt())
     errors = []
     for toolchain in RUSTFMT_TOOLCHAINS:
-        cmd = [str(CARGO_BIN / "rustfmt"), *filter(None, [toolchain]), "--edition"]
+        cmd = [rustfmt, *filter(None, [toolchain]), "--edition"]
         cmd += [RUST_EDITION, "--config-path", str(crate / "rustfmt.toml")]
         try:
             return run_tool(cmd + list(map(str, paths)), crate, f"rustfmt {toolchain}")
@@ -1042,6 +1076,41 @@ class SplitterTests(unittest.TestCase):
                     env={FRB_CODEGEN_ENV: str(wrong)},
                     which=lambda _: None,
                     **kw,
+                )
+
+    def test_resolve_rustfmt_falls_back_to_path_and_homebrew(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="filmic_rustfmt_test_") as tmp:
+            root = Path(tmp)
+            missing_cargo_bin = root / "missing_cargo_bin"
+            brew_bin = root / "homebrew_bin"
+            brew_bin.mkdir(parents=True)
+            brew_rustfmt = brew_bin / RUSTFMT_BIN_NAME
+            brew_rustfmt.write_text("#!/bin/sh\n", encoding="utf-8")
+            brew_rustfmt.chmod(0o755)
+            self.assertEqual(
+                resolve_rustfmt(
+                    env={},
+                    cargo_bin=missing_cargo_bin,
+                    which=lambda _: str(brew_rustfmt),
+                    fallback_dirs=(),
+                ),
+                brew_rustfmt,
+            )
+            self.assertEqual(
+                resolve_rustfmt(
+                    env={},
+                    cargo_bin=missing_cargo_bin,
+                    which=lambda _: None,
+                    fallback_dirs=(brew_bin,),
+                ),
+                brew_rustfmt,
+            )
+            with self.assertRaises(GenerationError):
+                resolve_rustfmt(
+                    env={},
+                    cargo_bin=missing_cargo_bin,
+                    which=lambda _: None,
+                    fallback_dirs=(),
                 )
 
     def test_sibling_path_deps_cover_cargo_toml_paths(self) -> None:
